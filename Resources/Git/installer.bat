@@ -55,7 +55,7 @@ mkdir %gamePath%/BepInEx/plugins
 
 cls
 title ii's Stupid Menu Installer // [#####-----] Downloading latest config
-curl https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/GitHub/BepInEx.cfg -o %gamePath%/BepInEx/config/BepInEx.cfg
+curl https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Git/BepInEx.cfg -o %gamePath%/BepInEx/config/BepInEx.cfg
 
 cls
 title ii's Stupid Menu Installer // [#######---] Downloading menu

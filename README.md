@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="#"><img src="Resources/GitHub/icon.png"></a>
-  <a href="#"><img src="Resources/GitHub/title.png"></a>
+  <a href="#"><img src="Resources/Git/icon.png"></a>
+  <a href="#"><img src="Resources/Git/title.png"></a>
 </p>
 
 ---
@@ -13,7 +13,7 @@
 
 ---
 
-# <img src="Resources/GitHub/cone-emoji.png" height=26px> ii's Stupid Menu  
+# <img src="Resources/Git/cone-emoji.png" height=26px> ii's Stupid Menu  
 
 ii's Stupid Menu² is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://tianjo.cc/iidk). Previously, this project had been abandoned due to lack of motivation and constant harassment.. but has now been brought back with a fresh codebase and brand new features for everyone! Yes, this is the original project. 
 Whether you just want mods, are a developer, or anything inbetween, this menu has you covered. Designed to be **as useful as possible**, it includes a variety of features and options that let you customize your modding experience to your heart's content.  
@@ -72,10 +72,10 @@ Let's bring back the collaboration of modding. No paywalls, no secrets, no malwa
 	
 | Operating System | Menu | Fonts | Images | Sounds | Videos |
 |------------------|------|--------|--------|--------|--------|
-|<img src="Resources/GitHub/windows-10.png" height=20px> Windows 10|✅|✅|✅|✅|✅|
-|<img src="Resources/GitHub/windows-11.png" height=20px> Windows 11|✅|✅|✅|✅|✅|
-|<img src="Resources/GitHub/macos.png" height=20px> Mac OS|✅|✅|✅|✅|❌|
-|<img src="Resources/GitHub/linux.png" height=20px> Linux|✅|✅|✅|✅|❌|
+|<img src="Resources/Git/windows-10.png" height=20px> Windows 10|✅|✅|✅|✅|✅|
+|<img src="Resources/Git/windows-11.png" height=20px> Windows 11|✅|✅|✅|✅|✅|
+|<img src="Resources/Git/macos.png" height=20px> Mac OS|✅|✅|✅|✅|❌|
+|<img src="Resources/Git/linux.png" height=20px> Linux|✅|✅|✅|✅|❌|
 
 > ✅ Works as intended ; ⚠️ Semi functional ; ❌ Does not work ; ❓ Untested
 
@@ -159,5 +159,5 @@ If you wish to support me, here are some of the ways you can!
 > along with this program.  If not, see <https://www.gnu.org/licenses>.
 
 <p align="center">
-  <img src="Resources/GitHub/byebye.gif">
+  <img src="Resources/Git/byebye.gif">
 </p>
