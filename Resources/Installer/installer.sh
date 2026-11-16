@@ -3,7 +3,7 @@
 set -e
 
 BEPINEX_REPO="https://api.github.com/repos/BepInEx/BepInEx/releases/latest"
-IIS_STUPID_MENU_SQUARED_REPO="https://tianjo.cc/api/v1/repos/libval/silliness/releases/latest" # grosh please change this to your repository
+IIS_STUPID_MENU_SQUARED_REPO="https://tianjo.cc/api/v1/repos/goldentrophy/iis.Stupid.Menu/releases/latest"
 
 echo "Starting installer..."
 
@@ -49,9 +49,9 @@ unzip -oq "$TEMP_DIR/bepinex.zip" -d "$GAME_DIR"
 echo "BepInEx successfully installed!"
 
 echo ""
-echo "Step 5. Fetching latest ii's Stupid Menu² release..." # change arg pattern line to be the name of your stupid dll grosh
+echo "Step 5. Fetching latest ii's Stupid Menu² release..."
 PLUGIN_URL=$(curl -fsSL "$IIS_STUPID_MENU_SQUARED_REPO" | jq -er \
-    --arg pattern "^silliness\.dll$" '
+    --arg pattern "^iis_Stupid_Menu\.dll$" '
     [.assets[]
     | select(.name | test($pattern))
     | .browser_download_url]
@@ -61,10 +61,10 @@ PLUGIN_URL=$(curl -fsSL "$IIS_STUPID_MENU_SQUARED_REPO" | jq -er \
 ')
 
 echo "Step 6. Downloading ii's Stupid Menu²..."
-curl -fL "$PLUGIN_URL" -o "$TEMP_DIR/silliness.dll" # also change this to be the name of your stupid dll grosh
+curl -fL "$PLUGIN_URL" -o "$TEMP_DIR/iis_Stupid_Menu.dll"
 PLUGIN_DIR="$GAME_DIR/BepInEx/plugins"
 mkdir -p "$PLUGIN_DIR"
-cp "$TEMP_DIR/silliness.dll" "$PLUGIN_DIR/" # and this as well grosh
+cp "$TEMP_DIR/iis_Stupid_Menu.dll" "$PLUGIN_DIR/"
 echo "ii's Stupid Menu² successfully installed!"
 
 echo ""
