@@ -144,7 +144,7 @@ If you wish to support me, here are some of the ways you can!
 > Menu connects to wss://iidk.online for friend system and administrative purposes.<br>
 > The donate, search, star and speak symbols are made by [Icons8](https://icons8.com).
 
-> By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/privacy).
+> By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/policy).
 
 > ii's Stupid Menu  README.md<br>
 > A mod menu for Gorilla Tag with over 1000+ mods
