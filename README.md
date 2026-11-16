@@ -147,7 +147,7 @@ If you wish to support me, here are some of the ways you can!
 > By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/policy).
 
 > ii's Stupid Menu  README.md<br>
-> A mod menu for Gorilla Tag with over 1000+ mods
+> A mod menu for Gorilla Tag with over 2000+ mods
 >
 > Copyright (C) 2026  Goldentrophy Software
 > https://tianjo.cc/goldentrophy/iis.Stupid.Menu
