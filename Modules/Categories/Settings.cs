@@ -3078,38 +3078,36 @@ namespace iiMenu.Modules.Categories
                 );
             }
 
-            if (ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
-            {
-                buttons.AddRange(
-                    new[]
-                    {
-                        new Module {
-                            name = "Admin Kick Player",
-                            displayName = $"Admin Kick {targetName}",
-                            method =() => Console.ExecuteCommand("kick", ReceiverGroup.All, player.UserId),
-                            isTogglable = false,
-                            toolTip = $"Kicks {targetName} if they're using the menu.",
-                            legal = true
-                        },
-                        new Module {
-                            name = "Admin Bring Player",
-                            displayName = $"Admin Bring {targetName}",
-                            method =() => Console.ExecuteCommand("tp", player.ActorNumber, References.HeadCollider.transform.position),
-                            isTogglable = false,
-                            toolTip = $"Brings {targetName} to you if they're using the menu.",
-                            legal = true
-                        },
-                        new Module {
-                            name = "Admin Crash Player",
-                            displayName = $"Admin Crash {targetName}",
-                            method =() => Console.ExecuteCommand("crash", player.ActorNumber),
-                            isTogglable = false,
-                            toolTip = $"Crashes {targetName} if they're using the menu.",
-                            legal = true
-                        },
-                    }
-                );
-            }
+            if (Console.IsAdmin)
+            buttons.AddRange(
+                new[]
+                {
+                    new Module {
+                        name = "Admin Kick Player",
+                        displayName = $"Admin Kick {targetName}",
+                        method =() => Console.ExecuteCommand("kick", ReceiverGroup.All, player.UserId),
+                        isTogglable = false,
+                        toolTip = $"Kicks {targetName} if they're using the menu.",
+                        legal = true
+                    },
+                    new Module {
+                        name = "Admin Bring Player",
+                        displayName = $"Admin Bring {targetName}",
+                        method =() => Console.ExecuteCommand("tp", player.ActorNumber, References.HeadCollider.transform.position),
+                        isTogglable = false,
+                        toolTip = $"Brings {targetName} to you if they're using the menu.",
+                        legal = true
+                    },
+                    new Module {
+                        name = "Admin Crash Player",
+                        displayName = $"Admin Crash {targetName}",
+                        method =() => Console.ExecuteCommand("crash", player.ActorNumber),
+                        isTogglable = false,
+                        toolTip = $"Crashes {targetName} if they're using the menu.",
+                        legal = true
+                    },
+                }
+            );
 
             Color playerColor = playerRig?.playerColor ?? Color.black;
             if (playerRig)
@@ -5806,13 +5804,7 @@ exit 0";
             text += lastDeltaTime + " <color=green>FPS</color> <color=grey>|</color> " + PhotonNetwork.GetPing() + " <color=green>Ping</color>\\n";
             string room = Networking.InRoom ? ManagerRegistry.NetworkSystem.SessionIsPrivate ? "Private" : "Public" : "Not in room";
             text += "<color=green>" + ManagerRegistry.NetworkSystem.regionNames[ManagerRegistry.NetworkSystem.currentRegionIndex].ToUpper() + "</color> " + PhotonNetwork.PlayerList.Length + " <color=green>Players</color> <color=grey>|</color> " + room + "\\n \\n";
-            string admin = "";
-            if (Time.time > 5f)
-            {
-                if (ServerData.Administrators.TryGetValue(PhotonNetwork.LocalPlayer?.UserId ?? string.Empty, out var administrator))
-                    admin = " <color=grey>|</color> <color=red>Console " + (ServerData.SuperAdministrators.Contains(administrator) ? "Super " : "") + "Admin</color>";
-            }
-            text += "<color=green>Theme</color> " + themeType + admin + "\n";
+            text += "<color=green>Theme</color> " + themeType + "\n";
             text += "<color=green>Preferences Directory</color><color=grey>:</color> " + $"{Files.GetGamePath()}/{PluginInfo.BaseDirectory}";
             body.SafeSetText(text);
         }

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Modules/Manager.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -567,7 +567,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Important Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Exit Gorilla Tag", aliases = new[] { "Quit Gorilla Tag", "Exit Game", "Quit Game", "Exit App", "Quit App" }, method = () => Prompt("Are you sure you want to exit Gorilla Tag?", () => { Preferences.Save(); Application.Quit(); }), isTogglable = false, toolTip = "Closes Gorilla Tag.", legal = true},
+                new Module { name = "Exit Gorilla Tag", aliases = new[] { "Quit Gorilla Tag", "Exit Game", "Quit Game", "Exit App", "Quit App", "LOSERCORE Playlist" }, method = () => Prompt("Are you sure you want to exit Gorilla Tag?", () => { Preferences.Save(); Application.Quit(); }), isTogglable = false, toolTip = "Closes Gorilla Tag.", legal = true},
                 new Module { name = "Restart Gorilla Tag", aliases = new[] { "Restart Game", "Restart App" }, method = () => Prompt("Are you sure you want to restart Gorilla Tag?", Important.RestartGame), isTogglable = false, toolTip = "Restarts Gorilla Tag.", legal = true},
                 new Module { name = "Open Gorilla Tag Folder", method = Important.OpenGorillaTagFolder, isTogglable = false, toolTip = "Opens the folder in which your game is located.", legal = true},
 
@@ -1563,7 +1563,6 @@ namespace iiMenu.Modules
                 new Module { name = "Mute All TVs", method = Fun.MuteAllTVs, disableMethod = Fun.UnmuteAllTVs, toolTip = "Mutes every TV screen in the map."},
                 new Module { name = "Hide Weather Text", method = Fun.HideWeatherText, disableMethod = Fun.ShowWeatherText, toolTip = "Hides the weather controls text on the scoreboard."},
 
-                new Module { name = "Get All IDS", method = MiscMap.GetAllIds, isTogglable = false, toolTip = "Saves everyone's player id to a txt file on your computer."},
                 new Module { name = "Join Ghost Code", method = MiscMap.JoinGhostCode, isTogglable = false, toolTip = "Joins a random ghost code room."},
                 new Module { name = "Complete Scavenger Hunt", method = MiscMap.CompleteScavengerHunt, isTogglable = false, toolTip = "Completes the current active scavenger hunt."},
                 new Module { name = "Complete MonkeBiz Quests", method = MiscMap.CompleteMonkeBizQuests, isTogglable = false, toolTip = "Completes all of the MonkeBiz quests for you."},
@@ -2421,6 +2420,7 @@ namespace iiMenu.Modules
                 new Module { name = "Strobe Color", method = Fun.StrobeColor, toolTip = "Makes your character random colors." },
                 new Module { name = "Rainbow Color", method = Fun.RainbowColor, toolTip = "Makes your character rainbow." },
                 new Module { name = "Hard Rainbow Color", method = Fun.HardRainbowColor, toolTip = "Makes your character flash from red, green, blue, and magenta." },
+                new Module { name = "Become \"goldentrophy\"", method =() => Fun.BecomePlayer("goldentrophy", new Color32(255, 128, 0, 255)), isTogglable = false, toolTip = "Sets your name to \"goldentrophy\" and color to orange." },
                 new Module { name = "Become \"NOESCAPE\"", method =() => Fun.BecomePlayer("NOESCAPE", Color.black), isTogglable = false, toolTip = "Sets your name to \"NOESCAPE\" and color to black." },
                 new Module { name = "Become \"H1D3\"", method =() => Fun.BecomePlayer("H1D3", Color.black), isTogglable = false, toolTip = "Sets your name to \"H1D3\" and color to black." },
                 new Module { name = "Become \"PBBV\"", method =() => Fun.BecomePlayer("PBBV", new Color32(230, 127, 102, 255)), isTogglable = false, toolTip = "Sets your name to \"PBBV\" and color to salmon." },
@@ -2499,7 +2499,7 @@ namespace iiMenu.Modules
                 new Module { name = "Narrate Creation Date All", method = Fun.NarrateCreationDateAll, isTogglable = false, toolTip = "Gets the creation date of everyones account and speaks it through your microphone." },
                 new Module { name = "Narrate Creation Date Aura", method = Fun.NarrateCreationDateAura, toolTip = "Gets the creation date of nearby players accounts and speaks it through your microphone." },
                 new Module { name = "Narrate Creation Date On Touch", method = Fun.NarrateCreationDateOnTouch, toolTip = "Gets the creation date of players you touch accounts and speaks it through your microphone." },
-                new Module { name = "Grab Player Info", method = Fun.GrabPlayerInfo, isTogglable = false, toolTip = "Saves every player's name, color, and player ID as a text file and opens it." },
+                new Module { name = "Grab Player Info", aliases = new[] { "Get All IDs", "Grab All IDs", "Get Player Info", "Dump Player Info", "Dump Room Info" }, method = Fun.GrabPlayerInfo, isTogglable = false, toolTip = "Saves every player's name, color, and player ID as a text file and opens it." },
 
             },
 
@@ -2909,216 +2909,6 @@ namespace iiMenu.Modules
                 new Module { name = "Show Cosmetics", displayName = "Show Cosmetics on Chams", toolTip = "If enabled, the cosmetics will also show through walls."}
             },
 
-            ["Admin Mods"] = new[]
-            {
-                new Module { name = "Exit Admin Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
-
-                new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
-
-                new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Detects who is using the menu.", legal = true},
-                new Module { name = "Auto Get Menu Users", enableMethod =() => ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += Admin.GetMenuUsers, disableMethod =() => ManagerRegistry.NetworkSystem.OnJoinedRoomEvent -= Admin.GetMenuUsers, isTogglable = true, toolTip = "Detects who is using the menu on room join.", legal = true},
-                new Module { name = "Menu User Name Tags", enableMethod = Admin.EnableAdminMenuUserTags, method = Admin.AdminMenuUserTags, disableMethod = Admin.DisableAdminMenuUserTags, toolTip = "Puts nametags on menu users.", legal = true},
-                new Module { name = "Conduct Menu Users", enableMethod =() => { Admin.EnableAdminMenuUserTags(); GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/CodeOfConductHeadingText").GetComponent<TextMeshPro>().text = "CONSOLE USER LIST"; GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData").GetComponent<TextMeshPro>().richText = true; }, method = Admin.ConsoleOnConduct, toolTip = "Shows menu users on the code of conduct.", legal = true},
-                new Module { name = "Menu User Tracers", enableMethod = Admin.EnableAdminMenuUserTracers, method = Admin.MenuUserTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand to menu users.", legal = true},
-
-                new Module { name = "Admin Kick Gun", method = Admin.AdminKickGun, toolTip = "Kicks whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Kick All", method = Admin.AdminKickAll, isTogglable = false, toolTip = "Kicks everyone using the menu.", legal = true},
-
-                new Module { name = "Admin Crash Gun", method = Admin.AdminCrashGun, toolTip = "Crashes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Crash All", method = Admin.AdminCrashAll, toolTip = "Crashes everyone using the menu.", legal = true},
-
-                new Module { name = "Admin Break Game Gun", method = Admin.AdminCrashBypassGun, toolTip = "Crashes menu users who attempt to bypass crashers, also breaks the game.", legal = true},
-
-                new Module { name = "Admin Flip Menu Gun", method = Admin.FlipMenuGun, toolTip = "Flips the menu of whoever your hand desires if they're using the menu.", legal = true},
-
-                new Module { name = "Admin Freeze Gun", method =() => Admin.AdminFreezeGun(true), toolTip = "Freezes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Unfreeze Gun", method =() => Admin.AdminFreezeGun(false), toolTip = "Unfreezes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Spaz Freeze Gun", method =() => { Admin.AdminFreezeGun(true); Admin.AdminFreezeGun(false); }, toolTip = "Freezes and unfreezes whoever your hand desires if they're using the menu.", legal = true},
-
-                new Module { name = "Admin Mute Gun", method =() => Admin.AdminEnableGun(true, "Mute Microphone"), toolTip = "Mutes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Unmute Gun", method =() => Admin.AdminEnableGun(false, "Mute Microphone"), toolTip = "Unmutes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Stutter Voice Gun", method =() => { Admin.AdminEnableGun(true, "Mute Microphone"); Admin.AdminEnableGun(false, "Mute Microphone"); }, toolTip = "Stutters the voice of whoever your hand desires by muting and unmuting them if they're using the menu.", legal = true},
-
-                new Module { name = "Admin Jumpscare Gun", method = Admin.AdminJumpscareGun, toolTip = "Jumpscares whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Jumpscare All", method = Admin.AdminJumpscareAll, isTogglable = false, toolTip = "Jumpscares everyone using the menu.", legal = true},
-
-                new Module { name = $"Admin Mute All {Bracket("green", "T")}", method = Admin.AdminMute, toolTip = "Mutes everyone while holding trigger.", legal = true},
-
-                new Module { name = "Admin Board Mute Gun", method =() => Admin.AdminBMuteGun(true), toolTip = "Mutes whoever your hand desires for everyone using the menu.", legal = true},
-                new Module { name = "Admin Board Unmute Gun", method =() => Admin.AdminBMuteGun(false), toolTip = "Unmutes whoever your hand desires for everyone using the menu.", legal = true},
-                new Module { name = "Admin Board Stutter Voice Gun", method =() => { Admin.AdminBMuteGun(true); Admin.AdminBMuteGun(false); }, toolTip = "Stutters the voice of whoever your hand desires for everyone using the menu by muting and unmuting them.", legal = true},
-
-                new Module { name = "Admin Board Mute All", method =() => Admin.AdminBMuteAll(true), isTogglable = false, toolTip = "Mutes everyone for players using the menu.", legal = true},
-                new Module { name = "Admin Board Unmute All", method =() => Admin.AdminBMuteAll(false), isTogglable = false, toolTip = "Unmutes everyone for players using the menu.", legal = true},
-                new Module { name = "Admin Board Stutter Voice All", method =() => { Admin.AdminBMuteAll(true); Admin.AdminBMuteAll(false); }, toolTip = "Stutters the voice of everyone for players using the menu by muting and unmuting them.", legal = true},
-
-                new Module { name = "Admin Disable Menu Gun", method =() => Admin.AdminLockdownGun(true), toolTip = "Disables the menu of whoever your hand desires if they're using one.", legal = true},
-                new Module { name = "Admin Enable Menu Gun", method =() => Admin.AdminLockdownGun(false), toolTip = "Enables the menu of whoever your hand desires if they're using one.", legal = true},
-
-                new Module { name = "Admin Disable Menu All", method =() => Admin.AdminLockdownAll(true), toolTip = "Disables the menu of whoever your hand desires if they're using one.", legal = true},
-                new Module { name = "Admin Enable Menu All", method =() => Admin.AdminLockdownAll(false), toolTip = "Enables the menu of whoever your hand desires if they're using one.", legal = true},
-
-                new Module { name = "Admin Fully Disable Menu Gun", method =() => Admin.AdminFullLockdownGun(true), toolTip = "Disables the menu of whoever your hand desires and turns off their mods if they're using one.", legal = true},
-                new Module { name = "Admin Fully Enable Menu Gun", method =() => Admin.AdminFullLockdownGun(false), toolTip = "Enables the menu of whoever your hand desires and turns off their mods if they're using one.", legal = true},
-
-                new Module { name = "Admin Fully Disable Menu All", method =() => Admin.AdminFullLockdownAll(true), isTogglable = false, toolTip = "Disables the menu of whoever your hand desires and turns off their mods if they're using one.", legal = true},
-                new Module { name = "Admin Fully Enable Menu All", method =() => Admin.AdminFullLockdownAll(false), isTogglable = false, toolTip = "Enables the menu of whoever your hand desires and turns off their mods if they're using one.", legal = true},
-
-                new Module { name = "Admin Teleport Gun", method = Admin.AdminTeleportGun, toolTip = "Teleports whoever using the menu to wherever your hand desires.", legal = true},
-                new Module { name = "Admin Fling Gun", method = Admin.AdminFlingGun, toolTip = "Flings whoever your hand desires upwards.", legal = true},
-                new Module { name = "Admin Strangle", method = Admin.AdminStrangle, toolTip = "Strangles whoever you grab if they're using the menu.", legal = true},
-                new Module { name = "Admin Fake Cosmetics", displayName = "Admin Spoof Cosmetics", method =() => Cosmetics.AdminSpoofCosmetics(), enableMethod =() => { ManagerRegistry.NetworkSystem.OnPlayerJoined += Cosmetics.OnPlayerJoinSpoof; Cosmetics.AdminSpoofCosmetics(true); }, disableMethod =() => { ManagerRegistry.NetworkSystem.OnPlayerJoined -= Cosmetics.OnPlayerJoinSpoof; Cosmetics.oldCosmetics = null; }, toolTip = "Makes everyone using the menu see whatever cosmetics you have on as if you owned them.", legal = true},
-
-                new Module { name = "Admin Lightning Gun", method = Admin.LightningGun, toolTip = "Spawns lightning wherever your hand desires.", legal = true},
-                new Module { name = "Admin Lightning Aura", method = Admin.LightningAura, toolTip = "Spawns lightning wherever your hand desires.", legal = true},
-                new Module { name = "Admin Lightning Rain", method = Admin.LightningRain, toolTip = "Rains lightning around you and strikes whoever you hit.", legal = true},
-
-                new Module { name = $"Admin Laser {Bracket("green", "A")}", method = Admin.AdminLaser, toolTip = "Shines a red laser out of your hand when holding <color=green>A</color> or <color=green>X</color>.", legal = true},
-                new Module { name = $"Admin Beam {Bracket("green", "T")}", method = Admin.AdminBeam, toolTip = "Shines a rainbow spinning laser out of your head when holding <color=green>trigger</color>.", legal = true},
-                new Module { name = $"Admin Fractals {Bracket("green", "T")}", method = Admin.AdminFractals, toolTip = "Shines white lines out of your body when holding <color=green>trigger</color>.", legal = true},
-
-                new Module { name = "Admin Fear Gun", method = Admin.AdminFearGun, toolTip = "Sends a person into pure fear and scarefulness.", legal = true},
-                new Module { name = "Admin Object Gun", method = Admin.AdminObjectGun, toolTip = "Spawns an object wherever your hand desires.", legal = true},
-                new Module { name = "Admin Random Object Gun", method = Admin.AdminRandomObjectGun, toolTip = "Spawns a random object wherever your hand desires.", legal = true},
-
-                new Module { name = "NotifLabel", displayName = "No Notification Set", label = true, legal = true},
-                new Module { name = "Set Notification", isTogglable = false, method = Admin.GetTargetNotification, toolTip = "Changes the notification text. The notification text is based off of what you type into the search bar.", legal = true},
-                new Module { name = "Admin Notify Self", isTogglable = false, method = Admin.NotifySelf, toolTip = "Sends a notification to yourself. The notification text is based off of what you type into the search bar.", legal = true},
-                new Module { name = "Admin Notify Gun", method = Admin.NotifyGun, toolTip = "Sends a notification to whoever your hand desires. The notification text is based off of what you type into the search bar.", legal = true},
-                new Module { name = "Admin Notify All", isTogglable = false, method = Admin.NotifyAll, toolTip = "Sends a notification to everyone using the menu. The notification text is based off of what you type into the search bar.", legal = true},
-
-                new Module { name = "Admin Join Gun", enableMethod = Admin.GetTargetNotification, method = Admin.JoinGun, toolTip = "Brings whoever your hand desires to a room. The room is based off of what you type into the search bar.", legal = true},
-                new Module { name = "Admin Join All", isTogglable = false, method = Admin.JoinAll, toolTip = "Brings everyone using the menu to a room. The room is based off of what you type into the search bar.", legal = true},
-                new Module { name = "Admin Network Scale", method = Admin.AdminNetworkScale, disableMethod = Admin.UnAdminNetworkScale, toolTip = "Networks your scale to others with the menu.", legal = true},
-
-                new Module { name = "Admin Confirm Notification", method = Admin.ConfirmNotifyAllUsing, isTogglable = false, toolTip = "Sends a notification to everyone using the menu confirming that you're an admin.", legal = true},
-
-                new Module { name = "Admin Levitate All", method = Admin.FlyAllUsing, toolTip = "Sends everyone using the menu flying away upwards.", legal = true},
-                new Module { name = "Admin Bouncy All", method = Admin.BouncyAllUsing, toolTip = "Makes everyone using the menu bouncy.", legal = true},
-                new Module { name = "Admin Bring Gun", method = Admin.AdminBringGun, toolTip = "Brings whoever your hand desires to you if they're using the menu.", legal = true},
-                new Module { name = "Admin Bring All", method = Admin.BringAllUsing, toolTip = "Brings everyone using the menu to you.", legal = true},
-                new Module { name = "Admin Organize Gun", method = Admin.AdminOrganizeGun, toolTip = "Brings every menu user into a straight line.", legal = true},
-                new Module { name = "Admin Bring Hand All", method = Admin.BringHandAllUsing, toolTip = "Brings everyone using the menu to your hand.", legal = true},
-                new Module { name = "Admin Bring Head All", method = Admin.BringHeadAllUsing, toolTip = "Brings everyone using the menu to your head.", legal = true},
-                new Module { name = "Admin Orbit All", method = Admin.OrbitAllUsing, toolTip = "Makes everyone using the menu orbit you.", legal = true},
-
-                new Module { name = "Admin Lag Gun", method = Admin.AdminLagGun, toolTip = "Lags whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Lag All", method = Admin.AdminLagAll, toolTip = "Lags everyone using the menu.", legal = true},
-                new Module { name = "Admin Lag Spike Gun", method = Admin.AdminLagSpikeGun, toolTip = "Lag spikes whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Lag Spike All", method = Admin.AdminLagSpikeAll, isTogglable = false, toolTip = "Lag spikes everyone using the menu.", legal = true},
-
-                new Module { name = "Admin Vibrate Gun", method = Admin.AdminVibrateGun, toolTip = "Vibrate whoever your hand desires if they're using the menu.", legal = true},
-                new Module { name = "Admin Vibrate All", method = Admin.AdminVibrateAll, isTogglable = false, toolTip = "Vibrates everyone using the menu.", legal = true},
-
-                new Module { name = "Admin Block Gun", method = Admin.AdminBlockGun, toolTip = "Disables whoever your hand desires from joining servers for 5 minutes if they're using the menu.", legal = true},
-                new Module { name = "Admin Announce Block Gun", method =() => Admin.AdminABlockGun(false), toolTip = "Block gun, but it sends a notification to everyone using the menu that the target was blocked.", legal = true},
-                new Module { name = "Silent Announce Block Gun", method =() => Admin.AdminABlockGun(true), toolTip = "Block gun, but it sends a notification to everyone using the menu that the target was blocked. Hides your name.", legal = true},
-
-                new Module { name = "Admin Open Menu Gun", method =() => Admin.AdminButtonPressGun("lSecondary"), toolTip = "Force a player to open their menu.", legal = true},
-                new Module { name = "Admin Toggle Invis Gun", method =() => Admin.AdminButtonPressGun("rSecondary"), toolTip = "Force a player to toggle invisibility mod.", legal = true},
-
-                new Module { name = "Admin Punch Mod", method = Admin.AdminPunchMod, toolTip = "Flings people when you punch them if they're using the menu.", legal = true},
-                new Module { name = "Admin Find User", enableMethod =() => { Admin.EnableAdminMenuUserTags(); Admin.FindUserTime = Time.time; }, method = Admin.AdminFindUser, toolTip = "Joins publics until a menu user is found.", legal = true},
-
-                new Module { name = "No Admin Indicator", enableMethod = Admin.EnableNoAdminIndicator, method = Admin.NoAdminIndicator, disableMethod = Admin.AdminIndicatorBack, toolTip = "Disables the cone that appears above your head to others with the menu.", legal = true},
-                new Module { name = "Allow Kick Self", enableMethod =() => Console.allowKickSelf = true, disableMethod =() => Console.allowKickSelf = false, toolTip = "Lets other admins kick you.", legal = true},
-                new Module { name = "Disable Fling Self", enableMethod =() => Console.disableFlingSelf = true, disableMethod =() => Console.disableFlingSelf = false, toolTip = "Other admins can't fling you.", legal = true},
-                new Module { name = "Block Admin Actions", enableMethod =() => Console.blockAdminActions = true, disableMethod =() => Console.blockAdminActions = false, toolTip = "Blocks admins from doing anything to you with the console (kicks, flings, blocks, etc.)."},
-
-                new Module { name = "Admin Platform Exclude Gun", method =() => Admin.AdminPlatToggleGun(true), toolTip = "Puts a player who is included for platform networking to be excluded.", legal = true},
-                new Module { name = "Admin Platform Include Gun", method =() => Admin.AdminPlatToggleGun(false), toolTip = "Puts a player who is excluded for platform networking to be included.", legal = true},
-
-                new Module { name = "Admin Dark Gun", method = Admin.DarkGun, toolTip = "Makes selected player's view dark.", legal = true},
-                new Module { name = "Admin Dark All", method = Admin.DarkAllUsing, isTogglable = false, toolTip = "Makes all using's view dark.", legal = true},
-
-                new Module { name = "Admin Light Gun", method = Admin.LightGun, toolTip = "Fix lighting of selected player.", legal = true},
-                new Module { name = "Admin Light All", method = Admin.LightAllUsing, isTogglable = false, toolTip = "Fix lighting of all using.", legal = true},
-
-                new Module { name = "Admin No Gravity Gun", method = Admin.ZeroGravityGun, toolTip = "Zero gravity for selected player.", legal = true},
-                new Module { name = "Admin No Gravity All", method = Admin.ZeroGravityAllUsing, isTogglable = false, toolTip = "Zero gravity for all using.", legal = true},
-
-                new Module { name = "Admin Low Gravity Gun", method = Admin.LowGravityGun, toolTip = "Low gravity for selected player.", legal = true},
-                new Module { name = "Admin Low Gravity All", method = Admin.LowGravityAllUsing, isTogglable = false, toolTip = "Low gravity for all using.", legal = true},
-
-                new Module { name = "Admin High Gravity Gun", method = Admin.HighGravityGun, toolTip = "High gravity for selected player.", legal = true},
-                new Module { name = "Admin High Gravity All", method = Admin.HighGravityAllUsing, isTogglable = false, toolTip = "High gravity for all using.", legal = true},
-
-                new Module { name = "Admin Reset Gravity Gun", method = Admin.ResetGravityGun, toolTip = "Fix gravity for selected player.", legal = true},
-                new Module { name = "Admin Reset Gravity All", method = Admin.ResetGravityAllUsing, isTogglable = false, toolTip = "Fix gravity for all using.", legal = true},
-
-                new Module { name = "Admin Creeper Gun", method = Admin.CreeperGun, toolTip = "Swaps hands of selected player for 5 seconds.", legal = true},
-                new Module { name = "Admin Creeper All", method = Admin.CreeperAllUsing, isTogglable = false, toolTip = "Swaps hands of all using for 5 seconds.", legal = true},
-
-                new Module { name = "Admin Earthquake Gun", method = Admin.EarthquakeGun, toolTip = "Shakes the view of selected player.", legal = true},
-                new Module { name = "Admin Earthquake All", method = Admin.EarthquakeAllUsing, isTogglable = false, toolTip = "Shakes the view of all using.", legal = true},
-
-                new Module { name = "Admin Drunk Gun", method = Admin.DrunkGun, toolTip = "Spins the camera of the selected player.", legal = true},
-                new Module { name = "Admin Drunk All", method = Admin.DrunkAllUsing, isTogglable = false, toolTip = "Spins the camera of all using.", legal = true},
-
-                new Module { name = "Admin Rendering Gun", method = Admin.WeirdGun, toolTip = "Makes selected players rendering tweak.", legal = true},
-                new Module { name = "Admin Rendering All", method = Admin.WeirdAllUsing, isTogglable = false, toolTip = "Makes all using rendering tweak.", legal = true},
-
-                new Module { name = "Admin World Off Gun", method = Admin.WorldOffGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin World Off All", method = Admin.WorldOffAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin World On Gun", method = Admin.WorldOnGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin World On All", method = Admin.WorldOnAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Spin Gun", method = Admin.SpinGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Spin All", method = Admin.SpinAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Invert Gun", method = Admin.InvertGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Invert All", method = Admin.InvertAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Bounce Gun", method = Admin.BounceGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Bounce All", method = Admin.BounceAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Rainbow Gun", method = Admin.RainbowGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Rainbow All", method = Admin.RainbowAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Flip Gun", method = Admin.FlipGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Flip All", method = Admin.FlipAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Zero-G Gun", method = Admin.ZeroGGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Zero-G All", method = Admin.ZeroGAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Super Jump Gun", method = Admin.SuperjumpGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Super Jump All", method = Admin.SuperjumpAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Blur Gun", method = Admin.BlurGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Blur All", method = Admin.BlurAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Tpose Gun", method = Admin.TposeGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Tpose All", method = Admin.TposeAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Headspin Gun", method = Admin.HeadspinGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Headspin All", method = Admin.HeadspinAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin F&P Gun", method = Admin.FreezeandpullGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin F&P All", method = Admin.FreezeandpullAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Magnet Gun", method = Admin.MagnetGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Magnet All", method = Admin.MagnetAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Ragdoll Gun", method = Admin.RagdollGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Ragdoll All", method = Admin.RagdollAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Blackhole Gun", method = Admin.BlackholeGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Blackhole All", method = Admin.BlackholeAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Yeet Gun", method = Admin.YeetGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Yeet All", method = Admin.YeetAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Lastmoment Gun", method = Admin.LastmomentGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Lastmoment All", method = Admin.LastmomentAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin Stun Gun", method = Admin.StunGun, toolTip = "Disables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin Stun All", method = Admin.StunAllUsing, isTogglable = false, toolTip = "Disables all the Environment Objects for all using.", legal = true},
-
-                new Module { name = "Admin LSD Gun", method = Admin.LSDGun, toolTip = "Enables all the Environment Objects for that player.", legal = true},
-                new Module { name = "Admin LSD All", method = Admin.LSDAllUsing, isTogglable = false, toolTip = "Enables all the Environment Objects for all using.", legal = true},
-            },
-
             ["Enabled Mods"] = new[]
             {
                 new Module { name = "Exit Enabled Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
@@ -3361,16 +3151,6 @@ namespace iiMenu.Modules
                 new Module { name = "You have not loaded a map.", label = true }
             },
 
-            ["Mod Givers"] = new[]
-            {
-                new Module { name = "Exit Admin Mod Givers", method =() => CurrentCategoryName = "Admin Mods", isTogglable = false, toolTip = "Returns you back to the Admin mods.", legal = true},
-                new Module { name = "Give Fly Gun", method = Admin.AdminGiveFlyGun, toolTip = "Gives whoever you want fly when they hold their right thumb down if they're using console."},
-                new Module { name = "Give Trigger Fly Gun", method = Admin.AdminGiveTriggerFlyGun, toolTip = "Gives whoever you want fly when they hold their trigger down if they're using console."},
-                new Module { name = "Give Speed Boost Gun", method = Admin.AdminGiveSpeedGun, toolTip = "Gives whoever you want speed boost if they're using console."},
-                new Module { name = "Give Low Gravity Gun", method = Admin.AdminGiveLowGravity, toolTip = "Gives whoever you want low gravity if they're using console."},
-                new Module { name = "Give Platforms Gun", method = Admin.AdminGivePlatforms, toolTip = "Gives whoever you want platforms if they're using console."},
-            },
-
             ["Chat Messages"] = new Module[] { },
 
             ["Macros"] = new[]
@@ -3530,6 +3310,143 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Sound Properties", method = () => CurrentCategoryName = "Soundboard", isTogglable = false, toolTip = "Returns you back to the Soundboard page.", legal = true}
             },
+
+            ["Admin Mods"] = new[]
+            {
+                new Module { name = "Exit Admin Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+
+                new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
+
+
+                new Module { name = "Admin Kick Gun", method = Admin.AdminKickGun, toolTip = "Kicks whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Kick All", method = Admin.AdminKickAll, isTogglable = false, toolTip = "Kicks everyone using the menu.", legal = true},
+
+                new Module { name = "Admin Crash Gun", method = Admin.AdminCrashGun, toolTip = "Crashes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Crash All", method = Admin.AdminCrashAll, toolTip = "Crashes everyone using the menu.", legal = true},
+
+
+                new Module { name = "Admin Flip Menu Gun", method = Admin.FlipMenuGun, toolTip = "Flips the menu of whoever your hand desires if they're using the menu.", legal = true},
+
+                new Module { name = "Admin Freeze Gun", method =() => Admin.AdminFreezeGun(true), toolTip = "Freezes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Unfreeze Gun", method =() => Admin.AdminFreezeGun(false), toolTip = "Unfreezes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Spaz Freeze Gun", method =() => { Admin.AdminFreezeGun(true); Admin.AdminFreezeGun(false); }, toolTip = "Freezes and unfreezes whoever your hand desires if they're using the menu.", legal = true},
+
+                new Module { name = "Admin Mute Gun", method =() => Admin.AdminEnableGun(true, "Mute Microphone"), toolTip = "Mutes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Unmute Gun", method =() => Admin.AdminEnableGun(false, "Mute Microphone"), toolTip = "Unmutes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Stutter Voice Gun", method =() => { Admin.AdminEnableGun(true, "Mute Microphone"); Admin.AdminEnableGun(false, "Mute Microphone"); }, toolTip = "Stutters the voice of whoever your hand desires by muting and unmuting them if they're using the menu.", legal = true},
+
+                new Module { name = "Admin Jumpscare Gun", method = Admin.AdminJumpscareGun, toolTip = "Jumpscares whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Jumpscare All", method = Admin.AdminJumpscareAll, isTogglable = false, toolTip = "Jumpscares everyone using the menu.", legal = true},
+
+                new Module { name = $"Admin Mute All {Bracket("green", "T")}", method = Admin.AdminMute, toolTip = "Mutes everyone while holding trigger.", legal = true},
+
+                new Module { name = "Admin Board Mute Gun", method =() => Admin.AdminBMuteGun(true), toolTip = "Mutes whoever your hand desires for everyone using the menu.", legal = true},
+                new Module { name = "Admin Board Unmute Gun", method =() => Admin.AdminBMuteGun(false), toolTip = "Unmutes whoever your hand desires for everyone using the menu.", legal = true},
+                new Module { name = "Admin Board Stutter Voice Gun", method =() => { Admin.AdminBMuteGun(true); Admin.AdminBMuteGun(false); }, toolTip = "Stutters the voice of whoever your hand desires for everyone using the menu by muting and unmuting them.", legal = true},
+
+                new Module { name = "Admin Board Mute All", method =() => Admin.AdminBMuteAll(true), isTogglable = false, toolTip = "Mutes everyone for players using the menu.", legal = true},
+                new Module { name = "Admin Board Unmute All", method =() => Admin.AdminBMuteAll(false), isTogglable = false, toolTip = "Unmutes everyone for players using the menu.", legal = true},
+                new Module { name = "Admin Board Stutter Voice All", method =() => { Admin.AdminBMuteAll(true); Admin.AdminBMuteAll(false); }, toolTip = "Stutters the voice of everyone for players using the menu by muting and unmuting them.", legal = true},
+
+                new Module { name = "Admin Disable Menu Gun", method =() => Admin.AdminLockdownGun(true), toolTip = "Disables the menu of whoever your hand desires if they're using one.", legal = true},
+                new Module { name = "Admin Enable Menu Gun", method =() => Admin.AdminLockdownGun(false), toolTip = "Enables the menu of whoever your hand desires if they're using one.", legal = true},
+
+                new Module { name = "Admin Disable Menu All", method =() => Admin.AdminLockdownAll(true), toolTip = "Disables the menu of whoever your hand desires if they're using one.", legal = true},
+                new Module { name = "Admin Enable Menu All", method =() => Admin.AdminLockdownAll(false), toolTip = "Enables the menu of whoever your hand desires if they're using one.", legal = true},
+
+
+
+                new Module { name = "Admin Teleport Gun", method = Admin.AdminTeleportGun, toolTip = "Teleports whoever using the menu to wherever your hand desires.", legal = true},
+                new Module { name = "Admin Fling Gun", method = Admin.AdminFlingGun, toolTip = "Flings whoever your hand desires upwards.", legal = true},
+                new Module { name = "Admin Strangle", method = Admin.AdminStrangle, toolTip = "Strangles whoever you grab if they're using the menu.", legal = true},
+                new Module { name = "Admin Fake Cosmetics", displayName = "Admin Spoof Cosmetics", method =() => Cosmetics.AdminSpoofCosmetics(), enableMethod =() => { ManagerRegistry.NetworkSystem.OnPlayerJoined += Cosmetics.OnPlayerJoinSpoof; Cosmetics.AdminSpoofCosmetics(true); }, disableMethod =() => { ManagerRegistry.NetworkSystem.OnPlayerJoined -= Cosmetics.OnPlayerJoinSpoof; Cosmetics.oldCosmetics = null; }, toolTip = "Makes everyone using the menu see whatever cosmetics you have on as if you owned them.", legal = true},
+
+                new Module { name = "Admin Lightning Gun", method = Admin.LightningGun, toolTip = "Spawns lightning wherever your hand desires.", legal = true},
+                new Module { name = "Admin Lightning Aura", method = Admin.LightningAura, toolTip = "Spawns lightning wherever your hand desires.", legal = true},
+                new Module { name = "Admin Lightning Rain", method = Admin.LightningRain, toolTip = "Rains lightning around you and strikes whoever you hit.", legal = true},
+
+                new Module { name = $"Admin Laser {Bracket("green", "A")}", method = Admin.AdminLaser, toolTip = "Shines a red laser out of your hand when holding <color=green>A</color> or <color=green>X</color>.", legal = true},
+                new Module { name = $"Admin Beam {Bracket("green", "T")}", method = Admin.AdminBeam, toolTip = "Shines a rainbow spinning laser out of your head when holding <color=green>trigger</color>.", legal = true},
+
+
+                new Module { name = "NotifLabel", displayName = "No Notification Set", label = true, legal = true},
+                new Module { name = "Set Notification", isTogglable = false, method = Admin.GetTargetNotification, toolTip = "Changes the notification text. The notification text is based off of what you type into the search bar.", legal = true},
+                new Module { name = "Admin Notify Self", isTogglable = false, method = Admin.NotifySelf, toolTip = "Sends a notification to yourself. The notification text is based off of what you type into the search bar.", legal = true},
+                new Module { name = "Admin Notify Gun", method = Admin.NotifyGun, toolTip = "Sends a notification to whoever your hand desires. The notification text is based off of what you type into the search bar.", legal = true},
+                new Module { name = "Admin Notify All", isTogglable = false, method = Admin.NotifyAll, toolTip = "Sends a notification to everyone using the menu. The notification text is based off of what you type into the search bar.", legal = true},
+
+                new Module { name = "Admin Join Gun", enableMethod = Admin.GetTargetNotification, method = Admin.JoinGun, toolTip = "Brings whoever your hand desires to a room. The room is based off of what you type into the search bar.", legal = true},
+                new Module { name = "Admin Join All", isTogglable = false, method = Admin.JoinAll, toolTip = "Brings everyone using the menu to a room. The room is based off of what you type into the search bar.", legal = true},
+                new Module { name = "Admin Network Scale", method = Admin.AdminNetworkScale, disableMethod = Admin.UnAdminNetworkScale, toolTip = "Networks your scale to others with the menu.", legal = true},
+
+
+                new Module { name = "Admin Levitate All", method = Admin.FlyAllUsing, toolTip = "Sends everyone using the menu flying away upwards.", legal = true},
+                new Module { name = "Admin Bring Gun", method = Admin.AdminBringGun, toolTip = "Brings whoever your hand desires to you if they're using the menu.", legal = true},
+                new Module { name = "Admin Bring All", method = Admin.BringAllUsing, toolTip = "Brings everyone using the menu to you.", legal = true},
+                new Module { name = "Admin Bring Hand All", method = Admin.BringHandAllUsing, toolTip = "Brings everyone using the menu to your hand.", legal = true},
+                new Module { name = "Admin Bring Head All", method = Admin.BringHeadAllUsing, toolTip = "Brings everyone using the menu to your head.", legal = true},
+                new Module { name = "Admin Orbit All", method = Admin.OrbitAllUsing, toolTip = "Makes everyone using the menu orbit you.", legal = true},
+
+                new Module { name = "Admin Lag Gun", method = Admin.AdminLagGun, toolTip = "Lags whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Lag All", method = Admin.AdminLagAll, toolTip = "Lags everyone using the menu.", legal = true},
+                new Module { name = "Admin Lag Spike Gun", method = Admin.AdminLagSpikeGun, toolTip = "Lag spikes whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Lag Spike All", method = Admin.AdminLagSpikeAll, isTogglable = false, toolTip = "Lag spikes everyone using the menu.", legal = true},
+
+                new Module { name = "Admin Vibrate Gun", method = Admin.AdminVibrateGun, toolTip = "Vibrate whoever your hand desires if they're using the menu.", legal = true},
+                new Module { name = "Admin Vibrate All", method = Admin.AdminVibrateAll, isTogglable = false, toolTip = "Vibrates everyone using the menu.", legal = true},
+
+                new Module { name = "Admin Block Gun", method = Admin.AdminBlockGun, toolTip = "Disables whoever your hand desires from joining servers for 5 minutes if they're using the menu.", legal = true},
+                new Module { name = "Admin Announce Block Gun", method =() => Admin.AdminABlockGun(false), toolTip = "Block gun, but it sends a notification to everyone using the menu that the target was blocked.", legal = true},
+                new Module { name = "Silent Announce Block Gun", method =() => Admin.AdminABlockGun(true), toolTip = "Block gun, but it sends a notification to everyone using the menu that the target was blocked. Hides your name.", legal = true},
+
+                new Module { name = "Admin Open Menu Gun", method =() => Admin.AdminButtonPressGun("lSecondary"), toolTip = "Force a player to open their menu.", legal = true},
+                new Module { name = "Admin Toggle Invis Gun", method =() => Admin.AdminButtonPressGun("rSecondary"), toolTip = "Force a player to toggle invisibility mod.", legal = true},
+
+                new Module { name = "Admin Punch Mod", method = Admin.AdminPunchMod, toolTip = "Flings people when you punch them if they're using the menu.", legal = true},
+
+                new Module { name = "No Admin Indicator", enableMethod = Admin.EnableNoAdminIndicator, method = Admin.NoAdminIndicator, disableMethod = Admin.AdminIndicatorBack, toolTip = "Disables the cone that appears above your head to others with the menu.", legal = true},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            },
+
+            ["Mod Givers"] = new[]
+            {
+                new Module { name = "Exit Admin Mod Givers", method =() => CurrentCategoryName = "Admin Mods", isTogglable = false, toolTip = "Returns you back to the Admin mods.", legal = true},
+                new Module { name = "Give Fly Gun", method = Admin.AdminGiveFlyGun, toolTip = "Gives whoever you want fly when they hold their right thumb down if they're using console."},
+                new Module { name = "Give Trigger Fly Gun", method = Admin.AdminGiveTriggerFlyGun, toolTip = "Gives whoever you want fly when they hold their trigger down if they're using console."},
+                new Module { name = "Give Speed Boost Gun", method = Admin.AdminGiveSpeedGun, toolTip = "Gives whoever you want speed boost if they're using console."},
+                new Module { name = "Give Low Gravity Gun", method = Admin.AdminGiveLowGravity, toolTip = "Gives whoever you want low gravity if they're using console."},
+            },
+
         };
 
         private static string _currentCategoryName = "Main";
@@ -3968,16 +3885,6 @@ namespace iiMenu.Modules
                                                     $"Error with mod {target.name} at {exc.StackTrace}: {exc.Message}");
                                                 }
                                         }
-                                        try
-                                        {
-                                            if (fromMenu && !ignoreForce && ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId) && rightJoystickClick && Networking.InRoom)
-                                            {
-                                                Console.ExecuteCommand("forceenable", ReceiverGroup.Others, target.name, target.enabled);
-                                                Notifications.SendFormat("purple", "ADMIN", "Force enabled mod for other menu users.");
-                                                References.LocalRig.PlayHandTapLocal(50, rightHand, 0.4f);
-                                            }
-                                        }
-                                        catch { }
 
                                         break;
                                     }
