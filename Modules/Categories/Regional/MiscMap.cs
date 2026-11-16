@@ -161,29 +161,6 @@ namespace iiMenu.Modules.Categories.Regional
                 enemy.InstantDeath();
         }
 
-        /// <summary>
-        /// Saves everyone's player ids and info to a txt file in your game folder.
-        /// </summary>
-        public static void GetAllIds()
-        {
-            if (!PhotonNetwork.InRoom)
-                return;
-
-            string output = $"IDS GRABBED WITH ii's Stupid Menu^2 | ROOM: {PhotonNetwork.CurrentRoom.Name} | MODE: {ManagerRegistry.GorillaGameManager.GameType()}\n\n";
-            foreach (Player player in PhotonNetwork.PlayerList)
-            {
-                VRRig rig = iiMenu.Extensions.Players.GetVRRigFromPlayer(player);
-                if (rig == null)
-                    continue;
-
-                Color color = rig.playerColor;
-                output += $"NAME: {player.NickName} | ID: {player.UserId} | COLOR CODE: {Mathf.RoundToInt(color.r * 9f)}{Mathf.RoundToInt(color.g * 9f)}{Mathf.RoundToInt(color.b * 9f)}\n";
-            }
-
-            System.IO.File.WriteAllText(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "Player_IDS.txt"), output);
-            iiMenu.Libraries.Interface.Notifications.SendFormat("green", "SUCCESS", "Saved all ids to your BepInEx folder.");
-        }
-
         private static readonly string[] GhostCodes = { "SREN17", "SREN18", "DAISY09", "PBBV", "J3VU", "ECHO", "STATUE", "BANSHEE", "NULL", "RUN", "TIPTOE" };
 
         /// <summary>

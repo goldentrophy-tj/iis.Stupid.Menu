@@ -719,7 +719,7 @@ namespace iiMenu.Modules.Categories
                 colors = data[1].Split(";").Select(HexToColor).ToArray();
             }
             else
-                File.WriteAllText(fileName, "iiMenu;me\n9b59b6;ffffff");
+                File.WriteAllText(fileName, "iiMenu;me\nff8000;ffffff");
 
             string name = names[Random.Range(0, names.Length)];
             Color color = colors[Random.Range(0, colors.Length)];
