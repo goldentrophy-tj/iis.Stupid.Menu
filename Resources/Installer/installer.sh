@@ -51,7 +51,7 @@ echo "BepInEx successfully installed!"
 echo ""
 echo "Step 5. Fetching latest ii's Stupid Menu² release..."
 PLUGIN_URL=$(curl -fsSL "$IIS_STUPID_MENU_SQUARED_REPO" | jq -er \
-    --arg pattern "^iis_Stupid_Menu\.dll$" '
+    --arg pattern "^ii's Stupid Menu\.dll$" '
     [.assets[]
     | select(.name | test($pattern))
     | .browser_download_url]
@@ -61,10 +61,10 @@ PLUGIN_URL=$(curl -fsSL "$IIS_STUPID_MENU_SQUARED_REPO" | jq -er \
 ')
 
 echo "Step 6. Downloading ii's Stupid Menu²..."
-curl -fL "$PLUGIN_URL" -o "$TEMP_DIR/iis_Stupid_Menu.dll"
+curl -fL "$PLUGIN_URL" -o "$TEMP_DIR/ii's Stupid Menu.dll"
 PLUGIN_DIR="$GAME_DIR/BepInEx/plugins"
 mkdir -p "$PLUGIN_DIR"
-cp "$TEMP_DIR/iis_Stupid_Menu.dll" "$PLUGIN_DIR/"
+cp "$TEMP_DIR/ii's Stupid Menu.dll" "$PLUGIN_DIR/" # and this as well grosh
 echo "ii's Stupid Menu² successfully installed!"
 
 echo ""
