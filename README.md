@@ -1,6 +1,3 @@
-Thank you guys for 2 years, it's been a pleasure <3
-
-
 <p align="center">
   <a href="#"><img src="Resources/GitHub/icon.png"></a>
   <a href="#"><img src="Resources/GitHub/title.png"></a>
