@@ -15,7 +15,7 @@
 
 # <img src="Resources/GitHub/cone-emoji.png" height=26px> ii's Stupid Menu  
 
-ii's Stupid Menu² is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://github.com/iiDk-the-actual). Previously, this project had been abandoned due to lack of motivation and constant harassment.. but has now been brought back with a fresh codebase and brand new features for everyone! Yes, this is the original project. 
+ii's Stupid Menu² is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://tianjo.cc/iidk). Previously, this project had been abandoned due to lack of motivation and constant harassment.. but has now been brought back with a fresh codebase and brand new features for everyone! Yes, this is the original project. 
 Whether you just want mods, are a developer, or anything inbetween, this menu has you covered. Designed to be **as useful as possible**, it includes a variety of features and options that let you customize your modding experience to your heart's content.  
 
 > Why settle for boring when you can have *stupidly* good?  
@@ -55,8 +55,6 @@ Let's bring back the collaboration of modding. No paywalls, no secrets, no malwa
 1. **Download** the latest release **[here](https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest)**
 2. **Drag & Drop** `iis_Stupid_Menu.dll` into your plugins folder  
 3. **Launch** Gorilla Tag and enjoy!
-
-> By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/privacy).
 
 **🧱 From Source Code (for developers!)**
 
@@ -139,6 +137,7 @@ If you wish to support me, here are some of the ways you can!
 > Menu sends requests to https://lazypy.ro for many TTS voices.<br>
 > Menu connects to wss://iidk.online for friend system and administrative purposes.<br>
 > The donate, search, star and speak symbols are made by [Icons8](https://icons8.com).
+> By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/privacy).
 
 > ii's Stupid Menu  README.md<br>
 > A mod menu for Gorilla Tag with over 1000+ mods
