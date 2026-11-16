@@ -196,7 +196,7 @@ namespace iiMenu.Frontend
                             videoPlayer = new GameObject("iiMenu_VideoPlayer").AddComponent<VideoPlayer>();
                             videoPlayer.playOnAwake = true;
                             videoPlayer.isLooping = true;
-                            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Themes/badapple.mp4";
+                            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Themes/badapple.webm";
 
                             RenderTexture rt = new RenderTexture(192, 144, 0);
                             rt.Create();

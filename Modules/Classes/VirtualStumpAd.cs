@@ -128,7 +128,7 @@ namespace iiMenu.Modules.Classes
 
                 videoPlayer = featuredMapImage.GetOrAddComponent<VideoPlayer>();
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
-                videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/vstump-video.mp4";
+                videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/vstump-video.webm";
 
                 RenderTexture rt = new RenderTexture(512, 512, 0);
                 videoPlayer.targetTexture = rt;

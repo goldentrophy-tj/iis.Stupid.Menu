@@ -74,8 +74,8 @@ Let's bring back the collaboration of modding. No paywalls, no secrets, no malwa
 |------------------|------|--------|--------|--------|--------|
 |<img src="Resources/Git/windows-10.png" height=20px> Windows 10|✅|✅|✅|✅|✅|
 |<img src="Resources/Git/windows-11.png" height=20px> Windows 11|✅|✅|✅|✅|✅|
-|<img src="Resources/Git/macos.png" height=20px> Mac OS|✅|✅|✅|✅|❌|
-|<img src="Resources/Git/linux.png" height=20px> Linux|✅|✅|✅|✅|❌|
+|<img src="Resources/Git/macos.png" height=20px> Mac OS|✅|✅|✅|✅|✅|
+|<img src="Resources/Git/linux.png" height=20px> Linux|✅|✅|✅|✅|✅|
 
 > ✅ Works as intended ; ⚠️ Semi functional ; ❌ Does not work ; ❓ Untested
 
@@ -133,7 +133,7 @@ If you wish to support me, here are some of the ways you can!
 > [!NOTE] 
 > This product is not affiliated with Gorilla Tag or Another Axiom LLC and is not endorsed or otherwise sponsored by Another Axiom LLC. Portions of the materials contained herein are property of Another Axiom LLC. © 2026 Another Axiom LLC.<br>
 > Menu sends requests to https://iidk.online for telemetry, administrative, and TTS (text to speech) purposes.<br>
-> Menu sends requests to https://text.pollinations.ai for the mod **AI Assistant**. (when enabled)<br>
+> Menu sends requests to https://oai.endpoints.kepler.ai.cloud.ovh.net/ for the mod **AI Assistant**. (when enabled)<br>
 > Menu sends requests to https://lazypy.ro for many TTS voices.<br>
 > Menu connects to wss://iidk.online for friend system and administrative purposes.<br>
 > The donate, search, star and speak symbols are made by [Icons8](https://icons8.com).

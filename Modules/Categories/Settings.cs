@@ -2780,7 +2780,7 @@ namespace iiMenu.Modules.Categories
             }
 
             VideoPlayer videoPlayer = TutorialObject.transform.Find("Video").GetComponent<VideoPlayer>();
-            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Tutorial/tutorial-{videoName}.mp4";
+            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Tutorial/tutorial-{videoName}.webm";
             videoPlayer.isLooping = true;
 
             videoPlayer.AddComponent<TutorialButton>().buttonType = TutorialButton.ButtonType.Pause;
@@ -5137,6 +5137,9 @@ exit 0";
             menuIntro.transform.rotation = References.BodyCollider.transform.rotation;
 
             VideoPlayer videoPlayer = menuIntro.transform.Find("Video").GetComponent<VideoPlayer>();
+            videoPlayer.source = VideoSource.Url;
+            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Intro/gameboy.webm";
+            videoPlayer.Prepare();
             ParticleSystem particleSystem = menuIntro.transform.Find("Particles").GetComponent<ParticleSystem>();
 
             Color backgroundColor = Color.white;
