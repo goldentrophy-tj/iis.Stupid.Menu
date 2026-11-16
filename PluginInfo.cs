@@ -27,7 +27,7 @@ namespace iiMenu
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
         public const string BuildTimestamp = "2026-11-16T21:09:18Z";
-        public const string Version = "8.3.0";
+        public const string Version = "8.4.0";
 
         public const string BaseDirectory =
 #if LEGAL || LEGAL_DEBUG
