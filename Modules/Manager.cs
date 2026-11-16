@@ -699,9 +699,9 @@ namespace iiMenu.Modules
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything."},
 
                 new Module { name = "Anti Guardian Fling", enableMethod =() => AntiGuardianFling.enabled = true, disableMethod =() => AntiGuardianFling.enabled = false, toolTip = "Prevents guardians from grabbing and flinging you."},
-                new Module { name = "Anti Deep Check (This Menu)", method = Safety.ToggleAntiDeepCheckMenu, toolTip = "Hides the menu file from deep checks."},
-                new Module { name = "Anti Deep Check (All Plugins)", method = Safety.ToggleAntiDeepCheckPlugins, toolTip = "Hides all the files inside your plugins folder from deep checks."},
-                new Module { name = "Anti Deep Check (BepInEx)", method = Safety.ToggleAntiDeepCheckBepInEx, toolTip = "Hides the BepInEx folder from your Gorilla Tag game folder."},
+                new Module { name = $"Anti Deep Check {Bracket("green", "Overlay")}", method = Safety.ToggleAntiDeepCheckMenu, toolTip = "Hides the menu file from deep checks."},
+                new Module { name = $"Anti Deep Check {Bracket("green", "All")}", method = Safety.ToggleAntiDeepCheckPlugins, toolTip = "Hides all the files inside your plugins folder from deep checks."},
+                new Module { name = $"Anti Deep Check {Bracket("green", "BepInEx")}", method = Safety.ToggleAntiDeepCheckBepInEx, toolTip = "Hides the BepInEx folder from your Gorilla Tag game folder."},
 
                 new Module { name = $"Show Anti Cheat Reports {Bracket("green", "Self")}", enableMethod =() => SendReport.AntiCheatSelf = true, disableMethod =() => SendReport.AntiCheatSelf = false, toolTip = "Gives you a notification every time you have been reported by the anti cheat."},
                 new Module { name = $"Show Anti Cheat Reports {Bracket("green", "All")}", enableMethod =() => SendReport.AntiCheatAll = true, disableMethod =() => SendReport.AntiCheatAll = false, toolTip = "Gives you a notification every time anyone has been reported by the anti cheat."},
@@ -997,6 +997,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Infection & Tag Mods", method =() => CurrentCategoryName = "Infection & Tag Mods", isTogglable = false, toolTip = "Opens the infection and tag mods. These also work in hunt."},
                 new Module { name = "Hunt Mods", method =() => CurrentCategoryName = "Hunt Mods", isTogglable = false, toolTip = "Opens the hunt specific mods."},
+                new Module { name = "Guardian Mods", method =() => CurrentCategoryName = "Guardian Mods", isTogglable = false, toolTip = "Opens the guardian specific mods."},
                 new Module { name = "Super Infection Mods", method =() => CurrentCategoryName = "Super Infection Mods", isTogglable = false, toolTip = "Opens the super infection mods."},
                 new Module { name = "Paintbrawl Mods", method =() => CurrentCategoryName = "Paintbrawl Mods", isTogglable = false, toolTip = "Opens the paintbrawl mods."},
             },
@@ -1082,23 +1083,59 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "VIM Mute All", enableMethod = Master.VIMMuteAll, disableMethod = Master.VIMUnmuteAll, toolTip = "Mutes everyone if you created the room as a fan club subscriber." },
                 new Module { master = true, name = "Gray Zone", enableMethod = Master.ActivateGrayZone, disableMethod = Master.DeactivateGrayZone, toolTip = "Forces the gray zone event to stay active permanently. Requires master client." },
                 new Module { master = true, name = "Spam Gray Zone", enableMethod = Master.EnableSpamGrayZone, method = Master.SpamGrayZone, disableMethod = Master.DisableSpamGrayZone, toolTip = "Rapidly toggles the gray zone event on and off. Requires master client." },
-                new Module { master = true, name = "Guardian Spam", enableMethod = Master.EnableGuardianSpam, disableMethod = Master.DisableGuardianSpam, toolTip = "Spams random players as the guardian in the guardian game mode. Requires master client." },
-                new Module { master = true, name = "Steal Terminal", method = Master.StealTerminal, isTogglable = false, toolTip = "Takes driver control of the custom maps terminal."},
-                new Module { master = true, name = "Lock Terminal", method = Master.LockTerminal, isTogglable = false, toolTip = "Toggles the custom maps terminal's control lock."},
-                new Module { master = true, name = "Clear Terminal", method = Master.ClearTerminal, isTogglable = false, toolTip = "Clears whatever is currently loaded on the custom maps terminal."},
-                new Module { master = true, name = "Spaz Terminal Maps", method = Master.SpazTerminalMaps, toolTip = "Repeatedly randomizes the map on the custom maps terminal."},
-                new Module { master = true, name = "Spaz Terminal Searches", method = Master.SpazTerminalSearches, toolTip = "Repeatedly spams invalid map searches on the custom maps terminal."},
+                
+            },
+
+            ["Guardian Mods"] = new[]
+            {
+                new Module { name = "Always Guardian", method = Overpowered.AlwaysGuardian, disableMethod = Rig.EnableRig, toolTip = "Makes you always the guardian."},
+                new Module { name = "Guardian Protector", method = Overpowered.GuardianProtector, toolTip = "Pushes people away from the guardian moon if they try to approach it."},
+
+                new Module { name = "Guardian Grab Gun", method = Overpowered.GuardianGrabGun, toolTip = "Grabs whoever your hand desires if you're the guardian."},
+                new Module { name = $"Guardian Grab All {Bracket("green", "G")}", method = Overpowered.GuardianGrabAll, toolTip = "Grabs everyone in the room if you're the guardian."},
+
+                new Module { name = "Guardian Release Gun", method = Overpowered.GuardianReleaseGun, toolTip = "Releases whoever your hand desires if you're the guardian."},
+                new Module { name = $"Guardian Release All {Bracket("green", "T")}", method = Overpowered.GuardianReleaseAll, toolTip = "Releases everyone in the room if you're the guardian."},
+
+                new Module { name = "Guardian Fling Gun", method = Overpowered.GuardianFlingGun, toolTip = "Flings whoever your hand desires."},
+                new Module { name = $"Guardian Fling All {Bracket("green", "T")}", method = Overpowered.GuardianFlingAll, toolTip = "Flings everyone in the room."},
+
+                new Module { name = "Guardian Bring Gun", method = Overpowered.GuardianBringGun, toolTip = "Brings whoever your hand desires towards you."},
+                new Module { name = $"Guardian Bring All {Bracket("green", "T")}", method = Overpowered.GuardianBringAll, toolTip = "Brings everyone in the room towards you."},
+
+                new Module { name = "Guardian Bring All Gun", method = Overpowered.GuardianBringAllGun, toolTip = "Brings everyone in the room towards wherever your hand desires."},
+
+                new Module { name = "Guardian Bring Away Gun", method = Overpowered.GuardianBringAwayGun, toolTip = "Brings whoever your hand desires towards you."},
+                new Module { name = $"Guardian Bring Away All {Bracket("green", "T")}", method = Overpowered.GuardianBringAwayAll, toolTip = "Brings everyone in the room towards you."},
+
+                new Module { name = "Bring Away All Gun", method = Overpowered.GuardianBringAwayAllGun, toolTip = "Brings everyone in the room towards wherever your hand desires."},
+
+                new Module { name = "Guardian Anti Stump", method = Overpowered.GuardianAntiStump, toolTip = "Anyone who gets too close to the stump entrance will be launched away."},
+
+                new Module { name = $"Guardian Orbit All {Bracket("green", "T")}", method = Overpowered.GuardianOrbitAll, toolTip = "Orbits everyone in the room around you."},
+
+                new Module { name = "Guardian Punch Mod", method = Overpowered.GuardianPunchMod, toolTip = "Flings people when you punch them."},
+                new Module { name = "Guardian Boxing", method = Overpowered.GuardianBoxing, toolTip = "Lets everyone in the room punch eachother."},
+
+                new Module { name = "Guardian Give Fly Gun", method = Overpowered.GuardianGiveFlyGun, toolTip = "Gives whoever you want fly when they hold their right thumb down."},
+                new Module { name = "Guardian Give Fly All", method = Overpowered.GuardianGiveFlyAll, toolTip = "Gives everyone in the room fly when they hold their right thumb down."},
+
+                new Module { name = "Guardian Spaz Player Gun", method = Overpowered.GuardianSpazPlayerGun, toolTip = "Spazzes out whoever your hand desires."},
+                new Module { name = $"Guardian Spaz All Players {Bracket("green", "T")}", method = Overpowered.GuardianSpazAllPlayers, toolTip = "Spazzes out everyone in the room."},
+
+                new Module { name = $"Guardian Effect Spam Hands {Bracket("green", "G")}", method = Overpowered.GuardianEffectSpamHands, toolTip = "Spawns effects when holding <color=green>grip</color>."},
+                new Module { name = "Effect Spam Gun", method = Overpowered.GuardianEffectSpamGun, displayName = "Guardian Effect Spam Gun", toolTip = "Spawns effects wherever your hand desires."},
+
+                new Module { name = "Guardian Freeze Gun", method = Overpowered.GuardianPhysicalFreezeGun, toolTip = "Freezes whoever your hand desires." },
+                new Module { name = $"Guardian Freeze All {Bracket("green", "T")}", method = Overpowered.GuardianPhysicalFreezeAll, toolTip = "Freezes everyone in the room when holding <color=green>trigger</color>." },
+
                 new Module { master = true, name = "Guardian Self", method = Master.GuardianSelf, isTogglable = false, toolTip = "Makes you red."},
                 new Module { master = true, name = "Guardian Gun", method = Master.GuardianGun, toolTip = "Makes whoever your hand desires the guardian."},
                 new Module { master = true, name = "Guardian All", method = Master.GuardianAll, isTogglable = false, toolTip = "Makes everyone in the room the guardian."},
                 new Module { master = true, name = "Unguardian Self", method = Master.UnguardianSelf, isTogglable = false, toolTip = "Removes you from the guardian position."},
                 new Module { master = true, name = "Unguardian Gun", method = Master.UnguardianGun, toolTip = "Removes whoever your hand desires from the guardian position."},
                 new Module { master = true, name = "Unguardian All", method = Master.UnguardianAll, isTogglable = false, toolTip = "Removes everyone in the room from the guardian position."},
-                new Module { master = true, name = "Guardian Spaz", method = Master.GuardianSpaz, toolTip = "Spams the guardian position for everyone in the room."},
-                new Module { master = true, name = "Takeover All Terminals", method = Master.TakeoverAllTerminals, isTogglable = false, toolTip = "Unlocks the terminal for everyone and makes you the driver in the virtual stump."},
-                new Module { master = true, name = "Guardian Fling Gun", method = Master.GuardianFlingGun, toolTip = "Launches whoever your hand desires using the guardian launch. You must be guardian."},
-                new Module { master = true, name = $"Guardian Fling All {Bracket("green", "T")}", method = Master.GuardianFlingAll, toolTip = "Launches everyone in the room using the guardian launch when holding <color=green>trigger</color>. You must be guardian."},
-                new Module { master = true, name = $"Guardian Spaz Launch All {Bracket("green", "T")}", method = Master.GuardianSpazLaunchAll, toolTip = "Rapidly launches random players using the guardian launch when holding <color=green>trigger</color>. You must be guardian."},
+                new Module { master = true, name = "Guardian Spaz", method = Master.GuardianSpaz, toolTip = "Spams the guardian position for everyone in the room."}
             },
 
             ["Super Infection Mods"] = new[]
@@ -1457,8 +1494,6 @@ namespace iiMenu.Modules
             ["Fun Mods"] = new[]
             {
                 new Module { name = "Exit Fun Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
-
-                new Module { name = "Custom Map Mods", aliases = new[] { "Virtual Stump Mods" }, method =() => CurrentCategoryName = "Custom Map Mods", isTogglable = false, toolTip = "Opens the custom map mods tab."},
 
                 new Module { name = "Upside Down Head", method = Fun.UpsideDownHead, disableMethod = Rig.FixHead, toolTip = "Flips your head upside down on the Z axis."},
                 new Module { name = "Backwards Head", method = Fun.BackwardsHead, disableMethod = Rig.FixHead, toolTip = "Rotates your head 180 degrees on the Y axis."},
@@ -1859,6 +1894,7 @@ namespace iiMenu.Modules
                 new Module { name = "Block Mods", method =() => CurrentCategoryName = "Block Mods", isTogglable = false, toolTip = "Opens the building block mods."},
                 new Module { name = "Ghost Reactor Mods", method =() => CurrentCategoryName = "Ghost Reactor Mods", isTogglable = false, toolTip = "Opens the ghost reactor mods."},
                 new Module { name = "Critters Mods", method =() => CurrentCategoryName = "Critters Mods", isTogglable = false, toolTip = "Opens the critters mods."},
+                new Module { name = "Custom Map Mods", aliases = new[] { "Virtual Stump Mods" }, method =() => CurrentCategoryName = "Custom Map Mods", isTogglable = false, toolTip = "Opens the custom map mods tab."},
                 new Module { name = "Misc Map Mods", method =() => CurrentCategoryName = "Misc Map Mods", isTogglable = false, toolTip = "Opens miscellaneous map-specific mods."},
             },
 
@@ -2651,27 +2687,7 @@ namespace iiMenu.Modules
                 new Module { name = "Open All Elevators", method = Fun.OpenAllElevators, isTogglable = false, toolTip = "Opens every elevator door on the map."},
                 new Module { name = "Close All Elevators", method = Fun.CloseAllElevators, isTogglable = false, toolTip = "Closes every elevator door on the map."},
 
-                new Module { name = "Always Guardian", method = Overpowered.AlwaysGuardian, disableMethod = Rig.EnableRig, toolTip = "Makes you always the guardian."},
-                new Module { name = "Guardian Protector", method = Overpowered.GuardianProtector, toolTip = "Pushes people away from the guardian moon if they try to approach it."},
-
-                new Module { name = "Guardian Grab Gun", method = Overpowered.GuardianGrabGun, toolTip = "Grabs whoever your hand desires if you're the guardian."},
-                new Module { name = $"Guardian Grab All {Bracket("green", "G")}", method = Overpowered.GuardianGrabAll, toolTip = "Grabs everyone in the room if you're the guardian."},
-
-                new Module { name = "Guardian Release Gun", method = Overpowered.GuardianReleaseGun, toolTip = "Releases whoever your hand desires if you're the guardian."},
-                new Module { name = $"Guardian Release All {Bracket("green", "T")}", method = Overpowered.GuardianReleaseAll, toolTip = "Releases everyone in the room if you're the guardian."},
-
-                new Module { name = "Guardian Fling Gun", method = Overpowered.GuardianFlingGun, toolTip = "Flings whoever your hand desires."},
-                new Module { name = $"Guardian Fling All {Bracket("green", "T")}", method = Overpowered.GuardianFlingAll, toolTip = "Flings everyone in the room."},
-
-                new Module { name = "Guardian Bring Gun", method = Overpowered.GuardianBringGun, toolTip = "Brings whoever your hand desires towards you."},
-                new Module { name = $"Guardian Bring All {Bracket("green", "T")}", method = Overpowered.GuardianBringAll, toolTip = "Brings everyone in the room towards you."},
-
-                new Module { name = "Guardian Bring All Gun", method = Overpowered.GuardianBringAllGun, toolTip = "Brings everyone in the room towards wherever your hand desires."},
-
-                new Module { name = "Guardian Bring Away Gun", method = Overpowered.GuardianBringAwayGun, toolTip = "Brings whoever your hand desires towards you."},
-                new Module { name = $"Guardian Bring Away All {Bracket("green", "T")}", method = Overpowered.GuardianBringAwayAll, toolTip = "Brings everyone in the room towards you."},
-
-                new Module { name = "Bring Away All Gun", method = Overpowered.GuardianBringAwayAllGun, toolTip = "Brings everyone in the room towards wherever your hand desires."},
+                
 
                 new Module { name = "Barrel Crash Gun", method = Overpowered.BarrelCrashGun, toolTip = "Crashes whoever your hand desires with a barrel." },
                 new Module { name = "Barrel Crash All", method = Overpowered.BarrelCrashAll, isTogglable = false, toolTip = "Crashes everyone in the room with a barrel." },
@@ -2685,25 +2701,7 @@ namespace iiMenu.Modules
                 new Module { name = "Barrel Fling Towards All", method = Overpowered.BarrelFlingTowardsAll, isTogglable = false, toolTip = "Flings everyone in the room towards you with a barrel." },
                 new Module { name = "Barrel Punch Mod", method = Overpowered.BarrelPunchMod, isTogglable = false, toolTip = "Punches anyone near your hands with a barrel." },
 
-                new Module { name = "Guardian Anti Stump", method = Overpowered.GuardianAntiStump, toolTip = "Anyone who gets too close to the stump entrance will be launched away."},
-
-                new Module { name = $"Guardian Orbit All {Bracket("green", "T")}", method = Overpowered.GuardianOrbitAll, toolTip = "Orbits everyone in the room around you."},
-
-                new Module { name = "Guardian Punch Mod", method = Overpowered.GuardianPunchMod, toolTip = "Flings people when you punch them."},
-                new Module { name = "Guardian Boxing", method = Overpowered.GuardianBoxing, toolTip = "Lets everyone in the room punch eachother."},
-
-                new Module { name = "Guardian Give Fly Gun", method = Overpowered.GuardianGiveFlyGun, toolTip = "Gives whoever you want fly when they hold their right thumb down."},
-                new Module { name = "Guardian Give Fly All", method = Overpowered.GuardianGiveFlyAll, toolTip = "Gives everyone in the room fly when they hold their right thumb down."},
-
-                new Module { name = "Guardian Spaz Player Gun", method = Overpowered.GuardianSpazPlayerGun, toolTip = "Spazzes out whoever your hand desires."},
-                new Module { name = $"Guardian Spaz All Players {Bracket("green", "T")}", method = Overpowered.GuardianSpazAllPlayers, toolTip = "Spazzes out everyone in the room."},
-
-                new Module { name = $"Guardian Effect Spam Hands {Bracket("green", "G")}", method = Overpowered.GuardianEffectSpamHands, toolTip = "Spawns effects when holding <color=green>grip</color>."},
-                new Module { name = "Effect Spam Gun", method = Overpowered.GuardianEffectSpamGun, displayName = "Guardian Effect Spam Gun", toolTip = "Spawns effects wherever your hand desires."},
-
-                new Module { name = "Guardian Freeze Gun", method = Overpowered.GuardianPhysicalFreezeGun, toolTip = "Freezes whoever your hand desires." },
-                new Module { name = $"Guardian Freeze All {Bracket("green", "T")}", method = Overpowered.GuardianPhysicalFreezeAll, toolTip = "Freezes everyone in the room when holding <color=green>trigger</color>." },
-
+                
                 new Module { name = "Delay Ban Gun", method = Overpowered.DelayBanGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans whoever your hand desires."},
                 new Module { name = "Delay Ban All", enableMethod = Overpowered.DelayBanAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans everyone in the room."},
 
@@ -3354,6 +3352,12 @@ namespace iiMenu.Modules
             ["Custom Map Mods"] = new[]
             {
                 new Module { name = "Exit Custom Map Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+                new Module { master = true, name = "Steal Terminal", method = Master.StealTerminal, isTogglable = false, toolTip = "Takes driver control of the custom maps terminal."},
+                new Module { master = true, name = "Lock Terminal", method = Master.LockTerminal, isTogglable = false, toolTip = "Toggles the custom maps terminal's control lock."},
+                new Module { master = true, name = "Clear Terminal", method = Master.ClearTerminal, isTogglable = false, toolTip = "Clears whatever is currently loaded on the custom maps terminal."},
+                new Module { master = true, name = "Spaz Terminal Maps", method = Master.SpazTerminalMaps, toolTip = "Repeatedly randomizes the map on the custom maps terminal."},
+                new Module { master = true, name = "Spaz Terminal Searches", method = Master.SpazTerminalSearches, toolTip = "Repeatedly spams invalid map searches on the custom maps terminal."},
+                new Module { master = true, name = "Takeover All Terminals", method = Master.TakeoverAllTerminals, isTogglable = false, toolTip = "Unlocks the terminal for everyone and makes you the driver in the virtual stump."},
                 new Module { name = "You have not loaded a map.", label = true }
             },
 

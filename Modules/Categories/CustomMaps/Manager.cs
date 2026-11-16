@@ -42,7 +42,17 @@ namespace iiMenu.Modules.Categories.CustomMaps
             currentMapId = overwriteId;
 
             string category = "Custom Map Mods";
-            List<Module> buttons = new List<Module> { new Module { name = "Exit Custom Map Mods", method = () => iiMenu.Modules.Manager.CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page." } };
+            List<Module> buttons = new List<Module> { new Module { name = "Exit Custom Map Mods", method = () => iiMenu.Modules.Manager.CurrentCategoryName = "Regional Mods", isTogglable = false, toolTip = "Returns you back to the main page." } };
+
+            buttons.AddRange(new[]
+            {
+                new Module { master = true, name = "Steal Terminal", method = Master.StealTerminal, isTogglable = false, toolTip = "Takes driver control of the custom maps terminal."},
+                new Module { master = true, name = "Lock Terminal", method = Master.LockTerminal, isTogglable = false, toolTip = "Toggles the custom maps terminal's control lock."},
+                new Module { master = true, name = "Clear Terminal", method = Master.ClearTerminal, isTogglable = false, toolTip = "Clears whatever is currently loaded on the custom maps terminal."},
+                new Module { master = true, name = "Spaz Terminal Maps", method = Master.SpazTerminalMaps, toolTip = "Repeatedly randomizes the map on the custom maps terminal."},
+                new Module { master = true, name = "Spaz Terminal Searches", method = Master.SpazTerminalSearches, toolTip = "Repeatedly spams invalid map searches on the custom maps terminal."},
+                new Module { master = true, name = "Takeover All Terminals", method = Master.TakeoverAllTerminals, isTogglable = false, toolTip = "Unlocks the terminal for everyone and makes you the driver in the virtual stump."},
+            });
 
             if (overwriteId != null)
             {
