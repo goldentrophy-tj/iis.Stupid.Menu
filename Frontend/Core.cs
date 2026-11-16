@@ -210,26 +210,6 @@ namespace iiMenu.Frontend
                         potatoTime = 0f;
                 }
 
-                if (adminTime != null && Networking.InRoom)
-                {
-                    if (PhotonNetwork.PlayerListOthers.Any(player => ServerData.Administrators.ContainsKey(player.UserId) && !Console.excludedCones.Contains(player)))
-                    {
-                        adminTime += Time.unscaledDeltaTime;
-                        if (adminTime > 10f)
-                        {
-                            adminTime = null;
-                            Achievements.Unlock(new Achievements.Achievement
-                            {
-                                name = "EEEEKK!",
-                                description = "Be in the same room as a Console administrator.",
-                                icon = "Images/Achievements/eeeekk.png"
-                            });
-                        }
-                    }
-                    else
-                        adminTime = 0f;
-                }
-
                 if (watermarkImage != null)
                     watermarkImage.GetComponent<RectTransform>().localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f - (rockWatermark ? (Mathf.Sin(Time.time * 2f) * 10f) : 0f)));
 
@@ -878,8 +858,7 @@ namespace iiMenu.Frontend
                 result = nonGlobalSearch && Manager.CurrentCategoryName != "Main"
              ? Manager.modules[Manager.CurrentCategoryName]
                     : Manager.modules.SelectMany(category =>
-               !isAdmin && (category.Key.Contains("Admin") || category.Key == "Mod Givers")
-                               ? Array.Empty<Module>() : category.Value);
+               (category.Key == "Admin Mods" || category.Key == "Mod Givers") && !Backend.Console.IsAdmin ? Array.Empty<Module>() : category.Value);
                 string query = (keyboardInput ?? "").Replace(" ", "").ToLowerInvariant();
                 result = result.Where(b => (!b.detected || allowDetected) && (!b.legacy || allowLegacy) &&
                            (b.aliases ?? Array.Empty<string>()).Concat(new[] { b.RenderName })
@@ -965,12 +944,6 @@ result = result.Where(b => b.legal || b.label);
 
             if (Menu.CreateMenu() == null) return;
 
-            if (Bootstrapper.FirstLaunch && !askedOnboardingQuestions)
-            {
-                askedOnboardingQuestions = true;
-                RunFirstLaunchOnboarding();
-            }
-
             if (dynamicAnimations)
                 Coroutines.instance.StartCoroutine(GrowCoroutine());
 
@@ -999,19 +972,6 @@ result = result.Where(b => b.legal || b.label);
             if (joystickMenu) return;
             if (reference == null)
                 CreateReference();
-        }
-
-        private static bool askedOnboardingQuestions;
-        private static void RunFirstLaunchOnboarding()
-        {
-            Prompt(
-                "Would you like to consent to optional logging and crash reports? Your support helps make our mods better.",
-                () => PromptSingle("You can always change your mind by toggling \"Disable Mod Telemetry\"."),
-                () =>
-                {
-                    Manager.Toggle("Disable Mod Telemetry");
-                    PromptSingle("You can always change your mind by toggling \"Disable Mod Telemetry\".");
-                });
         }
 
         public static event Action OnMenuClosed;
@@ -1362,7 +1322,6 @@ result = result.Where(b => b.legal || b.label);
                 colorChanger.overrideTransparency = false;
         }
 
-        public static bool isAdmin;
 
         public static IEnumerator GrowCoroutine()
         {
@@ -1597,10 +1556,7 @@ result = result.Where(b => b.legal || b.label);
                             {
                                 try
                                 {
-                                    if (((categoryEntry.Key.Contains("Admin") ||
-                                          categoryEntry.Key == "Mod Givers") &&
-                                         !isAdmin)
-                                        || (v.detected && !allowDetected)
+                                    if (((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin) || (v.detected && !allowDetected)
                                         || (v.legacy && !allowLegacy)
                                         || (Manager.CurrentCategoryName == "Main" && skipButtons.Contains(v.name)))
                                         continue;
@@ -1649,7 +1605,6 @@ result = result.Where(b => b.legal || b.label);
         private static float fpsAvgTime;
         private static float fpsAverageNumber;
         private static float? potatoTime = 0f;
-        private static float? adminTime = 0f;
         public static GameObject legacyGhostViewLeft;
         public static GameObject legacyGhostViewRight;
         public static Material GhostMaterial;

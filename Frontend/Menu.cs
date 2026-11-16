@@ -583,10 +583,7 @@ namespace iiMenu.Frontend
                                 {
                                     try
                                     {
-                                        if (((categoryEntry.Key.Contains("Admin") ||
-                                            categoryEntry.Key == "Mod Givers") &&
-                                            !isAdmin)
-                                            || (v.detected && !allowDetected)
+                                        if (((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin) || (v.detected && !allowDetected)
                                             || (v.legacy && !allowLegacy))
                                             continue;
 

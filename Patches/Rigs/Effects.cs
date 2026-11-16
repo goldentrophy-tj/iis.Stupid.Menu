@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Patches/Rigs/Effects.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -30,7 +30,7 @@ namespace iiMenu.Patches.Rigs
         public static bool Prefix(FXType fxType, IFXContext context, PhotonMessageInfoWrapped info = default(PhotonMessageInfoWrapped))
         {
             NetPlayer player = info.Sender;
-            if (player != null && Console.ShouldBypassChecks(player))
+            if (player != null && player.IsLocal)
             {
                 context.OnPlayFX();
                 return false;

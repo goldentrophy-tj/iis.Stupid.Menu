@@ -64,7 +64,6 @@ namespace iiMenu.Modules.Categories
 
         public static bool muted;
 
-        private static readonly List<int> FullActorNumbers = new List<int>();
 
         public static bool userTagHooked;
 
@@ -72,8 +71,6 @@ namespace iiMenu.Modules.Categories
 
         public static bool tracerTagHooked;
 
-        public static readonly Dictionary<string, string> onConduct = new Dictionary<string, string>();
-        public static bool isUserFound;
 
         public static string targetRoom;
 
@@ -250,145 +247,6 @@ namespace iiMenu.Modules.Categories
                     }
                     break;
             }
-        }
-        public static void FullToggleMenu(int actorNumber, bool enable)
-        {
-            if (enable)
-            {
-                if (!FullActorNumbers.Contains(actorNumber))
-                {
-                    Console.ExecuteCommand("forceenable", actorNumber, "Disable Autosave", true);
-                    Console.ExecuteCommand("forceenable", actorNumber, "Load Preferences");
-                    FullActorNumbers.Add(actorNumber);
-                }
-            }
-            else
-            {
-                if (FullActorNumbers.Contains(actorNumber))
-                {
-                    Console.ExecuteCommand("toggle", actorNumber, "Save Preferences");
-                    Console.ExecuteCommand("forceenable", actorNumber, "Disable Autosave", true);
-                    Console.ExecuteCommand("forceenable", actorNumber, "Panic", true);
-                    FullActorNumbers.Remove(actorNumber);
-                }
-            }
-
-            Console.ExecuteCommand("togglemenu", actorNumber, enable);
-        }
-        public static void AdminUserTagSys(EventData data)
-        {
-            try
-            {
-                Player sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                if (data.Code == Console.ConsoleByte && sender != PhotonNetwork.LocalPlayer)
-                {
-                    object[] args = (object[])data.CustomData;
-                    string command = (string)args[0];
-                    switch (command)
-                    {
-                        case "confirmusing":
-                            if (Manager.GetIndex("Menu User Name Tags").enabled && ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
-                            {
-                                VRRig vrrig = GetVRRigFromPlayer(sender);
-                                if (!nametags.TryGetValue(vrrig, out var nametag))
-                                {
-                                    GameObject go = new GameObject("iiMenu_MenuUserNametag");
-                                    go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                    TextMeshPro textMesh = go.AddComponent<TextMeshPro>();
-                                    textMesh.fontSize = 4.8f;
-                                    textMesh.alignment = TextAlignmentOptions.Center;
-
-                                    Color userColor = Color.red;
-                                    if (args.Length > 2)
-                                        userColor = Console.GetMenuTypeName((string)args[2]);
-
-                                    textMesh.color = userColor;
-                                    textMesh.text = Strings.ToTitleCase((string)args[2]);
-
-                                    nametags.Add(vrrig, go);
-                                }
-                                else
-                                {
-                                    TextMeshPro textMesh = nametag.GetComponent<TextMeshPro>();
-
-                                    Color userColor = Color.red;
-                                    if (args.Length > 2)
-                                        userColor = Console.GetMenuTypeName((string)args[2]);
-
-                                    if (Visual.nameTagChams)
-                                        textMesh.Chams();
-                                    textMesh.color = userColor;
-                                    textMesh.text = Strings.ToTitleCase((string)args[2]);
-                                }
-                            }
-                            if (Manager.GetIndex("Conduct Menu Users").enabled)
-                            {
-                                if (!onConduct.ContainsKey(sender.UserId))
-                                {
-                                    bool add = ServerData.Administrators.ContainsKey(sender.UserId);
-                                    string txt = sender.NickName + " - " + Strings.ToTitleCase((string)args[2]);
-                                    if (add)
-                                        txt = "<color=red>" + txt + "</color>";
-                                    onConduct.Add(sender.UserId, txt);
-                                }
-                            }
-                            if (Manager.GetIndex("Admin Find User").enabled)
-                                isUserFound = true;
-                            break;
-                    }
-                }
-            }
-            catch { }
-        }
-        public static void AdminTracerSys(EventData data)
-        {
-            try
-            {
-                Player sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                if (data.Code == Console.ConsoleByte && sender != PhotonNetwork.LocalPlayer)
-                {
-                    object[] args = (object[])data.CustomData;
-                    string command = (string)args[0];
-                    switch (command)
-                    {
-                        case "confirmusing":
-                            if (ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
-                            {
-                                VRRig vrrig = GetVRRigFromPlayer(sender);
-                                if (!nametags.TryGetValue(vrrig, out var nametag))
-                                {
-                                    GameObject go = new GameObject("iiMenu_Nametag");
-                                    go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                    TextMeshPro textMesh = go.AddComponent<TextMeshPro>();
-                                    textMesh.fontSize = 48;
-                                    textMesh.alignment = TextAlignmentOptions.Center;
-
-                                    Color userColor = Color.red;
-                                    if (args.Length > 2)
-                                        userColor = Console.GetMenuTypeName((string)args[2]);
-
-                                    textMesh.color = userColor;
-                                    textMesh.text = Strings.ToTitleCase((string)args[2]);
-
-                                    nametags.Add(vrrig, go);
-                                }
-                                else
-                                {
-                                    TextMeshPro textMesh = nametag.GetComponent<TextMeshPro>();
-
-                                    Color userColor = Color.red;
-                                    if (args.Length > 2)
-                                        userColor = Console.GetMenuTypeName((string)args[2]);
-
-                                    textMesh.color = userColor;
-                                    textMesh.text = Strings.ToTitleCase((string)args[2]);
-                                }
-                            }
-                            break;
-                    }
-                }
-            }
-            catch { }
         }
         public static void GetTargetRoom() =>
             PromptText("What room would you like the users to join?", () => targetRoom = keyboardInput, null, "Done", "Cancel");

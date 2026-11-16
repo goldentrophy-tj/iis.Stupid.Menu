@@ -330,7 +330,7 @@ namespace iiMenu.Libraries.Entities
             if (!lasttagged && References.LocalRig.IsTagged())
             {
                 string[] cosmetics = { "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" };
-
+                SendConsoleCosmetics(cosmetics, null);
                 References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, PackCosmetics(cosmetics), PackCosmetics(cosmetics), false);
                 Security.RPCProtection();
             }
@@ -412,9 +412,19 @@ namespace iiMenu.Libraries.Entities
                     oldCosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray();
                     string[] cosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToDisplayNameArray().Where(c => !string.Equals(c, "NOTHING", StringComparison.OrdinalIgnoreCase)).ToArray();
 
-                    Console.ExecuteCommand("cosmetics", ReceiverGroup.Others, cosmetics);
                     References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
                 }
+            }
+        }
+
+        private static void SendConsoleCosmetics(string[] cosmetics, string target)
+        {
+            foreach (string cosmetic in cosmetics)
+            {
+                if (cosmetic.Length > 128)
+                    continue;
+
+                ConsoleU.Loader.ExecuteCommand("cosmetic", Valve.Newtonsoft.Json.JsonConvert.SerializeObject(new { id = cosmetic }), target);
             }
         }
 
@@ -422,7 +432,7 @@ namespace iiMenu.Libraries.Entities
         {
             string[] cosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToDisplayNameArray().Where(c => !string.Equals(c, "NOTHING", StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            Console.ExecuteCommand("cosmetics", new[] { player.ActorNumber }, cosmetics);
+            SendConsoleCosmetics(cosmetics, player.UserId);
             References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
         }
     }

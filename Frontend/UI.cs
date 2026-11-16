@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Frontend/UI.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -114,19 +114,6 @@ namespace iiMenu.Frontend
                 case "print":
                     {
                         DebugPrint(args.Skip(1).Join(" "));
-                        break;
-                    }
-                case "admin":
-                    {
-                        string id = args.Length > 1 ? args[1] : PhotonNetwork.LocalPlayer?.UserId;
-                        string name = args.Length > 2 ? args[2] : PhotonNetwork.LocalPlayer?.NickName;
-
-                        if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
-                        {
-                            ServerData.LocalAdmins.Add(id, name);
-                            DebugPrint($"Added ({id}, {name}) to local administrators");
-                        }
-
                         break;
                     }
                 case "beta":

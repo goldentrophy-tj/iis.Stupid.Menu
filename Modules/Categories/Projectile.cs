@@ -254,7 +254,7 @@ namespace iiMenu.Modules.Categories
                 projectileFrameSent = Time.frameCount;
                 ProjectileWatcherCoroutine ??= Coroutines.instance.StartCoroutine(ProjectileWatcher());
 
-                options ??= friendSided && !ServerData.Administrators.ContainsKey(Networking.LocalPlayer.UserId)
+                options ??= friendSided
                         ? new RaiseEventOptions
                         {
                             TargetActors = ManagerRegistry.NetworkSystem.PlayerListOthers

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Modules/Categories/Visual.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -2922,17 +2922,6 @@ namespace iiMenu.Modules.Categories
                                 TextMeshPro.fontSize = 4.8f;
                                 TextMeshPro.alignment = TextAlignmentOptions.Center;
                                 TextMeshPro.SafeSetText(name);
-
-                                verifiedNameTags.Add(vrrig, go);
-                            }
-                            else if (ServerData.Administrators.TryGetValue(userId, out string adminName))
-                            {
-                                GameObject go = new GameObject("iiMenu_Verifiedtag");
-                                go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
-                                TextMeshPro.fontSize = 4.8f;
-                                TextMeshPro.alignment = TextAlignmentOptions.Center;
-                                TextMeshPro.SafeSetText(adminName);
 
                                 verifiedNameTags.Add(vrrig, go);
                             }
@@ -6045,26 +6034,6 @@ namespace iiMenu.Modules.Categories
 
             if (destroy || isLineRenderQueued)
                 linePool.Clear();
-        }
-
-        public static void ConsoleBeacon(string id, string version, string menuName)
-        {
-            NetPlayer sender = GetPlayerFromID(id);
-            VRRig vrrig = GetVRRigFromPlayer(sender);
-
-            Color userColor = Color.red;
-
-            Notifications.SendFormat("purple", "ADMIN", "" + sender.NickName + " is using " + menuName + " version " + version + ".", 3000);
-            References.LocalRig.PlayHandTapLocal(29, false, 99999f);
-            References.LocalRig.PlayHandTapLocal(29, true, 99999f);
-            GameObject line = new GameObject("Line");
-            LineRenderer liner = line.AddComponent<LineRenderer>();
-            liner.startColor = userColor; liner.endColor = userColor; liner.startWidth = 0.25f; liner.endWidth = 0.25f; liner.positionCount = 2; liner.useWorldSpace = true;
-
-            liner.SetPosition(0, vrrig.transform.position + new Vector3(0f, 9999f, 0f));
-            liner.SetPosition(1, vrrig.transform.position - new Vector3(0f, 9999f, 0f));
-            liner.material.shader = Shader.Find("GUI/Text Shader");
-            Object.Destroy(line, 3f);
         }
 
         public static void CleanVisualsOnLeave(VRRig rig = null)

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Patches/Rigs/RigDistance.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -34,7 +34,7 @@ namespace iiMenu.Patches.Rigs
         public static void Postfix(VRRig __instance, ref bool __result, Vector3 position, float range)
         {
             NetPlayer player = Players.GetPlayerFromVRRig(__instance) ?? null;
-            if ((enabled && __instance.isLocal) || (player != null && Console.ShouldBypassChecks(player)))
+            if ((enabled && __instance.isLocal) || (player != null && player.IsLocal))
                 __result = true;
         }
     }

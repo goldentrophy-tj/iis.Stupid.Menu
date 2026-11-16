@@ -157,7 +157,7 @@ namespace iiMenu.Libraries.Networking
                     iconPool.Add(playerRig, playerIndicator);
                 }
 
-                float distance = iiMenu.Backend.Console.GetIndicatorDistance(playerRig);
+                float distance = Friends.GetIndicatorDistance(playerRig);
                 playerIndicator.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * playerRig.scaleFactor;
                 playerIndicator.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (distance * playerRig.scaleFactor);
                 playerIndicator.transform.LookAt(References.HeadCollider.transform.position);

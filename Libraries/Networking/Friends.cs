@@ -138,6 +138,26 @@ namespace iiMenu.Libraries.Networking
 
         public static bool PhysicalPlatforms;
 
+        private static readonly Dictionary<VRRig, List<int>> indicatorDistanceList = new Dictionary<VRRig, List<int>>();
+        public static float GetIndicatorDistance(VRRig rig)
+        {
+            if (indicatorDistanceList.ContainsKey(rig))
+            {
+                if (indicatorDistanceList[rig][0] == Time.frameCount)
+                {
+                    indicatorDistanceList[rig].Add(Time.frameCount);
+                    return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
+                }
+
+                indicatorDistanceList[rig].Clear();
+                indicatorDistanceList[rig].Add(Time.frameCount);
+                return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
+            }
+
+            indicatorDistanceList.Add(rig, new List<int> { Time.frameCount });
+            return 0.8f;
+        }
+
         public void Update()
         {
             if (Time.time > UpdateTime)
@@ -226,7 +246,7 @@ namespace iiMenu.Libraries.Networking
                     playerStar.GetComponent<Renderer>().material.color = playerRig.playerColor;
 
                     playerStar.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * playerRig.scaleFactor;
-                    playerStar.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (Console.GetIndicatorDistance(playerRig) * playerRig.scaleFactor);
+                    playerStar.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (GetIndicatorDistance(playerRig) * playerRig.scaleFactor);
                     playerStar.transform.LookAt(References.Tagger.headCollider.transform.position);
                 }
 
@@ -383,7 +403,6 @@ namespace iiMenu.Libraries.Networking
                 return actorNumbers.ToArray();
 
             actorNumbers.AddRange(GetAllFriendsInRoom().Select(Player => Player.ActorNumber));
-            actorNumbers.AddRange(ManagerRegistry.NetworkSystem.PlayerListOthers.Where(Player => ServerData.Administrators.ContainsKey(Player.UserId)).Select(Player => Player.ActorNumber));
 
             return actorNumbers.ToArray();
         }
@@ -419,10 +438,7 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     NetPlayer sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                    if (data.Code != FriendByte || (!IsPlayerFriend(sender) &&
-                                                    !ServerData.Administrators.ContainsKey(sender.UserId) &&
-                                                    !ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer
-                                                        .UserId))) return;
+                    if (data.Code != FriendByte || !IsPlayerFriend(sender)) return;
                     VRRig senderRig = GetVRRigFromPlayer(sender);
                     object[] args = data.CustomData == null ? new object[] { } : (object[])data.CustomData;
                     string command = args.Length > 0 ? (string)args[0] : "";
@@ -563,9 +579,6 @@ namespace iiMenu.Libraries.Networking
                         case "platformSpawn":
                             {
                                 if (!PlatformNetworking)
-                                    break;
-
-                                if (Experimental.platExcluded.Contains(sender.UserId) && ServerData.Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
                                     break;
 
                                 bool leftHand = (bool)args[1];
@@ -1392,7 +1405,7 @@ namespace iiMenu.Libraries.Networking
 
         public class FriendWebSocket : MonoBehaviour
         {
-            public readonly string FriendWebsocket = $"{ServerData.ServerWebsocket}?mod={Backend.Console.MenuName}";
+            public readonly string FriendWebsocket = $"{ServerData.ServerWebsocket}";
 
             public ClientWebSocket ws;
             public CancellationTokenSource cts;

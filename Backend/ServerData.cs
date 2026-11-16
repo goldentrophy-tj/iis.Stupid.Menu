@@ -56,21 +56,6 @@ namespace iiMenu.Backend
 
         public static string AssetURL => PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/Console/raw/branch/master/ServerData";
 
-        public static readonly Dictionary<string, string> LocalAdmins = new Dictionary<string, string>()
-        {
-        };
-
-        public static void SetupAdminPanel(string playername)
-        {
-            if (Frontend.Settings.dynamicSounds)
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/admin.ogg", "Audio/Menu/admin.ogg", clip => clip.Play(Frontend.Settings.buttonClickVolume / 10f));
-
-            List<Module> buttons = Manager.modules["Main"].ToList();
-            buttons.Add(new Module { name = "Admin Mods", method = () => Manager.CurrentCategoryName = "Admin Mods", isTogglable = false, toolTip = "Opens the admin mods." });
-            Manager.modules["Main"] = buttons.ToArray();
-            Notifications.SendFormat("purple", Owners.Contains(playername) ? "OWNER" : "ADMIN", $"Welcome, {playername}! Admin mods have been enabled.", 10000);
-            Frontend.Core.isAdmin = true;
-        }
         #endregion
 
         #region Server Data Code
@@ -86,7 +71,6 @@ namespace iiMenu.Backend
         private static bool BetaBuildWarning;
         public static bool OutdatedVersion;
 
-        private static bool GivenAdminMods;
         private static bool GivenPateronMods;
 
         private static string LastPollAnswered;
@@ -147,15 +131,6 @@ namespace iiMenu.Backend
                 if (References.Computer.isConnectedToMaster)
                     ReloadTime = Time.time + 5f;
             }
-
-            if (!(Time.time > DataSyncDelay) && Networking.InRoom) return;
-            if (Networking.InRoom && PhotonNetwork.PlayerList.Length != PlayerCount)
-            {
-                instance.StartCoroutine(PlayerDataSync(PhotonNetwork.CurrentRoom.Name, PhotonNetwork.CloudRegion));
-                ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => ShouldWeReport(p.GetPlayer()));
-            }
-
-            PlayerCount = Networking.InRoom ? PhotonNetwork.PlayerList.Length : -1;
         }
 
         private IEnumerator RefreshServerData()
@@ -167,16 +142,12 @@ namespace iiMenu.Backend
 
         public static void OnJoinRoom()
         {
-            instance.StartCoroutine(TelemetryRequest(PhotonNetwork.CurrentRoom.Name, PhotonNetwork.NickName, PhotonNetwork.CloudRegion, PhotonNetwork.LocalPlayer.UserId, PhotonNetwork.CurrentRoom.IsVisible, PhotonNetwork.PlayerList.Length, ManagerRegistry.NetworkSystem.GameModeString));
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => ShouldWeReport(p.GetPlayer()));
         }
 
         public static void ShouldWeReport(Player player)
         {
             if (!reportData.TryGetValue(player.UserId, out var entry))
-                return;
-
-            if (Administrators.ContainsKey(player.UserId))
                 return;
 
             lock (entry.reportedIn)
@@ -189,13 +160,6 @@ namespace iiMenu.Backend
                     entry.ButtonType,
                     player.NickName
                 );
-
-                if (Administrators.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
-                {
-                    Notifications.SendFormat("purple", "ARS", $"Player {player.NickName} (also known as {entry.KnownAs}) has been reported for {entry.Reason}. Added by {entry.Actor}",
-                        10000
-                    );
-                }
             }
         }
 
@@ -227,9 +191,6 @@ namespace iiMenu.Backend
             return parts.Length != 3 ? -1 : int.Parse(parts[0]) * 100 + int.Parse(parts[1]) * 10 + int.Parse(parts[2]);
         }
 
-        public static readonly Dictionary<string, string> Administrators = new Dictionary<string, string>();
-        public static readonly List<string> SuperAdministrators = new List<string>();
-        public static readonly List<string> Owners = new List<string>();
         public static IEnumerator LoadServerData()
         {
             using (UnityWebRequest request = UnityWebRequest.Get(ServerDataEndpoint))
@@ -296,45 +257,11 @@ namespace iiMenu.Backend
                     }
                 }
 
-                string minConsoleVersion = (string)data["min-console-version"];
-                if (VersionToNumber(Console.ConsoleVersion) >= VersionToNumber(minConsoleVersion))
-                {
-                    Administrators.Clear();
-
-                    JArray admins = (JArray)data["admins"];
-                    foreach (var admin in admins)
-                    {
-                        string name = admin["name"].ToString();
-                        string userId = admin["user-id"].ToString();
-                        Administrators[userId] = name;
-                    }
-
-                    Administrators.AddRange(LocalAdmins);
-
-                    SuperAdministrators.Clear();
-
-                    JArray superAdmins = (JArray)data["super-admins"];
-                    foreach (var superAdmin in superAdmins)
-                        SuperAdministrators.Add(superAdmin.ToString());
-
-                    if (!GivenAdminMods && PhotonNetwork.LocalPlayer.UserId != null && Administrators.TryGetValue(PhotonNetwork.LocalPlayer.UserId, out var administrator))
-                    {
-                        GivenAdminMods = true;
-                        SetupAdminPanel(administrator);
-                    }
-                }
-                else
-                    Console.Log("On extreme outdated version of Console, not loading administrators");
-
-                JArray owners = (JArray)data["owners"];
-                foreach (var owner in owners)
-                    Owners.Add(owner.ToString());
-
                 if (Patreon.instance != null)
                 {
                     Patreon.instance.PatreonMembers.Clear();
-                    JArray members = (JArray)data["patreon"];
-                    foreach (var member in members)
+                    JArray members = data["patreon"] as JArray;
+                    foreach (var member in members ?? new JArray())
                     {
                         string userId = member["user-id"].ToString();
                         string tierName = member["tier"].ToString();
@@ -375,8 +302,8 @@ namespace iiMenu.Backend
                     File.WriteAllText($"{PluginInfo.BaseDirectory}/LastPollAnswered.txt", CurrentPoll);
                 }
 
-                JArray detectedMods = (JArray)data["detected-mods"];
-                foreach (var detectedMod in detectedMods)
+                JArray detectedMods = data["detected-mods"] as JArray;
+                foreach (var detectedMod in detectedMods ?? new JArray())
                 {
                     string detectedModName = detectedMod.ToString();
                     if (DetectedModsLabelled.Contains(detectedModName)) continue;
@@ -386,7 +313,6 @@ namespace iiMenu.Backend
                         string overlapText = button.RenderName;
 
                         button.displayName = overlapText + $" {Strings.Bracket("red", "Disabled")}";
-                        if (!Administrators.TryGetValue(PhotonNetwork.LocalPlayer.UserId ?? ManagerRegistry.PlayFabAuthenticator.GetPlayFabPlayerId(), out _))
                         {
                             button.isTogglable = false;
                             button.SetEnabled(false);
@@ -399,8 +325,8 @@ namespace iiMenu.Backend
                     DetectedModsLabelled.Add(detectedModName);
                 }
 
-                JObject aprilFools = (JObject)data["april_fools"];
-                foreach (var prop in aprilFools.Properties())
+                JObject aprilFools = data["april_fools"] as JObject;
+                foreach (var prop in aprilFools?.Properties() ?? Enumerable.Empty<JProperty>())
                 {
                     if ((bool)prop.Value)
                     {
@@ -441,44 +367,8 @@ namespace iiMenu.Backend
             yield return null;
         }
 
-        public static IEnumerator TelemetryRequest(string directory, string identity, string region, string userid, bool isPrivate, int playerCount, string gameMode)
-        {
-            if (DisableTelemetry)
-                yield break;
-
-            UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/telemetry", "POST");
-
-            string json = JsonConvert.SerializeObject(new
-            {
-                directory = CleanString(directory),
-                identity = CleanString(identity),
-                region = CleanString(region, 3),
-                userid = CleanString(userid, 20),
-                isPrivate,
-                playerCount,
-                gameMode = CleanString(gameMode, 128),
-                consoleVersion = Console.ConsoleVersion,
-                menuName = Console.MenuName,
-                menuVersion = Console.MenuVersion
-            });
-
-            byte[] raw = Encoding.UTF8.GetBytes(json);
-
-            request.uploadHandler = new UploadHandlerRaw(raw);
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            request.downloadHandler = new DownloadHandlerBuffer();
-            yield return request.SendWebRequest();
-        }
-
-        private static float DataSyncDelay;
-        public static int PlayerCount;
-
-        public static void UpdatePlayerCount(NetPlayer Player)
-        {
+        public static void UpdatePlayerCount(NetPlayer Player) =>
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => ShouldWeReport(p.GetPlayer()));
-            PlayerCount = -1;
-        }
 
         public static bool IsPlayerSteam(VRRig Player)
         {
@@ -486,43 +376,6 @@ namespace iiMenu.Backend
             int customPropsCount = Player.Creator.GetPlayerRef().CustomProperties.Count;
 
             return concat.Contains("S. FIRST LOGIN") ? true : concat.Contains("FIRST LOGIN") || customPropsCount >= 2;
-        }
-
-        public static IEnumerator PlayerDataSync(string directory, string region)
-        {
-            if (DisableTelemetry)
-                yield break;
-
-            DataSyncDelay = Time.time + 3f;
-            yield return new WaitForSeconds(3f);
-
-            if (!Networking.InRoom)
-                yield break;
-
-            Dictionary<string, Dictionary<string, string>> data = new Dictionary<string, Dictionary<string, string>>();
-
-            foreach (Player identification in PhotonNetwork.PlayerList)
-            {
-                VRRig rig = Console.GetVRRigFromPlayer(identification) ?? References.LocalRig;
-                data.Add(identification.UserId, new Dictionary<string, string> { { "nickname", CleanString(identification.NickName) }, { "cosmetics", rig.Cosmetics() }, { "color", $"{Math.Round(rig.playerColor.r * 255)} {Math.Round(rig.playerColor.g * 255)} {Math.Round(rig.playerColor.b * 255)}" }, { "platform", IsPlayerSteam(rig) ? "STEAM" : "QUEST" } });
-            }
-
-            UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/syncdata", "POST");
-
-            string json = JsonConvert.SerializeObject(new
-            {
-                directory = CleanString(directory),
-                region = CleanString(region, 3),
-                data
-            });
-
-            byte[] raw = Encoding.UTF8.GetBytes(json);
-
-            request.uploadHandler = new UploadHandlerRaw(raw);
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            request.downloadHandler = new DownloadHandlerBuffer();
-            yield return request.SendWebRequest();
         }
         #endregion
 

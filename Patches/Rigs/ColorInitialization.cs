@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Patches/Rigs/ColorInitialization.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -32,7 +32,7 @@ namespace iiMenu.Patches.Rigs
         public static bool Prefix(VRRig __instance, float red, float green, float blue, PhotonMessageInfoWrapped info)
         {
             NetPlayer player = Players.GetPlayerFromVRRig(__instance) ?? null;
-            if (player != null && Console.ShouldBypassChecks(player))
+            if (player != null && player.IsLocal)
             {
                 if (info.senderID == ManagerRegistry.NetworkSystem.GetOwningPlayerID(__instance.rigSerializer.gameObject))
                     __instance.InitializeNoobMaterialLocal(red, green, blue);
