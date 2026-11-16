@@ -1,0 +1,307 @@
+﻿/*
+ * ii's Stupid Menu  Modules/Categories/CustomMaps/Maps/MonkeMagic.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using ExitGames.Client.Photon;
+using Photon.Pun;
+using Photon.Realtime;
+using iiMenu.Core;
+using iiMenu.Extensions;
+using iiMenu.Libraries.Interface;
+using iiMenu.Modules.Classes;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using static iiMenu.Core.Security;
+using static iiMenu.Extensions.Players;
+using static iiMenu.Modules.Classes.GunLibrary;
+using Random = UnityEngine.Random;
+
+namespace iiMenu.Modules.Categories.CustomMaps.Maps
+{
+    public class MonkeMagic : CustomMap
+    {
+        public override long MapID => 5107228;
+        public override Module[] Buttons => new[]
+        {
+            new Module { name = "Lightning Strike Self", method = LightningStrikeSelf, toolTip = "Strikes yourself with lightning."},
+            new Module { name = "Lightning Strike Gun", method = LightningStrikeGun, toolTip = "Strikes whoever your hand desires with lightning."},
+            new Module { name = "Lightning Strike All", method = LightningStrikeAll, toolTip = "Strikes everyone in the room with lightning."},
+
+            new Module { name = "Change Material Self", method = ChangeMaterialSelf, toolTip = "Changes your material."},
+            new Module { name = "Change Material Gun", method = ChangeMaterialGun, toolTip = "Changes the material of whoever your hand desires."},
+            new Module { name = "Change Material All", method = ChangeMaterialAll, toolTip = "Changes the material of everyone in the room."},
+
+            new Module { name = "Spawn Lucy Self", isTogglable = false, method = SpawnLucySelf, toolTip = "Spawns lucy on yourself."},
+            new Module { name = "Spawn Lucy Gun", method = SpawnLucyGun, toolTip = "Spawns lucy on whoever your hand desires."},
+            new Module { name = "Spawn Lucy All", isTogglable = false, method = SpawnLucyAll, toolTip = "Spawns lucy on everyone in the room."},
+
+            new Module { name = "Monke Magic Crash Gun", displayName = "Crash Gun", method = CrashGun, toolTip = "Crashes whoever your hand desires in the custom map." },
+            new Module { name = "Monke Magic Crash All", displayName = "Crash All", method = CrashAll, isTogglable = false, toolTip = "Crashes everyone in the custom map." },
+            new Module { name = "Monke Magic Anti Report", displayName = $"Anti Report {Strings.Bracket("green", "Crash")}", method = AntiReportCrash, toolTip = "Crashes everyone who tries to report you." },
+            new Module { name = "Monke Magic Crash Aura", displayName = "Crash Aura", method = CrashAura, toolTip = "Crashes players nearby you in the custom map." },
+            new Module { name = "Monke Magic Crash On Touch", displayName = "Crash On Touch", method = CrashOnTouch, toolTip = "Crashes whoever you touch in the custom map." },
+            new Module { name = "Monke Magic Crash When Touched", displayName = "Crash When Touched", method = CrashWhenTouched, toolTip = "Crashes whoever touches you in the custom map." }
+        };
+
+        private static float lightningDelay;
+        public static void LightningStrikeSelf()
+        {
+            if (!(Time.time > lightningDelay)) return;
+            lightningDelay = Time.time + 0.2f;
+            PhotonNetwork.RaiseEvent(180, new object[] { "SummonThunder", (double)PhotonNetwork.LocalPlayer.ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+            RPCProtection();
+        }
+
+        public static void LightningStrikeGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                RaycastHit Ray = GunData.Ray;
+
+                if (gunLocked && lockTarget != null && Time.time > lightningDelay)
+                {
+                    lightningDelay = Time.time + 0.1f;
+                    PhotonNetwork.RaiseEvent(180, new object[] { "SummonThunder", (double)lockTarget.GetPlayer().ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                    RPCProtection();
+                }
+
+                if (GetGunInput(true))
+                {
+                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    if (gunTarget && !gunTarget.IsLocal())
+                    {
+                        gunLocked = true;
+                        lockTarget = gunTarget;
+                    }
+                }
+            }, new GunLibrary.GunSettings
+            {
+                onIdle = () =>
+                {
+                    if (gunLocked)
+                        gunLocked = false;
+                }
+            });
+        }
+
+        public static void LightningStrikeAll()
+        {
+            if (Time.time > lightningDelay)
+            {
+                lightningDelay = Time.time + 0.1f;
+                PhotonNetwork.RaiseEvent(180, new object[] { "SummonThunder", (double)GetRandomPlayer(false).ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                RPCProtection();
+            }
+        }
+
+        private static float materialDelay;
+        public static void ChangeMaterialSelf()
+        {
+            if (Time.time > materialDelay)
+            {
+                materialDelay = Time.time + 0.1f;
+                PhotonNetwork.RaiseEvent(180, new object[] { "ChangingMaterial", (double)PhotonNetwork.LocalPlayer.ActorNumber, (double)Random.Range(0, References.LocalRig.materialsToChangeTo.Length) }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                RPCProtection();
+            }
+        }
+
+        public static void ChangeMaterialGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                RaycastHit Ray = GunData.Ray;
+
+                if (gunLocked && lockTarget != null && Time.time > materialDelay)
+                {
+                    materialDelay = Time.time + 0.1f;
+                    PhotonNetwork.RaiseEvent(180, new object[] { "ChangingMaterial", (double)PhotonNetwork.LocalPlayer.ActorNumber, (double)Random.Range(0, References.LocalRig.materialsToChangeTo.Length) }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                    RPCProtection();
+                }
+
+                if (GetGunInput(true))
+                {
+                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    if (gunTarget && !gunTarget.IsLocal())
+                    {
+                        gunLocked = true;
+                        lockTarget = gunTarget;
+                    }
+                }
+            }, new GunLibrary.GunSettings
+            {
+                onIdle = () =>
+                {
+                    if (gunLocked)
+                        gunLocked = false;
+                }
+            });
+        }
+
+        public static void ChangeMaterialAll()
+        {
+            if (Time.time > materialDelay)
+            {
+                materialDelay = Time.time + 0.2f;
+                PhotonNetwork.RaiseEvent(180, new object[] { "ChangingMaterial", (double)lockTarget.GetPlayer().ActorNumber, (double)Random.Range(0, References.LocalRig.materialsToChangeTo.Length) }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                RPCProtection();
+            }
+        }
+
+        private static float lucyDelay;
+        public static void SpawnLucySelf()
+        {
+            PhotonNetwork.RaiseEvent(180, new object[] { "SummonLucy", (double)PhotonNetwork.LocalPlayer.ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+            RPCProtection();
+        }
+
+        public static void SpawnLucyGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                lucyDelay = Time.time + 0.2f;
+                PhotonNetwork.RaiseEvent(180, new object[] { "SummonLucy", (double)lockTarget.GetPlayer().ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                RPCProtection();
+            }, new GunLibrary.GunSettings { when = () => Time.time > lucyDelay });
+        }
+
+        public static void SpawnLucyAll()
+        {
+            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+            {
+                PhotonNetwork.RaiseEvent(180, new object[] { "SummonLucy", (double)player.ActorNumber }, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendReliable);
+                RPCProtection();
+            }
+        }
+
+        public static float crashDelay;
+        public static void CrashPlayer(int ActorNumber)
+        {
+            PhotonNetwork.RaiseEvent(180, new object[] { "leaveGame", (double)ActorNumber, false, (double)ActorNumber }, new RaiseEventOptions
+            {
+                TargetActors = new[]
+                {
+                    ActorNumber
+                }
+            }, SendOptions.SendReliable);
+            RPCProtection();
+        }
+        public static void CrashGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                RaycastHit Ray = GunData.Ray;
+
+                if (gunLocked && lockTarget != null && Time.time > crashDelay)
+                {
+                    NetPlayer Player = lockTarget.GetPlayer();
+                    CrashPlayer(Player.ActorNumber);
+                    crashDelay = Time.time + 0.2f;
+                }
+
+                if (GetGunInput(true))
+                {
+                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    if (gunTarget && !gunTarget.IsLocal())
+                    {
+                        gunLocked = true;
+                        lockTarget = gunTarget;
+                    }
+                }
+            }, new GunLibrary.GunSettings
+            {
+                onIdle = () =>
+                {
+                    if (gunLocked)
+                        gunLocked = false;
+                }
+            });
+        }
+        public static void CrashAura()
+        {
+            if (Time.time < crashDelay)
+                return;
+
+            if (!Networking.InRoom) return;
+            List<VRRig> nearbyPlayers = new List<VRRig>();
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                if (Vector3.Distance(vrrig.transform.position, References.LocalRig.transform.position) < 4 && !vrrig.IsLocal())
+                    nearbyPlayers.Add(vrrig);
+                else if (nearbyPlayers.Contains(vrrig))
+                    nearbyPlayers.Remove(vrrig);
+            }
+
+            if (nearbyPlayers.Count > 0)
+            {
+                foreach (VRRig nearbyPlayer in nearbyPlayers)
+                {
+                    CrashPlayer(nearbyPlayer.GetPlayer().ActorNumber);
+                    crashDelay = Time.time + 0.2f;
+                }
+            }
+        }
+        public static void CrashOnTouch()
+        {
+            if (Time.time < crashDelay)
+                return;
+            foreach (var Player in from rig in Players.ActiveRigs where !rig.isLocal && (Vector3.Distance(References.LeftHand.position, rig.headMesh.transform.position) < 0.25f || Vector3.Distance(References.RightHand.position, rig.headMesh.transform.position) < 0.25f) select rig.GetPlayer())
+            {
+                CrashPlayer(Player.ActorNumber);
+                crashDelay = Time.time + 0.2f;
+            }
+        }
+        public static void CrashWhenTouched()
+        {
+            if (Time.time < crashDelay)
+                return;
+            foreach (var Player in from vrrig in Players.ActiveRigs where !vrrig.isMyPlayer && !vrrig.isOfflineVRRig && (Vector3.Distance(vrrig.rightHandTransform.position, References.Tagger.offlineVRRig.transform.position) <= 0.5 || Vector3.Distance(vrrig.leftHandTransform.position, References.Tagger.offlineVRRig.transform.position) <= 0.5 || Vector3.Distance(vrrig.transform.position, References.Tagger.offlineVRRig.transform.position) <= 0.5) select GetPlayerFromVRRig(vrrig))
+            {
+                CrashPlayer(Player.ActorNumber);
+                crashDelay = Time.time + 0.2f;
+            }
+        }
+        public static void CrashAll()
+        {
+            if (Time.time > crashDelay)
+            {
+                foreach (NetPlayer Player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+                {
+                    CrashPlayer(Player.ActorNumber);
+                }
+                crashDelay = Time.time + 0.1f;
+            }
+        }
+        public static void AntiReportCrash()
+        {
+            Safety.AntiReport((vrrig, position) =>
+            {
+                if (Time.time > crashDelay)
+                {
+                    NetPlayer Player = GetPlayerFromVRRig(vrrig);
+                    CrashPlayer(Player.ActorNumber);
+                    crashDelay = Time.time + 0.5f;
+                    Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, they have been crashed.");
+                }
+            });
+        }
+    }
+}

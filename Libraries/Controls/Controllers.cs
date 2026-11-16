@@ -1,0 +1,195 @@
+﻿/*
+ * ii's Stupid Menu  Libraries/Controls/Controllers.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using GorillaLocomotion;
+using iiMenu.Core;
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.XR;
+using Valve.VR;
+using CommonUsages = UnityEngine.XR.CommonUsages;
+
+namespace iiMenu.Libraries.Controls
+{
+    public static class Controllers
+    {
+        public static bool leftPrimary;
+        public static bool leftSecondary;
+        public static bool rightPrimary;
+        public static bool rightSecondary;
+        public static bool leftGrab;
+        public static bool rightGrab;
+        public static float leftTrigger;
+        public static float rightTrigger;
+        public static bool leftTriggerPressed;
+        public static bool rightTriggerPressed;
+
+        public static Vector2 leftJoystick = Vector2.zero;
+        public static Vector2 rightJoystick = Vector2.zero;
+        public static bool leftJoystickClick;
+        public static bool rightJoystickClick;
+
+        public static void Poll()
+        {
+            rightPrimary = References.InputPoller.rightControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightPrimaryButton]);
+            rightSecondary = References.InputPoller.rightControllerSecondaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightSecondaryButton]);
+            leftPrimary = References.InputPoller.leftControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton]);
+            leftSecondary = References.InputPoller.leftControllerSecondaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftSecondaryButton]);
+            leftGrab = References.InputPoller.leftGrab || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftGrip]);
+            rightGrab = References.InputPoller.rightGrab || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightGrip]);
+            leftTrigger = ControllerInputPoller.TriggerFloat(XRNode.LeftHand);
+            rightTrigger = ControllerInputPoller.TriggerFloat(XRNode.RightHand);
+            leftTriggerPressed = leftTrigger >= 0.5f;
+            rightTriggerPressed = rightTrigger >= 0.5f;
+
+            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftTrigger]))
+                leftTrigger = 1f;
+
+            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightTrigger]))
+                rightTrigger = 1f;
+
+            if (Frontend.Settings.IsSteam)
+            {
+                leftJoystick = SteamVR_Actions.gorillaTag_LeftJoystick2DAxis.GetAxis(SteamVR_Input_Sources.LeftHand);
+                rightJoystick = SteamVR_Actions.gorillaTag_RightJoystick2DAxis.GetAxis(SteamVR_Input_Sources.RightHand);
+
+                leftJoystickClick = SteamVR_Actions.gorillaTag_LeftJoystickClick.GetState(SteamVR_Input_Sources.LeftHand);
+                rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
+            }
+            else
+            {
+                References.InputPoller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out leftJoystick);
+                References.InputPoller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out rightJoystick);
+
+                References.InputPoller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out leftJoystickClick);
+                References.InputPoller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out rightJoystickClick);
+            }
+
+            bool arrowKeysPressed = UnityInput.GetKey(Key.UpArrow) || UnityInput.GetKey(Key.DownArrow) || UnityInput.GetKey(Key.LeftArrow) || UnityInput.GetKey(Key.RightArrow);
+            bool leftOverride = UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftOverride]);
+
+            if (arrowKeysPressed)
+            {
+                Vector2 direction = new Vector2((UnityInput.GetKey(Key.RightArrow) ? 1f : 0f) + (UnityInput.GetKey(Key.LeftArrow) ? -1f : 0f), (UnityInput.GetKey(Key.UpArrow) ? 1f : 0f) + (UnityInput.GetKey(Key.DownArrow) ? -1f : 0f));
+                if (leftOverride)
+                    rightJoystick = direction;
+                else
+                    leftJoystick = direction;
+            }
+
+            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.JoystickClick]))
+            {
+                if (leftOverride)
+                    rightJoystickClick = true;
+                else
+                    leftJoystickClick = true;
+            }
+        }
+
+        public enum ControllerType
+        {
+            Unknown,
+            Quest2,
+            Quest3,
+            ValveIndex,
+            VIVE
+        }
+
+        private static readonly Dictionary<bool, ControllerInfo> controllerInfo = new Dictionary<bool, ControllerInfo>
+        {
+            { true, new ControllerInfo { type = ControllerType.Unknown, dataCacheTime = -1f } },
+            { false, new ControllerInfo { type = ControllerType.Unknown, dataCacheTime = -1f } }
+        };
+
+        private static readonly Dictionary<string, ControllerType> controllerNames = new Dictionary<string, ControllerType>
+        {
+            { "quest2", ControllerType.Quest2 },
+            { "quest3", ControllerType.Quest3 },
+            { "knuckles", ControllerType.ValveIndex },
+            { "vive", ControllerType.VIVE }
+        };
+
+        private struct ControllerInfo
+        {
+            public ControllerType type;
+            public float dataCacheTime;
+        }
+
+        public static ControllerType GetControllerType(bool left)
+        {
+            try
+            {
+                if (!XRSettings.isDeviceActive)
+                    return ControllerType.Unknown;
+
+                var controller = left
+                    ? References.InputPoller.leftControllerDevice
+                    : References.InputPoller.rightControllerDevice;
+
+                if (controllerInfo.TryGetValue(left, out var info) && !(Time.time > info.dataCacheTime + 1f))
+                    return info.type;
+                var controllerName = controller.name;
+                var controllerType = ControllerType.Unknown;
+
+                foreach (var kvp in controllerNames)
+                {
+                    if (controllerName.IndexOf(kvp.Key, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    controllerType = kvp.Value;
+                    break;
+                }
+
+                info = new ControllerInfo
+                {
+                    type = controllerType,
+                    dataCacheTime = Time.time
+                };
+                controllerInfo[left] = info;
+
+                return info.type;
+            }
+            catch
+            {
+                return ControllerType.Unknown;
+            }
+        }
+
+        public static ControllerType GetLeftControllerType() => GetControllerType(true);
+
+        public static ControllerType GetRightControllerType() => GetControllerType(false);
+
+        public static (Vector3 position, Quaternion rotation, Vector3 up, Vector3 forward, Vector3 right) GetTrueHandPosition(bool left)
+        {
+            Transform controllerTransform = left ? References.LeftHand : References.RightHand;
+            GTPlayer.HandState handState = left ? References.Player.LeftHand : References.Player.RightHand;
+
+            Quaternion rot = controllerTransform.rotation * handState.handRotOffset;
+            return (controllerTransform.position + controllerTransform.rotation * (handState.handOffset * References.Player.scale), rot, rot * Vector3.up, rot * Vector3.forward, rot * Vector3.right);
+        }
+
+        public static (Vector3 position, Quaternion rotation, Vector3 up, Vector3 forward, Vector3 right)
+            GetTrueLeftHand() => GetTrueHandPosition(true);
+
+        public static (Vector3 position, Quaternion rotation, Vector3 up, Vector3 forward, Vector3 right)
+            GetTrueRightHand() => GetTrueHandPosition(false);
+    }
+}

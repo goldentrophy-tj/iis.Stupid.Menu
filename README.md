@@ -6,8 +6,8 @@
 ---
 
 <p align="center">
-	<a href="https://github.com/iiDk-the-actual/iis.Stupid.Menu/releases"><img src="https://img.shields.io/github/v/release/iiDk-the-actual/iis.Stupid.Menu?label=version&style=for-the-badge"></a>
-	<a href="https://github.com/iiDk-the-actual/iis.Stupid.Menu/releases/latest"><img src="https://img.shields.io/github/downloads/iiDk-the-actual/iis.Stupid.Menu/latest/iis_Stupid_Menu.dll?style=for-the-badge"></a>
+	<a href="https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases"><img src="https://img.shields.io/gitea/v/release/goldentrophy/iis.Stupid.Menu?gitea_url=https://tianjo.cc&label=version&style=for-the-badge"></a>
+	<a href="https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=for-the-badge"></a>
 	<a href="https://discord.gg/iidk"><img src="https://img.shields.io/discord/1170093288557129748?label=discord&style=for-the-badge&color=blueviolet"></a>
 </p>
 
@@ -15,14 +15,15 @@
 
 # <img src="Resources/GitHub/cone-emoji.png" height=26px> ii's Stupid Menu  
 
-ii's Stupid Menu is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://github.com/iiDk-the-actual). Whether you just want mods, are a developer, or anything inbetween, this menu has you covered. Designed to be **as useful as possible**, it includes a variety of features and options that let you customize your modding experience to your heart’s content.  
+ii's Stupid Menu² is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://github.com/iiDk-the-actual). Previously, this project had been abandoned due to lack of motivation and constant harassment.. but has now been brought back with a fresh codebase and brand new features for everyone! Yes, this is the original project. 
+Whether you just want mods, are a developer, or anything inbetween, this menu has you covered. Designed to be **as useful as possible**, it includes a variety of features and options that let you customize your modding experience to your heart's content.  
 
 > Why settle for boring when you can have *stupidly* good?  
 
 <details>
   <summary><b>💡 Why open-source?</b></summary>
 	
-Great question. The modding community used to be about **sharing, learning, and improving** together. But nowadays, everything’s locked behind **paywalls and obfuscation**. That’s not how it should be.  
+Great question. The modding community used to be about **sharing, learning, and improving** together. But nowadays, everything's locked behind **paywalls and obfuscation**. That's not how it should be.  
 
 By making this menu open-source, I'm giving **everyone** the opportunity to:  
 - Learn how mod menus work 
@@ -37,13 +38,13 @@ Let's bring back the collaboration of modding. No paywalls, no secrets, no malwa
 <details>
   <summary><b>❓ Can I use your code?</b></summary>
 	
-**Of course!** But there’s a catch: you gotta play fair. **[GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html) rules apply**, which means that if you use my code:  
+**Of course!** But there's a catch: you gotta play fair. **[GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html) rules apply**, which means that if you use my code:  
 - Your project **must** also be open-source.  
 - Give credit where it's due.
 - No shady stuff.
 - **[Follow the license.](https://www.gnu.org/licenses/gpl-3.0.html)**
 
-> "You wouldn’t steal a method."<br>
+> "You wouldn't steal a method."<br>
 > [🎥 *(Or would you?)*](https://www.youtube.com/watch?v=zMBqPdMzZ9E)
 
 </details>
@@ -51,13 +52,15 @@ Let's bring back the collaboration of modding. No paywalls, no secrets, no malwa
 <details>
   <summary><b>💾 Installation</b></summary>
 	
-1. **Download** the latest release **[here](https://github.com/iiDk-the-actual/iis.Stupid.Menu/releases/latest)**
+1. **Download** the latest release **[here](https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest)**
 2. **Drag & Drop** `iis_Stupid_Menu.dll` into your plugins folder  
 3. **Launch** Gorilla Tag and enjoy!
 
+> By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/privacy).
+
 **🧱 From Source Code (for developers!)**
 
-1. Download the source code **[here](https://github.com/iiDk-the-actual/iis.Stupid.Menu/releases/latest)**
+1. Download the source code **[here](https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest)**
 2. Edit `Directory.Build.props` and update `<GamePath>` if your Gorilla Tag is in a custom spot
 3. Build the project with `Ctrl + Shift + B`<Br>
 ✅ The DLL will automatically go into your Gorilla Tag plugins folder
@@ -141,7 +144,7 @@ If you wish to support me, here are some of the ways you can!
 > A mod menu for Gorilla Tag with over 1000+ mods
 >
 > Copyright (C) 2026  Goldentrophy Software
-> https://github.com/iiDk-the-actual/iis.Stupid.Menu
+> https://tianjo.cc/goldentrophy/iis.Stupid.Menu
 > 
 > This program is free software: you can redistribute it and/or modify
 > it under the terms of the GNU General Public License as published by

@@ -1,9 +1,9 @@
 /*
  * ii's Stupid Menu  Properties/AssemblyInfo.cs
- * A mod menu for Gorilla Tag with over 1000+ mods
+ * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
- * https://github.com/iiDk-the-actual/iis.Stupid.Menu
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,9 +37,11 @@ using System.Reflection;
 #if DEBUG
 [assembly: AssemblyProduct(PluginInfo.Name + " [Debug]")]
 [assembly: AssemblyTitle(PluginInfo.Name + " [Debug]")]
+[assembly: AssemblyDescription(PluginInfo.Description + " [Debug]")]
 #else
 [assembly: AssemblyProduct(PluginInfo.Name)]
 [assembly: AssemblyTitle(PluginInfo.Name)]
+[assembly: AssemblyDescription(PluginInfo.Description)]
 #endif
 
-[assembly: AssemblyDescription(PluginInfo.Description + " [Debug]")]
+
