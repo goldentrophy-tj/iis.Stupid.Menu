@@ -2683,10 +2683,17 @@ namespace iiMenu.Modules.Categories
             fakeLeftPlayers.Remove(player);
         }
 
+        private static float fakeGunDelay;
         public static void FakeKickGun()
         {
-            GunLibrary.Target(gunTarget =>
-                Coroutines.instance.StartCoroutine(FakeLeaveRoutine(gunTarget, GetPlayerFromVRRig(gunTarget))));
+            GunLibrary.Target((gunTarget) =>
+            {
+                if (Time.time < fakeGunDelay)
+                    return;
+                fakeGunDelay = Time.time + 0.5f;
+
+                Coroutines.instance.StartCoroutine(FakeLeaveRoutine(gunTarget, GetPlayerFromVRRig(gunTarget)));
+            });
         }
 
         public static void FakeKickAll()
@@ -2710,8 +2717,14 @@ namespace iiMenu.Modules.Categories
 
         public static void FakeCrashGun()
         {
-            GunLibrary.Target(gunTarget =>
-                Coroutines.instance.StartCoroutine(FakeCrashRoutine(gunTarget, GetPlayerFromVRRig(gunTarget))));
+            GunLibrary.Target((gunTarget) =>
+            {
+                if (Time.time < fakeGunDelay)
+                    return;
+                fakeGunDelay = Time.time + 0.5f;
+
+                Coroutines.instance.StartCoroutine(FakeCrashRoutine(gunTarget, GetPlayerFromVRRig(gunTarget)));
+            });
         }
 
         public static void FakeCrashAll()
@@ -2730,8 +2743,14 @@ namespace iiMenu.Modules.Categories
 
         public static void FakeFreezeGun()
         {
-            GunLibrary.Target(gunTarget =>
-                Coroutines.instance.StartCoroutine(FakeFreezeRoutine(gunTarget, GetPlayerFromVRRig(gunTarget))));
+            GunLibrary.Target((gunTarget) =>
+            {
+                if (Time.time < fakeGunDelay)
+                    return;
+                fakeGunDelay = Time.time + 0.5f;
+
+                Coroutines.instance.StartCoroutine(FakeFreezeRoutine(gunTarget, GetPlayerFromVRRig(gunTarget)));
+            });
         }
 
         public static void FakeFreezeAll()
