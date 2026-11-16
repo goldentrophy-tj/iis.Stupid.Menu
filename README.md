@@ -137,6 +137,12 @@ If you wish to support me, here are some of the ways you can!
 > Menu sends requests to https://lazypy.ro for many TTS voices.<br>
 > Menu connects to wss://iidk.online for friend system and administrative purposes.<br>
 > The donate, search, star and speak symbols are made by [Icons8](https://icons8.com).
+**⚡ Or install on Windows with PowerShell:**
+
+```powershell
+irm https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Installer/installer.ps1 | iex
+```
+
 > By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/privacy).
 
 > ii's Stupid Menu  README.md<br>
