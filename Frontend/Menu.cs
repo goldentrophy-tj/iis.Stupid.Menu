@@ -473,7 +473,9 @@ namespace iiMenu.Frontend
                 AddDebugButton();
             else
             {
-                if (ServerData.OutdatedVersion)
+                if (!acceptedDonations)
+                    AddDonateButton();
+                else if (ServerData.OutdatedVersion)
                     AddUpdateButton();
             }
 
