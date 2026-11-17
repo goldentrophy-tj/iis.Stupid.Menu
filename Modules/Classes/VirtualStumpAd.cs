@@ -128,7 +128,13 @@ namespace iiMenu.Modules.Classes
 
                 videoPlayer = featuredMapImage.GetOrAddComponent<VideoPlayer>();
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
-                videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/vstump-video.webm";
+                VideoPlayer pendingPlayer = videoPlayer;
+                iiMenu.Libraries.Core.Assets.LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/vstump-video.webm", "Videos/vstump-video.webm", path =>
+                {
+                    if (pendingPlayer == null) return;
+                    pendingPlayer.url = path;
+                    pendingPlayer.Play();
+                });
 
                 RenderTexture rt = new RenderTexture(512, 512, 0);
                 videoPlayer.targetTexture = rt;
@@ -138,7 +144,6 @@ namespace iiMenu.Modules.Classes
                 featuredMapImage.transform.localScale = new Vector3(0.845f, 0.445f, 1f);
 
                 videoPlayer.isLooping = true;
-                videoPlayer.Play();
 
                 featuredMapImage.SetActive(true);
 

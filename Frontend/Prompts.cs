@@ -120,9 +120,16 @@ namespace iiMenu.Frontend
                     case "mov":
                         {
                             promptVideoPlayer = new GameObject("iiMenu_PromptVideoPlayer").AddComponent<VideoPlayer>();
-                            promptVideoPlayer.playOnAwake = true;
+                            promptVideoPlayer.playOnAwake = false;
                             promptVideoPlayer.isLooping = true;
-                            promptVideoPlayer.url = promptImageUrl;
+
+                            VideoPlayer pendingPlayer = promptVideoPlayer;
+                            LoadVideoFromURL(promptImageUrl, $"Videos/Prompts/{fileName}", path =>
+                            {
+                                if (pendingPlayer == null) return;
+                                pendingPlayer.url = path;
+                                pendingPlayer.Play();
+                            });
 
                             RenderTexture rt = new RenderTexture(192, 144, 0);
                             rt.Create();

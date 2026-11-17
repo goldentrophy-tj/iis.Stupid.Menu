@@ -2780,8 +2780,13 @@ namespace iiMenu.Modules.Categories
             }
 
             VideoPlayer videoPlayer = TutorialObject.transform.Find("Video").GetComponent<VideoPlayer>();
-            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Tutorial/tutorial-{videoName}.webm";
             videoPlayer.isLooping = true;
+            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Tutorial/tutorial-{videoName}.webm", $"Videos/Tutorial/tutorial-{videoName}.webm", path =>
+            {
+                if (videoPlayer == null) return;
+                videoPlayer.url = path;
+                videoPlayer.Play();
+            });
 
             videoPlayer.AddComponent<TutorialButton>().buttonType = TutorialButton.ButtonType.Pause;
 
@@ -3927,8 +3932,17 @@ exit 0";
             if (!File.Exists(filePath))
             {
                 Logs.Log("Downloading CustomFont.ttf");
-                WebClient stream = new WebClient();
-                stream.DownloadFile($"{PluginInfo.ServerResourcePath}/Fonts/LiberationSans.ttf", filePath);
+                try
+                {
+                    using WebClient stream = new WebClient();
+                    stream.DownloadFile($"{PluginInfo.ServerResourcePath}/Fonts/LiberationSans.ttf", filePath);
+                }
+                catch (System.Exception e)
+                {
+                    Logs.LogError($"Failed to download CustomFont.ttf: {e.Message}");
+                    try { File.Delete(filePath); } catch { }
+                    return;
+                }
             }
 
             chosenFont = TMP_FontAsset.CreateFontAsset(new Font($"{Files.GetGamePath()}/{filePath}"));
@@ -5135,8 +5149,23 @@ exit 0";
             menuIntro.transform.rotation = References.BodyCollider.transform.rotation;
 
             VideoPlayer videoPlayer = menuIntro.transform.Find("Video").GetComponent<VideoPlayer>();
+            string introPath = null;
+            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Intro/gameboy.webm", "Videos/Intro/gameboy.webm", path => introPath = path);
+
+            float downloadWait = 0f;
+            while (introPath == null)
+            {
+                downloadWait += Time.deltaTime;
+                if (downloadWait > 5f)
+                {
+                    Object.Destroy(menuIntro);
+                    yield break;
+                }
+                yield return null;
+            }
+
             videoPlayer.source = VideoSource.Url;
-            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Intro/gameboy.webm";
+            videoPlayer.url = introPath;
             videoPlayer.Prepare();
             ParticleSystem particleSystem = menuIntro.transform.Find("Particles").GetComponent<ParticleSystem>();
 
@@ -5745,8 +5774,11 @@ exit 0";
         public static void ApplyButtonSound(string soundName)
         {
             Sounds.DefaultSounds["Button"] = soundName;
-            Manager.GetIndex("Change Button Sound").displayName =
-                $"Change Button Sound {Bracket("green", soundName)}";
+            Module button = Manager.GetIndex("Change Button Sound");
+            if (button == null) return;
+
+            button.value = soundName;
+            button.displayName = $"Change Button Sound {Bracket("green", soundName)}";
         }
         public static void ChangeButtonSound(bool positive = true, bool fromMenu = false)
         {

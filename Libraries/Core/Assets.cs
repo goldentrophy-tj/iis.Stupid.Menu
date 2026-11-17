@@ -99,52 +99,114 @@ namespace iiMenu.Libraries.Core
             }
         }
 
+        private static readonly Dictionary<string, List<System.Action<AudioClip>>> soundDownloads = new Dictionary<string, List<System.Action<AudioClip>>>();
         public static void LoadSoundFromURL(string resourcePath, string fileName, System.Action<AudioClip> action = null)
         {
+            string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
+
+            // Already on disk: never hit the server again.
+            if (File.Exists(filePath))
+            {
+                if (action != null)
+                    LoadSoundFromFile(fileName, action);
+                return;
+            }
+
+            // Already downloading: queue up instead of sending the same request again.
+            if (soundDownloads.TryGetValue(fileName, out var waiting))
+            {
+                if (action != null)
+                    waiting.Add(action);
+                return;
+            }
+
+            soundDownloads[fileName] = new List<System.Action<AudioClip>>();
+            if (action != null)
+                soundDownloads[fileName].Add(action);
+
             Coroutines.instance.StartCoroutine(Load());
 
             IEnumerator Load()
             {
-                string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
                 string directory = Path.GetDirectoryName(filePath);
-
                 if (!Directory.Exists(directory))
                     Directory.CreateDirectory(directory);
 
-                using UnityWebRequest request = UnityWebRequest.Get(resourcePath);
-                yield return request.SendWebRequest();
+                string tempPath = filePath + ".part";
 
-                if (request.result != UnityWebRequest.Result.Success)
+                using (UnityWebRequest request = UnityWebRequest.Get(resourcePath))
                 {
-                    Logs.LogError($"Failed to download {fileName}: {request.error}");
-                    action?.Invoke(null);
-                    yield break;
+                    request.downloadHandler = new DownloadHandlerFile(tempPath) { removeFileOnAbort = true };
+                    yield return request.SendWebRequest();
+
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Logs.LogError($"Failed to download {fileName}: {request.error}");
+                        FinishSoundDownload(fileName);
+                        yield break;
+                    }
                 }
 
-                byte[] remoteData = request.downloadHandler.data;
-                bool shouldWrite = true;
+                File.Move(tempPath, filePath);
+                Logs.Log("Downloaded " + fileName);
 
-                if (File.Exists(filePath))
+                FinishSoundDownload(fileName);
+            }
+        }
+
+        private static void FinishSoundDownload(string fileName)
+        {
+            List<System.Action<AudioClip>> callbacks = soundDownloads[fileName];
+            soundDownloads.Remove(fileName);
+
+            bool downloaded = File.Exists($"{PluginInfo.BaseDirectory}/{fileName}");
+            foreach (System.Action<AudioClip> callback in callbacks)
+            {
+                if (downloaded)
+                    LoadSoundFromFile(fileName, callback);
+                else
+                    callback(null);
+            }
+        }
+
+        private static readonly HashSet<string> videoDownloads = new HashSet<string>();
+        // Downloads once into the menu folder; every later call plays straight from disk.
+        public static void LoadVideoFromURL(string resourcePath, string fileName, System.Action<string> onReady)
+        {
+            string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
+            if (File.Exists(filePath))
+            {
+                onReady("file://" + Path.GetFullPath(filePath));
+                return;
+            }
+
+            if (!videoDownloads.Add(fileName))
+                return;
+
+            Coroutines.instance.StartCoroutine(Load());
+
+            IEnumerator Load()
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(filePath));
+                string tempPath = filePath + ".part";
+
+                Logs.Log("Downloading " + fileName);
+                using (UnityWebRequest request = UnityWebRequest.Get(resourcePath))
                 {
-                    byte[] localData = File.ReadAllBytes(filePath);
+                    request.downloadHandler = new DownloadHandlerFile(tempPath) { removeFileOnAbort = true };
+                    yield return request.SendWebRequest();
 
-                    using var sha = System.Security.Cryptography.SHA256.Create();
-                    byte[] remoteHash = sha.ComputeHash(remoteData);
-                    byte[] localHash = sha.ComputeHash(localData);
-
-                    shouldWrite = !remoteHash.SequenceEqual(localHash);
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Logs.LogError($"Failed to download {fileName}: {request.error}");
+                        videoDownloads.Remove(fileName);
+                        yield break;
+                    }
                 }
 
-                if (shouldWrite)
-                {
-                    Logs.Log("Downloaded " + fileName);
-                    File.WriteAllBytes(filePath, remoteData);
-                }
-
-                if (action == null)
-                    yield break;
-
-                LoadSoundFromFile(fileName, action);
+                File.Move(tempPath, filePath);
+                videoDownloads.Remove(fileName);
+                onReady("file://" + Path.GetFullPath(filePath));
             }
         }
 
@@ -187,8 +249,17 @@ namespace iiMenu.Libraries.Core
             if (!File.Exists(filePath))
             {
                 Logs.Log("Downloading " + fileName);
-                WebClient stream = new WebClient();
-                stream.DownloadFile(resourcePath, filePath);
+                try
+                {
+                    using WebClient stream = new WebClient();
+                    stream.DownloadFile(resourcePath, filePath);
+                }
+                catch (System.Exception e)
+                {
+                    Logs.LogError($"Failed to download {fileName}: {e.Message}");
+                    try { File.Delete(filePath); } catch { }
+                    return new Texture2D(2, 2); // not cached, so a later call retries
+                }
             }
 
             Texture2D texture = LoadTextureFromFile(fileName);

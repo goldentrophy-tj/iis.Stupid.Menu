@@ -194,9 +194,17 @@ namespace iiMenu.Frontend
                         if (videoPlayer == null)
                         {
                             videoPlayer = new GameObject("iiMenu_VideoPlayer").AddComponent<VideoPlayer>();
-                            videoPlayer.playOnAwake = true;
+                            videoPlayer.playOnAwake = false;
                             videoPlayer.isLooping = true;
-                            videoPlayer.url = $"{PluginInfo.ServerResourcePath}/Videos/Themes/badapple.webm";
+
+                            VideoPlayer pendingPlayer = videoPlayer;
+                            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Themes/badapple.webm", "Videos/Themes/badapple.webm", path =>
+                            {
+                                if (pendingPlayer == null) return;
+                                pendingPlayer.url = path;
+                                pendingPlayer.time = badAppleTime;
+                                pendingPlayer.Play();
+                            });
 
                             RenderTexture rt = new RenderTexture(192, 144, 0);
                             rt.Create();
