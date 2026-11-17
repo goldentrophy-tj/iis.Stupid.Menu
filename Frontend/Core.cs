@@ -267,7 +267,7 @@ namespace iiMenu.Frontend
                         if (videoPlayer.isPlaying && menu == null)
                             videoPlayer.Stop();
 
-                        if (!videoPlayer.isPlaying && menu != null)
+                        if (!videoPlayer.isPlaying && menu != null && !string.IsNullOrEmpty(videoPlayer.url))
                             videoPlayer.Play();
                     }
                 }
@@ -1007,7 +1007,7 @@ result = result.Where(b => b.legal || b.label);
 
             if (!dynamicAnimations || explodeMenu)
             {
-                if (!dropOnRemove)
+                if (!dropOnRemove || clickGUI)
                 {
                     Destroy(menu);
                     menu = null;
