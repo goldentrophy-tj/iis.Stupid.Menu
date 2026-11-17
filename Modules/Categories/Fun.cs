@@ -4592,7 +4592,7 @@ $@"{largeNewLine}
 
         public static void CoordinateOverlay() { try { Notifications.information["xyz"] = References.LocalRig.transform.position.ToString("0.0"); } catch { } }
         public static void HeadingOverlay() { try { Notifications.information["yaw"] = ((int)References.LocalRig.transform.eulerAngles.y).ToString(); } catch { } }
-        public static void MemoryOverlay() { Notifications.information["mem"] = (GC.GetTotalMemory(false) / 1048576) + "mb"; }
+        public static void MemoryOverlay() { try { Notifications.information["mem"] = (System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576) + "mb"; } catch { } }
         public static void SceneOverlay() { try { Notifications.information["scene"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } catch { } }
         public static void FrameCounterOverlay() { Notifications.information["frames"] = Time.frameCount.ToString(); }
         public static void NicknameOverlay() { Notifications.information["nick"] = PhotonNetwork.NickName; }
@@ -4898,5 +4898,196 @@ $@"{largeNewLine}
         {
             try { if (vanishcache != null) foreach (var ren in vanishcache) if (ren != null) ren.enabled = true; vanishcache = null; } catch { }
         }
+
+        static float SlipperyOldDrag = -1f;
+        static List<GameObject> DroppedPlatforms = new List<GameObject>();
+        static float LastPlatformTime;
+        static float LastLaunchTime;
+        static float LastJaronaTime;
+        static Quaternion LockedHeadRotation;
+        static bool HeadRotationLocked;
+
+        public static void Jarona()
+        {
+            try
+            {
+                if (!rightPrimary || Time.time - LastJaronaTime < 0.5f) return;
+                LastJaronaTime = Time.time;
+                GunLibrary.Target(t =>
+                {
+                    if (t == null) return;
+                    var dir = (t.transform.position - References.LocalRig.transform.position).normalized;
+                    t.GetComponent<Rigidbody>()?.AddForce(dir * 30f, ForceMode.VelocityChange);
+                    Notifications.Send("Jarona!", 2);
+                });
+            }
+            catch { }
+        }
+
+        public static void Jitter()
+        {
+            try
+            {
+                var t = References.LocalRig.transform;
+                t.position += new Vector3(UnityEngine.Random.Range(-0.03f, 0.03f), 0f, UnityEngine.Random.Range(-0.03f, 0.03f));
+            }
+            catch { }
+        }
+
+        public static void Backwards()
+        {
+            try
+            {
+                var v = References.Rigidbody.linearVelocity;
+                References.Rigidbody.linearVelocity = new Vector3(-v.x, v.y, -v.z);
+            }
+            catch { }
+        }
+
+        public static void Launch()
+        {
+            try
+            {
+                if (!rightPrimary || Time.time - LastLaunchTime < 0.6f) return;
+                LastLaunchTime = Time.time;
+                var v = References.Rigidbody.linearVelocity;
+                References.Rigidbody.linearVelocity = new Vector3(v.x, 14f, v.z);
+            }
+            catch { }
+        }
+
+        public static void WallHop()
+        {
+            try
+            {
+                if (!rightPrimary) return;
+                var head = References.LocalRig.head.rigTarget;
+                if (Physics.Raycast(head.position, head.forward, out RaycastHit hit, 1.2f))
+                {
+                    var v = References.Rigidbody.linearVelocity;
+                    References.Rigidbody.linearVelocity = new Vector3(v.x * 0.2f, 6f, v.z * 0.2f);
+                }
+            }
+            catch { }
+        }
+
+        public static void Slippery()
+        {
+            try
+            {
+                if (SlipperyOldDrag < 0f) SlipperyOldDrag = References.Rigidbody.linearDamping;
+                References.Rigidbody.linearDamping = 0.01f;
+            }
+            catch { }
+        }
+        public static void SlipperyOff()
+        {
+            try { if (SlipperyOldDrag >= 0f) { References.Rigidbody.linearDamping = SlipperyOldDrag; SlipperyOldDrag = -1f; } } catch { }
+        }
+
+        public static void DropPlatform()
+        {
+            try
+            {
+                if (!rightPrimary || Time.time - LastPlatformTime < 0.4f) return;
+                LastPlatformTime = Time.time;
+                var plat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plat.transform.position = References.LocalRig.transform.position + Vector3.down * 0.4f;
+                plat.transform.localScale = new Vector3(1.5f, 0.1f, 1.5f);
+                var rb = plat.AddComponent<Rigidbody>();
+                rb.isKinematic = true;
+                DroppedPlatforms.Add(plat);
+                if (DroppedPlatforms.Count > 12) { var old = DroppedPlatforms[0]; DroppedPlatforms.RemoveAt(0); if (old != null) UnityEngine.Object.Destroy(old); }
+            }
+            catch { }
+        }
+        public static void DropPlatformOff()
+        {
+            try { foreach (var p in DroppedPlatforms) if (p != null) UnityEngine.Object.Destroy(p); DroppedPlatforms.Clear(); } catch { }
+        }
+
+        public static void LockHead()
+        {
+            try
+            {
+                var head = References.LocalRig.head.rigTarget;
+                if (!HeadRotationLocked) { LockedHeadRotation = head.rotation; HeadRotationLocked = true; }
+                head.rotation = LockedHeadRotation;
+            }
+            catch { }
+        }
+        public static void LockHeadOff() { HeadRotationLocked = false; }
+
+        public static void Rejoin()
+        {
+            try
+            {
+                var room = PhotonNetwork.CurrentRoom?.Name;
+                if (string.IsNullOrEmpty(room)) { Notifications.Send("not in a room", 2); return; }
+                iiMenu.Libraries.Networking.Rooms.JoinRoom(room, GorillaNetworking.JoinType.Solo);
+                Notifications.Send("rejoining " + room, 2);
+            }
+            catch { Notifications.Send("rejoin failed", 2); }
+        }
+
+        public static void TinyArms() { try { References.Player.SetMaxArmLength(0.1f); } catch { } }
+        public static void ResetArms() { try { References.Player.SetMaxArmLength(1.5f); } catch { } }
+        public static void GiantRig() { try { References.Player.SetScaleMultiplier(3f); } catch { } }
+        public static void TinyRig() { try { References.Player.SetScaleMultiplier(0.3f); } catch { } }
+        public static void ResetRigScale() { try { References.Player.SetScaleMultiplier(1f); } catch { } }
+        public static void SpinAround() { try { References.Player.Turn(180f); } catch { } }
+        public static void SnapLeft() { try { References.Player.Turn(-90f); } catch { } }
+        public static void SnapRight() { try { References.Player.Turn(90f); } catch { } }
+        public static void ForceRigidbodySync() { try { References.Player.ForceRigidBodySync(); } catch { } }
+        public static void ResetRigHands() { try { References.Player.ResetHands(); } catch { } }
+        public static void ResetRigidbodyInterpolation() { try { References.Player.ResetRigidbodyInterpolation(); } catch { } }
+        public static void MaximumSlip() { try { References.Player.SetMaximumSlipThisFrame(); } catch { } }
+        public static void TeleportToOrigin() { try { References.Player.TeleportTo(Vector3.zero, Quaternion.identity); } catch { } }
+        public static void LayerToUI() { try { References.Player.ChangeLayer("UI"); } catch { } }
+        public static void LayerToDefault() { try { References.Player.ChangeLayer("Default"); } catch { } }
+        public static void RestoreRigLayer() { try { References.Player.RestoreLayer(); } catch { } }
+
+        public static void HideLocalMesh() { try { References.LocalRig.SetPlayerMeshHidden(true); } catch { } }
+        public static void ShowLocalMesh() { try { References.LocalRig.SetPlayerMeshHidden(false); } catch { } }
+        public static void InvisibleToSelf() { try { References.LocalRig.SetInvisibleToLocalPlayer(true); } catch { } }
+        public static void VisibleToSelf() { try { References.LocalRig.SetInvisibleToLocalPlayer(false); } catch { } }
+        public static void ResizeRigDouble() { try { References.LocalRig.VRRigResize(2f); } catch { } }
+        public static void ResizeRigHalf() { try { References.LocalRig.VRRigResize(0.5f); } catch { } }
+        public static void ResizeRigReset() { try { References.LocalRig.VRRigResize(1f); } catch { } }
+        public static void BreakLocalHandLinks() { try { References.LocalRig.BreakHandLinks(); } catch { } }
+
+        static Rigidbody RB() { try { return References.Rigidbody; } catch { return null; } }
+        public static void LockHeight() { try { var rb = RB(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); } catch { } }
+        public static void StickUp() { try { var rb = RB(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 8f, rb.linearVelocity.z); } catch { } }
+        public static void StickDown() { try { var rb = RB(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, -8f, rb.linearVelocity.z); } catch { } }
+        public static void StickForward() { try { var rb = RB(); if (rb != null) { var f = References.LocalRig.head.rigTarget.forward; f.y = 0f; rb.linearVelocity = f.normalized * 8f; } } catch { } }
+        public static void TeleportUp10() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.up * 10f, References.LocalRig.transform.rotation); } catch { } }
+        public static void TeleportDown10() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.down * 10f, References.LocalRig.transform.rotation); } catch { } }
+        public static void FlashMesh() { try { if (Time.frameCount % 6 == 0) References.LocalRig.SetPlayerMeshHidden(Time.frameCount / 6 % 2 == 0); } catch { } }
+        public static void FlashMeshOff() { try { References.LocalRig.SetPlayerMeshHidden(false); } catch { } }
+        public static void FastTurn() { try { References.Player.Turn(Time.deltaTime * 180f); } catch { } }
+        public static void ReverseTurn() { try { References.Player.Turn(Time.deltaTime * -180f); } catch { } }
+
+        public static int TagRadiusIndex = 30;
+        public static int VelBoostIndex = 12;
+        public static void SetTagRadius(int v) => TagRadiusIndex = v;
+        public static void SetVelBoost(int v) { VelBoostIndex = v; Modules.Categories.Movement.VelMaxBoost.Multiplier = v / 10f; }
+        public static void TagRadius() { try { GorillaTagger.Instance.SetTagRadiusOverrideThisFrame(TagRadiusIndex / 10f); } catch { } }
+        public static void RumbleHands() { try { GorillaTagger.Instance.StartVibration(true, 1f, 0.05f); GorillaTagger.Instance.StartVibration(false, 1f, 0.05f); } catch { } }
+        public static void RainbowPlayspace() { try { var c = Color.HSVToRGB((Time.time * 0.25f) % 1f, 1f, 1f); GorillaTagger.Instance.UpdateColor(c.r, c.g, c.b); } catch { } }
+        public static void Refresh72() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 72f); } catch { } }
+        public static void Refresh90() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 90f); } catch { } }
+        public static void Refresh120() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 120f); } catch { } }
+        public static void RefreshDefault() { try { GorillaTagger.Instance.SetForcedRefreshRate(false, 90f); } catch { } }
+        public static void TogglePerformanceRefresh() { try { GorillaTagger.Instance.ToggleForcedPerformanceRefresh(); } catch { } }
+        public static void HideMyCosmeticsFromOthers() { try { CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(true); } catch { } }
+        public static void ShowMyCosmeticsToOthers() { try { CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(false); } catch { } }
+        public static void KnockbackForward() { try { References.Player.ApplyKnockback(References.LocalRig.head.rigTarget.forward, 15f, true); } catch { } }
+        public static void KnockbackBackward() { try { References.Player.ApplyKnockback(-References.LocalRig.head.rigTarget.forward, 15f, true); } catch { } }
+        public static void HoverOn() { try { References.Player.SetHoverActive(true); } catch { } }
+        public static void HoverOff() { try { References.Player.SetHoverActive(false); } catch { } }
+        public static void FreezeRightHand() { try { References.Player.TempFreezeHand(false, 0.1f); } catch { } }
+        public static void FreezeLeftHand() { try { References.Player.TempFreezeHand(true, 0.1f); } catch { } }
+        public static void ForceHoverDisallow() { try { References.Player.ForceHoverDisallowed(); } catch { } }
     }
 }

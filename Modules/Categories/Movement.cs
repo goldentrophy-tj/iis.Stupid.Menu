@@ -25,6 +25,7 @@ using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Swimming;
 using GorillaNetworking;
+using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
 using iiMenu.Core;
@@ -4137,6 +4138,21 @@ namespace iiMenu.Modules.Categories
                 }
             }
             catch { }
+        }
+
+        public static void EnableVelMaxBoost() => VelMaxBoost.Enabled = true;
+        public static void DisableVelMaxBoost() => VelMaxBoost.Enabled = false;
+
+        [HarmonyPatch(typeof(GTPlayer), "ExtraVelMaxMultiplier")]
+        public static class VelMaxBoost
+        {
+            public static bool Enabled;
+            public static float Multiplier = 1.2f;
+
+            private static void Postfix(ref float __result)
+            {
+                if (Enabled) __result *= Multiplier;
+            }
         }
     }
 }
