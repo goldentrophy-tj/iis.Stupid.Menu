@@ -90,7 +90,7 @@ namespace iiMenu.Libraries.Audio
         {
             ["Buttons"] = new Dictionary<string, object>
             {
-                { "Wood", 9 },
+                { "Wood", 8 },
                 { "Keyboard", 66 },
                 { "Button", 67 },
                 { "Bubble", 84 },
