@@ -185,7 +185,6 @@ namespace iiMenu.Modules
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
                 new Module { name = "Flip Menu", enableMethod =() => flipMenu = true, disableMethod =() => flipMenu = false, toolTip = "Flips the menu to the back of your hand.", legal = true},
 
-                new Module { name = "Disable Mod Telemetry", enableMethod = Modules.Categories.Settings.DisableModTelemetry, disableMethod = Modules.Categories.Settings.EnableModTelemetry, toolTip = "Disables the optional crash and usage reports sent to iiMenu's server.", legal = true},
                 new Module { name = "Click GUI", enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
 
                 new Module { name = "Round Menu", enableMethod =() => roundMenu = true, disableMethod =() => roundMenu = false, toolTip = "Makes the menu objects round.", legal = true},
