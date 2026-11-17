@@ -4536,5 +4536,374 @@ $@"{largeNewLine}
 
         #endregion
         #endregion
+
+        static Vector3 oldheadscale = Vector3.one;
+        static Vector3 oldbodyscale = Vector3.one;
+        static bool bigheadon;
+        static bool bigbodyon;
+
+        static Vector3 oldgrav = new Vector3(0, -9.81f, 0);
+        static float oldtimescale = 1f;
+        static bool gravcached, timecached;
+
+        static Quaternion oldheadrot;
+        static bool headrotcached;
+        static Vector3 oldbodysize = Vector3.one;
+        static bool bodysizecached;
+
+        static bool ncdrestore;
+        static bool airstuckrestore;
+        static List<Renderer> vanishcache;
+
+        static string hexify(Color c)
+        {
+            return $"#{Mathf.RoundToInt(c.r * 255):X2}{Mathf.RoundToInt(c.g * 255):X2}{Mathf.RoundToInt(c.b * 255):X2}";
+        }
+
+        static void clip(string s)
+        {
+            GUIUtility.systemCopyBuffer = s ?? "";
+            string prev = s ?? "";
+            Notifications.Send("copied: " + prev.Substring(0, Mathf.Min(24, prev.Length)), 2);
+        }
+
+        public static void copymynick() { try { clip(PhotonNetwork.NickName); } catch { } }
+        public static void copymycolor() { try { clip(hexify(References.LocalRig.playerColor)); } catch { } }
+        public static void copymyid() { try { clip(PhotonNetwork.LocalPlayer.UserId); } catch { } }
+        public static void copymyping() { try { clip(PhotonNetwork.GetPing().ToString()); } catch { } }
+        public static void copyroomname() { try { clip(PhotonNetwork.CurrentRoom.Name); } catch { clip(""); } }
+        public static void copyroomsize() { try { clip(PhotonNetwork.CurrentRoom.PlayerCount + "/" + PhotonNetwork.CurrentRoom.MaxPlayers); } catch { } }
+        public static void copymaster() { try { clip(PhotonNetwork.MasterClient.NickName); } catch { } }
+        public static void copyallnicks()
+        {
+            try
+            {
+                var nicks = PhotonNetwork.PlayerList.Select(p => p.NickName);
+                clip(string.Join(", ", nicks));
+            }
+            catch { }
+        }
+        public static void copymyscene() { try { clip(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); } catch { } }
+        public static void copytime() { clip(DateTime.Now.ToString("hh:mm:ss tt")); }
+        public static void copyheadpos() { try { clip(References.LocalRig.head.rigTarget.position.ToString()); } catch { } }
+        public static void copybodypos() { try { clip(References.LocalRig.transform.position.ToString()); } catch { } }
+        public static void clearclip() { GUIUtility.systemCopyBuffer = ""; Notifications.Send("clip cleared", 2); }
+        public static void copyfps() { try { clip((1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)).ToString("0")); } catch { } }
+        public static void copyscale() { try { clip(References.LocalRig.transform.localScale.ToString("0.00")); } catch { } }
+
+        public static void coordshud() { try { Notifications.information["xyz"] = References.LocalRig.transform.position.ToString("0.0"); } catch { } }
+        public static void headinghud() { try { Notifications.information["yaw"] = ((int)References.LocalRig.transform.eulerAngles.y).ToString(); } catch { } }
+        public static void memhud() { Notifications.information["mem"] = (GC.GetTotalMemory(false) / 1048576) + "mb"; }
+        public static void scenehud() { try { Notifications.information["scene"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } catch { } }
+        public static void frameshud() { Notifications.information["frames"] = Time.frameCount.ToString(); }
+        public static void nickhud() { Notifications.information["nick"] = PhotonNetwork.NickName; }
+        public static void colorhud() { try { Notifications.information["color"] = hexify(References.LocalRig.playerColor); } catch { } }
+        public static void masterhud() { try { Notifications.information["host"] = PhotonNetwork.MasterClient.NickName; } catch { } }
+        public static void heartbeat()
+        {
+            if (Time.frameCount % 60 != 0) return;
+            Notifications.information["beat"] = Time.frameCount % 120 == 0 ? "bump" : "..";
+        }
+        public static void nicklenhud() { Notifications.information["nicklen"] = PhotonNetwork.NickName.Length + " chars"; }
+        public static void gravhud() { Notifications.information["grav"] = Physics.gravity.y.ToString("0.0"); }
+        public static void timescalehud() { Notifications.information["timescale"] = Time.timeScale.ToString("0.00"); }
+
+        public static void nocoords() { Notifications.information.Remove("xyz"); }
+        public static void noyaw() { Notifications.information.Remove("yaw"); }
+        public static void nomem() { Notifications.information.Remove("mem"); }
+        public static void noscene() { Notifications.information.Remove("scene"); }
+        public static void noframes() { Notifications.information.Remove("frames"); }
+        public static void nonick() { Notifications.information.Remove("nick"); }
+        public static void nohexcolor() { Notifications.information.Remove("color"); }
+        public static void nomaster() { Notifications.information.Remove("host"); }
+        public static void nobeat() { Notifications.information.Remove("beat"); }
+        public static void nonicklen() { Notifications.information.Remove("nicklen"); }
+        public static void nogravhud() { Notifications.information.Remove("grav"); }
+        public static void notimescalehud() { Notifications.information.Remove("timescale"); }
+
+        public static void biggerhead()
+        {
+            try
+            {
+                if (bigheadon) return;
+                oldheadscale = References.LocalRig.headMesh.transform.localScale;
+                References.LocalRig.headMesh.transform.localScale = oldheadscale * 2.5f;
+                bigheadon = true;
+            }
+            catch { }
+        }
+        public static void resethead()
+        {
+            try { if (bigheadon) { References.LocalRig.headMesh.transform.localScale = oldheadscale; bigheadon = false; } } catch { }
+        }
+        public static void smallerhead()
+        {
+            try
+            {
+                if (bigheadon) return;
+                oldheadscale = References.LocalRig.headMesh.transform.localScale;
+                References.LocalRig.headMesh.transform.localScale = oldheadscale * 0.4f;
+                bigheadon = true;
+            }
+            catch { }
+        }
+        public static void biggerbody()
+        {
+            try
+            {
+                if (bigbodyon) return;
+                oldbodyscale = References.LocalRig.transform.localScale;
+                References.LocalRig.transform.localScale = oldbodyscale * 1.5f;
+                bigbodyon = true;
+            }
+            catch { }
+        }
+        public static void resetbody()
+        {
+            try { if (bigbodyon) { References.LocalRig.transform.localScale = oldbodyscale; bigbodyon = false; } } catch { }
+        }
+        public static void smallerbody()
+        {
+            try
+            {
+                if (bigbodyon) return;
+                oldbodyscale = References.LocalRig.transform.localScale;
+                References.LocalRig.transform.localScale = oldbodyscale * 0.6f;
+                bigbodyon = true;
+            }
+            catch { }
+        }
+
+        public static void setgrav(Vector3 g)
+        {
+            if (!gravcached) { oldgrav = Physics.gravity; gravcached = true; }
+            Physics.gravity = g;
+        }
+        public static void resetgrav() { if (gravcached) Physics.gravity = oldgrav; }
+        public static void settime(float s)
+        {
+            if (!timecached) { oldtimescale = Time.timeScale; timecached = true; }
+            Time.timeScale = s;
+        }
+        public static void resettime() { if (timecached) Time.timeScale = oldtimescale; }
+
+        static void tryheadrot(Quaternion q)
+        {
+            try
+            {
+                if (!headrotcached) { oldheadrot = References.LocalRig.head.rigTarget.localRotation; headrotcached = true; }
+                References.LocalRig.head.rigTarget.localRotation = q;
+            }
+            catch { }
+        }
+        public static void headtiltleft() { tryheadrot(Quaternion.Euler(0, 0, 45f)); }
+        public static void headtiltright() { tryheadrot(Quaternion.Euler(0, 0, -45f)); }
+        public static void headshake() { tryheadrot(Quaternion.Euler(0, Mathf.Sin(Time.time * 15f) * 25f, 0)); }
+        public static void headspin() { tryheadrot(Quaternion.Euler(0, (Time.time * 180f) % 360f, 0)); }
+        public static void headnod() { tryheadrot(Quaternion.Euler(Mathf.Sin(Time.time * 8f) * 25f, 0, 0)); }
+        public static void necksnap() { tryheadrot(Quaternion.Euler(80f, 0, 0)); }
+        public static void resetheadrot()
+        {
+            try { if (headrotcached) References.LocalRig.head.rigTarget.localRotation = oldheadrot; } catch { }
+        }
+
+        static void trybodysize(Vector3 s)
+        {
+            try
+            {
+                if (!bodysizecached) { oldbodysize = References.LocalRig.transform.localScale; bodysizecached = true; }
+                References.LocalRig.transform.localScale = s;
+            }
+            catch { }
+        }
+        public static void flattenbody() { trybodysize(new Vector3(1.5f, 0.3f, 1.5f)); }
+        public static void stretchbody() { trybodysize(new Vector3(1f, 2f, 1f)); }
+        public static void squishbody() { trybodysize(Vector3.one * 0.4f); }
+        public static void resetbodysize() { try { if (bodysizecached) References.LocalRig.transform.localScale = oldbodysize; } catch { } }
+        public static void rotatebody()
+        {
+            try { References.LocalRig.transform.Rotate(0, Time.deltaTime * 90f, 0); } catch { }
+        }
+
+        public static void noclipdash()
+        {
+            try
+            {
+                if (rightPrimary)
+                {
+                    References.BodyCollider.enabled = false;
+                    References.HeadCollider.enabled = false;
+                    References.Rigidbody.AddForce(References.LocalRig.transform.forward * 12f, ForceMode.Acceleration);
+                    ncdrestore = true;
+                }
+                else if (ncdrestore)
+                {
+                    References.BodyCollider.enabled = true;
+                    References.HeadCollider.enabled = true;
+                    ncdrestore = false;
+                }
+            }
+            catch { }
+        }
+        public static void noclipdashoff()
+        {
+            try { References.BodyCollider.enabled = true; References.HeadCollider.enabled = true; ncdrestore = false; } catch { }
+        }
+
+        public static void dashfly()
+        {
+            try
+            {
+                if (rightPrimary)
+                {
+                    References.Rigidbody.useGravity = false;
+                    References.Rigidbody.linearVelocity = References.LocalRig.transform.forward * 8f;
+                }
+            }
+            catch { }
+        }
+        public static void dashflyoff()
+        {
+            try { References.Rigidbody.useGravity = true; } catch { }
+        }
+
+        public static void airstuck()
+        {
+            try
+            {
+                if (rightPrimary)
+                {
+                    References.Rigidbody.useGravity = false;
+                    References.Rigidbody.linearVelocity = Vector3.zero;
+                    airstuckrestore = true;
+                }
+                else if (airstuckrestore)
+                {
+                    References.Rigidbody.useGravity = true;
+                    airstuckrestore = false;
+                }
+            }
+            catch { }
+        }
+        public static void airstuckoff()
+        {
+            try { References.Rigidbody.useGravity = true; airstuckrestore = false; } catch { }
+        }
+
+        public static void moonwalk()
+        {
+            try
+            {
+                var v = References.Rigidbody.linearVelocity;
+                References.Rigidbody.linearVelocity = new Vector3(-v.x, v.y, -v.z);
+            }
+            catch { }
+        }
+
+        public static void grapple()
+        {
+            try
+            {
+                if (!rightPrimary) return;
+                var origin = References.LocalRig.head.rigTarget.position;
+                var dir = References.LocalRig.head.rigTarget.forward;
+                if (Physics.Raycast(origin, dir, out RaycastHit hit, 50f))
+                {
+                    var pull = (hit.point - References.LocalRig.transform.position).normalized * 10f;
+                    References.Rigidbody.linearVelocity = pull;
+                }
+            }
+            catch { }
+        }
+
+        public static void speeddamp()
+        {
+            try { References.Rigidbody.linearVelocity *= 0.6f; } catch { }
+        }
+
+        public static void datagun()
+        {
+            try
+            {
+                GunLibrary.Target(t =>
+                {
+                    if (t == null) return;
+                    var np = GetPlayerFromVRRig(t);
+                    string info = "nick: " + np.NickName + "\nid: " + np.UserId + "\ncolor: " + hexify(t.playerColor) + "\nactor: " + np.ActorNumber;
+                    GUIUtility.systemCopyBuffer = info;
+                    Notifications.Send("data copied for " + np.NickName, 3);
+                });
+            }
+            catch { }
+        }
+
+        public static void propviewer()
+        {
+            try
+            {
+                var props = PhotonNetwork.CurrentRoom.CustomProperties;
+                var lines = new List<string>();
+                foreach (var k in props.Keys) lines.Add(k + "=" + props[k]);
+                GUIUtility.systemCopyBuffer = string.Join("\n", lines);
+                Notifications.Send("room props: " + lines.Count + " keys copied", 3);
+            }
+            catch { Notifications.Send("not in room", 2); }
+        }
+
+        public static void playerpropviewer()
+        {
+            try
+            {
+                var lines = new List<string>();
+                foreach (var p in PhotonNetwork.PlayerList)
+                {
+                    lines.Add("[" + p.NickName + "]");
+                    if (p.CustomProperties != null)
+                        foreach (var k in p.CustomProperties.Keys)
+                            lines.Add("  " + k + "=" + p.CustomProperties[k]);
+                }
+                GUIUtility.systemCopyBuffer = string.Join("\n", lines);
+                Notifications.Send("player props copied for " + PhotonNetwork.PlayerList.Length + " players", 3);
+            }
+            catch { }
+        }
+
+        static readonly string[] yaps =
+        {
+            "the menu has detected that you have, in fact, opened the menu, which is a thing you can open",
+            "a button is a thing you click by touching it with your finger-shaped hand, which is a hand",
+            "this notification is here to over-explain things, because you asked nicely, repeatedly",
+            "you are currently playing a video game, which involves pressing buttons and looking around",
+            "the current time is right now, which comes after the past and before the future",
+            "your nickname is what people call you when they want to call you something, specifically",
+            "gravity is pulling you downward, and will keep doing so unless you turn it off"
+        };
+        public static void yapnotifs()
+        {
+            if (Time.frameCount % 300 != 0) return;
+            try { Notifications.Send(yaps[(Time.frameCount / 300) % yaps.Length], 5); } catch { }
+        }
+
+        public static void vanisher()
+        {
+            try
+            {
+                bool watched = false;
+                foreach (var r in Players.ActiveRigs)
+                {
+                    if (r == null || r.isLocal) continue;
+                    var tome = (References.LocalRig.transform.position - r.head.rigTarget.position).normalized;
+                    var fwd = r.head.rigTarget.forward;
+                    if (Vector3.Dot(fwd, tome) > 0.85f) { watched = true; break; }
+                }
+                if (vanishcache == null) vanishcache = new List<Renderer>(References.LocalRig.GetComponentsInChildren<Renderer>());
+                foreach (var ren in vanishcache) if (ren != null) ren.enabled = !watched;
+            }
+            catch { }
+        }
+        public static void vanisheroff()
+        {
+            try { if (vanishcache != null) foreach (var ren in vanishcache) if (ren != null) ren.enabled = true; vanishcache = null; } catch { }
+        }
     }
 }

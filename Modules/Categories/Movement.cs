@@ -3214,20 +3214,31 @@ namespace iiMenu.Modules.Categories
             References.Player.leftHand.isHolding = !value;
             References.Player.rightHand.isHolding = !value;
         }
+        public static float slideamt = 1f;
+        public static bool slidecached;
+
         public static void EnableSlideControl()
         {
-            oldSlide = References.Player.slideControl;
-            References.Player.slideControl = 1f;
+            if (!slidecached) {  oldSlide = References.Player.slideControl; slidecached = true; }
+            References.Player.slideControl = slideamt;
         }
 
         public static void EnableWeakSlideControl()
         {
-            oldSlide = References.Player.slideControl;
+            if (!slidecached) { oldSlide = References.Player.slideControl; slidecached = true; }
             References.Player.slideControl = oldSlide * 2f;
         }
 
-        public static void DisableSlideControl() =>
-            References.Player.slideControl = oldSlide;
+        public static void DisableSlideControl()
+        {
+            if (slidecached)  References.Player.slideControl = oldSlide;
+        }
+
+        public static void setslide(int v)
+        {
+            slideamt = v / 10f;
+            if (slidecached) References.Player.slideControl = slideamt;
+        }
 
         public static void PunchMod()
         {
