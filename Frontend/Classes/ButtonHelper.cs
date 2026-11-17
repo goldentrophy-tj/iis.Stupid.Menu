@@ -66,6 +66,7 @@ namespace iiMenu.Frontend.Classes
                     int idx = Array.IndexOf(names, s);
                     return idx >= 0 ? idx : 0;
                 }
+                if (button.value is long l) button.value = (int)l;
                 return button.value is int i && i >= 0 && i < names.Length ? i : 0;
             }
 
