@@ -13,7 +13,7 @@
 
 ---
 
-# <img src="Resources/Git/cone-emoji.png" height=26px> ii's Stupid Menu  
+# <img src="Resources/Git/cone-emoji.png" height=26px> ii's Stupid Menu²
 
 ii's Stupid Menu² is a **feature-packed** mod menu for Gorilla Tag, built by me, [**iiDk**](https://tianjo.cc/iidk). Previously, this project had been abandoned due to lack of motivation and constant harassment.. but has now been brought back with a fresh codebase and brand new features for everyone! Yes, this is the original project. 
 Whether you just want mods, are a developer, or anything inbetween, this menu has you covered. Designed to be **as useful as possible**, it includes a variety of features and options that let you customize your modding experience to your heart's content.  
