@@ -3234,7 +3234,7 @@ namespace iiMenu.Modules.Categories
             if (slidecached)  References.Player.slideControl = oldSlide;
         }
 
-        public static void setslide(int v)
+        public static void SetSlideControlAmount(int v)
         {
             slideamt = v / 10f;
             if (slidecached) References.Player.slideControl = slideamt;

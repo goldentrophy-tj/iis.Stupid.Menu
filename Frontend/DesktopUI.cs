@@ -181,7 +181,7 @@ namespace iiMenu.Frontend
                 canvas.Find("HideMessage")?.gameObject.SetActive(false);
         }
 
-        private void ToggleDebug()
+        public void ToggleDebug()
         {
             if (debugUI == null) return;
             if (debugUI.activeSelf)
