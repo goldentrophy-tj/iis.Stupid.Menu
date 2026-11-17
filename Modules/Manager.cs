@@ -4357,14 +4357,14 @@ public class UpdateButtonText : MonoBehaviour
         if (inputTextColor != "green")
             targetButtonText = targetButtonText.Replace(" <color=grey>[</color><color=green>", $" <color=grey>[</color><color={inputTextColor}>");
 
+        if (button.master)
+            targetButtonText += $" {Bracket(iiMenu.Core.Networking.IsMasterClient ? "green" : "red", "Master")}";
+
         targetButtonText = FixTMProTags(targetButtonText);
         targetButtonText = FollowMenuSettings(targetButtonText, true);
 
         if (favorites.Contains(button.name))
             targetButtonText = $"    {targetButtonText}    <sprite name=\"Favorite\">";
-
-        if (button.master)
-            targetButtonText += $" {Bracket(iiMenu.Core.Networking.IsMasterClient ? "green" : "red", "Master")}";
 
         return targetButtonText;
     }
