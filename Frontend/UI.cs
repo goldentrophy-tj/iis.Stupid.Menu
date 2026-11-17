@@ -134,7 +134,7 @@ namespace iiMenu.Frontend
 
                         if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
                         {
-                            ServerData.LocalAdmins.Add(id, name);
+                            
                             DebugPrint($"Added ({id}, {name}) to local administrators");
                         }
 
