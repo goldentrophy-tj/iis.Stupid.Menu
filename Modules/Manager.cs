@@ -419,6 +419,10 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Wall Walk Strength", () => Movement.WallWalkStrengthNames, Movement.wallWalkStrengthIndex, Movement.ApplyWallWalkStrength, "Changes the strength of the wall walk mod."),
                 ButtonHelper.Create("Change Pull Mod Power", () => Movement.PullModPowerNames, Movement.pullPowerInt, Movement.ApplyPullModPower, "Changes the power of the pull mod."),
                 ButtonHelper.CreateNumeric("Change Timer Speed", 1, 50, Movement.timerPowerIndex, Movement.ApplyTimerSpeed, v => (v / 10f).ToString(), "Changes the speed of the timer mod."),
+                ButtonHelper.CreateNumeric("Change Vel Boost Multiplier", 10, 30, Fun.VelBoostIndex, Fun.SetVelBoost, v => (v / 10f).ToString("0.0") + "x", "Changes the multiplier of the vel boost mod."),
+                ButtonHelper.CreateNumeric("Change Knock Strength", 5, 40, Fun.KnockStrengthIndex, Fun.SetKnockStrength, v => v.ToString(), "Changes the strength of the knock mods."),
+                ButtonHelper.CreateNumeric("Change Teleport Distance", 1, 50, Fun.TeleportDistanceIndex, Fun.SetTeleportDistance, v => v + "m", "Changes the distance of the TP Up and TP Down mods."),
+                ButtonHelper.CreateNumeric("Change Launch Strength", 5, 40, Fun.LaunchStrengthIndex, Fun.SetLaunchStrength, v => v.ToString(), "Changes the strength of the launch mod."),
                 ButtonHelper.Create("cdSpeed", () => Movement.DriveSpeedNames, Movement.driveInt, Movement.ApplyDriveSpeed, "Changes the speed of the drive mod.", overlapText: "Change Drive Speed"),
                 ButtonHelper.Create("Change Fast Ropes Speed", () => Movement.FastRopesSpeedNames, Movement.fastRopesInt, Movement.ApplyFastRopesSpeed, "Changes the speed of the Fast Ropes mod."),
                 new Module { name = "Factored Speed Boost", toolTip = "Factors your current speed into the speed boost, giving you a positive effect even if you're tagged."},
@@ -889,7 +893,7 @@ namespace iiMenu.Modules
                 new Module { name = "Slippery", enableMethod = Fun.Slippery, disableMethod = Fun.SlipperyOff, toolTip = "Slashes your rigidbody drag so you keep sliding forever."},
                 new Module { name = "Backwards", method = Fun.Backwards, toolTip = "Flips your horizontal velocity every frame — forward becomes backward, left becomes right."},
                 new Module { name = $"Drop Platform {Bracket("green", "A")}", method = Fun.DropPlatform, disableMethod = Fun.DropPlatformOff, toolTip = "Press <color=green>A</color> to drop a solid platform under your feet. Spawns up to twelve before recycling."},
-                new Module { name = "Vel Boost", aliases = new[] { "Velocity Boost" }, enableMethod = Movement.EnableVelMaxBoost, disableMethod = Movement.DisableVelMaxBoost, toolTip = "Patches ExtraVelMaxMultiplier to multiply your velocity cap. Use the slider in Advantage Settings for strength."},
+                new Module { name = "Vel Boost", aliases = new[] { "Velocity Boost" }, enableMethod = Movement.EnableVelMaxBoost, disableMethod = Movement.DisableVelMaxBoost, toolTip = "Raises your velocity cap. You can change the multiplier in Movement Settings."},
                 new Module { name = "Spin", method = Fun.SpinAround, isTogglable = false, toolTip = "Instantly turns your playspace 180 degrees."},
                 new Module { name = "Snap L", method = Fun.SnapLeft, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees left."},
                 new Module { name = "Snap R", method = Fun.SnapRight, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees right."},
@@ -900,8 +904,8 @@ namespace iiMenu.Modules
                 new Module { name = "Reset Interp", method = Fun.ResetRigidbodyInterpolation, isTogglable = false, toolTip = "Resets the player's rigidbody interpolation."},
                 new Module { name = "Max Slip", method = Fun.MaximumSlip, toolTip = "Keeps both hands at maximum slip every frame."},
                 new Module { name = "TP Origin", method = Fun.TeleportToOrigin, isTogglable = false, toolTip = "Teleports you to world origin."},
-                new Module { name = "TP Up", method = Fun.TeleportUp10, isTogglable = false, toolTip = "Teleports you ten meters straight up."},
-                new Module { name = "TP Down", method = Fun.TeleportDown10, isTogglable = false, toolTip = "Teleports you ten meters straight down."},
+                new Module { name = "TP Up", method = Fun.TeleportUp, isTogglable = false, toolTip = "Teleports you ten meters straight up."},
+                new Module { name = "TP Down", method = Fun.TeleportDown, isTogglable = false, toolTip = "Teleports you ten meters straight down."},
                 new Module { name = "UI Layer", method = Fun.LayerToUI, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to UI."},
                 new Module { name = "Default Layer", method = Fun.LayerToDefault, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to Default."},
                 new Module { name = "Lock Height", method = Fun.LockHeight, toolTip = "Zeroes your vertical velocity every frame so you can't rise or fall."},
@@ -959,12 +963,7 @@ namespace iiMenu.Modules
                 new Module { name = "Jitter", method = Fun.Jitter, toolTip = "Jitters your rig position every frame for a constant tremor."},
                 new Module { name = "Lock Head", method = Fun.LockHead, disableMethod = Fun.LockHeadOff, toolTip = "Locks your head rotation to wherever it was when you enabled this."},
                 new Module { name = "Tiny Arms", enableMethod = Fun.TinyArms, disableMethod = Fun.ResetArms, toolTip = "Sets your maximum arm length to 0.1 — you can barely reach past your shoulders."},
-                new Module { name = "Giant Rig", enableMethod = Fun.GiantRig, disableMethod = Fun.ResetRigScale, toolTip = "Multiplies your rig scale by 3."},
-                new Module { name = "Tiny Rig", enableMethod = Fun.TinyRig, disableMethod = Fun.ResetRigScale, toolTip = "Multiplies your rig scale by 0.3."},
-                new Module { name = "Hide Local Mesh", enableMethod = Fun.HideLocalMesh, disableMethod = Fun.ShowLocalMesh, toolTip = "Hides your rig mesh from your own view locally."},
                 new Module { name = "Invisible To Self", enableMethod = Fun.InvisibleToSelf, disableMethod = Fun.VisibleToSelf, toolTip = "Makes your own rig invisible to just yourself — others still see you."},
-                new Module { name = "Resize Rig Double", enableMethod = Fun.ResizeRigDouble, disableMethod = Fun.ResizeRigReset, toolTip = "Resizes your rig to double scale."},
-                new Module { name = "Resize Rig Half", enableMethod = Fun.ResizeRigHalf, disableMethod = Fun.ResizeRigReset, toolTip = "Resizes your rig to half scale."},
                 new Module { name = "Break Links", method = Fun.BreakLocalHandLinks, isTogglable = false, toolTip = "Breaks any held hand-hold chain between you and another player."},
                 new Module { name = "Flash Mesh", method = Fun.FlashMesh, disableMethod = Fun.FlashMeshOff, toolTip = "Toggles your rig mesh on and off every six frames."},
                 new Module { name = "Rainbow Playspace Color", method = Fun.RainbowPlayspace, toolTip = "Cycles your Gorilla Tagger playspace color through the rainbow via UpdateColor."},
@@ -1124,7 +1123,7 @@ namespace iiMenu.Modules
                 new Module { name = "Report Anti Tag", enableMethod = Tag.ReportAntiTag, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Prevents you from getting tagged, and whoever tries to tag you will just get reported."},
 
                 new Module { name = "No Tag Limit", aliases = new[] { "Tagmax" }, method =() => References.Tagger.maxTagDistance = float.MaxValue, disableMethod =() => References.Tagger.maxTagDistance = 1.2f, toolTip = "Removes the distance check when tagging players."},
-                new Module { name = "Tag Radius", method = Fun.TagRadius, toolTip = "Overrides your tag radius every frame via SetTagRadiusOverrideThisFrame. Use the slider in Advantage Settings for the radius."},
+                new Module { name = "Tag Radius", method = Fun.TagRadius, toolTip = "Changes your tag radius. You can change the radius in Advantage Settings."},
                 new Module { name = "Tag Lag Detector", method = Tag.TagLagDetector, toolTip = "Detects when the master client is not currently allowing tag requests."},
 
                 new Module { name = "Fake Lag", method = Tag.FakeLag, disableMethod =() => { ViewSerialization.OverrideSerialization = null; RigSerialization.delay = null; }, toolTip = "Forces your ping to be high."},
@@ -2994,8 +2993,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fake Lag Others", toolTip = "Makes fake lag affect other players' rigs."},
                 new Module { name = "Disable Fake Lag Self", toolTip = "Excludes yourself from fake lag." },
                 ButtonHelper.CreateNumeric("Change Fake Lag Strength", 0, 20, Movement.fakeLagDelayIndex, Movement.ApplyFakeLagStrength, v => v.ToString(), "Changes the ping of the \"Fake Lag\" mod."),
-                ButtonHelper.CreateNumeric("Change Tag Radius", 1, 60, Fun.TagRadiusIndex, Fun.SetTagRadius, v => (v / 10f).ToString("0.0") + "m", "Changes the radius of the \"Tag Radius\" mod."),
-                ButtonHelper.CreateNumeric("Change Vel Boost Multiplier", 10, 30, Fun.VelBoostIndex, Fun.SetVelBoost, v => (v / 10f).ToString("0.0") + "x", "Changes the multiplier of the \"Vel Boost\" mod.")
+                ButtonHelper.CreateNumeric("Change Tag Radius", 1, 60, Fun.TagRadiusIndex, Fun.SetTagRadius, v => (v / 10f).ToString("0.0") + "m", "Changes the radius of the \"Tag Radius\" mod.")
             },
 
             ["Visual Settings"] = new[]
@@ -3169,6 +3167,7 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("Change Head Spin Speed", () => Fun.HeadSpinSpeedNames, Fun.headSpinIndex, Fun.ApplyHeadSpinSpeed, "Changes the speed of the head spin mods."),
                 ButtonHelper.CreateNumeric("Change Tinnitus Hertz", 0, 7, (Movement.targetHz - 4000) / 500, Movement.ApplyTinnitusHz, v => (4000 + v * 500).ToString(), "Changes the target hertz for the tinnitus mods."),
+                ButtonHelper.CreateNumeric("Change Jarona Force", 5, 80, Fun.JaronaForceIndex, Fun.SetJaronaForce, v => v.ToString(), "Changes the fling force of the Jarona gun."),
 
                 ButtonHelper.CreateNumeric("Change Custom Quest Score", 0, 99999, Fun.targetQuestScore, Fun.ApplyCustomQuestScore, v => v.ToString(), "Changes the value of the \"Custom Quest Score\" mod."),
 
