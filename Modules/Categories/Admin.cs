@@ -77,8 +77,6 @@ namespace iiMenu.Modules.Categories
         private static Vector3 whereOriginalPlayerPos = Vector3.zero;
         private static Vector3 originalMePosition = Vector3.zero;
 
-        private static bool lastInRoom;
-        private static int lastPlayerCount = -1;
 
         private static readonly Dictionary<VRRig, string> menuUsers = new Dictionary<VRRig, string>();
 
@@ -88,8 +86,6 @@ namespace iiMenu.Modules.Categories
 
         private static float beamDelay;
 
-        private static float startTimeTrigger;
-        private static bool lastTriggerLaserSpam;
         #endregion
 
         #region Methods

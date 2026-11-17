@@ -657,8 +657,7 @@ namespace iiMenu.Backend
         [RunOnLaunch(LaunchPriority.DonationState)]
         public static void LoadDonationState()
         {
-            if (!Bootstrapper.FirstLaunch)
-                acceptedDonations = File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt");
+            acceptedDonations = Bootstrapper.FirstLaunch || File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt");
         }
     }
 }
