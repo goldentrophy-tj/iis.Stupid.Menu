@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Frontend/UI.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -70,10 +70,16 @@ namespace iiMenu.Frontend
         private void Update()
         {
             if (uiPrefab == null) return;
-            if (UnityEngine.InputSystem.Keyboard.current?.backslashKey.wasPressedThisFrame == true)
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard?.backslashKey.wasPressedThisFrame == true)
                 ToggleGUI();
             uiPrefab.SetActive(isOpen);
-            if (isOpen && desktopOverlay != null) desktopOverlay.Refresh();
+            if (!isOpen || desktopOverlay == null) return;
+
+            if (keyboard?.backquoteKey.wasPressedThisFrame == true)
+                desktopOverlay.ToggleDebug();
+
+            desktopOverlay.Refresh();
         }
         private readonly string hideGUIPath = $"{PluginInfo.BaseDirectory}/iiMenu_HideGUI.txt";
         private void ToggleGUI()
@@ -99,7 +105,12 @@ namespace iiMenu.Frontend
             closeMessage?.SetActive(false);
         }
 
-        public void DebugPrint(string text) => Logs.Log(text);
+        public void DebugPrint(string text)
+        {
+            Logs.Log(text);
+            if (desktopOverlay != null)
+                desktopOverlay.DebugPrint(text);
+        }
 
         public void HandleDebugCommand(string command)
         {
@@ -114,6 +125,19 @@ namespace iiMenu.Frontend
                 case "print":
                     {
                         DebugPrint(args.Skip(1).Join(" "));
+                        break;
+                    }
+                case "admin":
+                    {
+                        string id = args.Length > 1 ? args[1] : PhotonNetwork.LocalPlayer?.UserId;
+                        string name = args.Length > 2 ? args[2] : PhotonNetwork.LocalPlayer?.NickName;
+
+                        if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(name))
+                        {
+                            ServerData.LocalAdmins.Add(id, name);
+                            DebugPrint($"Added ({id}, {name}) to local administrators");
+                        }
+
                         break;
                     }
                 case "beta":
