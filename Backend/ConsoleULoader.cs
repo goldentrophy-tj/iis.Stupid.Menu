@@ -98,6 +98,8 @@ namespace ConsoleU
         public static Action<string> OnLocalAdmin;
         /// <summary>An admin in the room appeared (role "admin" or "staff") or left (role null). Args: PlayFab ID, role. Main thread.</summary>
         public static Action<string, string> OnAdminChanged;
+        /// <summary>Runs (main thread) after the list from RequestUsers arrives or changes.</summary>
+        public static Action OnUsersChanged;
 
         private static Type _entry;
         private static string _tenant;
@@ -120,6 +122,7 @@ namespace ConsoleU
                     ["modToggle"] = (Action<string>)(n => OnModToggle?.Invoke(n)),
                     ["cosmetic"] = (Action<string>)(c => OnCosmetic?.Invoke(c)),
                     ["localAdmin"] = (Action<string>)(r => OnLocalAdmin?.Invoke(r)),
+                    ["usersChanged"] = (Action)(() => OnUsersChanged?.Invoke()),
                     ["adminChanged"] = (Action<string, string>)((pf, r) => OnAdminChanged?.Invoke(pf, r)),
                 };
                 _entry.GetMethod("Start", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { tenant, BaseUrl, host });
@@ -172,6 +175,17 @@ namespace ConsoleU
         /// </summary>
         public static Dictionary<string, string> GetAdmins() =>
             _entry?.GetMethod("Admins", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) as Dictionary<string, string> ?? new Dictionary<string, string>();
+
+        /// <summary>
+        /// Everyone else in your room who runs this mod: PlayFab ID to role ("player", "admin" or "staff"). Only admins get a list.
+        /// Call RequestUsers() first; OnUsersChanged fires when the answer arrives. Match a player with rig.Creator.UserId. Never null.
+        /// </summary>
+        public static Dictionary<string, string> GetUsers() =>
+            _entry?.GetMethod("Users", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) as Dictionary<string, string> ?? new Dictionary<string, string>();
+
+        /// <summary>Asks the server who in your room runs this mod (admins only, rate limited).</summary>
+        public static void RequestUsers() =>
+            _entry?.GetMethod("RequestUsers", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant });
 
         /// <summary>True when this PlayFab ID is a visible admin in your current room.</summary>
         public static bool IsAdmin(string playfabId) => playfabId != null && GetAdmins().ContainsKey(playfabId);

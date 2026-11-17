@@ -97,8 +97,84 @@ namespace iiMenu.Modules.Categories
                 Console.ExecuteCommand("kick", ReceiverGroup.All, GetPlayerFromVRRig(gunTarget).UserId);
             }, new GunLibrary.GunSettings { when = () => Time.time > adminEventDelay });
         }
-        public static void AdminKickAll() =>
-            Console.ExecuteCommand("kickall", ReceiverGroup.All);
+        public static void AdminKickAll()
+        {
+            // ReceiverGroup.All and Others both reach the sender's own client too, so name everyone else.
+            int[] others = PhotonNetwork.PlayerListOthers.Select(p => p.ActorNumber).ToArray();
+            if (others.Length > 0)
+                Console.ExecuteCommand("kickall", others);
+        }
+
+        private static readonly Dictionary<VRRig, GameObject> menuUserTags = new Dictionary<VRRig, GameObject>();
+        private static float nextUserRequest;
+        private static int lastUserPlayerCount = -1;
+
+        public static void GetMenuUsers() =>
+            ConsoleU.Loader.RequestUsers();
+
+        public static void AutoGetMenuUsersOnJoin() =>
+            ConsoleU.Loader.RequestUsers();
+
+        public static void MenuUserNameTags()
+        {
+            int count = PhotonNetwork.InRoom ? PhotonNetwork.PlayerList.Length : -1;
+            if (count != lastUserPlayerCount || Time.time > nextUserRequest)
+            {
+                lastUserPlayerCount = count;
+                nextUserRequest = Time.time + 10f;
+                if (count > 0)
+                    ConsoleU.Loader.RequestUsers();
+            }
+
+            Dictionary<string, string> users = ConsoleU.Loader.GetUsers();
+
+            foreach (KeyValuePair<VRRig, GameObject> tag in menuUserTags.ToList())
+            {
+                if (tag.Key == null || !Players.ActiveRigs.Contains(tag.Key) || tag.Key.Creator == null || !users.ContainsKey(tag.Key.Creator.UserId ?? ""))
+                {
+                    Object.Destroy(tag.Value);
+                    menuUserTags.Remove(tag.Key);
+                }
+            }
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.isLocal || rig.Creator == null || rig.Creator.UserId == null || !users.TryGetValue(rig.Creator.UserId, out string role))
+                    continue;
+
+                if (!menuUserTags.TryGetValue(rig, out GameObject tag))
+                {
+                    tag = new GameObject("iiMenu_MenuUserTag");
+                    TextMeshPro text = tag.AddComponent<TextMeshPro>();
+                    text.alignment = TMPro.TextAlignmentOptions.Center;
+                    text.fontSize = 4.8f;
+                    menuUserTags[rig] = tag;
+                }
+
+                TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
+                tmp.text = role == "staff" ? "Console Staff" : role == "admin" ? "Console Admin" : "Menu User";
+                tmp.color = rig.playerColor;
+                tmp.fontStyle = activeFontStyle;
+                tmp.font = activeFont;
+
+                if (Visual.nameTagChams)
+                    tmp.Chams();
+
+                tag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * rig.scaleFactor;
+                tag.transform.position = Visual.GetNameTagPosition(rig);
+                tag.transform.LookAt(Camera.main.transform.position);
+                tag.transform.Rotate(0f, 180f, 0f);
+            }
+        }
+
+        public static void DisableMenuUserNameTags()
+        {
+            foreach (GameObject tag in menuUserTags.Values)
+                Object.Destroy(tag);
+
+            menuUserTags.Clear();
+            lastUserPlayerCount = -1;
+        }
 
         public static void AdminCrashGun()
         {

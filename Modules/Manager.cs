@@ -3315,6 +3315,9 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Admin Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
+                new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Asks Console who in your room is using the menu. Menu user name tags use the answer.", legal = true},
+                new Module { name = "Menu User Name Tags", method = Admin.MenuUserNameTags, disableMethod = Admin.DisableMenuUserNameTags, toolTip = "Puts name tags above everyone in your room who is using the menu.", legal = true},
+
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
 
 
