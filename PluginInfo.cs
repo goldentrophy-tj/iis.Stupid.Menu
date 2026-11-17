@@ -26,7 +26,7 @@ namespace iiMenu
         public const string GUID = "org.iidk.gorillatag.iimenu";
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
-        public const string BuildTimestamp = "2026-11-17T00:14:33Z";
+        public const string BuildTimestamp = "2026-11-17T02:10:55Z";
         public const string Version = "8.4.0";
 
         public const string BaseDirectory =
@@ -48,11 +48,10 @@ namespace iiMenu
             get => GitMaster + "/raw/branch/master/Resources/Server";
         }
 
-        public const string Logo = @"
-┏┓  ┓ • 
-┃┃┓┏┣┓┓╋
-┗┻┗┻┗┛┗┗
-";
+        public const string Logo = @"••╹   ┏┓     • ┓  ┳┳┓      
+┓┓ ┏  ┗┓╋┓┏┏┓┓┏┫  ┃┃┃┏┓┏┓┓┏
+┗┗ ┛  ┗┛┗┗┻┣┛┗┗┻  ┛ ┗┗ ┛┗┗┻
+           ┛";
 
 #if DEBUG || LEGAL_DEBUG
         public static bool BetaBuild = true;
