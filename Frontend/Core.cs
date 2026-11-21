@@ -944,6 +944,12 @@ result = result.Where(b => b.legal || b.label);
 
             if (Menu.CreateMenu() == null) return;
 
+            if (Bootstrapper.FirstLaunch && !askedTutorial)
+            {
+                askedTutorial = true;
+                Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", Modules.Categories.Settings.ShowTutorial);
+            }
+
             if (dynamicAnimations)
                 Coroutines.instance.StartCoroutine(GrowCoroutine());
 
@@ -975,6 +981,7 @@ result = result.Where(b => b.legal || b.label);
         }
 
         public static event Action OnMenuClosed;
+        private static bool askedTutorial;
         public static void CloseMenu()
         {
             try

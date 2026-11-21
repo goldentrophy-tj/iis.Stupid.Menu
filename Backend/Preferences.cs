@@ -302,7 +302,7 @@ namespace iiMenu.Backend
         }
 
         // Folders in the Gorilla Tag folder where other menus keep their preferences
-        private static readonly string[] ExternalMenuFolders = { "iisStupidMenu", "SeralythMenu", "Poison" };
+        private static readonly string[] ExternalMenuFolders = { "SeralythMenu", "Poison" };
 
         /// <summary>
         /// Turns on every mod that was enabled in another menu and copies its layout settings.
