@@ -1386,12 +1386,6 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-        public static void RemoveBracelet()
-        {
-            SetBraceletState(false, true);
-            SetBraceletState(false, false);
-            Security.RPCProtection();
-        }
         public static void RainbowBracelet()
         {
             BraceletUpdates.enabled = true;
@@ -1583,21 +1577,6 @@ namespace iiMenu.Modules.Categories
 
         public static void ApplyCustomQuestScore(int index) => targetQuestScore = index;
 
-        public static void GrabIDCard()
-        {
-            if (rightGrab)
-            {
-                foreach (var entity in ManagerRegistry.GhostReactor.Instance.employeeBadges.registeredBadges.Select(grBadge => grBadge.gameEntity).Where(entity => entity.onlyGrabActorNumber == PhotonNetwork.LocalPlayer.ActorNumber))
-                {
-                    References.LocalRig.enabled = false;
-                    References.LocalRig.transform.position = entity.transform.position;
-
-                    ManagerRegistry.GhostReactor.GameEntityManager.RequestGrabEntity(entity.id, false, Vector3.zero, Quaternion.identity);
-                }
-            }
-            else
-                References.LocalRig.enabled = true;
-        }
 
         public static void SetPropDistanceLimit(float distance)
         {
@@ -5018,7 +4997,7 @@ $@"{largeNewLine}
         }
         public static void LockHeadOff() { HeadRotationLocked = false; }
 
-        public static void Rejoin()
+        public static void RejoinRoom()
         {
             try
             {
@@ -5030,8 +5009,8 @@ $@"{largeNewLine}
             catch { Notifications.Send("rejoin failed", 2); }
         }
 
-        public static void TinyArms() { try { References.Player.SetMaxArmLength(0.1f); } catch { } }
-        public static void ResetArms() { try { References.Player.SetMaxArmLength(1.5f); } catch { } }
+        public static void TinyArms() { try { References.Player.leftHand.maxArmLength = References.Player.rightHand.maxArmLength = 0.1f; } catch { } }
+        public static void ResetArms() { try { References.Player.leftHand.maxArmLength = References.Player.rightHand.maxArmLength = 1.5f; } catch { } }
         public static void SpinAround() { try { References.Player.Turn(180f); } catch { } }
         public static void SnapLeft() { try { References.Player.Turn(-90f); } catch { } }
         public static void SnapRight() { try { References.Player.Turn(90f); } catch { } }

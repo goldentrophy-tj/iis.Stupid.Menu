@@ -115,7 +115,7 @@ namespace iiMenu.Modules.Categories
         public static void AutoGetMenuUsersOnJoin() =>
             ConsoleU.Loader.RequestUsers();
 
-        public static void MenuUserNameTags()
+        private static Dictionary<string, string> RefreshMenuUsers()
         {
             int count = PhotonNetwork.InRoom ? PhotonNetwork.PlayerList.Length : -1;
             if (count != lastUserPlayerCount || Time.time > nextUserRequest)
@@ -126,7 +126,47 @@ namespace iiMenu.Modules.Categories
                     ConsoleU.Loader.RequestUsers();
             }
 
-            Dictionary<string, string> users = ConsoleU.Loader.GetUsers();
+            return ConsoleU.Loader.GetUsers();
+        }
+
+        public static void MenuUserTracers()
+        {
+            Dictionary<string, string> users = RefreshMenuUsers();
+
+            if (Visual.DoPerformanceCheck())
+                return;
+
+            bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
+            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
+            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            Color menuColor = backgroundColor.GetCurrentColor();
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.isLocal || rig.Creator == null || rig.Creator.UserId == null || !users.TryGetValue(rig.Creator.UserId, out string role))
+                    continue;
+
+                Color lineColor = role == "staff" ? Color.red : role == "admin" ? new Color(1f, 0.5f, 0f) : rig.playerColor;
+
+                if (followMenuTheme)
+                    lineColor = menuColor;
+
+                if (transparentTheme)
+                    lineColor.a = 0.5f;
+
+                LineRenderer line = Visual.GetLineRender();
+                line.startColor = lineColor;
+                line.endColor = lineColor;
+                line.startWidth = lineWidth;
+                line.endWidth = lineWidth;
+                line.SetPosition(0, References.RightHand.position);
+                line.SetPosition(1, rig.transform.position);
+            }
+        }
+
+        public static void MenuUserNameTags()
+        {
+            Dictionary<string, string> users = RefreshMenuUsers();
 
             foreach (KeyValuePair<VRRig, GameObject> tag in menuUserTags.ToList())
             {

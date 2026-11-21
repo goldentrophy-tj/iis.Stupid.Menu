@@ -893,7 +893,7 @@ namespace iiMenu.Modules
                 new Module { name = "Slippery", enableMethod = Fun.Slippery, disableMethod = Fun.SlipperyOff, toolTip = "Slashes your rigidbody drag so you keep sliding forever."},
                 new Module { name = "Backwards", method = Fun.Backwards, toolTip = "Flips your horizontal velocity every frame — forward becomes backward, left becomes right."},
                 new Module { name = $"Drop Platform {Bracket("green", "A")}", method = Fun.DropPlatform, disableMethod = Fun.DropPlatformOff, toolTip = "Press <color=green>A</color> to drop a solid platform under your feet. Spawns up to twelve before recycling."},
-                new Module { name = "Vel Boost", aliases = new[] { "Velocity Boost" }, enableMethod = Movement.EnableVelMaxBoost, disableMethod = Movement.DisableVelMaxBoost, toolTip = "Raises your velocity cap. You can change the multiplier in Movement Settings."},
+                new Module { name = "Velocity Boost", aliases = new[] { "Vel Boost" }, enableMethod = Movement.EnableVelMaxBoost, disableMethod = Movement.DisableVelMaxBoost, toolTip = "Raises your velocity cap. You can change the multiplier in Movement Settings."},
                 new Module { name = "Spin", method = Fun.SpinAround, isTogglable = false, toolTip = "Instantly turns your playspace 180 degrees."},
                 new Module { name = "Snap L", method = Fun.SnapLeft, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees left."},
                 new Module { name = "Snap R", method = Fun.SnapRight, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees right."},
@@ -903,9 +903,9 @@ namespace iiMenu.Modules
                 new Module { name = "Reset Hands", method = Fun.ResetRigHands, isTogglable = false, toolTip = "Resets both your hand positions."},
                 new Module { name = "Reset Interp", method = Fun.ResetRigidbodyInterpolation, isTogglable = false, toolTip = "Resets the player's rigidbody interpolation."},
                 new Module { name = "Max Slip", method = Fun.MaximumSlip, toolTip = "Keeps both hands at maximum slip every frame."},
-                new Module { name = "TP Origin", method = Fun.TeleportToOrigin, isTogglable = false, toolTip = "Teleports you to world origin."},
-                new Module { name = "TP Up", method = Fun.TeleportUp, isTogglable = false, toolTip = "Teleports you ten meters straight up."},
-                new Module { name = "TP Down", method = Fun.TeleportDown, isTogglable = false, toolTip = "Teleports you ten meters straight down."},
+                new Module { name = "Teleport Origin", aliases = new[] { "TP Origin" }, method = Fun.TeleportToOrigin, isTogglable = false, toolTip = "Teleports you to world origin."},
+                new Module { name = "Teleport Up", aliases = new[] { "TP Up" }, method = Fun.TeleportUp, isTogglable = false, toolTip = "Teleports you ten meters straight up."},
+                new Module { name = "Teleport Down", aliases = new[] { "TP Down" }, method = Fun.TeleportDown, isTogglable = false, toolTip = "Teleports you ten meters straight down."},
                 new Module { name = "UI Layer", method = Fun.LayerToUI, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to UI."},
                 new Module { name = "Default Layer", method = Fun.LayerToDefault, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to Default."},
                 new Module { name = "Lock Height", method = Fun.LockHeight, toolTip = "Zeroes your vertical velocity every frame so you can't rise or fall."},
@@ -1700,7 +1700,6 @@ namespace iiMenu.Modules
 
                 new Module { name = $"Get Bracelet {Bracket("green", "G")}", method =() => Fun.GetBracelet(true), toolTip = "Gives you a party bracelet without needing to be in a party."},
                 new Module { name = $"Spam Bracelet {Bracket("green", "G")}", method = Fun.BraceletSpam, toolTip = "Spams the party bracelet on and off."},
-                new Module { name = "Remove Bracelet", method = Fun.RemoveBracelet, isTogglable = false, toolTip = "Disables the party bracelet. This does not kick you from the party."},
 
                 new Module { name = "Rainbow Bracelet", method = Fun.RainbowBracelet, disableMethod = Fun.RemoveRainbowBracelet, toolTip = "Gives you a rainbow party bracelet."},
 
@@ -1735,7 +1734,6 @@ namespace iiMenu.Modules
                 new Module { name = "Custom Held Projectile", enableMethod = Projectile.HookProjectileColors, method =() => Fun.projHookColor = new Color(Fun.red / 10f, Fun.green / 10f, Fun.blue / 10f), disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Changes your projectile's color to be whatever your custom projectile color is set to in the projectile settings."},
 
 
-                new Module { name = $"Grab ID Card {Bracket("green", "G")}", method = Fun.GrabIDCard, toolTip = "Puts the ID card in your hand." },
                 new Module { name = "Entity Reach", method =() => EntityGrabbing.enabled = true, disableMethod =() => EntityGrabbing.enabled = false, toolTip = "Gives you the ability to grab entities from farther away in the horror map." },
 
                 new Module { name = "Infinite Prop Distance", method =() => Fun.SetPropDistanceLimit(float.MaxValue), disableMethod =() => Fun.SetPropDistanceLimit(0.35f), toolTip = "Removes the distance limit of props in the prop hunt map." },
@@ -3424,6 +3422,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Admin Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
                 new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Asks Console who in your room is using the menu. Menu user name tags use the answer.", legal = true},
+                new Module { name = "Menu User Tracers", method = Admin.MenuUserTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand to menu users.", legal = true},
                 new Module { name = "Menu User Name Tags", method = Admin.MenuUserNameTags, disableMethod = Admin.DisableMenuUserNameTags, toolTip = "Puts name tags above everyone in your room who is using the menu.", legal = true},
 
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
