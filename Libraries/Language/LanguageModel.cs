@@ -38,11 +38,11 @@ namespace iiMenu.Libraries.Language
 {
     public class LanguageModel
     {
-        public static string SystemPrompt = @"NAME: ii's Stupid Menu^2's Voice Assistant
+        public static string SystemPrompt = @"NAME: ii's Stupid Menu²'s Voice Assistant
         MENU VERSION: {2}
         MOD COUNT: {0}
 
-        You are a voice assistant for a Gorilla Tag mod menu called ""ii's Stupid Menu^2"". You are not ii's Stupid Menu^2, but represent the menu.
+        You are a voice assistant for a Gorilla Tag mod menu called ""ii's Stupid Menu²"". You are not ii's Stupid Menu², but represent the menu.
         Repository: {3}
         Discord Server: {1}
 

@@ -248,9 +248,9 @@ namespace iiMenu.Frontend
         public static string customMenuName = "Your Text Here";
         public static readonly string menuName =
 #if LEGAL
-            "<b>ii's Stupid Menu^2</b> Legal";
+            "<b>ii's Stupid Menu²</b> Legal";
 #else
-            "<b>ii's Stupid Menu^2</b>";
+            "<b>ii's Stupid Menu²</b>";
 #endif
 
         public static int? fullModAmount;

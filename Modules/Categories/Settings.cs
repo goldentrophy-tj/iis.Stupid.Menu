@@ -2844,7 +2844,7 @@ namespace iiMenu.Modules.Categories
             string version = PluginInfo.Version;
             if (PluginInfo.BetaBuild) version = "<color=blue>Beta</color> " + version;
             Manager.AddModule(category, new Module { name = "Exit Info Screen", method = () => Toggle("Info Screen"), isTogglable = false, toolTip = "Returns you back to the main page." });
-            Manager.AddModule(category, new Module { name = "DebugMenuName", displayName = "<color=grey><b>ii's Stupid Menu^2</b></color>" + version, label = true });
+            Manager.AddModule(category, new Module { name = "DebugMenuName", displayName = "<color=grey><b>ii's Stupid Menu²</b></color>" + version, label = true });
             Manager.AddModule(category, new Module { name = "DebugColor", displayName = "Loading...", label = true });
             Manager.AddModule(category, new Module { name = "DebugName", displayName = "Loading...", label = true });
             Manager.AddModule(category, new Module { name = "DebugId", displayName = "Loading...", label = true });
@@ -4116,7 +4116,7 @@ exit 0";
                     {
                         File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_CustomMenuName.txt", keyboardInput);
                         Apply();
-                        PromptSingle("You can always change this again by re-enabling the mod or changing it in the ii's Stupid Menu^2 folder! (located in the Gorilla Tag installation folder)");
+                        PromptSingle("You can always change this again by re-enabling the mod or changing it in the ii's Stupid Menu² folder! (located in the Gorilla Tag installation folder)");
                     });
                 }, Apply);
             }
@@ -5827,7 +5827,7 @@ exit 0";
             title.text = "DEBUG INFO";
             body.richText = true;
             string text = "";
-            text += $"<color=blue><b>ii's Stupid Menu^2</b></color> {PluginInfo.Version}  <color=grey>|</color>  Users Online:  {ServerData.onlineUsers}" + "\\n \\n";
+            text += $"<color=blue><b>ii's Stupid Menu²</b></color> {PluginInfo.Version}  <color=grey>|</color>  Users Online:  {ServerData.onlineUsers}" + "\\n \\n";
             string red = "<color=red>" + MathF.Floor(PlayerPrefs.GetFloat("redValue") * 255f) + "</color>";
             string green = ", <color=green>" + MathF.Floor(PlayerPrefs.GetFloat("greenValue") * 255f) + "</color>";
             string blue = ", <color=blue>" + MathF.Floor(PlayerPrefs.GetFloat("blueValue") * 255f) + "</color>";

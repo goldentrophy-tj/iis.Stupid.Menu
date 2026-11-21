@@ -105,7 +105,7 @@ namespace iiMenu.Modules.Classes
                 if (featuredMapText != null)
                 {
                     oldText = featuredMapText.text;
-                    featuredMapText.text = "<b><color=#FF8000>ii's Stupid Menu^2</color></b>";
+                    featuredMapText.text = "<b><color=#FF8000>ii's Stupid Menu²</color></b>";
                     MapInfoText.SetActive(true);
                 }
 
