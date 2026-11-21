@@ -128,29 +128,55 @@ namespace iiMenu.Libraries.Core
 
             IEnumerator Load()
             {
-                string directory = Path.GetDirectoryName(filePath);
-                if (!Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
+                yield return DownloadToFile(resourcePath, filePath, fileName);
+                FinishSoundDownload(fileName);
+            }
+        }
 
-                string tempPath = filePath + ".part";
+        // Saves a download to disk through a .part file. Falls back to a buffered download when Unity cannot open the file itself (seen on Linux).
+        private static IEnumerator DownloadToFile(string url, string filePath, string fileName)
+        {
+            string tempPath = Path.GetFullPath(filePath + ".part");
 
-                using (UnityWebRequest request = UnityWebRequest.Get(resourcePath))
+            using (UnityWebRequest request = UnityWebRequest.Get(url))
+            {
+                bool streamToDisk = true;
+                try
                 {
-                    request.downloadHandler = new DownloadHandlerFile(tempPath) { removeFileOnAbort = true };
-                    yield return request.SendWebRequest();
+                    Directory.CreateDirectory(Path.GetDirectoryName(tempPath));
+                    if (File.Exists(tempPath))
+                        File.Delete(tempPath);
 
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        Logs.LogError($"Failed to download {fileName}: {request.error}");
-                        FinishSoundDownload(fileName);
-                        yield break;
-                    }
+                    request.downloadHandler = new DownloadHandlerFile(tempPath) { removeFileOnAbort = true };
+                }
+                catch (System.Exception e)
+                {
+                    Logs.LogWarning($"Could not stream {fileName} to disk, buffering instead: {e.Message}");
+                    streamToDisk = false;
                 }
 
-                File.Move(tempPath, filePath);
-                Logs.Log("Downloaded " + fileName);
+                yield return request.SendWebRequest();
 
-                FinishSoundDownload(fileName);
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    Logs.LogError($"Failed to download {fileName}: {request.error}");
+                    yield break;
+                }
+
+                try
+                {
+                    if (!streamToDisk)
+                        File.WriteAllBytes(tempPath, request.downloadHandler.data);
+
+                    if (File.Exists(filePath))
+                        File.Delete(filePath);
+                    File.Move(tempPath, filePath);
+                    Logs.Log("Downloaded " + fileName);
+                }
+                catch (System.Exception e)
+                {
+                    Logs.LogError($"Failed to save {fileName}: {e.Message}");
+                }
             }
         }
 
@@ -187,26 +213,12 @@ namespace iiMenu.Libraries.Core
 
             IEnumerator Load()
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-                string tempPath = filePath + ".part";
-
                 Logs.Log("Downloading " + fileName);
-                using (UnityWebRequest request = UnityWebRequest.Get(resourcePath))
-                {
-                    request.downloadHandler = new DownloadHandlerFile(tempPath) { removeFileOnAbort = true };
-                    yield return request.SendWebRequest();
+                yield return DownloadToFile(resourcePath, filePath, fileName);
 
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        Logs.LogError($"Failed to download {fileName}: {request.error}");
-                        videoDownloads.Remove(fileName);
-                        yield break;
-                    }
-                }
-
-                File.Move(tempPath, filePath);
                 videoDownloads.Remove(fileName);
-                onReady("file://" + Path.GetFullPath(filePath));
+                if (File.Exists(filePath))
+                    onReady("file://" + Path.GetFullPath(filePath));
             }
         }
 
