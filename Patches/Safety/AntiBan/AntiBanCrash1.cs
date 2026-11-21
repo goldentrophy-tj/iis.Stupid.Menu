@@ -26,6 +26,7 @@ using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace iiMenu.Patches.Safety.AntiBan
@@ -54,8 +55,8 @@ namespace iiMenu.Patches.Safety.AntiBan
                             Notifications.SendFormat("red", "ANTI-BAN", "Your IP address is currently banned.");
                         else
                             Notifications.SendFormat("red", "ANTI-BAN", "Your account is currently banned.");
-                        Dictionary<string, List<string>>.Enumerator enumerator = error.ErrorDetails.GetEnumerator();
-                        if (enumerator.Current.Value[0] == null || enumerator.Current.Value[0] == "Indefinite")
+                        string expiry = error.ErrorDetails?.Values.FirstOrDefault()?.FirstOrDefault();
+                        if (expiry == null || expiry == "Indefinite" || !DateTime.TryParse(expiry, out DateTime expiryTime))
                         {
                             fakeError = new PlayFabError
                             {
@@ -64,12 +65,12 @@ namespace iiMenu.Patches.Safety.AntiBan
                                 ErrorDetails = new Dictionary<string, List<string>>()
                             };
                         }
-                        else if (enumerator.Current.Value[0] != "Indefinite")
+                        else
                         {
                             fakeError = new PlayFabError
                             {
                                 Error = PlayFabErrorCode.UnknownError,
-                                ErrorMessage = $"Your {(error.ErrorMessage.ToLower().Contains("this ip") ? "IP address" : "account")} has been banned. Hours left: {(int)((DateTime.Parse(enumerator.Current.Value[0]) - DateTime.UtcNow).TotalHours + 1.0)}",
+                                ErrorMessage = $"Your {(error.ErrorMessage.ToLower().Contains("this ip") ? "IP address" : "account")} has been banned. Hours left: {(int)((expiryTime - DateTime.UtcNow).TotalHours + 1.0)}",
                                 ErrorDetails = new Dictionary<string, List<string>>()
                             };
                         }
@@ -83,10 +84,16 @@ namespace iiMenu.Patches.Safety.AntiBan
                 if (!Networking.InRoom)
                     Task.Run(async () =>
                     {
-                        while (References.Computer == null)
+                        // fakeError only exists once a ban response comes back; give up if none does
+                        int waited = 0;
+                        while ((References.Computer == null || fakeError == null) && waited < 60000)
+                        {
                             await Task.Delay(16);
+                            waited += 16;
+                        }
 
-                        References.Computer.GeneralFailureMessage(fakeError.ErrorMessage);
+                        if (fakeError != null)
+                            References.Computer.GeneralFailureMessage(fakeError.ErrorMessage);
                     });
             }
 
