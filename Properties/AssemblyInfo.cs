@@ -30,9 +30,9 @@ using System.Reflection;
 [assembly: AssemblyConfiguration("Release")]
 #endif
 
-[assembly: AssemblyFileVersion(PluginInfo.Version + ".0")]
+[assembly: AssemblyFileVersion(PluginInfo.Version)]
 [assembly: AssemblyInformationalVersion(PluginInfo.Version)]
-[assembly: AssemblyVersion(PluginInfo.Version + ".0")]
+[assembly: AssemblyVersion(PluginInfo.Version)]
 
 #if DEBUG
 [assembly: AssemblyProduct(PluginInfo.Name + " [Debug]")]

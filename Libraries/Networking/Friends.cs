@@ -110,6 +110,8 @@ namespace iiMenu.Libraries.Networking
             gameObject.AddComponent<FriendWebSocket>();
 
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += CheckAllPlayersFriends;
+            ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += SendPresence;
+            ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer += SendPresence;
             ManagerRegistry.NetworkSystem.OnPlayerJoined += CheckPlayerFriends;
 
             ManagerRegistry.NetworkingClient.EventReceived += EventReceived;
@@ -799,6 +801,22 @@ namespace iiMenu.Libraries.Networking
             ));
         }
 
+        // Tells the server who we are and which room we are in, so friends can see and join us
+        public static void SendPresence()
+        {
+            if (FriendWebSocket.Instance == null || !FriendWebSocket.Instance.connected || string.IsNullOrEmpty(PhotonNetwork.LocalPlayer.UserId))
+                return;
+
+            FriendWebSocket.Instance.presenceSent = true;
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            {
+                command = "presence",
+                userid = PhotonNetwork.LocalPlayer.UserId,
+                name = PhotonNetwork.LocalPlayer.NickName,
+                room = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : ""
+            }));
+        }
+
         public static void InviteFriend(string uid)
         {
             if (!ManagerRegistry.NetworkSystem.InRoom)
@@ -1411,6 +1429,7 @@ namespace iiMenu.Libraries.Networking
             public CancellationTokenSource cts;
 
             public bool connected;
+            public bool presenceSent;
             public float reconnectTime = 14f;
 
             public static FriendWebSocket Instance { get; private set; }
@@ -1422,7 +1441,15 @@ namespace iiMenu.Libraries.Networking
 
             public void Update()
             {
-                if (connected) return;
+                if (connected)
+                {
+                    // The user ID may not exist yet when the socket opens, so send presence once it does
+                    if (!presenceSent)
+                        SendPresence();
+                    return;
+                }
+
+                presenceSent = false;
                 reconnectTime += Time.unscaledDeltaTime;
                 if (!(reconnectTime >= 15f)) return;
                 reconnectTime = 0f;

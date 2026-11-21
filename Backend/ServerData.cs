@@ -185,10 +185,22 @@ namespace iiMenu.Backend
             return input;
         }
 
-        public static int VersionToNumber(string version)
+        // Accepts 3 or 4 part versions (8.4.0 or 2.0.0.0). A missing fourth part counts as 0. Returns -1 for anything else.
+        public static long VersionToNumber(string version)
         {
-            string[] parts = version.Split('.');
-            return parts.Length != 3 ? -1 : int.Parse(parts[0]) * 100 + int.Parse(parts[1]) * 10 + int.Parse(parts[2]);
+            string[] parts = (version ?? "").Split('.');
+            if (parts.Length < 3 || parts.Length > 4)
+                return -1;
+
+            long number = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                int part = 0;
+                if (i < parts.Length && (!int.TryParse(parts[i], out part) || part < 0 || part > 9999))
+                    return -1;
+                number = number * 10000 + part;
+            }
+            return number;
         }
 
         public static IEnumerator LoadServerData()
