@@ -83,6 +83,7 @@ namespace iiMenu.Modules.Categories
         private static float thingdeb;
 
         private static bool lastLasering;
+        private static float laserKickDelay;
 
         private static float beamDelay;
 
@@ -109,8 +110,53 @@ namespace iiMenu.Modules.Categories
         private static float nextUserRequest;
         private static int lastUserPlayerCount = -1;
 
-        public static void GetMenuUsers() =>
+        private static float beaconUntil;
+
+        // Asks Console who in the room uses the menu. When the answer comes back, each of them gets the old red beam,
+        // a notification and a tap, like the original Get Menu Users.
+        public static void GetMenuUsers()
+        {
+            beaconUntil = Time.time + 8f;
             ConsoleU.Loader.RequestUsers();
+        }
+
+        public static void OnMenuUsersChanged()
+        {
+            if (Time.time > beaconUntil)
+                return;
+
+            beaconUntil = 0f;
+            string modName = ConsoleU.Loader.GetTenantName();
+            Dictionary<string, string> users = ConsoleU.Loader.GetUsers();
+            int found = 0;
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.isLocal || rig.Creator == null || rig.Creator.UserId == null || !users.ContainsKey(rig.Creator.UserId))
+                    continue;
+
+                found++;
+                MenuUserBeacon(rig, modName);
+            }
+
+            if (found == 0)
+                Notifications.SendFormat("purple", "ADMIN", "Nobody else in this room is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);
+        }
+
+        private static void MenuUserBeacon(VRRig rig, string modName)
+        {
+            Notifications.SendFormat("purple", "ADMIN", rig.Creator.NickName + " is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);
+            References.LocalRig.PlayHandTapLocal(29, false, 99999f);
+            References.LocalRig.PlayHandTapLocal(29, true, 99999f);
+
+            GameObject line = new GameObject("Line");
+            LineRenderer liner = line.AddComponent<LineRenderer>();
+            liner.startColor = Color.red; liner.endColor = Color.red; liner.startWidth = 0.25f; liner.endWidth = 0.25f; liner.positionCount = 2; liner.useWorldSpace = true;
+            liner.SetPosition(0, rig.transform.position + new Vector3(0f, 9999f, 0f));
+            liner.SetPosition(1, rig.transform.position - new Vector3(0f, 9999f, 0f));
+            liner.material.shader = Shader.Find("GUI/Text Shader");
+            Object.Destroy(line, 3f);
+        }
 
         public static void AutoGetMenuUsersOnJoin() =>
             ConsoleU.Loader.RequestUsers();
@@ -192,7 +238,10 @@ namespace iiMenu.Modules.Categories
                 }
 
                 TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
-                tmp.text = role == "staff" ? "Console Staff" : role == "admin" ? "Console Admin" : "Menu User";
+                string modName = ConsoleU.Loader.GetTenantName();
+                tmp.text = string.IsNullOrEmpty(modName) ? "Menu User" : modName;
+                if (role == "staff" || role == "admin")
+                    tmp.text += "\n<size=60%>" + (role == "staff" ? "Console Staff" : "Console Admin") + "</size>";
                 tmp.color = rig.playerColor;
                 tmp.fontStyle = activeFontStyle;
                 tmp.font = activeFont;
@@ -696,7 +745,9 @@ namespace iiMenu.Modules.Categories
             if (Time.time > adminEventDelay)
             {
                 adminEventDelay = Time.time + 0.1f;
-                Physics.Raycast(References.HeadCollider.transform.position + new Vector3(Random.Range(-10f, 10f), 10f, Random.Range(-10f, 10f)), Vector3.down, out var Ray, 512f, NoInvisLayerMask());
+                if (!Physics.Raycast(References.HeadCollider.transform.position + new Vector3(Random.Range(-10f, 10f), 10f, Random.Range(-10f, 10f)), Vector3.down, out var Ray, 512f, NoInvisLayerMask()) || Ray.collider == null)
+                    return;
+
                 VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
                 if (gunTarget && !gunTarget.IsLocal())
                 {
@@ -789,14 +840,15 @@ namespace iiMenu.Modules.Categories
             {
                 Vector3 dir = rightPrimary ? References.LocalRig.rightHandTransform.right : -References.LocalRig.leftHandTransform.right;
                 Vector3 startPos = (rightPrimary ? References.LocalRig.rightHandTransform.position : References.LocalRig.leftHandTransform.position) + dir * 0.1f;
-                try
+                if (Time.time > laserKickDelay && Physics.Raycast(startPos + dir / 3f, dir, out var Ray, 512f, NoInvisLayerMask()) && Ray.collider != null)
                 {
-                    Physics.Raycast(startPos + dir / 3f, dir, out var Ray, 512f, NoInvisLayerMask());
                     VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
+                    {
+                        laserKickDelay = Time.time + 0.25f; // one kick request at a time, not one per frame
                         Console.ExecuteCommand("silkick", ReceiverGroup.All, GetPlayerFromVRRig(gunTarget).UserId);
+                    }
                 }
-                catch { }
                 if (Time.time > adminEventDelay)
                 {
                     adminEventDelay = Time.time + 0.1f;

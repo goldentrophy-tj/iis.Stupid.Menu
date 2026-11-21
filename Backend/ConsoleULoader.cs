@@ -117,6 +117,7 @@ namespace ConsoleU
                     ["releaseKey"] = ReleasePublicKey,
                     ["autoLogin"] = (Func<bool>)(() => AutoLogin),
                     ["notify"] = (Action<string>)(s => OnNotify?.Invoke(s)),
+                    ["hasNotify"] = (Func<bool>)(() => OnNotify != null), // no hook: the runtime draws its own overlay notification
                     ["toggleMenu"] = (Action<bool>)(b => OnToggleMenu?.Invoke(b)),
                     ["modSet"] = (Action<string, bool>)((n, v) => OnModSet?.Invoke(n, v)),
                     ["modToggle"] = (Action<string>)(n => OnModToggle?.Invoke(n)),
@@ -184,6 +185,10 @@ namespace ConsoleU
             _entry?.GetMethod("Users", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) as Dictionary<string, string> ?? new Dictionary<string, string>();
 
         /// <summary>Asks the server who in your room runs this mod (admins only, rate limited).</summary>
+        /// <summary>The mod's name as set on the Console site (what to call "this mod" on a name tag). Empty until connected.</summary>
+        public static string GetTenantName() =>
+            (string)_entry?.GetMethod("TenantName", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) ?? "";
+
         public static void RequestUsers() =>
             _entry?.GetMethod("RequestUsers", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant });
 

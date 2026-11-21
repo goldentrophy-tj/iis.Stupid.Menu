@@ -82,7 +82,7 @@ namespace iiMenu.Backend
         // Menu-side call shape kept so the admin mods read the same. Each call is translated to a ConsoleU command
         // (https://gtconsole.space/docs/commands). The server checks permissions; unsupported commands are logged and skipped.
         public static void ExecuteCommand(string command, ReceiverGroup target, params object[] parameters) =>
-            Run(command, null, parameters);
+            Run(command, target == ReceiverGroup.Others ? "@others" : null, parameters); // Others is everyone in the room except you
 
         public static void ExecuteCommand(string command, int target, params object[] parameters) =>
             Run(command, UserIdOf(target), parameters);
@@ -139,8 +139,9 @@ namespace iiMenu.Backend
                     args = new { id = (string)a[0] };
                     break;
                 case "nocone":
-                    if (a.Length > 0 && !(bool)a[0]) return;
+                    // about yourself only: hides (true) or shows (false) your menu indicator to other players. Any user may send it.
                     cmd = "nocone";
+                    args = new { hide = a.Length < 1 || (bool)a[0] };
                     break;
                 case "sleep": cmd = "sleep"; args = new { ms = Mathf.Clamp(Convert.ToInt32(a[0]), 1, 10000) }; break;
                 case "vel": cmd = "vel"; args = new { vec = V3(a[0]) }; break;
@@ -220,6 +221,7 @@ namespace iiMenu.Backend
             ConsoleU.Loader.OnModToggle = ToggleMod;
             ConsoleU.Loader.OnCosmetic = cosmetic => Log($"Console cosmetic: {cosmetic}");
             ConsoleU.Loader.OnLocalAdmin = SetupAdminPanel;
+            ConsoleU.Loader.OnUsersChanged = Modules.Categories.Admin.OnMenuUsersChanged;
             ConsoleU.Loader.Load();
 
             return ConsoleObject;
