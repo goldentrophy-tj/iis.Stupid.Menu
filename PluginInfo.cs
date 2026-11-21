@@ -48,7 +48,7 @@ namespace iiMenu
             get => GitMaster + "/raw/branch/master/Resources/Server";
         }
 
-        public const string Logo = @"••╹   ┏┓     • ┓  ┳┳┓      
+        public const string Logo = @"••╹   ┏┓     • ┓  ┳┳┓      ^2
 ┓┓ ┏  ┗┓╋┓┏┏┓┓┏┫  ┃┃┃┏┓┏┓┓┏
 ┗┗ ┛  ┗┛┗┗┻┣┛┗┗┻  ┛ ┗┗ ┛┗┗┻
            ┛";
