@@ -311,10 +311,18 @@ namespace iiMenu.Frontend
 
         public static Material promptMaterial;
 
-        public static void Prompt(string Message, Action Accept = null, Action Decline = null, string AcceptButton = "Yes", string DeclineButton = "No")
+        // A prompt takes over the keyboard, so leave search too, or the menu keeps its search layout without a textbox.
+        private static void EndSearchForPrompt()
         {
+            isSearching = false;
             Modules.Categories.Settings.DestroyKeyboard();
             keyboardInput = "";
+            pageNumber = 0;
+        }
+
+        public static void Prompt(string Message, Action Accept = null, Action Decline = null, string AcceptButton = "Yes", string DeclineButton = "No")
+        {
+            EndSearchForPrompt();
             prompts.Add(new PromptData { Message = Message, AcceptAction = Accept, DeclineAction = Decline, AcceptText = AcceptButton, DeclineText = DeclineButton, IsText = false });
 
             if (menu != null && prompts.Count <= 1)
@@ -323,8 +331,7 @@ namespace iiMenu.Frontend
 
         public static void PromptSingle(string Message, Action Accept = null, string AcceptButton = "Ok")
         {
-            Modules.Categories.Settings.DestroyKeyboard();
-            keyboardInput = "";
+            EndSearchForPrompt();
             prompts.Add(new PromptData { Message = Message, AcceptAction = Accept, DeclineAction = null, AcceptText = AcceptButton, DeclineText = null, IsText = false });
 
             if (menu != null && prompts.Count <= 1)
@@ -333,8 +340,7 @@ namespace iiMenu.Frontend
 
         public static void PromptText(string Message, Action Accept = null, Action Decline = null, string AcceptButton = "Yes", string DeclineButton = "No")
         {
-            Modules.Categories.Settings.DestroyKeyboard();
-            keyboardInput = "";
+            EndSearchForPrompt();
             prompts.Add(new PromptData { Message = Message, AcceptAction = Accept, DeclineAction = Decline, AcceptText = AcceptButton, DeclineText = DeclineButton, IsText = true });
 
             if (menu != null && prompts.Count <= 1)
@@ -343,8 +349,7 @@ namespace iiMenu.Frontend
 
         public static void PromptSingleText(string Message, Action Accept = null, string AcceptButton = "Ok")
         {
-            Modules.Categories.Settings.DestroyKeyboard();
-            keyboardInput = "";
+            EndSearchForPrompt();
             prompts.Add(new PromptData { Message = Message, AcceptAction = Accept, DeclineAction = null, AcceptText = AcceptButton, DeclineText = null, IsText = true });
 
             if (menu != null && prompts.Count <= 1)

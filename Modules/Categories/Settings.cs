@@ -4443,6 +4443,15 @@ exit 0";
 
         public static void EnableClickGUI()
         {
+            // an open search leaves the keyboard and filtered list behind, which traps you on the search results
+            if (isSearching)
+            {
+                isSearching = false;
+                DestroyKeyboard();
+                keyboardInput = "";
+                pageNumber = 0;
+            }
+
             clickGUI = true;
             ReloadMenu();
 
