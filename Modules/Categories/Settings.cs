@@ -4470,8 +4470,19 @@ exit 0";
             }
         }
 
+        // Redraws for each Click GUI button, so a toggle that did not come from the button itself (like Enter in search) still updates it.
+        private static readonly Dictionary<Module, List<System.Action>> clickGuiRefreshers = new Dictionary<Module, List<System.Action>>();
+
+        public static void RefreshClickGUIButtons(Module info)
+        {
+            if (clickGuiRefreshers.TryGetValue(info, out List<System.Action> refreshers))
+                foreach (System.Action refresh in refreshers)
+                    refresh();
+        }
+
         public static void InitializeClickGUI()
         {
+            clickGuiRefreshers.Clear();
             canvas = menu.transform.Find("Canvas").GetComponent<Canvas>();
 
             if (!XRSettings.isDeviceActive)
@@ -4672,6 +4683,10 @@ exit 0";
                 button.AddComponent<UIColors>().colors = buttonBackgroundColor;
 
                 UpdateButton(button, info);
+
+                if (!clickGuiRefreshers.TryGetValue(info, out List<System.Action> refreshers))
+                    clickGuiRefreshers[info] = refreshers = new List<System.Action>();
+                refreshers.Add(() => { if (button != null) UpdateButton(button, info); });
 
                 Transform transform = button.transform;
                 if (info.incremental)

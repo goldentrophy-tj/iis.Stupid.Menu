@@ -37,7 +37,7 @@ namespace iiMenu.Patches.Netcode
             {
                 if (__instance.IsLocal && enabled)
                 {
-                    if (propertiesToSet.Any(prop => prop.Key.ToString() != PlayerConfig.Player_HasDoneTutorial))
+                    if (propertiesToSet.Any(prop => iiMenu.Libraries.Networking.VanillaPropsBaseline.DefaultKeys.Contains(prop.Key.ToString())))
                         return false;
                 }
 

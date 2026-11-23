@@ -1,5 +1,5 @@
 ﻿/*
- * ii's Stupid Menu  Backend/VanillaPropsBaseline.cs
+ * ii's Stupid Menu  Libraries/Networking/VanillaPropsBaseline.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -28,7 +28,7 @@ using System.IO;
 using Valve.Newtonsoft.Json;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
-namespace iiMenu.Backend
+namespace iiMenu.Libraries.Networking
 {
     /// <summary>
     /// The custom player properties an unmodified game sets on a player.
@@ -38,12 +38,12 @@ namespace iiMenu.Backend
     {
         private const string FileName = "VanillaProps.json";
 
-        private static readonly string[] DefaultKeys =
+        public static readonly string[] DefaultKeys =
         {
-            "didtutorial",
-            "platform",
-            "mothershipid",
-            "gtfcexpirationtime"
+            PlayerConfig.Player_Platform,
+            PlayerConfig.Player_HasDoneTutorial,
+            PlayerConfig.Mothership_Id,
+            "gtfcExpirationTime"
         };
 
         private static HashSet<string> vanillaKeys = new HashSet<string>();

@@ -248,6 +248,9 @@ namespace iiMenu.Frontend
                         ToggleIncremental(button.name, UnityInput.GetKey(Key.LeftShift));
                     else
                         Toggle(buttons[0].name, true);
+
+                    if (clickGUI)
+                        Modules.Categories.Settings.RefreshClickGUIButtons(button);
                 }
             }
             else if (CurrentPrompt != null && CurrentPrompt.IsText)

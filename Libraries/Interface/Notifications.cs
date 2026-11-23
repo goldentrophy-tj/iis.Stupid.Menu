@@ -141,6 +141,9 @@ namespace iiMenu.Libraries.Interface
             return text;
         }
 
+        // Bumped when a mod is toggled so each arraylist redraws right away instead of waiting for its timer.
+        public static int arraylistVersion;
+        private int seenArraylistVersion;
         private float updateArraylistTimer;
         private float updateArraylistColorTimer;
         private void FixedUpdate()
@@ -210,8 +213,9 @@ namespace iiMenu.Libraries.Interface
 
                 if (showEnabledModsVR)
                 {
-                    if (Time.time > updateArraylistTimer)
+                    if (Time.time > updateArraylistTimer || seenArraylistVersion != arraylistVersion)
                     {
+                        seenArraylistVersion = arraylistVersion;
                         updateArraylistTimer = Time.time + (advancedArraylist ? 0.1f : 0.5f);
                         List<string> enabledMods = new List<string>();
                         foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)

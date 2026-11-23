@@ -381,14 +381,6 @@ namespace iiMenu.Backend
 
         public static void UpdatePlayerCount(NetPlayer Player) =>
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => ShouldWeReport(p.GetPlayer()));
-
-        public static bool IsPlayerSteam(VRRig Player)
-        {
-            string concat = Player.Cosmetics();
-            int customPropsCount = Player.Creator.GetPlayerRef().CustomProperties.Count;
-
-            return concat.Contains("S. FIRST LOGIN") ? true : concat.Contains("FIRST LOGIN") || customPropsCount >= 2;
-        }
         #endregion
 
         #region Menu Specific

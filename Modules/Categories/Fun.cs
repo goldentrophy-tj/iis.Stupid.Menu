@@ -682,6 +682,8 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static List<Transform> Keys;
+        private const string KeyboardPath = "Environment Objects/LocalObjects_Prefab/TreeRoom/TreeRoomInteractables/GorillaComputerObject/ComputerUI/NewKeyboard/MainKeys";
         public static void EventReceived_KeyboardTracker(EventData data)
         {
             try
@@ -694,7 +696,7 @@ namespace iiMenu.Modules.Categories
                     {
                         VRRig target = GetVRRigFromPlayer(ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender));
 
-                        Transform keyboardTransform = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/TreeRoomInteractables/GorillaComputerObject/ComputerUI/keyboard (1)").transform;
+                        Transform keyboardTransform = GetObject(KeyboardPath).transform;
                         if (Vector3.Distance(target.transform.position, keyboardTransform.position) < 3f)
                         {
                             string handPath = (bool)args[1]
@@ -703,11 +705,33 @@ namespace iiMenu.Modules.Categories
 
                             Vector3 position = target.gameObject.transform.Find(handPath).position;
 
-                            GameObject keysParent = keyboardTransform.Find("Buttons/Keys").gameObject;
+                            if (Keys == null)
+                            {
+                                var keyboardNames = new[]
+                                {
+                                    $"AlphaNumericKeys/NumKeys",
+                                    $"AlphaNumericKeys/FuncKeys",
+                                    $"AlphaNumericKeys/AlphaKeys/TopRow",
+                                    $"AlphaNumericKeys/AlphaKeys/MiddleRow",
+                                    $"AlphaNumericKeys/AlphaKeys/BottomRow",
+                                    $"Arrows",
+                                    $"OptionKeys",
+                                    $"Special"
+                                };
+
+                                Keys = new List<Transform>();
+                                foreach (string name in keyboardNames)
+                                {
+                                    var path = keyboardTransform.Find(name);
+                                    if (path != null)
+                                        Keys.AddRange(path.ChildrenTransforms());
+                                }
+                            }
+
                             float minimalDist = float.MaxValue;
                             string closestKey = "[Null]";
 
-                            foreach (Transform child in keysParent.transform)
+                            foreach (Transform child in Keys)
                             {
                                 float dist = Vector3.Distance(child.position, position);
                                 if (dist < minimalDist)
@@ -731,7 +755,6 @@ namespace iiMenu.Modules.Categories
                                     string currentText = (string)keyLog[1];
 
                                     keyLogs[i][1] = closestKey.Contains("Delete") ? currentText.Length == 0 ? currentText : currentText[..^1] : currentText + closestKey;
-
                                     keyLogs[i][2] = Time.time + 5f;
                                     break;
                                 }

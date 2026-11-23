@@ -101,8 +101,7 @@ namespace iiMenu.Frontend
             }
             catch { }
 
-            GameObject closeMessage = uiPrefab?.transform.Find("Canvas")?.Find("HideMessage")?.gameObject;
-            closeMessage?.SetActive(false);
+            desktopOverlay?.HideCloseMessage();
         }
 
         public void DebugPrint(string text)

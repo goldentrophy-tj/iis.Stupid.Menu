@@ -121,6 +121,10 @@ namespace iiMenu.Frontend
         public static bool hidePointer;
         public static bool rockWatermark = true;
         public static bool disableWatermark;
+        public static bool hidePCWatermark;
+        public static bool hidePCControls;
+        public static bool hidePCRoomStatus;
+        public static bool hidePCArraylist;
         public static bool noAutoSizeText;
         public static bool customMenuBackground;
         public static bool menuTrail;

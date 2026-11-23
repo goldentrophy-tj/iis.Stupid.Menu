@@ -2691,8 +2691,12 @@ namespace iiMenu.Modules.Categories
                 Audio.PlayTag(id, 999999f);
         }
 
-        public static void UpdateMasterLabel() =>
-            Manager.GetIndex("MasterLabel").displayName = Networking.IsMasterClient ? "You are master client." : "You are not master client.";
+        public static void UpdateMasterLabel()
+        {
+            Module label = Manager.GetIndex("MasterLabel");
+            if (label != null)
+                label.displayName = Networking.IsMasterClient ? "You are master client." : "You are not master client.";
+        }
 
         public static GreyZoneManager[] grayZones;
         public static float grayZoneSpamDelay;

@@ -63,6 +63,12 @@ namespace iiMenu.Frontend
         private readonly List<Image> imageObjects = new List<Image>();
 
         private float uiUpdateDelay;
+
+        // Left-side layout of the bottom text, saved so it can be mirrored to the right when the watermark is off.
+        private struct TextLayout { public Vector2 anchorMin, anchorMax, pivot, position; public TextAlignmentOptions alignment; }
+        private TextLayout versionLayout, roomLayout;
+        private bool? textOnRight;
+        private int seenArraylistVersion;
         private bool lastInRoom;
         private string lastRoomName;
         private bool focusedOnDebug;
@@ -174,11 +180,34 @@ namespace iiMenu.Frontend
                 debugUI?.transform.Find("Lines")?.GetComponent<Image>()
             }.Where(imageObject => imageObject != null));
 
+            if (versionLabel != null) versionLayout = SaveLayout(versionLabel);
+            if (roomStatus != null) roomLayout = SaveLayout(roomStatus);
+
             if (watermark != null) watermark.material = new Material(watermark.material);
             watermarkImage = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.icon.png");
 
             if (!Bootstrapper.FirstLaunch)
                 canvas.Find("HideMessage")?.gameObject.SetActive(false);
+        }
+
+        // The "press backslash" hint only matters until the UI has been closed once.
+        public void HideCloseMessage() =>
+            uiPrefab?.transform.Find("Canvas/HideMessage")?.gameObject.SetActive(false);
+
+        private static TextLayout SaveLayout(TextMeshProUGUI text)
+        {
+            RectTransform rect = text.rectTransform;
+            return new TextLayout { anchorMin = rect.anchorMin, anchorMax = rect.anchorMax, pivot = rect.pivot, position = rect.anchoredPosition, alignment = text.alignment };
+        }
+
+        private static void ApplyLayout(TextMeshProUGUI text, TextLayout layout, bool mirror)
+        {
+            RectTransform rect = text.rectTransform;
+            rect.anchorMin = mirror ? new Vector2(1f - layout.anchorMax.x, layout.anchorMin.y) : layout.anchorMin;
+            rect.anchorMax = mirror ? new Vector2(1f - layout.anchorMin.x, layout.anchorMax.y) : layout.anchorMax;
+            rect.pivot = mirror ? new Vector2(1f - layout.pivot.x, layout.pivot.y) : layout.pivot;
+            rect.anchoredPosition = mirror ? new Vector2(-layout.position.x, layout.position.y) : layout.position;
+            text.alignment = mirror ? TextAlignmentOptions.BottomRight : layout.alignment;
         }
 
         public void ToggleDebug()
@@ -227,8 +256,20 @@ namespace iiMenu.Frontend
             if (watermark != null)
             {
                 watermark.color = guiColor;
-                watermark.gameObject.SetActive(!disableWatermark);
+                watermark.gameObject.SetActive(!disableWatermark && !hidePCWatermark);
             }
+
+            if (textOnRight != disableWatermark)
+            {
+                textOnRight = disableWatermark;
+                if (versionLabel != null) ApplyLayout(versionLabel, versionLayout, disableWatermark);
+                if (roomStatus != null) ApplyLayout(roomStatus, roomLayout, disableWatermark);
+            }
+
+            if (versionLabel != null) versionLabel.gameObject.SetActive(!hidePCWatermark);
+            if (roomStatus != null) roomStatus.gameObject.SetActive(!hidePCRoomStatus);
+            if (arraylist != null) arraylist.gameObject.SetActive(!hidePCArraylist);
+            if (controlBackground != null) controlBackground.gameObject.SetActive(!hidePCControls);
 
             versionLabel.SafeSetFont(activeFont);
             roomStatus.SafeSetFont(activeFont);
@@ -291,7 +332,7 @@ namespace iiMenu.Frontend
                 if (title != null) title.color = textColors[0].GetCurrentColor();
             }
 
-            if (!(Time.time > uiUpdateDelay)) return;
+            if (!(Time.time > uiUpdateDelay || seenArraylistVersion != iiMenu.Libraries.Interface.Notifications.arraylistVersion)) return;
 
             Texture2D watermarkTexture = customWatermark ?? watermarkImage;
             if (watermark != null && watermarkTexture != null && (watermark.sprite == null || watermark.sprite.texture == null || watermark.sprite.texture != watermarkTexture))
@@ -331,6 +372,7 @@ namespace iiMenu.Frontend
             }
 
             uiUpdateDelay = Time.time + (advancedArraylist ? 0.1f : 0.5f);
+            seenArraylistVersion = iiMenu.Libraries.Interface.Notifications.arraylistVersion;
 
             List<string> enabledMods = new List<string>();
             foreach (KeyValuePair<string, Module[]> category in Manager.modules)

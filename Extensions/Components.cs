@@ -34,6 +34,14 @@ namespace iiMenu.Extensions
             return list;
         }
 
+        public static IEnumerable<Transform> ChildrenTransforms(this Transform t)
+        {
+            var list = new List<Transform>();
+            for (int i = 0; i < t.childCount; i++)
+                list.Add(t.GetChild(i));
+            return list;
+        }
+
         public static bool TryGetComponentInParent<T>(this Component component, out T result) where T : Component
         {
             result = component.GetComponentInParent<T>();

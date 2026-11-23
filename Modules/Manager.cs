@@ -186,7 +186,7 @@ namespace iiMenu.Modules
                 new Module { name = "Flip Menu", enableMethod =() => flipMenu = true, disableMethod =() => flipMenu = false, toolTip = "Flips the menu to the back of your hand.", legal = true},
 
                 new Module { name = "Disable Mod Telemetry", enableMethod = Modules.Categories.Settings.DisableModTelemetry, disableMethod = Modules.Categories.Settings.EnableModTelemetry, toolTip = "Disables the optional crash and usage reports sent to iiMenu's server.", legal = true},
-                new Module { name = "Click GUI", enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
+                new Module { name = "Click GUI", method = Modules.Categories.Settings.ClickGUI, enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
 
                 new Module { name = "Round Menu", enableMethod =() => roundMenu = true, disableMethod =() => roundMenu = false, toolTip = "Makes the menu objects round.", legal = true},
                 new Module { name = "Outline Menu", enableMethod =() => outlineMenu = true, disableMethod =() => outlineMenu = false, toolTip = "Gives the menu objects an outline.", legal = true},
@@ -264,6 +264,10 @@ namespace iiMenu.Modules
                 new Module { name = "Custom Menu Background", enableMethod = Modules.Categories.Settings.CustomMenuBackground, disableMethod = Modules.Categories.Settings.FixMenuBackground, toolTip = $"Changes the background of the menu to a custom image. You can change the photo inside of your Gorilla Tag files ({PluginInfo.BaseDirectory}/CustomBackground.png).", legal = true},
                 new Module { name = "Custom Watermark", enableMethod = Modules.Categories.Settings.CustomWatermark, disableMethod =() => customWatermark = null, toolTip = $"Changes the watermark on the UI and the back of the menu to a custom image. You can change the photo inside of your Gorilla Tag files ({PluginInfo.BaseDirectory}/CustomWatermark.png).", legal = true},
                 new Module { name = "Disable Watermark", enableMethod =() => disableWatermark = true, disableMethod =() => disableWatermark = false, toolTip = "Disables the watermark on the UI and the back of the menu.", legal = true},
+                new Module { name = "Hide PC Watermark", enableMethod =() => hidePCWatermark = true, disableMethod =() => hidePCWatermark = false, toolTip = "Hides the watermark and build text in the bottom left on the PC UI.", legal = true},
+                new Module { name = "Hide PC Controls", enableMethod =() => hidePCControls = true, disableMethod =() => hidePCControls = false, toolTip = "Hides the room, color and name controls in the top right on the PC UI.", legal = true},
+                new Module { name = "Hide PC Room Status", enableMethod =() => hidePCRoomStatus = true, disableMethod =() => hidePCRoomStatus = false, toolTip = "Hides the connection status text in the bottom left on the PC UI.", legal = true},
+                new Module { name = "Hide PC Arraylist", enableMethod =() => hidePCArraylist = true, disableMethod =() => hidePCArraylist = false, toolTip = "Hides the enabled mods list in the top left on the PC UI.", legal = true},
                 new Module { name = "Disable Watermark Animation", enableMethod =() => rockWatermark = false, disableMethod =() => rockWatermark = true, toolTip = "Stops the watermark on the UI and the back of the menu from rocking back and forth.", legal = true},
                 ButtonHelper.CreateNumeric("Change Page Type", 1, 6, pageButtonType, Modules.Categories.Settings.ApplyPageType, toolTip: "Changes the type of page buttons.", legal: true),
                 ButtonHelper.CreateNumeric("Change Arrow Type", 0, arrowTypes.Length - 1, arrowType, Modules.Categories.Settings.ApplyArrowType, toolTip: "Changes the type of arrows on the page buttons.", legal: true),
@@ -2664,7 +2668,7 @@ namespace iiMenu.Modules
                     v => Audio.soundId = v,
                     toolTip: "Changes the Sound ID of the Custom Sound Spam."
                 ),
-                new Module { name = "Custom Sound Spam", displayName = $"Custom Sound Spam {Bracket("green", "0")}", method = Audio.CustomSoundSpam, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
+                new Module { name = "Custom Sound Spam", method = Audio.CustomSoundSpam, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
 
                 new Module { name = "Override Tap Sound", method =() => { HandEffects.enabled = true; HandEffects.material = Audio.soundId; }, disableMethod =() => {  HandEffects.enabled = false;  HandEffects.material = -1; }, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
             },
@@ -4006,6 +4010,8 @@ namespace iiMenu.Modules
                         break;
                     }
             }
+
+            iiMenu.Libraries.Interface.Notifications.arraylistVersion++;
 
             if (!clickGUI)
                 ReloadMenu();
