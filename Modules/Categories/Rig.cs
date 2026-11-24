@@ -378,6 +378,47 @@ namespace iiMenu.Modules.Categories
                 References.LocalRig.enabled = true;
             }
         }
+        private static GameObject physicsRigObject;
+
+        public static void RigPhysics()
+        {
+            if (rightTrigger > 0.5f)
+            {
+                if (physicsRigObject == null)
+                {
+                    physicsRigObject = new GameObject("iiMenu_RigPhysics");
+                    physicsRigObject.layer = 3;
+                    physicsRigObject.transform.position = References.LocalRig.transform.position;
+                    physicsRigObject.transform.rotation = References.LocalRig.transform.rotation;
+
+                    SphereCollider physicsCollider = physicsRigObject.AddComponent<SphereCollider>();
+                    physicsCollider.radius = 0.25f;
+
+                    Rigidbody physicsBody = physicsRigObject.AddComponent<Rigidbody>();
+                    physicsBody.mass = 1f;
+                    physicsBody.interpolation = RigidbodyInterpolation.Interpolate;
+                    physicsBody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+                }
+
+                References.LocalRig.enabled = false;
+                References.LocalRig.transform.position = physicsRigObject.transform.position;
+                References.LocalRig.transform.rotation = physicsRigObject.transform.rotation;
+            }
+            else
+                DisableRigPhysics();
+        }
+
+        public static void DisableRigPhysics()
+        {
+            if (physicsRigObject != null)
+            {
+                Object.Destroy(physicsRigObject);
+                physicsRigObject = null;
+            }
+
+            References.LocalRig.enabled = true;
+        }
+
         public static void EnableSpazRig()
         {
             ghostException = true;
