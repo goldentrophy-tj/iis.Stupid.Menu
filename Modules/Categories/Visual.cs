@@ -6020,6 +6020,21 @@ namespace iiMenu.Modules.Categories
             return finalRender;
         }
 
+        public static void DrawLine(Vector3 start, Vector3 end, Color startColor, Color endColor, float thickness = 0.02f, float alpha = 1f)
+        {
+            LineRenderer line = GetLineRender();
+
+            startColor.a = alpha;
+            endColor.a = alpha;
+
+            line.startColor = startColor;
+            line.endColor = endColor;
+            line.startWidth = thickness;
+            line.endWidth = thickness;
+            line.SetPosition(0, start);
+            line.SetPosition(1, end);
+        }
+
         public static void ClearLinePool(bool destroy = false)
         {
             if (DoPerformanceCheck())

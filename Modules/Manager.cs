@@ -421,6 +421,8 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Playspace Abuse Speed", () => Movement.PlayspaceAbuseNames, Movement.playspaceAbuseIndex, Movement.ApplyPlayspaceAbuseSpeed, "Changes the speed of the playspace abuse mods."),
                 ButtonHelper.Create("Change Speed Boost Amount", () => Movement.SpeedBoostNames, Movement.speedboostCycle, Movement.ApplySpeedBoostAmount, "Changes the speed of the speed boost mod."),
                 ButtonHelper.Create("Change Wall Walk Strength", () => Movement.WallWalkStrengthNames, Movement.wallWalkStrengthIndex, Movement.ApplyWallWalkStrength, "Changes the strength of the wall walk mod."),
+                ButtonHelper.Create("Change Self Bot Mode", () => Movement.BotModeNames, (int)Movement.botMode, Movement.ApplyBotMode, "Changes how the self bot behaves."),
+                new Module { name = "Lock Bot Owner", toolTip = "Stops the self bot's owner from changing."},
                 ButtonHelper.Create("Change Pull Mod Power", () => Movement.PullModPowerNames, Movement.pullPowerInt, Movement.ApplyPullModPower, "Changes the power of the pull mod."),
                 ButtonHelper.CreateNumeric("Change Timer Speed", 1, 50, Movement.timerPowerIndex, Movement.ApplyTimerSpeed, v => (v / 10f).ToString(), "Changes the speed of the timer mod."),
                 ButtonHelper.CreateNumeric("Change Vel Boost Multiplier", 10, 30, Fun.VelBoostIndex, Fun.SetVelBoost, v => (v / 10f).ToString("0.0") + "x", "Changes the multiplier of the vel boost mod."),
@@ -824,6 +826,10 @@ namespace iiMenu.Modules
                 new Module { name = $"Wall Walk {Bracket("green", "G")}", postMethod = Movement.WallWalk, toolTip = "Makes you get brought towards any wall you touch when holding <color=green>grip</color>."},
                 new Module { name = $"Legitimate Wall Walk {Bracket("green", "G")}", method = Movement.LegitimateWallWalk, toolTip = "Makes you get brought towards any wall you touch when holding <color=green>grip</color>, but less noticable."},
                 new Module { name = "Spider Walk", aliases = new[] { "Spider Monke", "Spider Monkey" }, method = Movement.SpiderWalk, disableMethod = Movement.UnflipCharacter, toolTip = "Makes your gravity and character towards any wall you touch. This may cause motion sickness."},
+
+                new Module { name = "Self Bot", aliases = new[] { "AI Bot" }, method = Movement.SelfBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that wanders, greets players and follows its owner. Hold your <color=green>right trigger</color> near the bot for a few seconds to become its owner."},
+                new Module { name = "Infection Chase Bot", method = Movement.InfectionChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when infected and runs away from them when not."},
+                new Module { name = "Pathfind to Closest", aliases = new[] { "Pathfinding Test" }, method = Movement.PathfindToClosest, toolTip = "Makes your character walk to the closest player, avoiding walls."},
 
                 new Module { name = "Teleport to Random", method = Movement.TeleportToRandom, isTogglable = false, toolTip = "Teleports you to a random player."},
                 new Module { name = "Teleport to Map", method = Movement.EnterTeleportToMap, isTogglable = false, toolTip = "Teleports you to a map of your choosing."},

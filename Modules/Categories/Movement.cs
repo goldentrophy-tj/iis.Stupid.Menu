@@ -21,6 +21,7 @@
 
 using ExitGames.Client.Photon;
 using GorillaExtensions;
+using GorillaGameModes;
 using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Swimming;
@@ -35,6 +36,7 @@ using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Entities;
+using iiMenu.Libraries.Holdables;
 using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Networking;
 using iiMenu.Modules.Classes;
@@ -55,6 +57,7 @@ using Valve.Newtonsoft.Json.Linq;
 using static iiMenu.Core.Security;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Extensions.Players;
+using static iiMenu.Extensions.Random;
 using static iiMenu.Extensions.Vectors;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
@@ -4154,5 +4157,553 @@ namespace iiMenu.Modules.Categories
                 if (Enabled) __result *= Multiplier;
             }
         }
+
+        public enum SelfBotMode
+        {
+            Default,
+            Ghost,
+            Modder
+        }
+
+        public static SelfBotMode botMode = SelfBotMode.Default;
+        public static readonly string[] BotModeNames = { "Default AI", "Ghost AI", "Modder AI" };
+
+        public static void ApplyBotMode(int index) =>
+            botMode = (SelfBotMode)index;
+
+        private const float BotMoveSpeed = 11f;
+        private const float BotChaseSpeed = 0.1f;
+
+        private static string ownerId = "";
+        private static readonly List<VRRig> metPlayers = new List<VRRig>();
+
+        private static bool rightGripHeld;
+        private static bool rightTriggerHeld;
+
+        private static bool randomWalk;
+        private static float walkStart;
+        private static float randomWalkLength;
+
+        private static string fakeMod = "";
+        private static bool jumpOnCooldown;
+
+        private static float pathCooldown;
+        private static float checkDistance = 0.45f;
+        private static Vector3 lastBestPath = Vector3.forward;
+        private static bool arrived;
+
+        #region Helpers
+        private static Transform BotHead => References.HeadCollider.transform;
+
+        private static bool LockOwner =>
+            Manager.GetIndex("Lock Bot Owner").enabled;
+
+        private static bool IsInfectionMode()
+        {
+            if (!iiMenu.Core.Networking.InRoom || ManagerRegistry.GorillaGameManager == null)
+                return false;
+
+            switch (ManagerRegistry.GorillaGameManager.GameType())
+            {
+                case GameModeType.Infection:
+                case GameModeType.InfectionCompetitive:
+                case GameModeType.SuperInfect:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static void BotAddVelocity(Vector3 force) =>
+            References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
+
+        private static void StepForward(float speedMultiplier = 1f) =>
+            BotAddVelocity(BotHead.forward * BotChaseSpeed * speedMultiplier);
+
+        private static void Wander(float speedMultiplier)
+        {
+            if (UnityEngine.Random.Range(0, 400) == 300)
+                BotHead.forward += RandomVector3(90f);
+
+            StepForward(speedMultiplier);
+        }
+
+        private static void ApplyHeldInput()
+        {
+            if (rightGripHeld)
+            {
+                References.InputPoller.rightControllerGripFloat = 1f;
+                References.InputPoller.rightGrab = true;
+                References.InputPoller.rightGrabRelease = false;
+            }
+
+            if (rightTriggerHeld)
+                References.InputPoller.rightControllerIndexFloat = 1f;
+        }
+
+        private static void SetRightHandHeld(bool held)
+        {
+            rightGripHeld = held;
+            rightTriggerHeld = held;
+        }
+
+        private static void PutHandInFront()
+        {
+            Transform head = BotHead;
+            References.Player.RightHand.controllerTransform.position = head.position + head.forward * 0.4f + head.right * 0.2f;
+        }
+
+        public static void StopBot()
+        {
+            SetRightHandHeld(false);
+            fakeMod = "";
+            randomWalk = false;
+            metPlayers.Clear();
+        }
+
+        public static bool FistBumpGesture(VRRig target)
+        {
+            Vector3 me = References.Player.transform.position;
+            bool close = Vector3.Distance(me, target.rightHand.rigTarget.position) < 1.3f || Vector3.Distance(me, target.leftHand.rigTarget.position) < 1.3f;
+            bool fist = (target.rightIndex.calcT > 0.2f && target.rightMiddle.calcT > 0.2f) || (target.leftIndex.calcT > 0.2f && target.leftMiddle.calcT > 0.2f);
+
+            return close && fist;
+        }
+
+        public static bool HighFive(VRRig target)
+        {
+            bool fingersCurled = target.rightIndex.calcT > 0.2f || target.rightMiddle.calcT > 0.2f || target.leftIndex.calcT > 0.2f || target.leftMiddle.calcT > 0.2f;
+            if (fingersCurled)
+                return false;
+
+            Vector3 me = References.Player.transform.position;
+            return Vector3.Distance(me, target.rightHand.rigTarget.position) < 1f || Vector3.Distance(me, target.leftHand.rigTarget.position) < 1f;
+        }
+
+        // Greets whoever is in reach: fist bump if offered, high five if an open hand is held out.
+        private static void GreetGestures(VRRig target, bool lookAtTarget)
+        {
+            if (FistBumpGesture(target))
+            {
+                SetRightHandHeld(true);
+                if (lookAtTarget)
+                    BotHead.LookAt(target.transform.position);
+
+                PutHandInFront();
+                return;
+            }
+
+            SetRightHandHeld(false);
+            if (HighFive(target))
+            {
+                PutHandInFront();
+                References.Player.RightHand.controllerTransform.Rotate(0f, 90f, 0f);
+            }
+        }
+
+        public static Vector3 GetBestDirection(Vector3 targetPosition)
+        {
+            Transform body = References.BodyCollider.transform;
+            Visual.DrawLine(body.position, targetPosition, Color.yellow, Color.magenta);
+
+            if (Time.time > pathCooldown || Vector3.Distance(body.position, targetPosition) < 10f)
+            {
+                pathCooldown = Time.time + 0.2f;
+
+                Vector3[] directions = { body.forward, -body.forward, body.right, -body.right, body.up, -body.up };
+                float bestDistance = float.PositiveInfinity;
+                const int layerMask = 513;
+
+                foreach (Vector3 direction in directions)
+                {
+                    Vector3 probe = body.position + direction * checkDistance;
+                    bool blocked = Physics.Raycast(body.position, direction, checkDistance, layerMask) || Physics.CheckSphere(probe, 0.1f, layerMask);
+
+                    Visual.DrawLine(body.position, probe, blocked ? Color.red : Color.green, blocked ? Color.red : Color.green);
+                    if (blocked)
+                        continue;
+
+                    float distance = Vector3.Distance(probe, targetPosition);
+                    if (distance >= bestDistance)
+                        continue;
+
+                    bestDistance = distance;
+                    lastBestPath = direction;
+                }
+            }
+
+            Visual.DrawLine(body.position, body.position + lastBestPath * checkDistance, Color.cyan, Color.cyan);
+            checkDistance = UnityEngine.Random.Range(0.1f, 0.63f);
+
+            return lastBestPath;
+        }
+        #endregion
+
+        #region Owner
+        private static VRRig GetOwnerRig() =>
+            string.IsNullOrEmpty(ownerId) ? null : ActiveRigs.FirstOrDefault(rig => rig != null && rig.GetPlayer()?.UserId == ownerId);
+
+        private static void UpdateOwner()
+        {
+            VRRig ownerRig = GetOwnerRig();
+            if (ownerRig == null)
+            {
+                if (!LockOwner)
+                    ownerId = "";
+            }
+            else
+                Visual.DrawLine(ownerRig.transform.position, ownerRig.transform.position + Vector3.up, Color.green, Color.green, 0.05f);
+
+            if (LockOwner)
+                return;
+
+            // Owner is whoever holds a pointing right hand against the bot.
+            foreach (VRRig rig in ActiveRigs)
+            {
+                if (rig == null || rig == References.LocalRig || rig.rightIndex.calcT < 0.7f || rig.rightMiddle.calcT > 0.4f)
+                    continue;
+
+                Vector3 botPosition = References.LocalRig.transform.position;
+                if (Vector3.Distance(rig.leftHand.rigTarget.position, botPosition) > 0.2f && Vector3.Distance(rig.rightHand.rigTarget.position, botPosition) > 0.2f)
+                    continue;
+
+                NetPlayer player = rig.GetPlayer();
+                ownerId = player.UserId;
+                Notifications.SendFormat("green", "BOT", $"{player.NickName} is now your owner! They can command the bot by changing their name.");
+            }
+        }
+
+        private static void FollowOwner(VRRig ownerRig)
+        {
+            string command = ownerRig.GetPlayer().NickName;
+
+            if (command == "LEAVE")
+                ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
+
+            if (command == "FOLLOWME")
+            {
+                BotHead.LookAt(ownerRig.transform.position);
+                StepForward();
+            }
+
+            // Owner points with their right hand to send the bot at whoever they are looking at.
+            if (ownerRig.rightMiddle.calcT >= 0.7f && ownerRig.rightIndex.calcT <= 0.3f)
+            {
+                Transform hand = ownerRig.rightHand.rigTarget;
+                Vector3 origin = hand.position + hand.up * 0.3f;
+
+                if (Physics.Raycast(origin, hand.up, out RaycastHit hit))
+                {
+                    Visual.DrawLine(origin, hit.point, Color.green, Color.green, 0.04f, 0.5f);
+
+                    VRRig pointed = hit.collider.GetComponentInParent<VRRig>();
+                    if (pointed != null && pointed != ownerRig && pointed != References.LocalRig)
+                    {
+                        BotHead.LookAt(pointed.transform.position);
+                        StepForward(1f / 1.5f);
+                    }
+                }
+            }
+
+            // Owner holds a fist against the bot to be carried to their hand.
+            if (ownerRig.rightIndex.calcT > 0.2f && ownerRig.rightMiddle.calcT > 0.2f && Vector3.Distance(BotHead.position, ownerRig.rightHand.rigTarget.position) < 0.5f)
+            {
+                References.Rigidbody.linearVelocity = Vector3.zero;
+                References.Player.RightHand.controllerTransform.position += Vector3.up * 0.35f;
+                References.Player.LeftHand.controllerTransform.position += Vector3.up * 0.35f;
+                BotHead.position = ownerRig.rightHand.rigTarget.position;
+            }
+        }
+        #endregion
+
+        #region Self Bot
+        private static void StartRandomWalk()
+        {
+            randomWalk = true;
+            randomWalkLength = UnityEngine.Random.Range(0.05f, 4f);
+        }
+
+        // Returns true while a random walk is active, stopping it once its time is up.
+        private static bool TickRandomWalk()
+        {
+            if (!randomWalk)
+            {
+                walkStart = Time.time;
+                return false;
+            }
+
+            if (Time.time > walkStart + randomWalkLength)
+            {
+                randomWalk = false;
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void ScrambleHead() =>
+            References.LocalRig.head.rigTarget.forward = RandomVector3(360f);
+
+        public static void SelfBot()
+        {
+            ApplyHeldInput();
+
+            if (!iiMenu.Core.Networking.InRoom)
+            {
+                metPlayers.Clear();
+                if (!LockOwner)
+                    ownerId = "";
+
+                return;
+            }
+
+            UpdateOwner();
+            VRRig ownerRig = GetOwnerRig();
+            VRRig closestRig = References.LocalRig.GetClosest();
+
+            switch (botMode)
+            {
+                case SelfBotMode.Default:
+                    DefaultBot(closestRig);
+                    break;
+                case SelfBotMode.Ghost:
+                    GhostBot(closestRig);
+                    break;
+                case SelfBotMode.Modder:
+                    ModderBot();
+                    break;
+            }
+
+            if (ownerRig != null)
+                FollowOwner(ownerRig);
+        }
+
+        private static void DefaultBot(VRRig closestRig)
+        {
+            if (closestRig != null && closestRig.Distance(References.LocalRig.transform.position) <= 3f)
+            {
+                if (!metPlayers.Contains(closestRig))
+                {
+                    BotHead.LookAt(closestRig.transform.position);
+                    metPlayers.Add(closestRig);
+                }
+                else if (UnityEngine.Random.Range(0, 800) == 600)
+                    BotHead.LookAt(closestRig.transform.position);
+
+                GreetGestures(closestRig, true);
+            }
+
+            if (UnityEngine.Random.Range(0, 900) == 300)
+                StartRandomWalk();
+
+            if (UnityEngine.Random.Range(0, 1000) == 300)
+                BotAddVelocity(Vector3.up * 0.3f);
+
+            if (!TickRandomWalk())
+                return;
+
+            if (UnityEngine.Random.Range(0, 160) == 0)
+                BotHead.forward += RandomVector3(80f);
+
+            StepForward(0.5f);
+        }
+
+        private static void GhostBot(VRRig closestRig)
+        {
+            if (closestRig != null && closestRig.Distance(References.BodyCollider.transform.position) < 30f)
+            {
+                BotHead.LookAt(closestRig.transform.position);
+                StepForward();
+                randomWalk = false;
+
+                if (closestRig.Distance(References.BodyCollider.transform.position) < 10f)
+                {
+                    StepForward(0.09f);
+                    ScrambleHead();
+                }
+
+                return;
+            }
+
+            WanderRandomly();
+        }
+
+        private static void WanderRandomly()
+        {
+            if (UnityEngine.Random.Range(0, 500) == 300)
+                StartRandomWalk();
+
+            if (!TickRandomWalk())
+                return;
+
+            if (UnityEngine.Random.Range(0, 200) == 30)
+                BotHead.forward += RandomVector3(80f);
+
+            if (UnityEngine.Random.Range(0, 50) == 30)
+                ScrambleHead();
+
+            StepForward(1f / 2.3f);
+        }
+
+        private static void ModderBot()
+        {
+            WanderRandomly();
+
+            if (UnityEngine.Random.Range(0, 1000) == 500)
+            {
+                fakeMod = new[] { "water", "balloonorbit", "projectile" }[UnityEngine.Random.Range(0, 3)];
+                References.LocalRig.PlayHandTapLocal(67, true, 0.3f);
+            }
+
+            if (UnityEngine.Random.Range(0, 400) == 300)
+            {
+                fakeMod = "";
+                References.LocalRig.PlayHandTapLocal(67, true, 0.3f);
+            }
+
+            switch (fakeMod)
+            {
+                case "water":
+                    Fun.WaterSplash(BotHead.position + RandomVector3(0.6f), UnityEngine.Random.rotation, 2f, general: RpcTarget.Others);
+                    break;
+                case "balloonorbit":
+                    Balloons.OrbitBalloons();
+                    break;
+            }
+
+            rightGripHeld = fakeMod == "projectile";
+            if (rightGripHeld)
+                References.Player.RightHand.controllerTransform.position = BotHead.position + References.BodyCollider.transform.forward * 0.5f + References.BodyCollider.transform.right * 0.1f;
+        }
+        #endregion
+
+        #region Infection Chase Bot
+        public static void InfectionChaseBot()
+        {
+            ApplyHeldInput();
+
+            if (!IsInfectionMode())
+                return;
+
+            if (References.LocalRig.IsTagged())
+                ChaseUntagged();
+            else
+                EvadeTagged();
+        }
+
+        private static void ChaseUntagged()
+        {
+            VRRig target = References.LocalRig.GetClosestUntagged();
+
+            if (target == null || target.Distance(References.Player.transform.position) >= 60f)
+            {
+                Wander(0.5f);
+                return;
+            }
+
+            if (target.Distance(BotHead.position) < 1f)
+                References.Player.RightHand.controllerTransform.position = target.transform.position;
+
+            Vector3 direction = GetBestDirection(target.transform.position);
+            BotHead.forward = direction;
+            BotAddVelocity(direction * BotChaseSpeed);
+        }
+
+        private static void EvadeTagged()
+        {
+            VRRig closestRig = References.LocalRig.GetClosest();
+            if (closestRig == null)
+                return;
+
+            Vector3 playerPosition = References.Player.transform.position;
+            float distance = closestRig.Distance(playerPosition);
+            bool closestTagged = closestRig.IsTagged();
+
+            if (distance < 18f && closestTagged)
+            {
+                BotHead.forward = -(closestRig.transform.position - playerPosition).normalized;
+
+                Physics.Raycast(BotHead.position + BotHead.forward * 0.24f, BotHead.forward, out RaycastHit hit);
+                if (hit.distance < 2f)
+                {
+                    BotHead.Rotate(0f, 120f, 0f);
+                    BotAddVelocity(BotHead.up * BotChaseSpeed * 2.2f);
+                }
+
+                if (distance < 4f)
+                {
+                    References.Player.transform.position += BotHead.forward * 0.04f;
+
+                    if (!jumpOnCooldown)
+                    {
+                        if (UnityEngine.Random.value > 0.5f)
+                            BotAddVelocity(BotHead.up * BotChaseSpeed * 1.6f);
+                        else
+                        {
+                            References.Player.transform.LookAt(closestRig.transform.position);
+                            BotAddVelocity(BotHead.right * BotChaseSpeed * 3f);
+                        }
+
+                        jumpOnCooldown = true;
+                    }
+                }
+                else
+                    jumpOnCooldown = false;
+            }
+
+            if (distance < 3.8f && !closestTagged)
+            {
+                BotHead.LookAt(closestRig.transform.position);
+
+                if (FistBumpGesture(closestRig))
+                {
+                    SetRightHandHeld(true);
+                    PutHandInFront();
+                }
+                else
+                {
+                    SetRightHandHeld(false);
+                    if (HighFive(closestRig))
+                    {
+                        PutHandInFront();
+                        References.Player.RightHand.controllerTransform.Rotate(-90f, 0f, 0f);
+                    }
+                }
+
+                return;
+            }
+
+            if (UnityEngine.Random.Range(0, 300) == 100)
+                BotHead.forward += RandomVector3(90f);
+
+            StepForward();
+        }
+        #endregion
+
+        #region Pathfinding
+        public static void PathfindToClosest()
+        {
+            if (!iiMenu.Core.Networking.InRoom)
+                return;
+
+            VRRig closestRig = References.LocalRig.GetClosest();
+            if (closestRig == null)
+                return;
+
+            if (closestRig.Distance(BotHead.position) > 1f)
+            {
+                arrived = false;
+
+                Vector3 direction = GetBestDirection(closestRig.transform.position);
+                BotHead.forward = direction;
+                BotAddVelocity(direction * BotMoveSpeed * Time.deltaTime);
+            }
+            else if (!arrived)
+            {
+                arrived = true;
+                References.LocalRig.PlayHandTapLocal(67, true, 0.3f);
+            }
+        }
+        #endregion
     }
 }

@@ -367,6 +367,14 @@ namespace iiMenu.Extensions
                                          .OrderBy(rig.Distance)
                                          .FirstOrDefault();
 
+        public static VRRig GetClosestUntagged(this VRRig rig)
+        {
+            List<NetPlayer> infected = InfectedList();
+            return ActiveRigs.Where(targetRig => targetRig != null && targetRig != rig && !infected.Contains(targetRig.GetPlayer()))
+                             .OrderBy(rig.Distance)
+                             .FirstOrDefault();
+        }
+
         public static int GetFPS(this VRRig rig) =>
             Mathf.Max(rig.rigContainer.PlayerStats.FPS, rig.fps);
 
