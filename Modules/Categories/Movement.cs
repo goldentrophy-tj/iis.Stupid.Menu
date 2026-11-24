@@ -31,6 +31,7 @@ using Photon.Pun;
 using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
+using iiMenu.Frontend.Classes;
 using iiMenu.Frontend.Colors;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
@@ -1250,6 +1251,90 @@ namespace iiMenu.Modules.Categories
             return null;
         }
 
+        private static LineRenderer leftWeb;
+        private static LineRenderer rightWeb;
+
+        private static void DrawWeb(bool left, Vector3 start, Vector3 end)
+        {
+            if (Manager.GetIndex("Legacy Spider Webs").enabled)
+            {
+                ClearWeb(left);
+
+                GameObject line = new GameObject("Line");
+                LineRenderer liner = line.AddComponent<LineRenderer>();
+                if (smoothLines)
+                {
+                    liner.numCapVertices = 10;
+                    liner.numCornerVertices = 5;
+                }
+                liner.startColor = Color.red;
+                liner.endColor = Color.red;
+                liner.startWidth = 0.025f;
+                liner.endWidth = 0.025f;
+                liner.positionCount = 2;
+                liner.useWorldSpace = true;
+                liner.SetPosition(0, start);
+                liner.SetPosition(1, end);
+                liner.material.shader = Shader.Find("GorillaTag/UberShader");
+                Object.Destroy(line, Time.deltaTime);
+                return;
+            }
+
+            const int steps = 16;
+            LineRenderer web = left ? leftWeb : rightWeb;
+
+            if (web == null)
+            {
+                GameObject line = new GameObject("SpiderWeb");
+                web = line.AddComponent<LineRenderer>();
+                if (smoothLines)
+                {
+                    web.numCapVertices = 10;
+                    web.numCornerVertices = 5;
+                }
+                web.startColor = Color.red;
+                web.endColor = Color.red;
+                web.startWidth = 0.025f;
+                web.endWidth = 0.025f;
+                web.useWorldSpace = true;
+                web.material.shader = Shader.Find("GorillaTag/UberShader");
+                web.positionCount = steps;
+
+                for (int i = 0; i < steps; i++)
+                    web.SetPosition(i, Vector3.Lerp(start, end, i / (steps - 1f)));
+
+                line.AddComponent<RopePhysics>();
+
+                if (left)
+                    leftWeb = web;
+                else
+                    rightWeb = web;
+            }
+
+            RopePhysics physics = web.GetComponent<RopePhysics>();
+            physics.segmentLength = Vector3.Distance(start, end) / (steps - 1) * 1.1f;
+            physics.SetStartPosition(start);
+            physics.SetEndPosition(end);
+        }
+
+        private static void ClearWeb(bool left)
+        {
+            if (left)
+            {
+                if (leftWeb != null)
+                    Object.Destroy(leftWeb.gameObject);
+
+                leftWeb = null;
+            }
+            else
+            {
+                if (rightWeb != null)
+                    Object.Destroy(rightWeb.gameObject);
+
+                rightWeb = null;
+            }
+        }
+
         public static void SpiderMan()
         {
             if (leftGrab)
@@ -1283,23 +1368,12 @@ namespace iiMenu.Modules.Categories
                     leftjoint.massScale = 12f;
                 }
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                Color thecolor = Color.red;
-                liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
-                liner.SetPosition(0, References.LeftHand.position);
-                liner.SetPosition(1, leftgrapplePoint);
-                liner.material.shader = Shader.Find("GorillaTag/UberShader");
-                Object.Destroy(line, Time.deltaTime);
+                DrawWeb(true, References.LeftHand.position, leftgrapplePoint);
             }
             else
             {
                 Vector3 EndPosition = References.LeftHand.position + References.LeftHand.forward * 16f;
+                ClearWeb(true);
 
                 GameObject line = new GameObject("Line");
                 LineRenderer liner = line.AddComponent<LineRenderer>();
@@ -1356,23 +1430,12 @@ namespace iiMenu.Modules.Categories
                     rightjoint.massScale = 12f;
                 }
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                Color thecolor = Color.red;
-                liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
-                liner.SetPosition(0, References.RightHand.position);
-                liner.SetPosition(1, rightgrapplePoint);
-                liner.material.shader = Shader.Find("GorillaTag/UberShader");
-                Object.Destroy(line, Time.deltaTime);
+                DrawWeb(false, References.RightHand.position, rightgrapplePoint);
             }
             else
             {
                 Vector3 EndPosition = References.RightHand.position + References.RightHand.forward * 16f;
+                ClearWeb(false);
 
                 GameObject line = new GameObject("Line");
                 LineRenderer liner = line.AddComponent<LineRenderer>();
@@ -1425,7 +1488,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                Color thecolor = Color.red;
+                Color thecolor = Color.gray;
                 liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
                 liner.SetPosition(0, References.LeftHand.position);
                 liner.SetPosition(1, leftgrapplePoint);
@@ -1484,7 +1547,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                Color thecolor = Color.red;
+                Color thecolor = Color.gray;
                 liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
                 liner.SetPosition(0, References.RightHand.position);
                 liner.SetPosition(1, rightgrapplePoint);
@@ -1519,6 +1582,8 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableSpiderMan()
         {
+            ClearWeb(true);
+            ClearWeb(false);
             isLeftGrappling = false;
             Object.Destroy(leftjoint);
             isRightGrappling = false;

@@ -415,6 +415,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
                 new Module { name = "Constant Noclip", toolTip = "Keeps your noclip activated even when not holding any buttons."},
+                new Module { name = "Legacy Spider Webs", aliases = new[] { "Legacy Spider Man" }, toolTip = "Makes the spider man webs use plain lines instead of rope physics."},
                 new Module { name = "Left Hand Wall Walk", method =() => Movement.leftWallWalk = true, disableMethod =() => Movement.leftWallWalk = false, toolTip = "Swaps the wall walk mod to your left hand."},
                 new Module { name = "Both Hands Wall Walk", method =() => Movement.bothWallWalk = true, disableMethod =() => Movement.bothWallWalk = false, toolTip = "Allows you to use wall walk with both of your hands."},
 
