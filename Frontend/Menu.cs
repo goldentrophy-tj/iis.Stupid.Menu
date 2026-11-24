@@ -115,6 +115,15 @@ namespace iiMenu.Frontend
             // Size is calculated in depth, width, height
             menuBackground.transform.localScale = thinMenu ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
 
+            if (stretchMenuSize)
+            {
+                float extraLength = (_pageSize - 8) * 0.1f;
+                menuBackground.transform.localScale += new Vector3(0f, 0f, extraLength);
+                menuBackground.transform.localPosition += new Vector3(0f, 0f, -extraLength / 2f);
+            }
+
+            innerOutlineEnds.Clear();
+
             if (innerOutline || themeType == 32)
             {
                 GameObject innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -142,6 +151,7 @@ namespace iiMenu.Frontend
                 innerOutlineSegment.transform.parent = menuBackground.transform;
                 innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, 0f, -0.4875f);
+                innerOutlineEnds.Add(innerOutlineSegment.transform);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.968125f, 0.005f);
 
                 colorChanger = innerOutlineSegment.AddComponent<ObjectColors>();
@@ -152,6 +162,7 @@ namespace iiMenu.Frontend
                 innerOutlineSegment.transform.parent = menuBackground.transform;
                 innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, 0f, 0.4875f);
+                innerOutlineEnds.Add(innerOutlineSegment.transform);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.968125f, 0.005f);
 
                 colorChanger = innerOutlineSegment.AddComponent<ObjectColors>();
@@ -700,6 +711,8 @@ namespace iiMenu.Frontend
                 }
             }
 
+            FitInnerOutline();
+
             RecenterMenu();
 
             if (themeType == 48)
@@ -747,6 +760,26 @@ namespace iiMenu.Frontend
 
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             return menu;
+        }
+
+        private static readonly List<Transform> innerOutlineEnds = new List<Transform>();
+
+        // The outline is a child of the background, so its end bars get stretched with it. Keep them 0.005 thick against the edges.
+        private static void FitInnerOutline()
+        {
+            if (menuBackground == null)
+                return;
+
+            float length = menuBackground.transform.localScale.z;
+            foreach (Transform end in innerOutlineEnds)
+            {
+                if (end == null)
+                    continue;
+
+                float side = Mathf.Sign(end.localPosition.z);
+                end.localPosition = new Vector3(0f, 0f, side * (0.5f - 0.0125f / length));
+                end.localScale = new Vector3(end.localScale.x, end.localScale.y, 0.005f / length);
+            }
         }
 
         public static void AddButton(float offset, int buttonIndex, Module method)

@@ -182,6 +182,7 @@ namespace iiMenu.Modules
                 new Module { name = "Crystallize Menu", enableMethod =() => { crystallizeMenu = true; CustomBoards.BoardMaterial = CrystalMaterial; }, disableMethod =() => { crystallizeMenu = false ; CustomBoards.BoardMaterial = null; }, toolTip = "Turns the menu into crystals.", legal = true},
                 new Module { name = "Explode Menu", enableMethod =() => explodeMenu = true, disableMethod =() => explodeMenu = false, toolTip = "Makes the menu explode when closing it.", legal = true},
                 new Module { name = "Thick Menu", enableMethod =() => thinMenu = false, disableMethod =() => thinMenu = true, toolTip = "Makes the menu thin.", legal = true},
+                new Module { name = "Stretch Menu Size", enableMethod =() => stretchMenuSize = true, disableMethod =() => stretchMenuSize = false, toolTip = "Makes Change Page Size stretch the menu vertically instead of resizing the buttons.", legal = true},
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
                 new Module { name = "Flip Menu", enableMethod =() => flipMenu = true, disableMethod =() => flipMenu = false, toolTip = "Flips the menu to the back of your hand.", legal = true},
 
