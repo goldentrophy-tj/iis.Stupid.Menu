@@ -335,8 +335,8 @@ namespace iiMenu.Frontend
                 buttonObject.layer = 2;
 
             buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-            buttonObject.transform.parent = menu.transform;
-            buttonObject.transform.rotation = Quaternion.identity;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f) : new Vector3(0.56f, -0.7f, -0.58f);
@@ -381,7 +381,7 @@ namespace iiMenu.Frontend
 
             imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, -0.58f / 2.6f);
 
-            imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(searchImage);
         }

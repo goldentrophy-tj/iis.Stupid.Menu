@@ -74,7 +74,7 @@ namespace iiMenu.Frontend
             component.sizeDelta = new Vector2(0.28f, CurrentPrompt.IsText ? 0.25f : 0.28f);
 
             component.localPosition = new Vector3(0.06f, 0f, CurrentPrompt.IsText ? -0.025f : 0f);
-            component.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             if (promptImageUrl != null)
             {
@@ -102,7 +102,7 @@ namespace iiMenu.Frontend
                 imageTransform.sizeDelta = new Vector2(.2f, .2f);
 
                 imageTransform.localPosition = new Vector3(0.06f, 0f, promptText.text.IsNullOrEmpty() ? 0f : -0.03f);
-                imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(promptImage);
 
@@ -160,8 +160,8 @@ namespace iiMenu.Frontend
                     button.layer = 2;
 
                 button.GetComponent<BoxCollider>().isTrigger = true;
-                button.transform.parent = menu.transform;
-                button.transform.rotation = Quaternion.identity;
+                button.transform.parent = menuLayout;
+                button.transform.localRotation = Quaternion.identity;
                 button.transform.localScale = new Vector3(0.09f, CurrentPrompt.DeclineText == null ? 0.9f : 0.4375f, 0.08f);
                 button.transform.localPosition = new Vector3(0.56f, CurrentPrompt.DeclineText == null ? 0f : 0.2375f, -0.43f);
 
@@ -209,7 +209,7 @@ namespace iiMenu.Frontend
                     textRect.gameObject.layer = 19;
 
                 textRect.localPosition = new Vector3(0.064f, CurrentPrompt.DeclineText != null ? 0.075f : 0f, -0.16f);
-                textRect.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                textRect.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(text);
                 FollowMenuSettings(button);
@@ -223,8 +223,8 @@ namespace iiMenu.Frontend
                     button.layer = 2;
 
                 button.GetComponent<BoxCollider>().isTrigger = true;
-                button.transform.parent = menu.transform;
-                button.transform.rotation = Quaternion.identity;
+                button.transform.parent = menuLayout;
+                button.transform.localRotation = Quaternion.identity;
                 button.transform.localScale = new Vector3(0.09f, 0.4375f, 0.08f);
                 button.transform.localPosition = new Vector3(0.56f, -0.2375f, -0.43f);
 
@@ -272,7 +272,7 @@ namespace iiMenu.Frontend
                     textRect.gameObject.layer = 19;
 
                 textRect.localPosition = new Vector3(0.064f, -0.075f, -0.16f);
-                textRect.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                textRect.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(text);
                 FollowMenuSettings(button);

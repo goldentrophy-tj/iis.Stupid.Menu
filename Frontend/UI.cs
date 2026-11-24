@@ -236,7 +236,7 @@ namespace iiMenu.Frontend
 
                     menu.transform.parent = TPC.transform;
                     menu.transform.position = TPC.transform.position + TPC.transform.forward * 0.5f;
-                    menu.transform.rotation = clickGUI && !XRSettings.isDeviceActive ? Quaternion.identity : TPC.transform.rotation * Quaternion.Euler(-90f, 90f, 0f);
+                    menu.transform.rotation = clickGUI && !XRSettings.isDeviceActive ? Quaternion.identity : TPC.transform.rotation * MenuLayoutRotation;
 
                     if (reference != null)
                     {

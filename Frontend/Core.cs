@@ -922,10 +922,15 @@ result = result.Where(b => b.legal || b.label);
                 menu.transform.position = smoothTargetPosition;
             }
 
-            if (!smoothMenuRotation) return;
-            smoothTargetRotation = smoothTargetRotation == Quaternion.identity ? menu.transform.rotation : Quaternion.Lerp(smoothTargetRotation, menu.transform.rotation, Time.deltaTime * 10f);
+            if (smoothMenuRotation)
+            {
+                smoothTargetRotation = smoothTargetRotation == Quaternion.identity ? menu.transform.rotation : Quaternion.Lerp(smoothTargetRotation, menu.transform.rotation, Time.deltaTime * 10f);
 
-            menu.transform.rotation = smoothTargetRotation;
+                menu.transform.rotation = smoothTargetRotation;
+            }
+
+            if (menuLayout != null)
+                menu.transform.rotation *= Quaternion.Inverse(MenuLayoutRotation);
         }
 
         private static int menuOpenCount;
@@ -1032,7 +1037,7 @@ result = result.Where(b => b.legal || b.label);
                         if (dynamicSounds)
                             LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/explosion.ogg", "Audio/Menu/explosion.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
-                        foreach (GameObject gameObject in menu.transform.Children().Select(transform => transform.gameObject))
+                        foreach (GameObject gameObject in menuLayout.Children().Select(transform => transform.gameObject))
                         {
                             gameObject.transform.SetParent(null, true);
                             Rigidbody comp = gameObject.GetOrAddComponent<Rigidbody>();
@@ -1134,7 +1139,7 @@ result = result.Where(b => b.legal || b.label);
 
         public static void OutlineMenuObject(GameObject toOut, bool shouldBeEnabled)
         {
-            if (toOut.transform.parent != menu?.transform)
+            if (toOut.transform.parent != menuLayout)
             {
                 OutlineObject(toOut, shouldBeEnabled);
                 return;
@@ -1143,8 +1148,8 @@ result = result.Where(b => b.legal || b.label);
             GameObject gameObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
 
             Destroy(gameObject.GetComponent<BoxCollider>());
-            gameObject.transform.parent = menu.transform;
-            gameObject.transform.rotation = Quaternion.identity;
+            gameObject.transform.parent = menuLayout;
+            gameObject.transform.localRotation = Quaternion.identity;
             gameObject.transform.localPosition = toOut.transform.localPosition;
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f);
 
@@ -1162,7 +1167,7 @@ result = result.Where(b => b.legal || b.label);
             Destroy(gameObject.GetComponent<BoxCollider>());
             gameObject.transform.parent = toOut.transform.parent;
             gameObject.transform.parent = toOut.transform.parent;
-            gameObject.transform.rotation = toOut.transform.rotation;
+            gameObject.transform.localRotation = toOut.transform.localRotation;
             gameObject.transform.localPosition = toOut.transform.localPosition;
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f);
 
@@ -1180,7 +1185,7 @@ result = result.Where(b => b.legal || b.label);
 
         public static void RoundMenuObject(GameObject toRound, float Bevel = 0.02f)
         {
-            if (toRound.transform.parent != menu?.transform)
+            if (toRound.transform.parent != menuLayout)
             {
                 RoundObject(toRound, Bevel);
                 return;
@@ -1191,8 +1196,8 @@ result = result.Where(b => b.legal || b.label);
             BaseA.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(BaseA.GetComponent<Collider>());
 
-            BaseA.transform.parent = menu.transform;
-            BaseA.transform.rotation = Quaternion.identity;
+            BaseA.transform.parent = menuLayout;
+            BaseA.transform.localRotation = Quaternion.identity;
             BaseA.transform.localPosition = toRound.transform.localPosition;
             BaseA.transform.localScale = toRound.transform.localScale + new Vector3(0f, Bevel * -2.55f, 0f);
 
@@ -1200,8 +1205,8 @@ result = result.Where(b => b.legal || b.label);
             BaseB.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(BaseB.GetComponent<Collider>());
 
-            BaseB.transform.parent = menu.transform;
-            BaseB.transform.rotation = Quaternion.identity;
+            BaseB.transform.parent = menuLayout;
+            BaseB.transform.localRotation = Quaternion.identity;
             BaseB.transform.localPosition = toRound.transform.localPosition;
             BaseB.transform.localScale = toRound.transform.localScale + new Vector3(0f, 0f, -Bevel * 2f);
 
@@ -1209,8 +1214,8 @@ result = result.Where(b => b.legal || b.label);
             RoundCornerA.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(RoundCornerA.GetComponent<Collider>());
 
-            RoundCornerA.transform.parent = menu.transform;
-            RoundCornerA.transform.rotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
+            RoundCornerA.transform.parent = menuLayout;
+            RoundCornerA.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
 
             RoundCornerA.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, toRound.transform.localScale.y / 2f - Bevel * 1.275f, toRound.transform.localScale.z / 2f - Bevel);
             RoundCornerA.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
@@ -1219,8 +1224,8 @@ result = result.Where(b => b.legal || b.label);
             RoundCornerB.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(RoundCornerB.GetComponent<Collider>());
 
-            RoundCornerB.transform.parent = menu.transform;
-            RoundCornerB.transform.rotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
+            RoundCornerB.transform.parent = menuLayout;
+            RoundCornerB.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
 
             RoundCornerB.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, -(toRound.transform.localScale.y / 2f) + Bevel * 1.275f, toRound.transform.localScale.z / 2f - Bevel);
             RoundCornerB.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
@@ -1229,8 +1234,8 @@ result = result.Where(b => b.legal || b.label);
             RoundCornerC.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(RoundCornerC.GetComponent<Collider>());
 
-            RoundCornerC.transform.parent = menu.transform;
-            RoundCornerC.transform.rotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
+            RoundCornerC.transform.parent = menuLayout;
+            RoundCornerC.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
 
             RoundCornerC.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, toRound.transform.localScale.y / 2f - Bevel * 1.275f, -(toRound.transform.localScale.z / 2f) + Bevel);
             RoundCornerC.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
@@ -1239,8 +1244,8 @@ result = result.Where(b => b.legal || b.label);
             RoundCornerD.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(RoundCornerD.GetComponent<Collider>());
 
-            RoundCornerD.transform.parent = menu.transform;
-            RoundCornerD.transform.rotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
+            RoundCornerD.transform.parent = menuLayout;
+            RoundCornerD.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
 
             RoundCornerD.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, -(toRound.transform.localScale.y / 2f) + Bevel * 1.275f, -(toRound.transform.localScale.z / 2f) + Bevel);
             RoundCornerD.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);

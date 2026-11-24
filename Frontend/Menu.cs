@@ -58,6 +58,7 @@ namespace iiMenu.Frontend
             if (clickGUI)
             {
                 menu = LoadObject<GameObject>("ClickGUI");
+                menuLayout = null;
                 menu.transform.localScale *= (menuScale * (scaleWithPlayer ? References.Player.scale : 1f));
 
                 Modules.Categories.Settings.InitializeClickGUI();
@@ -72,11 +73,16 @@ namespace iiMenu.Frontend
             UnityEngine.Object.Destroy(menu.GetComponent<BoxCollider>());
             UnityEngine.Object.Destroy(menu.GetComponent<Renderer>());
 
-            menu.transform.localScale = new Vector3(0.1f, 0.3f, 0.3825f);
+            menu.transform.localScale = Vector3.one;
+
+            menuLayout = new GameObject("Layout").transform;
+            menuLayout.SetParent(menu.transform, false);
+            menuLayout.localRotation = MenuLayoutRotation;
+            menuLayout.localScale = new Vector3(0.1f, 0.3f, 0.3825f);
 
             if (annoyingMode)
             {
-                menu.transform.localScale = new Vector3(0.1f, Random.Range(10f, 40f) / 100f, 0.3825f);
+                menuLayout.localScale = new Vector3(0.1f, Random.Range(10f, 40f) / 100f, 0.3825f);
                 backgroundColor = new ExtGradient { colors = ExtGradient.GetSimpleGradient(RandomColor(), RandomColor()) };
 
                 buttonColors[0] = new ExtGradient { colors = ExtGradient.GetSimpleGradient(RandomColor(), RandomColor()) };
@@ -92,7 +98,7 @@ namespace iiMenu.Frontend
             {
                 GameObject coneBackground = LoadObject<GameObject>("Cone");
 
-                coneBackground.transform.parent = menu.transform;
+                coneBackground.transform.parent = menuLayout;
                 coneBackground.transform.localPosition = Vector3.zero;
                 coneBackground.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
             }
@@ -102,9 +108,9 @@ namespace iiMenu.Frontend
             menuBackground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(menuBackground.GetComponent<BoxCollider>());
 
-            menuBackground.transform.parent = menu.transform;
+            menuBackground.transform.parent = menuLayout;
             menuBackground.transform.localPosition = new Vector3(0.50f, 0f, 0f);
-            menuBackground.transform.rotation = Quaternion.identity;
+            menuBackground.transform.localRotation = Quaternion.identity;
 
             // Size is calculated in depth, width, height
             menuBackground.transform.localScale = thinMenu ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
@@ -114,7 +120,7 @@ namespace iiMenu.Frontend
                 GameObject innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
-                innerOutlineSegment.transform.rotation = Quaternion.identity;
+                innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, -0.4840625f, 0f);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f, 0.98f);
 
@@ -124,7 +130,7 @@ namespace iiMenu.Frontend
                 innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
-                innerOutlineSegment.transform.rotation = Quaternion.identity;
+                innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, 0.4840625f, 0f);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f, 0.98f);
 
@@ -134,7 +140,7 @@ namespace iiMenu.Frontend
                 innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
-                innerOutlineSegment.transform.rotation = Quaternion.identity;
+                innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, 0f, -0.4875f);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.968125f, 0.005f);
 
@@ -144,7 +150,7 @@ namespace iiMenu.Frontend
                 innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
-                innerOutlineSegment.transform.rotation = Quaternion.identity;
+                innerOutlineSegment.transform.localRotation = Quaternion.identity;
                 innerOutlineSegment.transform.localPosition = new Vector3(0f, 0f, 0.4875f);
                 innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.968125f, 0.005f);
 
@@ -239,7 +245,10 @@ namespace iiMenu.Frontend
             FollowMenuSettings(menuBackground, false);
 
             canvasObj = new GameObject();
-            canvasObj.transform.parent = menu.transform;
+            canvasObj.transform.parent = menuLayout;
+
+            canvasObj.transform.localRotation = Quaternion.identity;
+            canvasObj.transform.localScale = new Vector3(1f / menuLayout.localScale.x, 1f / menuLayout.localScale.y, 1f / menuLayout.localScale.z);
 
             Canvas canvas = canvasObj.AddComponent<Canvas>();
             if (hideTextOnCamera)
@@ -327,7 +336,7 @@ namespace iiMenu.Frontend
                     component.gameObject.layer = 19;
 
                 component.localPosition = new Vector3(0.06f, 0f, 0.165f);
-                component.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(title);
             }
@@ -366,8 +375,8 @@ namespace iiMenu.Frontend
                 RectTransform component = buildLabel.GetComponent<RectTransform>();
                 component.localPosition = Vector3.zero;
                 component.sizeDelta = new Vector2(0.28f, 0.02f);
-                component.position = thinMenu ? new Vector3(0.04f, 0.0f, -0.17f) : new Vector3(0.04f, 0.07f, -0.17f);
-                component.rotation = Quaternion.Euler(new Vector3(0f, 90f, 90f));
+                component.localPosition = thinMenu ? new Vector3(0.04f, 0f, -0.17f) : new Vector3(0.04f, 0.07f, -0.17f);
+                component.localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f));
 
                 FollowMenuSettings(buildLabel);
 
@@ -433,7 +442,7 @@ namespace iiMenu.Frontend
                 RectTransform fpsTransform = fps.GetComponent<RectTransform>();
                 fpsTransform.sizeDelta = noAutoSizeText ? new Vector2(9f, 0.015f) : new Vector2(0.28f, 0.02f);
                 fpsTransform.localPosition = new Vector3(0.06f, 0f, hideTitle ? 0.175f : 0.135f);
-                fpsTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                fpsTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 if (hideTextOnCamera)
                     fpsTransform.gameObject.layer = 19;
@@ -497,8 +506,8 @@ namespace iiMenu.Frontend
                     searchBoxObject.layer = 2;
 
                 searchBoxObject.GetComponent<BoxCollider>().isTrigger = true;
-                searchBoxObject.transform.parent = menu.transform;
-                searchBoxObject.transform.rotation = Quaternion.identity;
+                searchBoxObject.transform.parent = menuLayout;
+                searchBoxObject.transform.localRotation = Quaternion.identity;
 
                 searchBoxObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonDistance * 0.8f) : new Vector3(0.09f, 1.3f, ButtonDistance * 0.8f);
 
@@ -543,7 +552,7 @@ namespace iiMenu.Frontend
                     textTransform.gameObject.layer = 19;
 
                 textTransform.localPosition = new Vector3(.064f, 0, .111f - buttonOffset * ButtonDistance / 2.6f);
-                textTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+                textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(keyboardInputObject);
             }
@@ -757,8 +766,8 @@ namespace iiMenu.Frontend
                     buttonObject.layer = 2;
 
                 buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-                buttonObject.transform.parent = menu.transform;
-                buttonObject.transform.rotation = Quaternion.identity;
+                buttonObject.transform.parent = menuLayout;
+                buttonObject.transform.localRotation = Quaternion.identity;
 
                 buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonDistance * 0.8f) : new Vector3(0.09f, 1.3f, ButtonDistance * 0.8f);
 
@@ -849,8 +858,8 @@ namespace iiMenu.Frontend
                 buttonObject.layer = 2;
 
             buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-            buttonObject.transform.parent = menu.transform;
-            buttonObject.transform.rotation = Quaternion.identity;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
@@ -885,7 +894,7 @@ namespace iiMenu.Frontend
 
             imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
 
-            imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(debugImage);
         }
@@ -897,8 +906,8 @@ namespace iiMenu.Frontend
                 buttonObject.layer = 2;
 
             buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-            buttonObject.transform.parent = menu.transform;
-            buttonObject.transform.rotation = Quaternion.identity;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
@@ -933,7 +942,7 @@ namespace iiMenu.Frontend
 
             imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
 
-            imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(donateImage);
         }
@@ -945,8 +954,8 @@ namespace iiMenu.Frontend
                 buttonObject.layer = 2;
 
             buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-            buttonObject.transform.parent = menu.transform;
-            buttonObject.transform.rotation = Quaternion.identity;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
@@ -981,7 +990,7 @@ namespace iiMenu.Frontend
 
             imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
 
-            imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(updateImage);
         }
@@ -993,8 +1002,8 @@ namespace iiMenu.Frontend
                 buttonObject.layer = 2;
 
             buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-            buttonObject.transform.parent = menu.transform;
-            buttonObject.transform.rotation = Quaternion.identity;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f) : new Vector3(0.56f, -0.7f, -0.58f);
@@ -1041,7 +1050,7 @@ namespace iiMenu.Frontend
             if (offcenteredPosition)
                 imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
 
-            imageTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(returnImage);
         }
@@ -1055,8 +1064,8 @@ namespace iiMenu.Frontend
                     buttonObject.layer = 2;
 
                 buttonObject.GetComponent<BoxCollider>().isTrigger = true;
-                buttonObject.transform.parent = menu.transform;
-                buttonObject.transform.rotation = Quaternion.identity;
+                buttonObject.transform.parent = menuLayout;
+                buttonObject.transform.localRotation = Quaternion.identity;
 
                 buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, ButtonDistance * 0.8f);
                 buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f, 0.28f - offset) : new Vector3(0.56f, 0.599f, 0.28f - offset);
@@ -1114,7 +1123,7 @@ namespace iiMenu.Frontend
                 textTransform.gameObject.layer = 19;
 
             textTransform.localPosition = thinMenu ? new Vector3(.064f, increment ? -0.12f : 0.12f, .111f - offset / 2.6f) : new Vector3(.064f, increment ? -0.18f : 0.18f, .111f - offset / 2.6f);
-            textTransform.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(buttonText);
         }
@@ -1190,8 +1199,8 @@ namespace iiMenu.Frontend
                 button.layer = 2;
 
             button.GetComponent<BoxCollider>().isTrigger = true;
-            button.transform.parent = menu.transform;
-            button.transform.rotation = Quaternion.identity;
+            button.transform.parent = menuLayout;
+            button.transform.localRotation = Quaternion.identity;
             button.transform.localScale = scale;
             button.transform.localPosition = position;
 
@@ -1229,7 +1238,7 @@ namespace iiMenu.Frontend
                 textRect.gameObject.layer = 19;
 
             textRect.localPosition = textPosition;
-            textRect.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            textRect.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(text);
             FollowMenuSettings(button, !swapButtonColors);

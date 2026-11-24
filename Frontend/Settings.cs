@@ -293,6 +293,8 @@ namespace iiMenu.Frontend
 
         public static Camera TPC;
         public static GameObject menu;
+        public static Transform menuLayout;
+        public static Quaternion MenuLayoutRotation => Quaternion.Euler(-90f, 90f, 0f);
         public static GameObject menuBackground;
         public static GameObject reference;
         public static VideoPlayer videoPlayer;
