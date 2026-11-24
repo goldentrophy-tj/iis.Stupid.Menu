@@ -892,6 +892,7 @@ result = result.Where(b => b.legal || b.label);
         public static void RecenterMenu()
         {
             bool isKeyboardCondition = UI.IsKeyboardCondition();
+            GameObject placedMenu = menu;
             if (clickGUI)
             {
                 if (recenterPosition == null || Vector3.Distance(recenterPosition.Value, References.BodyCollider.transform.TransformPoint(new Vector3(0f, 0f, 1.5f))) > 1f)
@@ -910,10 +911,20 @@ result = result.Where(b => b.legal || b.label);
             }
             else
                 VR.PositionMenu();
-            VR.PositionMenuForKeyboard();
-            UI.PositionMenuOnPC(isKeyboardCondition);
+            try
+            {
+                VR.PositionMenuForKeyboard();
+                UI.PositionMenuOnPC(isKeyboardCondition);
 
-            VR.HoldPhysicalMenu();
+                VR.HoldPhysicalMenu();
+            }
+            catch (Exception e)
+            {
+                Logs.LogError($"Menu positioning failed: {e}");
+            }
+
+            if (menu != placedMenu || menu == null)
+                return;
 
             if (smoothMenuPosition)
             {
@@ -931,6 +942,7 @@ result = result.Where(b => b.legal || b.label);
 
             if (menuLayout != null)
                 menu.transform.rotation *= Quaternion.Inverse(MenuLayoutRotation);
+
         }
 
         private static int menuOpenCount;

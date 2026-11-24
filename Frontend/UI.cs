@@ -194,17 +194,25 @@ namespace iiMenu.Frontend
                 {
                     isOnPC = true;
 
-                    if (!XRSettings.isDeviceActive)
-                        ManagerRegistry.PrivateUIRoom.ToggleLevelVisibility(true);
+                    try
+                    {
+                        if (!XRSettings.isDeviceActive)
+                            ManagerRegistry.PrivateUIRoom.ToggleLevelVisibility(true);
 
-                    if (joystickMenu)
-                        Manager.Toggle("Joystick Menu");
+                        if (joystickMenu)
+                            Manager.Toggle("Joystick Menu");
 
-                    if (watchMenu)
-                        Manager.Toggle("Watch Menu");
+                        if (watchMenu)
+                            Manager.Toggle("Watch Menu");
 
-                    if (physicalMenu)
-                        Manager.Toggle("Physical Menu");
+                        if (physicalMenu)
+                            Manager.Toggle("Physical Menu");
+                    }
+                    catch (System.Exception e)
+                    {
+                        // Setup failing must not leave the menu unplaced for the frame.
+                        Logs.LogError($"PC menu setup failed: {e}");
+                    }
 
                     Vector3[] pcPositions = {
                         TPC?.transform.position ?? References.HeadCollider.transform.position,
