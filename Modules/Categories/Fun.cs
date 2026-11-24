@@ -4863,22 +4863,6 @@ $@"{largeNewLine}
             catch { }
         }
 
-        static readonly string[] yaps =
-        {
-            "the menu has detected that you have, in fact, opened the menu, which is a thing you can open",
-            "a button is a thing you click by touching it with your finger-shaped hand, which is a hand",
-            "this notification is here to over-explain things, because you asked nicely, repeatedly",
-            "you are currently playing a video game, which involves pressing buttons and looking around",
-            "the current time is right now, which comes after the past and before the future",
-            "your nickname is what people call you when they want to call you something, specifically",
-            "gravity is pulling you downward, and will keep doing so unless you turn it off"
-        };
-        public static void YapNotifications()
-        {
-            if (Time.frameCount % 300 != 0) return;
-            try { Notifications.Send(yaps[(Time.frameCount / 300) % yaps.Length], 5); } catch { }
-        }
-
         public static void Vanisher()
         {
             try

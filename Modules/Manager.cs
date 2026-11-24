@@ -611,7 +611,6 @@ namespace iiMenu.Modules
                 new Module { name = "Clear Clipboard", method = Fun.ClearClipboard, isTogglable = false, toolTip = "Wipes your clipboard.", legal = true},
                 new Module { name = "Property Viewer", method = Fun.PropertyViewer, isTogglable = false, toolTip = "Copies every custom property of the current room to your clipboard.", legal = true},
                 new Module { name = "Player Property Viewer", method = Fun.PlayerPropertyViewer, isTogglable = false, toolTip = "Copies every custom property of every player in the room to your clipboard.", legal = true},
-                new Module { name = "Yap Notifications", method = Fun.YapNotifications, toolTip = "Overexplains random game concepts in your notifications. For when the normal ones aren't talkative enough.", legal = true},
 
                 new Module { name = "Clear Notifications", method = Notifications.Clear, isTogglable = false, toolTip = "Clears your notifications.", legal = true},
                 new Module { name = "Rejoin Room", method = Fun.RejoinRoom, isTogglable = false, toolTip = "Leaves the current room and rejoins it instantly.", legal = true},
