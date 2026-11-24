@@ -23,6 +23,7 @@ using ExitGames.Client.Photon;
 using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
+using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using static iiMenu.Patches.PatchHandler;

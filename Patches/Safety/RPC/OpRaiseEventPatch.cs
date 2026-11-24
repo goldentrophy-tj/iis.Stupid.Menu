@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Core;
 using ExitGames.Client.Photon;
 using HarmonyLib;
 using Photon.Pun;
@@ -55,14 +56,14 @@ namespace iiMenu.Patches.Safety.RPC
                             {
                                 if (rpcData[key] is string rpcName)
                                 {
-                                    Debug.LogWarning($"Blocked RPC {rpcName} as we are sending too much traffic over the network!");
+                                    Logs.LogWarning($"Blocked RPC {rpcName} as we are sending too much traffic over the network!");
                                 }
                                 break;
                             }
                         }
                     }
                     else
-                        Debug.LogWarning($"Blocked event {eventCode} as we are sending too much traffic over the network!");
+                        Logs.LogWarning($"Blocked event {eventCode} as we are sending too much traffic over the network!");
                     return false;
                 }
             }

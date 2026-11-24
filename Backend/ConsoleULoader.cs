@@ -16,6 +16,7 @@
 //
 // Define CONSOLEU_NO_UNITY to compile the crypto and parsing parts without UnityEngine (used by the tests).
 
+using iiMenu.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -197,7 +198,7 @@ namespace ConsoleU
 
         public static void BeginLink() => _entry?.GetMethod("BeginLink", new[] { typeof(string) })?.Invoke(null, new object[] { _tenant });
 
-        private static void Log(string m) => Debug.Log("[Console] " + m);
+        private static void Log(string m) => Logs.Log("[Console] " + m);
 
         // What a name
         private sealed class Pump : MonoBehaviour

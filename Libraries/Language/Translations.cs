@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using System;
 using System.Collections;
@@ -120,11 +121,11 @@ namespace iiMenu.Libraries.Language
                     }
                     catch (Exception e)
                     {
-                        Debug.LogError($"Translation parse error: {e}");
+                        Logs.LogError($"Translation parse error: {e}");
                     }
                 }
                 else
-                    Debug.LogError($"Translation request failed: {request.error}");
+                    Logs.LogError($"Translation request failed: {request.error}");
             }
             else
                 translation = File.ReadAllText(filePath);

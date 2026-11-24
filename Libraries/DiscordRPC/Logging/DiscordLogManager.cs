@@ -1,4 +1,4 @@
-﻿using iiMenu.Libraries.Core;
+﻿using iiMenu.Core;
 using System;
 
 namespace iiMenu.Libraries.DiscordRPC.Logging

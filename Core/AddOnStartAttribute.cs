@@ -64,7 +64,7 @@ namespace iiMenu.Core
                 }
                 catch (Exception ex)
                 {
-                    iiMenu.Libraries.Core.Logs.LogError($"Failed to add {type.FullName}: {ex}");
+                    iiMenu.Core.Logs.LogError($"Failed to add {type.FullName}: {ex}");
                 }
             }
         }

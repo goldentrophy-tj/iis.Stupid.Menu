@@ -40,7 +40,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TMPro;
@@ -93,7 +97,11 @@ namespace iiMenu.Modules.Categories
         private static DateTime? endTime;
         private static float updateTime;
 
-        private static bool kuikkusonguExists;
+        private static bool quickSongExists;
+        private static Process quickSongServer;
+        private static ClientWebSocket quickSongSocket;
+        private static int quickSongPort;
+        private static bool quickSongQuerying;
 
         public static string Title { get; private set; } = "Unknown";
         public static string Artist { get; private set; } = "Unknown";
@@ -342,70 +350,154 @@ exit";
         }
         public static void EnsureIntegrationProgram()
         {
-            kuikkusonguExists = File.Exists($"{PluginInfo.BaseDirectory}/Kuikkusongu.exe");
-            if (!kuikkusonguExists)
+            quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
+            if (!quickSongExists)
             {
-                Prompt("This mod requires the \"Kuikkusongu\" library. Would you like to automatically download it? (16.3mb)", () =>
+                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it?", () =>
                 {
-                    using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster.Substring(0, PluginInfo.GitMaster.LastIndexOf('/')) + "/Kuikkusongu/releases/latest/download/Kuikkusongu.exe");
+                    using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster.Substring(0, PluginInfo.GitMaster.LastIndexOf('/')) + "/QuickSong/releases/latest/download/QuickSong.exe");
                     UnityWebRequestAsyncOperation operation = request.SendWebRequest();
 
                     while (!operation.isDone) { }
 
                     if (request.result == UnityWebRequest.Result.Success)
                     {
-                        File.WriteAllBytes($"{PluginInfo.BaseDirectory}/Kuikkusongu.exe", request.downloadHandler.data);
-                        Notifications.SendFormat("green", "SUCCESS", $"Successfully downloaded Kuikkusongu to {PluginInfo.BaseDirectory}/Kuikkusongu.exe.");
+                        File.WriteAllBytes($"{PluginInfo.BaseDirectory}/QuickSong.exe", request.downloadHandler.data);
+                        Notifications.SendFormat("green", "SUCCESS", $"Successfully downloaded QuickSong to {PluginInfo.BaseDirectory}/QuickSong.exe.");
                     }
                     else
-                        Notifications.SendFormat("red", "ERROR", $"Could not download Kuikkusongu: {(request.error.IsNullOrEmpty() ? "Unknown error" : request.error)}");
+                        Notifications.SendFormat("red", "ERROR", $"Could not download QuickSong: {(request.error.IsNullOrEmpty() ? "Unknown error" : request.error)}");
 
-                    kuikkusonguExists = File.Exists($"{PluginInfo.BaseDirectory}/Kuikkusongu.exe");
+                    quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
                 }, () => Toggle("Media Integration"));
             }
         }
 
-        public static async Task UpdateDataAsync()
+        // Picks a random port from the dynamic range that is free and not a round number.
+        private static int FindQuickSongPort()
         {
-            ProcessStartInfo psi = new ProcessStartInfo
+            System.Random random = new System.Random();
+            for (int i = 0; i < 100; i++)
             {
-                FileName = $"{Files.GetGamePath()}/{PluginInfo.BaseDirectory}/Kuikkusongu.exe",
-                Arguments = "-subete",
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                CreateNoWindow = true
-            };
+                int port = random.Next(49152, 65536);
+                if (port % 100 == 0)
+                    continue;
 
-            using Process proc = new Process { StartInfo = psi };
-            proc.Start();
-            string output = await proc.StandardOutput.ReadToEndAsync();
+                try
+                {
+                    TcpListener probe = new TcpListener(IPAddress.Loopback, port);
+                    probe.Start();
+                    probe.Stop();
+                    return port;
+                }
+                catch (SocketException) { }
+            }
 
-            await Task.Run(() => proc.WaitForExit());
+            return 0;
+        }
 
-            Paused = true;
-            Title = "Unknown";
-            Artist = "Unknown";
+        public static void StartQuickSongServer()
+        {
+            StopQuickSongServer();
 
-            StartTime = 0f;
-            EndTime = 0f;
-            ElapsedTime = 0f;
+            quickSongPort = FindQuickSongPort();
+            if (quickSongPort == 0)
+            {
+                Logs.LogError("Could not find a free port for QuickSong");
+                return;
+            }
 
             try
             {
+                quickSongServer = Process.Start(new ProcessStartInfo
+                {
+                    FileName = $"{Files.GetGamePath()}/{PluginInfo.BaseDirectory}/QuickSong.exe",
+                    Arguments = $"-server {quickSongPort}",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+            }
+            catch (Exception e)
+            {
+                Logs.LogError($"Could not start QuickSong: {e.Message}");
+            }
+        }
+
+        public static void StopQuickSongServer()
+        {
+            try { quickSongSocket?.Dispose(); } catch { }
+            quickSongSocket = null;
+
+            try
+            {
+                if (quickSongServer != null && !quickSongServer.HasExited)
+                    quickSongServer.Kill();
+            }
+            catch { }
+
+            quickSongServer = null;
+        }
+
+        private static async Task<string> QueryQuickSong(string option)
+        {
+            if (quickSongSocket == null || quickSongSocket.State != WebSocketState.Open)
+            {
+                quickSongSocket?.Dispose();
+                quickSongSocket = new ClientWebSocket();
+                await quickSongSocket.ConnectAsync(new Uri($"ws://localhost:{quickSongPort}/"), CancellationToken.None);
+            }
+
+            await quickSongSocket.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(option)), WebSocketMessageType.Text, true, CancellationToken.None);
+
+            byte[] buffer = new byte[16384];
+            using MemoryStream reply = new MemoryStream();
+            WebSocketReceiveResult result;
+            do
+            {
+                result = await quickSongSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+                reply.Write(buffer, 0, result.Count);
+            } while (!result.EndOfMessage);
+
+            return Encoding.UTF8.GetString(reply.ToArray());
+        }
+
+        public static async Task UpdateDataAsync()
+        {
+            if (quickSongQuerying)
+                return;
+
+            quickSongQuerying = true;
+
+            try
+            {
+                string output = await QueryQuickSong("-all");
+
+                Paused = true;
+                Title = "Unknown";
+                Artist = "Unknown";
+
+                StartTime = 0f;
+                EndTime = 0f;
+                ElapsedTime = 0f;
+
                 Dictionary<string, object> data = JsonConvert.DeserializeObject<Dictionary<string, object>>(output);
-                Title = (string)data["taitoru"];
-                Artist = (string)data["aatisuto"];
+                Title = (string)data["Title"];
+                Artist = (string)data["Artist"];
 
-                StartTime = Convert.ToSingle(data["kaishiJikan"]);
-                EndTime = Convert.ToSingle(data["shuuryouJikan"]);
-                ElapsedTime = Convert.ToSingle(data["keikaJikan"]);
+                StartTime = Convert.ToSingle(data["StartTime"]);
+                EndTime = Convert.ToSingle(data["EndTime"]);
+                ElapsedTime = Convert.ToSingle(data["ElapsedTime"]);
 
-                Paused = (string)data["joutai"] != "Playing";
-                Icon.LoadImage(Convert.FromBase64String((string)data["samuneiruBase64"]));
+                Paused = (string)data["Status"] != "Playing";
+                Icon.LoadImage(Convert.FromBase64String((string)data["ThumbnailBase64"]));
 
                 ValidData = true;
             }
             catch { }
+            finally
+            {
+                quickSongQuerying = false;
+            }
         }
 
         private static IEnumerator UpdateDataCoroutine(float delay = 0f)
@@ -445,8 +537,14 @@ exit";
 
         public static void MediaIntegration()
         {
-            if (kuikkusonguExists)
+            if (quickSongExists)
             {
+                if (quickSongServer == null || quickSongServer.HasExited)
+                {
+                    StartQuickSongServer();
+                    updateDataDelay = Time.time + 1f;
+                }
+
                 if (mediaIcon == null)
                 {
                     mediaIcon = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -535,7 +633,8 @@ exit";
 
         public static void DisableMediaIntegration()
         {
-            kuikkusonguExists = false;
+            quickSongExists = false;
+            StopQuickSongServer();
 
             if (mediaIcon != null)
                 Object.Destroy(mediaIcon);
