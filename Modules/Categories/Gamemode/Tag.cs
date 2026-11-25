@@ -557,6 +557,48 @@ namespace iiMenu.Modules.Categories.Gamemode
 
             RPCProtection();
         }
+        public static void SnowballTagPlayer(VRRig rig)
+        {
+            if (!Networking.InRoom) return;
+
+            NetPlayer player = GetPlayerFromVRRig(rig);
+            if (PhotonNetwork.IsMasterClient)
+                AddInfected(player);
+            else if (instantTag)
+                InstantTagPlayer(player);
+            else if (References.LocalRig.IsTagged())
+                snowballTagTarget = rig;
+        }
+
+        private static VRRig snowballTagTarget;
+
+        public static void SnowballTagUpdate()
+        {
+            if (snowballTagTarget == null)
+                return;
+
+            if (snowballTagTarget.IsTagged() || !References.LocalRig.IsTagged())
+            {
+                SnowballTagStop();
+                return;
+            }
+
+            References.LocalRig.enabled = false;
+            References.LocalRig.transform.position = snowballTagTarget.transform.position - new Vector3(0f, 3f, 0f);
+
+            if (ValidateTag(snowballTagTarget))
+                ReportTag(snowballTagTarget);
+        }
+
+        public static void SnowballTagStop()
+        {
+            if (snowballTagTarget == null)
+                return;
+
+            snowballTagTarget = null;
+            References.LocalRig.enabled = true;
+        }
+
         public static void InstantTagGun()
         {
             GunLibrary.Aim(GunData =>

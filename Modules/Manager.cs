@@ -1112,6 +1112,7 @@ namespace iiMenu.Modules
                 new Module { name = "Tag Gun", method = Tag.TagGun, toolTip = "Tags whoever your hand desires."},
                 new Module { name = "Tag All", method = Tag.TagAll, disableMethod = Rig.EnableRig, toolTip = "Attempts to tag everyone in the the room."},
 
+                new Module { name = "Snowball Tag", method = Tag.SnowballTagUpdate, enableMethod =() => SnowballTag.enabled = true, disableMethod =() => { SnowballTag.enabled = false; Tag.SnowballTagStop(); }, toolTip = "Tags untagged players when you hit them with a snowball or any other throwable."},
                 new Module { name = "Tag Aura", aliases = new[] { "Tag Range" }, method = Tag.TagAura, toolTip = "Moves your hand into nearby players when tagged.", settings = "ctaRange"},
                 new Module { name = $"Grip Tag Aura {Bracket("green", "G")}", aliases = new[] { "Grip Tag Range" }, method = Tag.GripTagAura, toolTip = "Moves your hand into nearby players when tagged and when holding <color=green>grip</color>.", settings = "ctaRange"},
 
