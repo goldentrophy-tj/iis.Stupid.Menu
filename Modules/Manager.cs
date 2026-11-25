@@ -4259,7 +4259,10 @@ namespace iiMenu.Modules
                 }
             }
 
-            if (!Frontend.Core.UpdateFrame()) return;
+            bool frameReady;
+            try { frameReady = Frontend.Core.UpdateFrame(); }
+            catch (Exception exc) { Logs.LogError($"Error with UpdateFrame at {exc.StackTrace}: {exc.Message}"); return; }
+            if (!frameReady) return;
 
             try
             {

@@ -130,11 +130,12 @@ namespace iiMenu.Core
         private void LoadMenu()
         {
             Safe("patches", () => PatchHandler.PatchAll());
-            Coroutines coroutineManager = gameObject.AddComponent<Coroutines>();
+            Coroutines coroutineManager = null;
+            Safe("coroutines", () => coroutineManager = gameObject.AddComponent<Coroutines>());
             Safe("components", () => AddOnStartAttribute.Apply(gameObject, false));
             Safe("console", Console.Initialize);
             Safe("attached components", () => AddOnStartAttribute.Apply(gameObject, true));
-            coroutineManager.StartCoroutine(PatchIntegrityLoop());
+            Safe("integrity loop", () => (coroutineManager != null ? (MonoBehaviour)coroutineManager : this).StartCoroutine(PatchIntegrityLoop()));
         }
 
         private static IEnumerator PatchIntegrityLoop()
