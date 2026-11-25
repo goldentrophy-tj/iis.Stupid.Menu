@@ -3318,7 +3318,7 @@ namespace iiMenu.Modules.Categories
                         float textWidth = tm.GetPreferredValues(plainText).x * 0.65f;
                         float bgHeight = textWidth + 0.15f;
 
-                        string playerName = string.IsNullOrEmpty(GetModTagText(vrrig)) ? CleanPlayerName(vrrig.GetPlayer().NickName) : "Client User";
+                        string playerName = CleanPlayerName(vrrig.GetPlayer().NickName);
                         TextMeshPro nameTm = nameTextTr.GetComponent<TextMeshPro>();
 
                         if (NameTagOptimize())
