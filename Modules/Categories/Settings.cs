@@ -4105,19 +4105,6 @@ exit 0";
         public static void ApplyJoystickMenuPosition(int index) => joystickMenuPosition = index;
         public static void ApplyNotificationTime(int index) => notificationDecayTime = index * 1000;
 
-        private static string DisableTelemetryPath => $"{PluginInfo.BaseDirectory}/iiMenu_DisableTelemetry.txt";
-        public static void DisableModTelemetry()
-        {
-            ServerData.DisableTelemetry = true;
-            File.WriteAllText(DisableTelemetryPath, PluginInfo.GeneratedFileFooter);
-        }
-        public static void EnableModTelemetry()
-        {
-            ServerData.DisableTelemetry = false;
-            if (File.Exists(DisableTelemetryPath))
-                File.Delete(DisableTelemetryPath);
-        }
-
         public static void ApplyNotificationSound(string soundName)
         {
             Sounds.DefaultSounds["Notification"] = soundName;
