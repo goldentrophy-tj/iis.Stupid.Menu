@@ -207,7 +207,7 @@ namespace iiMenu.Libraries.Interface
 
         private void RebuildMotdText()
         {
-            cachedMotdHeading = FollowMenuSettings($"Thanks for using {(doCustomName ? customMenuName : menuName)}!");
+            cachedMotdHeading = FollowMenuSettings($"Thanks for using {(doCustomName ? Frontend.Core.FormatMenuName(customMenuName) : menuName)}!");
             cachedMotdBody = FollowMenuSettings(string.Format(motdTemplate, PluginInfo.Version, fullModAmount, PluginInfo.BetaBuild ? "Beta" : "Release", PluginInfo.BuildTimestamp, Backend.ServerData.onlineUsers));
             motdTextDirty = false;
         }

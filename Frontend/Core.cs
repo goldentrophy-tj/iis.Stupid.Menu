@@ -182,7 +182,7 @@ namespace iiMenu.Frontend
 
                 if (fpsCount != null)
                 {
-                    string textToSet = ftCount ? $"FT: {Mathf.Floor(1f / lastDeltaTime * 10000f) / 10f} ms" : $"FPS: {lastDeltaTime}";
+                    string textToSet = FpsLabelText();
                     if (hideTitle && !noPageNumber) textToSet += "      ";
                     if (disableFpsCounter) textToSet = "";
                     if (hideTitle && !noPageNumber) textToSet += "Page " + (pageNumber + 1);
@@ -213,9 +213,25 @@ namespace iiMenu.Frontend
                 if (watermarkImage != null)
                     watermarkImage.GetComponent<RectTransform>().localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f - (rockWatermark ? (Mathf.Sin(Time.time * 2f) * 10f) : 0f)));
 
+                // A custom name with {tokens} (fps, time...) has to be refreshed while the menu is open.
+                if (doCustomName && !animatedTitle && !annoyingMode && title != null && customMenuName.IndexOf('{') >= 0 && Time.time > nextCustomTitleUpdate)
+                {
+                    nextCustomTitleUpdate = Time.time + 0.25f;
+
+                    string customTitle = Strings.FollowMenuSettings(FormatMenuName(customMenuName), false, true);
+                    if (!noPageNumber)
+                        customTitle += $" {Strings.Bracket("white", ((pageScrolling ? pageOffset : pageNumber) + 1).ToString())}";
+
+                    if (customTitle != lastCustomTitle)
+                    {
+                        lastCustomTitle = customTitle;
+                        title.text = customTitle;
+                    }
+                }
+
                 if (animatedTitle && title != null)
                 {
-                    string targetString = doCustomName ? NoRichtextTags(customMenuName) : "ii's Stupid Menu";
+                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : "ii's Stupid Menu";
                     int length = (int)Mathf.PingPong(Time.time / 0.25f, targetString.Length + 1);
                     title.text = length > 0 ? targetString[..length] : "";
                 }
@@ -866,6 +882,51 @@ namespace iiMenu.Frontend
                 colorChanger.colors = backgroundColor;
             }
         }
+        private static readonly System.Text.RegularExpressions.Regex menuNameToken = new System.Text.RegularExpressions.Regex(@"\{(\w+)\}");
+        private static float nextCustomTitleUpdate;
+        private static string lastCustomTitle;
+
+        /// <summary>
+        /// Fills the {tokens} in the Custom Menu Name: page, pages, fps, category, time, ping, players, room, mods, enabled, version, name.
+        /// Unknown tokens are left as typed, so a stray brace never breaks the title (unlike string.Format).
+        /// </summary>
+        public static string FormatMenuName(string template)
+        {
+            if (string.IsNullOrEmpty(template) || template.IndexOf('{') < 0)
+                return template;
+
+            return menuNameToken.Replace(template, match =>
+            {
+                switch (match.Groups[1].Value.ToLowerInvariant())
+                {
+                    case "page": return ((pageScrolling ? pageOffset : pageNumber) + 1).ToString();
+                    case "pages": return (Manager.LastPage + 1).ToString();
+                    case "fps": return ((int)lastDeltaTime).ToString();
+                    case "category": return Manager.CurrentCategoryName;
+                    case "time": return DateTime.Now.ToString("h:mm tt");
+                    case "ping": return PhotonNetwork.GetPing().ToString();
+                    case "players": return (PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.PlayerCount : 0).ToString();
+                    case "room": return PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : "Offline";
+                    case "mods": return (fullModAmount ?? 0).ToString();
+                    case "enabled": return Manager.modules.Values.Sum(list => list.Count(mod => mod.enabled)).ToString();
+                    case "version": return PluginInfo.Version;
+                    case "name": return PhotonNetwork.LocalPlayer?.NickName ?? "";
+                    default: return match.Value;
+                }
+            });
+        }
+
+        // The text of the FPS (or frametime) label, with the ping on its right when Ping Counter is on.
+        public static string FpsLabelText()
+        {
+            string text = ftCount ? $"FT: {Mathf.Floor(1f / lastDeltaTime * 10000f) / 10f} ms" : $"FPS: {lastDeltaTime}";
+
+            if (pingCount)
+                text += $" | Ping: {(PhotonNetwork.IsConnected ? PhotonNetwork.GetPing().ToString() : "N/A")}";
+
+            return text;
+        }
+
         public static Module[] GetModules()
         {
             IEnumerable<Module> result;
@@ -1198,7 +1259,7 @@ result = result.Where(b => b.legal || b.label);
         public static void OutlineCanvasObject(MaskableGraphic canvasObject)
         {
             Outline outline = canvasObject.gameObject.AddComponent<Outline>();
-            outline.effectColor = Color.black;
+            outline.effectColor = outlineColor;
             outline.effectDistance = new Vector2(0.001f, 0.001f);
             outline.useGraphicAlpha = true;
         }
@@ -1485,8 +1546,8 @@ result = result.Where(b => b.legal || b.label);
                 if (!Mathf.Approximately(tmp.outlineWidth, outlineWidth))
                     tmp.outlineWidth = outlineWidth;
 
-                if (tmp.outlineColor != Color.black)
-                    tmp.outlineColor = Color.black;
+                if (tmp.outlineColor != outlineColor)
+                    tmp.outlineColor = outlineColor;
             }
             else if (canOutline && !Mathf.Approximately(tmp.outlineWidth, 0f))
                 tmp.outlineWidth = 0f;

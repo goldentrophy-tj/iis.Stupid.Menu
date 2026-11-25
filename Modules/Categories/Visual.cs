@@ -1292,7 +1292,7 @@ namespace iiMenu.Modules.Categories
                 string watchText = "";
 
                 if (infoWatchMenuName || defaultWatch)
-                    watchText = (doCustomName ? NoRichtextTags(customMenuName) : "ii's Stupid Menu²") + "\n<color=grey>";
+                    watchText = (doCustomName ? NoRichtextTags(Frontend.Core.FormatMenuName(customMenuName)) : "ii's Stupid Menu²") + "\n<color=grey>";
                 else if (!infoWatchMenuName && !defaultWatch)
                     watchText = "<color=grey>";
 

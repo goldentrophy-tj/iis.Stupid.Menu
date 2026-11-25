@@ -283,7 +283,7 @@ namespace iiMenu.Frontend
                 title.text = translate ? "ii's Stupid Menu²" : "<b>ii's Stupid Menu²</b>";
 
                 if (doCustomName)
-                    title.text = customMenuName;
+                    title.text = FormatMenuName(customMenuName);
 
                 if (annoyingMode)
                 {
@@ -323,7 +323,7 @@ namespace iiMenu.Frontend
 
                 if (animatedTitle)
                 {
-                    string targetString = doCustomName ? NoRichtextTags(customMenuName) : "ii's Stupid Menu²";
+                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : "ii's Stupid Menu²";
                     int length = (int)Mathf.PingPong(Time.time / 0.25f, targetString.Length);
                     title.text = length > 0 ? targetString[..length] : "";
                 }
@@ -434,7 +434,7 @@ namespace iiMenu.Frontend
                 }.AddComponent<TextMeshPro>();
                 fps.font = activeFont;
 
-                string textToSet = ftCount ? $"FT: {Mathf.Floor(1f / lastDeltaTime * 10000f) / 10f} ms" : $"FPS: {lastDeltaTime}";
+                string textToSet = FpsLabelText();
                 if (hideTitle && !noPageNumber) textToSet += "      ";
                 if (hideTitle && !noPageNumber) textToSet += "Page " + (pageNumber + 1);
 
@@ -519,7 +519,7 @@ namespace iiMenu.Frontend
                 searchBoxObject.transform.parent = menuLayout;
                 searchBoxObject.transform.localRotation = Quaternion.identity;
 
-                searchBoxObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonDistance * 0.8f) : new Vector3(0.09f, 1.3f, ButtonDistance * 0.8f);
+                searchBoxObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonSize * 0.8f) : new Vector3(0.09f, 1.3f, ButtonSize * 0.8f);
 
                 searchBoxObject.transform.localPosition = new Vector3(0.56f, 0f, 0.28f - buttonOffset * ButtonDistance);
 
@@ -554,7 +554,7 @@ namespace iiMenu.Frontend
 
                 RectTransform textTransform = keyboardInputObject.GetComponent<RectTransform>();
                 textTransform.localPosition = Vector3.zero;
-                textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonDistance / 0.1f));
+                textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonSize / 0.1f));
                 if (noAutoSizeText)
                     textTransform.sizeDelta = new Vector2(9f, 0.015f);
 
@@ -760,7 +760,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.parent = menuLayout;
                 buttonObject.transform.localRotation = Quaternion.identity;
 
-                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonDistance * 0.8f) : new Vector3(0.09f, 1.3f, ButtonDistance * 0.8f);
+                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonSize * 0.8f) : new Vector3(0.09f, 1.3f, ButtonSize * 0.8f);
 
                 if (longMenu && buttonIndex >= PageSize)
                 {
@@ -1072,7 +1072,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.parent = menuLayout;
                 buttonObject.transform.localRotation = Quaternion.identity;
 
-                buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, ButtonDistance * 0.8f);
+                buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, ButtonSize * 0.8f);
                 buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f, 0.28f - offset) : new Vector3(0.56f, 0.599f, 0.28f - offset);
 
                 ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
@@ -1107,7 +1107,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.parent = menuLayout;
             buttonObject.transform.localRotation = Quaternion.identity;
 
-            buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * 0.9f, ButtonDistance * 0.8f * 0.9f);
+            buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f, 0.28f - offset) : new Vector3(0.56f, -0.599f, 0.28f - offset);
 
             ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
@@ -1171,7 +1171,7 @@ namespace iiMenu.Frontend
 
             RectTransform textTransform = buttonText.GetComponent<RectTransform>();
             textTransform.localPosition = Vector3.zero;
-            textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonDistance / 0.1f));
+            textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonSize / 0.1f));
             if (noAutoSizeText)
                 textTransform.sizeDelta = new Vector2(9f, 0.015f);
 
@@ -1205,7 +1205,7 @@ namespace iiMenu.Frontend
                 case 2:
                     CreatePageButtonPair(
                         "PreviousPage", "NextPage",
-                        new Vector3(0.09f, thinMenu ? 0.9f : 1.3f, ButtonDistance * 0.8f),
+                        new Vector3(0.09f, thinMenu ? 0.9f : 1.3f, ButtonSize * 0.8f),
                         new Vector3(0.56f, 0f, 0.28f - ButtonDistance * (buttonOffset - 2)),
                         new Vector3(0.56f, 0f, 0.28f - ButtonDistance * (buttonOffset - 1)),
                         new Vector3(0.064f, 0f, 0.109f - ButtonDistance * (buttonOffset - 2) / 2.55f),

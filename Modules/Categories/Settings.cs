@@ -2520,6 +2520,9 @@ namespace iiMenu.Modules.Categories
         };
         public static int inputTextColorInt = 3;
 
+        public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
+        public static int outlineColorInt;
+
         public static readonly string[] NarratorNames = {
             "Default", "Kimberly", "Brian", "Matthew", "Joey", "Justin", "Cristiano",
             "Giorgio", "Ewa", "TikTok", "Grandma", "Trickster", "Elf", "Ghostface",
@@ -4101,6 +4104,11 @@ exit 0";
             }
         }
         public static void ApplyInputTextColor(int index) { inputTextColorInt = index; inputTextColor = RealInputColors[index]; }
+        public static void ApplyOutlineColor(int index)
+        {
+            outlineColorInt = index;
+            outlineColor = index > 0 && ColorUtility.TryParseHtmlString(RealInputColors[index - 1], out Color parsed) ? parsed : Color.black;
+        }
         public static void ApplyPCUI(int index) => pcBackgroundIndex = index;
         public static void ApplyJoystickMenuPosition(int index) => joystickMenuPosition = index;
         public static void ApplyNotificationTime(int index) => notificationDecayTime = index * 1000;

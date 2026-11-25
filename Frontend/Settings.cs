@@ -100,6 +100,7 @@ namespace iiMenu.Frontend
         public static bool thinMenu = true;
         public static bool longMenu;
         public static bool stretchMenuSize;
+        public static bool lockButtonSize;
         public static bool settingsButton;
         public static bool hideTitle;
         public static bool flipMenu;
@@ -108,6 +109,7 @@ namespace iiMenu.Frontend
         public static bool crystallizeMenu;
         public static bool outlineMenu;
         public static bool outlineText;
+        public static UnityEngine.Color outlineColor = UnityEngine.Color.black;
         public static bool underlineText;
         public static bool strikethroughText;
         public static bool smallCapsText;
@@ -181,6 +183,8 @@ namespace iiMenu.Frontend
         {
             get => stretchMenuSize ? 0.1f : 0.8f / (PageSize + buttonOffset);
         }
+
+        public static float ButtonSize => lockButtonSize ? 0.1f : ButtonDistance;
 
         public static int pageOffset;
         public static int pageNumber;
@@ -309,6 +313,7 @@ namespace iiMenu.Frontend
         public static bool fpsCountTimed;
         public static bool fpsCountAverage;
         public static bool ftCount;
+        public static bool pingCount;
         public static bool acceptedDonations;
         public static float lastDeltaTime = 1f;
         public static TextMeshPro title;

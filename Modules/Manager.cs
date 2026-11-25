@@ -183,6 +183,7 @@ namespace iiMenu.Modules
                 new Module { name = "Explode Menu", enableMethod =() => explodeMenu = true, disableMethod =() => explodeMenu = false, toolTip = "Makes the menu explode when closing it.", legal = true},
                 new Module { name = "Thick Menu", enableMethod =() => thinMenu = false, disableMethod =() => thinMenu = true, toolTip = "Makes the menu thin.", legal = true},
                 new Module { name = "Stretch Menu Size", enableMethod =() => stretchMenuSize = true, disableMethod =() => stretchMenuSize = false, toolTip = "Makes Change Page Size stretch the menu vertically instead of resizing the buttons.", legal = true},
+                new Module { name = "Lock Button Size", enableMethod =() => lockButtonSize = true, disableMethod =() => lockButtonSize = false, toolTip = "Keeps the buttons the same size as with a page size of 8. A smaller page size then spaces the buttons out instead of making them bigger.", legal = true},
                 new Module { name = "Settings Button", enableMethod =() => settingsButton = true, disableMethod =() => settingsButton = false, toolTip = "Adds a button next to mods that have settings which takes you straight to them.", legal = true},
                 new Module { name = "Confirm Disconnect", toolTip = "Asks you to confirm before the disconnect button at the top of the menu disconnects you.", legal = true},
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
@@ -193,6 +194,7 @@ namespace iiMenu.Modules
                 new Module { name = "Round Menu", enableMethod =() => roundMenu = true, disableMethod =() => roundMenu = false, toolTip = "Makes the menu objects round.", legal = true},
                 new Module { name = "Outline Menu", enableMethod =() => outlineMenu = true, disableMethod =() => outlineMenu = false, toolTip = "Gives the menu objects an outline.", legal = true},
                 new Module { name = "Outline Text", enableMethod =() => outlineText = true, disableMethod =() => outlineText = false, toolTip = "Gives the text objects an outline.", legal = true},
+                ButtonHelper.Create("Change Outline Text Color", () => Modules.Categories.Settings.OutlineColorNames, Modules.Categories.Settings.outlineColorInt, Modules.Categories.Settings.ApplyOutlineColor, "Changes the color of the text outline. Default is black.", legal: true),
                 new Module { name = "Strikethrough Text", enableMethod =() => strikethroughText = true, disableMethod =() => strikethroughText = false, toolTip = "Strikes out all text on the menu.", legal = true},
                 new Module { name = "Underline Text", enableMethod =() => underlineText = true, disableMethod =() => underlineText = false, toolTip = "Underlines all text on the menu.", legal = true},
                 new Module { name = "Small-Caps Text", enableMethod =() => smallCapsText = true, disableMethod =() => smallCapsText = false, toolTip = "Turns all text into a small capital version.", legal = true},
@@ -209,7 +211,7 @@ namespace iiMenu.Modules
                 new Module { name = "Player Scale Menu", enableMethod =() => scaleWithPlayer = true, disableMethod =() => scaleWithPlayer = false, toolTip = "Scales the menu with your player scale.", legal = true},
                 new Module { name = "Alphabetize Menu", toolTip = "Alphabetizes the entire menu.", legal = true},
                 new Module { name = "Remember Last Category", toolTip = "Remembers what category the menu was last on, and reopens it there.", legal = true},
-                new Module { name = "Custom Menu Name", enableMethod = Modules.Categories.Settings.CustomMenuName, disableMethod =() => doCustomName = false, toolTip = $"Changes the name of the menu to whatever. You can change the text inside of your Gorilla Tag files ({PluginInfo.BaseDirectory}/iiMenu_CustomMenuName.txt).", legal = true},
+                new Module { name = "Custom Menu Name", enableMethod = Modules.Categories.Settings.CustomMenuName, disableMethod =() => doCustomName = false, toolTip = $"Changes the name of the menu to whatever. You can change the text inside of your Gorilla Tag files ({PluginInfo.BaseDirectory}/iiMenu_CustomMenuName.txt). The name can include {{page}}, {{pages}}, {{fps}}, {{category}}, {{time}}, {{ping}}, {{players}}, {{room}}, {{mods}}, {{enabled}}, {{version}} and {{name}}, which are replaced live.", legal = true},
                 new Module { name = "Menu Trail", enableMethod =() => menuTrail = true, disableMethod =() => menuTrail = false, toolTip = "Gives the menu a trail when you drop.", legal = true},
 
                 new Module { name = "Dynamic Animations", enableMethod =() => dynamicAnimations = true, disableMethod =() => dynamicAnimations = false, toolTip = "Adds more animations to the menu, giving you a better sense of control.", legal = true},
@@ -377,6 +379,7 @@ namespace iiMenu.Modules
                 new Module { name = "Slow FPS Counter", enableMethod =() => fpsCountTimed = true, disableMethod =() => fpsCountTimed = false, toolTip = "Updates the FPS Counter less, making it easier to read.", legal = true},
                 new Module { name = "Average FPS Counter", enableMethod =() => fpsCountAverage = true, disableMethod =() => fpsCountAverage = false, toolTip = "Smooths out the FPS Counter, making it easier to read.", legal = true},
                 new Module { name = "Frametime Counter", enableMethod =() => ftCount = true, disableMethod =() => ftCount = false, toolTip = "Replace the FPS Counter to show frametime in ms instead.", legal = true},
+                new Module { name = "Ping Counter", enableMethod =() => pingCount = true, disableMethod =() => pingCount = false, toolTip = "Shows your ping to the right of the FPS Counter.", legal = true},
 
                 new Module { name = "Disable Ghostview", enableMethod =() => disableGhostview = true, disableMethod =() => disableGhostview = false, toolTip = "Disables the transparent rig when you're in ghost."},
                 new Module { name = "Legacy Ghostview", enableMethod =() => legacyGhostview = true, disableMethod =() => legacyGhostview = false, toolTip = "Reverts the transparent rig to the two balls when you're in ghost."},
@@ -4486,7 +4489,7 @@ public class UpdateButtonText : MonoBehaviour
     {
         RectTransform textTransform = tmp.rectTransform;
         textTransform.localPosition = Vector3.zero;
-        textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonDistance / 0.1f));
+        textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonSize / 0.1f));
         if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f);
         if (hideTextOnCamera) textTransform.gameObject.layer = 19;
         textTransform.localPosition = new Vector3(.064f, 0, .111f - offset / 2.6f);
