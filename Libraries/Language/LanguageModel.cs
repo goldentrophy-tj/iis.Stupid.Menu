@@ -117,7 +117,6 @@ namespace iiMenu.Libraries.Language
             request.uploadHandler = new UploadHandlerRaw(bodyRaw);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("Authorization", "Bearer none");
 
             yield return request.SendWebRequest();
 
@@ -129,10 +128,18 @@ namespace iiMenu.Libraries.Language
                     if (!string.IsNullOrEmpty(request.downloadHandler?.text))
                         Logs.LogError($"Response Body: {request.downloadHandler.text}");
                 }
-                Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {request.error}", 4000);
+                string reason = request.responseCode switch
+                {
+                    429 => "The AI is rate limited right now. Try again in a minute.",
+                    401 => "The AI service refused the request.",
+                    403 => "The AI service refused the request.",
+                    _ => request.error
+                };
+                Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {reason}", 4000);
                 Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
                 if (!Manager.GetIndex("Chain Voice Commands").enabled)
                     Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+                generating = false;
                 yield break;
             }
 
