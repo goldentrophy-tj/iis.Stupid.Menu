@@ -2775,6 +2775,7 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Room Day Time", method =() => Overpowered.SetRoomTimeOfDay(3), isTogglable = false, toolTip = "Sets the time of day to daytime for everyone in the room. Requires master client." },
                 new Module { master = true, name = "Room Evening Time", method =() => Overpowered.SetRoomTimeOfDay(7), isTogglable = false, toolTip = "Sets the time of day to evening for everyone in the room. Requires master client." },
                 new Module { master = true, name = "Room Night Time", method =() => Overpowered.SetRoomTimeOfDay(0), isTogglable = false, toolTip = "Sets the time of day to night for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Spaz Room Time", method = Overpowered.SpazRoomTime, disableMethod = Overpowered.StopSpazRoomTime, toolTip = "Changes the time of day for everyone in the room to a random one every 0.1 seconds. Requires master client." },
                 new Module { master = true, name = "Reset Room Time", method =() => Overpowered.SetRoomTimeOfDay(-1), isTogglable = false, toolTip = "Returns the time of day to normal for everyone in the room. Requires master client." },
 
                 new Module { master = true, name = "Critters Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },

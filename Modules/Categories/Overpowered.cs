@@ -63,6 +63,23 @@ namespace iiMenu.Modules.Categories
     {
         // Sends the subscriber time of day RPC. Players accept it from the master client in private rooms,
         // and the room-wide effect applies to everyone who is subscribed or in a subscription room.
+        private static float spazTimeDelay;
+
+        public static void SpazRoomTime()
+        {
+            if (Time.time < spazTimeDelay || !ManagerRegistry.NetworkSystem.InRoom || !ManagerRegistry.NetworkSystem.IsMasterClient)
+                return;
+
+            spazTimeDelay = Time.time + 0.1f;
+            SetRoomTimeOfDay(UnityEngine.Random.Range(0, ManagerRegistry.BetterDayNightManager.timeOfDayRange.Length));
+        }
+
+        public static void StopSpazRoomTime()
+        {
+            if (ManagerRegistry.NetworkSystem.InRoom && ManagerRegistry.NetworkSystem.IsMasterClient)
+                SetRoomTimeOfDay(-1);
+        }
+
         public static void SetRoomTimeOfDay(int timeIndex)
         {
             if (!ManagerRegistry.NetworkSystem.InRoom || !ManagerRegistry.NetworkSystem.IsMasterClient)
