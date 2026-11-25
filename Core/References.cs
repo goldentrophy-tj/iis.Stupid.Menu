@@ -79,7 +79,7 @@ namespace iiMenu.Core
         private static Camera mainCamera;
         public static Camera MainCamera
         {
-            get => mainCamera != null && mainCamera.isActiveAndEnabled ? mainCamera : mainCamera = References.MainCamera;
+            get => mainCamera != null && mainCamera.isActiveAndEnabled ? mainCamera : mainCamera = Camera.main;
         }
 
         public static NetworkView MyRigView

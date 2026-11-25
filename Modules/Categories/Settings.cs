@@ -2522,6 +2522,7 @@ namespace iiMenu.Modules.Categories
 
         public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
         public static int outlineColorInt;
+        public static int outlineMenuColorInt;
 
         public static readonly string[] NarratorNames = {
             "Default", "Kimberly", "Brian", "Matthew", "Joey", "Justin", "Cristiano",
@@ -4104,6 +4105,13 @@ exit 0";
             }
         }
         public static void ApplyInputTextColor(int index) { inputTextColorInt = index; inputTextColor = RealInputColors[index]; }
+        public static void ApplyOutlineMenuColor(int index)
+        {
+            outlineMenuColorInt = index;
+            outlineMenuGradient = index > 0 && ColorUtility.TryParseHtmlString(RealInputColors[index - 1], out Color parsed)
+                ? new iiMenu.Frontend.Colors.ExtGradient { colors = iiMenu.Frontend.Colors.ExtGradient.GetSolidGradient(parsed) }
+                : null;
+        }
         public static void ApplyOutlineColor(int index)
         {
             outlineColorInt = index;

@@ -1235,7 +1235,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f);
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
 
             if (roundMenu)
                 RoundMenuObject(gameObject, 0.024f);
@@ -1253,7 +1253,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f);
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
         }
 
         public static void OutlineCanvasObject(MaskableGraphic canvasObject)

@@ -108,6 +108,8 @@ namespace iiMenu.Frontend
         public static bool transparentMenu;
         public static bool crystallizeMenu;
         public static bool outlineMenu;
+        // null means the outline follows the theme colors.
+        public static iiMenu.Frontend.Colors.ExtGradient outlineMenuGradient;
         public static bool outlineText;
         public static UnityEngine.Color outlineColor = UnityEngine.Color.black;
         public static bool underlineText;
