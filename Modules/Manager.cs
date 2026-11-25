@@ -1181,10 +1181,10 @@ namespace iiMenu.Modules
                 new Module { name = "Hunt Target Name Tags", method = Hunt.HuntTargetNameTags, disableMethod = Hunt.DisableHuntTargetNameTags, toolTip = "Shows name tags above the head of your hunt target, and whoever is targeting you."},
 
                 // Former Master Mods
-                new Module { master = true, name = "VIM Block Gun", method = Master.VIMBlockGun, toolTip = "Blocks whoever your hand desires if you created the room as a fan club subscriber." },
-                new Module { master = true, name = "VIM Block All", method = Master.VIMBlockAll, isTogglable = false, toolTip = "Blocks everyone if you created the room as a fan club subscriber." },
-                new Module { master = true, name = "VIM Mute Gun", method = Master.VIMMuteGun, toolTip = "Mutes whoever your hand desires if you created the room as a fan club subscriber." },
-                new Module { master = true, name = "VIM Mute All", enableMethod = Master.VIMMuteAll, disableMethod = Master.VIMUnmuteAll, toolTip = "Mutes everyone if you created the room as a fan club subscriber." },
+                new Module { master = true, name = "VIM Block Gun", method = Master.VIMBlockGun, toolTip = "Blocks whoever your hand desires if you created the room as a fan club subscriber.", subscription = true },
+                new Module { master = true, name = "VIM Block All", method = Master.VIMBlockAll, isTogglable = false, toolTip = "Blocks everyone if you created the room as a fan club subscriber.", subscription = true },
+                new Module { master = true, name = "VIM Mute Gun", method = Master.VIMMuteGun, toolTip = "Mutes whoever your hand desires if you created the room as a fan club subscriber.", subscription = true },
+                new Module { master = true, name = "VIM Mute All", enableMethod = Master.VIMMuteAll, disableMethod = Master.VIMUnmuteAll, toolTip = "Mutes everyone if you created the room as a fan club subscriber.", subscription = true },
                 new Module { master = true, name = "Gray Zone", enableMethod = Master.ActivateGrayZone, disableMethod = Master.DeactivateGrayZone, toolTip = "Forces the gray zone event to stay active permanently. Requires master client." },
                 new Module { master = true, name = "Spam Gray Zone", enableMethod = Master.EnableSpamGrayZone, method = Master.SpamGrayZone, disableMethod = Master.DisableSpamGrayZone, toolTip = "Rapidly toggles the gray zone event on and off. Requires master client." },
                 
@@ -2233,8 +2233,8 @@ namespace iiMenu.Modules
                 new Module { name = "Item Grab Gun", method = Fun.ItemPointGun, toolTip = "Grabs whatever entity your hand desires."},
 
                 // Former Master Mods
-                new Module { master = true, name = "VIM Kick Gun", method = Master.VIMKickGun, toolTip = "Kicks whoever your hand desires if you created the room as a fan club subscriber." },
-                new Module { master = true, name = "VIM Kick All", method = Master.VIMKickAll, isTogglable = false, toolTip = "Kicks everyone if you created the room as a fan club subscriber." },
+                new Module { master = true, name = "VIM Kick Gun", method = Master.VIMKickGun, toolTip = "Kicks whoever your hand desires if you created the room as a fan club subscriber.", subscription = true },
+                new Module { master = true, name = "VIM Kick All", method = Master.VIMKickAll, isTogglable = false, toolTip = "Kicks everyone if you created the room as a fan club subscriber.", subscription = true },
                 new Module { master = true, name = "Virtual Stump Kick Gun", method = Master.VirtualStumpKickGun, toolTip = "Kicks whoever your hand desires in the virtual stump."},
                 new Module { master = true, name = "Virtual Stump Kick All", method = Master.VirtualStumpKickAll, toolTip = "Kicks everyone in the virtual stump."},
                 new Module { master = true, name = "Ghost Reactor Freeze Gun", method = Master.GhostReactorFreezeGun, toolTip = "Freezes whoever your hand desires in the ghost reactor."},
@@ -2514,8 +2514,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Identity & Cosmetic Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
 
-                new Module { name = "Golden Name Tag", method =() => Fun.GoldenNameTag(true), disableMethod =() => Fun.GoldenNameTag(false), toolTip = "Changes your name tag to a golden color. This mod only works if you are subscribed to the fan club." },
-                new Module { name = "Flash Name Tag", method = Fun.FlashNameTag, toolTip = "Flashes your name tag to between golden and white. This mod only works if you are subscribed to the fan club." },
+                new Module { name = "Golden Name Tag", method =() => Fun.GoldenNameTag(true), disableMethod =() => Fun.GoldenNameTag(false), toolTip = "Changes your name tag to a golden color. This mod only works if you are subscribed to the fan club.", subscription = true },
+                new Module { name = "Flash Name Tag", method = Fun.FlashNameTag, toolTip = "Flashes your name tag to between golden and white. This mod only works if you are subscribed to the fan club.", subscription = true },
                 new Module { name = "Set Name to \"STATUE\"", method =() => ChangeName("STATUE"), isTogglable = false, toolTip = "Sets your name to \"STATUE\"." },
                 new Module { name = "Set Name to \"HIDE\"", method =() => ChangeName("HIDE"), isTogglable = false, toolTip = "Sets your name to \"HIDE\"." },
                 new Module { name = "Set Name to \"RUN\"", method =() => ChangeName("RUN"), isTogglable = false, toolTip = "Sets your name to \"RUN\"." },
@@ -2771,12 +2771,12 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Activate Mines Skeleton", method =() => MinesSkeleton.Catch(true), isTogglable = false, toolTip = "Wakes up the mines skeleton for everyone. Requires master client." },
                 new Module { master = true, name = "Reset Mines Skeleton", method =() => MinesSkeleton.Catch(false), isTogglable = false, toolTip = "Puts the mines skeleton back to sleep for everyone. Requires master client." },
 
-                new Module { master = true, name = "Room Morning Time", method =() => Overpowered.SetRoomTimeOfDay(1), isTogglable = false, toolTip = "Sets the time of day to morning for everyone in the room. Requires master client." },
-                new Module { master = true, name = "Room Day Time", method =() => Overpowered.SetRoomTimeOfDay(3), isTogglable = false, toolTip = "Sets the time of day to daytime for everyone in the room. Requires master client." },
-                new Module { master = true, name = "Room Evening Time", method =() => Overpowered.SetRoomTimeOfDay(7), isTogglable = false, toolTip = "Sets the time of day to evening for everyone in the room. Requires master client." },
-                new Module { master = true, name = "Room Night Time", method =() => Overpowered.SetRoomTimeOfDay(0), isTogglable = false, toolTip = "Sets the time of day to night for everyone in the room. Requires master client." },
-                new Module { master = true, name = "Spaz Room Time", method = Overpowered.SpazRoomTime, disableMethod = Overpowered.StopSpazRoomTime, toolTip = "Changes the time of day for everyone in the room to a random one every 0.1 seconds. Requires master client." },
-                new Module { master = true, name = "Reset Room Time", method =() => Overpowered.SetRoomTimeOfDay(-1), isTogglable = false, toolTip = "Returns the time of day to normal for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Room Morning Time", method =() => Overpowered.SetRoomTimeOfDay(1), isTogglable = false, toolTip = "Sets the time of day to morning for everyone in the room. Requires master client.", subscription = true },
+                new Module { master = true, name = "Room Day Time", method =() => Overpowered.SetRoomTimeOfDay(3), isTogglable = false, toolTip = "Sets the time of day to daytime for everyone in the room. Requires master client.", subscription = true },
+                new Module { master = true, name = "Room Evening Time", method =() => Overpowered.SetRoomTimeOfDay(7), isTogglable = false, toolTip = "Sets the time of day to evening for everyone in the room. Requires master client.", subscription = true },
+                new Module { master = true, name = "Room Night Time", method =() => Overpowered.SetRoomTimeOfDay(0), isTogglable = false, toolTip = "Sets the time of day to night for everyone in the room. Requires master client.", subscription = true },
+                new Module { master = true, name = "Spaz Room Time", method = Overpowered.SpazRoomTime, disableMethod = Overpowered.StopSpazRoomTime, toolTip = "Changes the time of day for everyone in the room to a random one every 0.1 seconds. Requires master client.", subscription = true },
+                new Module { master = true, name = "Reset Room Time", method =() => Overpowered.SetRoomTimeOfDay(-1), isTogglable = false, toolTip = "Returns the time of day to normal for everyone in the room. Requires master client.", subscription = true },
 
                 new Module { master = true, name = "Critters Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
                 new Module { master = true, name = "Critters Crash All", method = Overpowered.CrashLobby, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
@@ -4492,6 +4492,9 @@ public class UpdateButtonText : MonoBehaviour
 
         if (button.master)
             targetButtonText += $" {Bracket(iiMenu.Core.Networking.IsMasterClient ? "green" : "red", "Master")}";
+
+        if (button.subscription)
+            targetButtonText += $" {Bracket(GorillaTagScripts.SubscriptionManager.IsLocalSubscribed() ? "green" : "yellow", "VIM")}";
 
         targetButtonText = FixTMProTags(targetButtonText);
         targetButtonText = FollowMenuSettings(targetButtonText, true);

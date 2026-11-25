@@ -59,6 +59,7 @@ namespace iiMenu.Modules
 
         public bool isSetting;
         public string settings;
+        public bool subscription;
         public object value;
 
         public Action onValueChanged;
