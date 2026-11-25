@@ -2651,6 +2651,9 @@ namespace iiMenu.Modules.Categories
         }
         public static void TeleportGun()
         {
+            if (!GetGunInput(true))
+                previousTeleportTrigger = false;
+
             GunLibrary.Point(NewPointer =>
             {
                 {
@@ -2665,6 +2668,9 @@ namespace iiMenu.Modules.Categories
 
         public static void Airstrike()
         {
+            if (!GetGunInput(true))
+                previousTeleportTrigger = false;
+
             GunLibrary.Point(NewPointer =>
             {
                 {
