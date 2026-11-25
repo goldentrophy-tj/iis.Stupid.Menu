@@ -679,7 +679,6 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Safety Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Panic Button", method = Safety.PanicButton, isTogglable = false, toolTip = "Disables every mod, closes the menu, resets your identity and flushes RPCs. Press again to restore the mods you had on." },
                 new Module { name = "Anti Break Audio", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabled = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabled = false, toolTip = "Makes it so your audio wont break from modders."},
                 new Module { name = "Anti Break Movement", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledBreakMovement = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledBreakMovement = false, toolTip = "Makes it so your movement wont get broken from modders."},
                 new Module { name = "Anti Zone Kick", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledKick = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledKick = false, toolTip = "Makes it so you cant get kicked from modders using kick mods."},

@@ -817,31 +817,6 @@ namespace iiMenu.Modules.Categories
             Important.lastSteam = playerOnSteam;
         }
 
-        private static List<string> panicRestoreList;
-
-        public static void PanicButton()
-        {
-            if (panicRestoreList != null)
-            {
-                foreach (string name in panicRestoreList)
-                    Manager.GetIndex(name)?.SetEnabled(true);
-
-                panicRestoreList = null;
-                Notifications.SendFormat("green", "PANIC", "Restored your previous mods.");
-                return;
-            }
-
-            panicRestoreList = Manager.modules.Values.SelectMany(list => list)
-                .Where(module => module.isTogglable && module.enabled)
-                .Select(module => module.name)
-                .ToList();
-
-            Settings.Panic();
-            ChangeIdentityRegular();
-            FlushRPCs();
-            iiMenu.Frontend.Core.CloseMenu();
-        }
-
         private static readonly string watchlistPath = $"{PluginInfo.BaseDirectory}/iiMenu_Watchlist.txt";
         private static HashSet<string> watchlist;
         private static float watchdogDelay;
