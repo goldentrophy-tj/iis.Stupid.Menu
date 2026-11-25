@@ -31,6 +31,7 @@ namespace iiMenu.Frontend.Classes
     public class ButtonCollider : MonoBehaviour
     {
         public string relatedText;
+        public string settingsFor;
 
         public bool incremental;
         public bool positive;
@@ -57,6 +58,12 @@ namespace iiMenu.Frontend.Classes
                     Notifications.Send("Error");
                     return;
                 }
+            }
+
+            if (!string.IsNullOrEmpty(settingsFor))
+            {
+                Modules.Categories.Settings.OpenSettingsFor(settingsFor);
+                return;
             }
 
             if (incremental)

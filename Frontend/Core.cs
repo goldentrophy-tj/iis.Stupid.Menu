@@ -1425,6 +1425,25 @@ result = result.Where(b => b.legal || b.label);
             colorChanger.colors = gradient;
         }
 
+        public static IEnumerator RedFade(Renderer render, ExtGradient normal, float startTime, float duration)
+        {
+            while (render != null && Time.time - startTime < duration)
+            {
+                render.material.color = Color.Lerp(Color.red, normal.GetCurrentColor(), (Time.time - startTime) / duration);
+                yield return null;
+            }
+
+            if (render == null) yield break;
+
+            ObjectColors colorChanger = render.gameObject.AddComponent<ObjectColors>();
+            colorChanger.colors = normal;
+
+            if (!roundMenu) yield break;
+
+            render.enabled = false;
+            colorChanger.overrideTransparency = false;
+        }
+
         public static void FollowMenuSettings(GameObject gameObject, bool shouldBeEnabled = true)
         {
             if (outlineMenu)

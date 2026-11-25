@@ -419,6 +419,107 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.enabled = true;
         }
 
+        private static GameObject ragdollRoot;
+        private static Rigidbody ragdollTorso;
+        private static Rigidbody ragdollHead;
+        private static Rigidbody ragdollLeftHand;
+        private static Rigidbody ragdollRightHand;
+
+        private static Rigidbody CreateRagdollPart(string partName, Vector3 position, Quaternion rotation, float radius, float mass)
+        {
+            GameObject part = new GameObject(partName);
+            part.layer = 3;
+            part.transform.SetParent(ragdollRoot.transform, true);
+            part.transform.position = position;
+            part.transform.rotation = rotation;
+
+            part.AddComponent<SphereCollider>().radius = radius;
+
+            Rigidbody body = part.AddComponent<Rigidbody>();
+            body.mass = mass;
+            body.linearDamping = 0.4f;
+            body.angularDamping = 0.6f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            body.linearVelocity = References.Rigidbody.linearVelocity;
+
+            return body;
+        }
+
+        private static void ConnectRagdollPart(Rigidbody part, Vector3 anchorOnTorso, float length)
+        {
+            ConfigurableJoint joint = part.gameObject.AddComponent<ConfigurableJoint>();
+            joint.connectedBody = ragdollTorso;
+            joint.autoConfigureConnectedAnchor = false;
+            joint.anchor = Vector3.zero;
+            joint.connectedAnchor = anchorOnTorso;
+
+            joint.xMotion = ConfigurableJointMotion.Limited;
+            joint.yMotion = ConfigurableJointMotion.Limited;
+            joint.zMotion = ConfigurableJointMotion.Limited;
+            joint.angularXMotion = ConfigurableJointMotion.Free;
+            joint.angularYMotion = ConfigurableJointMotion.Free;
+            joint.angularZMotion = ConfigurableJointMotion.Free;
+
+            joint.linearLimit = new SoftJointLimit { limit = length };
+        }
+
+        public static void RagdollRig()
+        {
+            if (rightTrigger > 0.5f)
+            {
+                VRRig rig = References.LocalRig;
+
+                if (ragdollRoot == null)
+                {
+                    ragdollRoot = new GameObject("iiMenu_RagdollRig");
+
+                    ragdollTorso = CreateRagdollPart("Torso", rig.transform.position, rig.transform.rotation, 0.2f, 2f);
+                    ragdollHead = CreateRagdollPart("Head", rig.head.rigTarget.position, rig.head.rigTarget.rotation, 0.14f, 1f);
+                    ragdollLeftHand = CreateRagdollPart("LeftHand", rig.leftHand.rigTarget.position, rig.leftHand.rigTarget.rotation, 0.07f, 0.5f);
+                    ragdollRightHand = CreateRagdollPart("RightHand", rig.rightHand.rigTarget.position, rig.rightHand.rigTarget.rotation, 0.07f, 0.5f);
+
+                    ConnectRagdollPart(ragdollHead, new Vector3(0f, 0.25f, 0f), 0.1f);
+                    ConnectRagdollPart(ragdollLeftHand, new Vector3(-0.2f, 0.1f, 0f), 0.45f);
+                    ConnectRagdollPart(ragdollRightHand, new Vector3(0.2f, 0.1f, 0f), 0.45f);
+
+                    Collider[] colliders = ragdollRoot.GetComponentsInChildren<Collider>();
+                    for (int i = 0; i < colliders.Length; i++)
+                        for (int j = i + 1; j < colliders.Length; j++)
+                            Physics.IgnoreCollision(colliders[i], colliders[j]);
+                }
+
+                rig.enabled = false;
+
+                rig.transform.position = ragdollTorso.position;
+                rig.transform.rotation = ragdollTorso.rotation;
+
+                rig.head.rigTarget.position = ragdollHead.position;
+                rig.head.rigTarget.rotation = ragdollHead.rotation;
+
+                rig.leftHand.rigTarget.position = ragdollLeftHand.position;
+                rig.leftHand.rigTarget.rotation = ragdollLeftHand.rotation;
+
+                rig.rightHand.rigTarget.position = ragdollRightHand.position;
+                rig.rightHand.rigTarget.rotation = ragdollRightHand.rotation;
+
+                FixRigHandRotation();
+            }
+            else
+                DisableRagdollRig();
+        }
+
+        public static void DisableRagdollRig()
+        {
+            if (ragdollRoot != null)
+            {
+                Object.Destroy(ragdollRoot);
+                ragdollRoot = null;
+            }
+
+            References.LocalRig.enabled = true;
+        }
+
         public static void EnableSpazRig()
         {
             ghostException = true;

@@ -100,6 +100,7 @@ namespace iiMenu.Frontend
         public static bool thinMenu = true;
         public static bool longMenu;
         public static bool stretchMenuSize;
+        public static bool settingsButton;
         public static bool hideTitle;
         public static bool flipMenu;
         public static bool shinyMenu;

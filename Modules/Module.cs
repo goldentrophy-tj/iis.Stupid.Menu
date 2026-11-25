@@ -58,6 +58,7 @@ namespace iiMenu.Modules
         public string rebindKey;
 
         public bool isSetting;
+        public string settings;
         public object value;
 
         public Action onValueChanged;

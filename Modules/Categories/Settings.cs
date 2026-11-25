@@ -2723,6 +2723,107 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private class SettingsReturnPoint
+        {
+            public string Target;
+            public string Category;
+            public int Page;
+            public int Offset;
+        }
+
+        private static SettingsReturnPoint settingsReturn;
+        private static bool navigatingSettings;
+        private static string pingedSetting;
+        private static float pingEndTime;
+
+        private static Dictionary<string, string> settingCategories;
+
+        [RunOnLaunch(LaunchPriority.Preferences)]
+        public static void HookSettingsReturn() =>
+            Manager.OnCategoryChanged += () =>
+            {
+                if (!navigatingSettings)
+                    settingsReturn = null;
+            };
+
+        private static void BuildSettingCategories()
+        {
+            settingCategories = new Dictionary<string, string>();
+
+            foreach (KeyValuePair<string, Module[]> category in Manager.modules)
+            {
+                if (category.Key == "Settings" || !category.Key.EndsWith(" Settings"))
+                    continue;
+
+                foreach (Module module in category.Value)
+                    if (!settingCategories.ContainsKey(module.name))
+                        settingCategories.Add(module.name, category.Key);
+            }
+        }
+
+        public static bool TryGetSettingsFor(Module mod, out string category, out string setting)
+        {
+            category = null;
+            setting = null;
+
+            if (mod == null || mod.label)
+                return false;
+
+            if (string.IsNullOrEmpty(mod.settings))
+                return false;
+
+            setting = mod.settings;
+
+            if (settingCategories == null)
+                BuildSettingCategories();
+
+            return settingCategories.TryGetValue(setting, out category);
+        }
+
+        public static float PingStartTime => pingEndTime - 1f;
+
+        public static bool IsPingedSetting(string name) =>
+            pingedSetting == name && Time.time < pingEndTime;
+
+        public static void OpenSettingsFor(string modName)
+        {
+            if (!TryGetSettingsFor(Manager.GetIndex(modName), out string category, out string setting))
+                return;
+
+            SettingsReturnPoint point = new SettingsReturnPoint
+            {
+                Target = category,
+                Category = Manager.CurrentCategoryName,
+                Page = isSearching ? 0 : pageNumber,
+                Offset = isSearching ? 0 : pageOffset
+            };
+
+            if (isSearching)
+            {
+                isSearching = false;
+                DestroyKeyboard();
+            }
+
+            navigatingSettings = true;
+            Manager.CurrentCategoryName = category;
+            navigatingSettings = false;
+
+            settingsReturn = point;
+
+            string[] names = Manager.InfosToStrings(Manager.modules[category]);
+            if (Manager.GetIndex("Alphabetize Menu").enabled)
+                names = Manager.Alphabetize(names);
+
+            int index = Math.Max(0, Array.IndexOf(names, setting));
+            pageNumber = longMenu ? 0 : index / PageSize;
+            pageOffset = 0;
+
+            pingedSetting = setting;
+            pingEndTime = Time.time + 1f;
+
+            ReloadMenu();
+        }
+
         public static void GlobalReturn()
         {
             Notifications.Clear();
@@ -2734,7 +2835,23 @@ namespace iiMenu.Modules.Categories
                 pageNumber = 0;
             }
 
-            if (Manager.CurrentCategoryName != "Main")
+            if (settingsReturn != null && settingsReturn.Target == Manager.CurrentCategoryName)
+            {
+                SettingsReturnPoint point = settingsReturn;
+
+                navigatingSettings = true;
+                Manager.CurrentCategoryName = point.Category;
+                navigatingSettings = false;
+
+                settingsReturn = null;
+                pingedSetting = null;
+
+                pageNumber = point.Page;
+                pageOffset = point.Offset;
+
+                ReloadMenu();
+            }
+            else if (Manager.CurrentCategoryName != "Main")
             {
                 Toggle(Manager.modules[Manager.CurrentCategoryName][0].name, true);
             }

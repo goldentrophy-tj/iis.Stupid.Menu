@@ -784,6 +784,7 @@ namespace iiMenu.Frontend
         public static void AddButton(float offset, int buttonIndex, Module method)
         {
             bool shouldCreate = false;
+            bool hasSettingsButton = false;
 #if LEGAL || LEGAL_DEBUG
             shouldCreate = method.legal;
 #else
@@ -846,9 +847,22 @@ namespace iiMenu.Frontend
                     }
                 }
 
+                if (settingsButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _))
+                {
+                    buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
+                    buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
+
+                    RenderSettingsButton(method, offset);
+                    hasSettingsButton = true;
+                }
+
                 bool shouldSwap = swapButtonColors && buttonIndex < 0;
 
-                if (lastClickedName != method.name)
+                bool pinged = Modules.Categories.Settings.IsPingedSetting(method.name);
+
+                if (pinged)
+                    Coroutines.instance.StartCoroutine(RedFade(buttonObject.GetComponent<Renderer>(), buttonColors[shouldSwap ^ method.enabled ? 1 : 0], Modules.Categories.Settings.PingStartTime, 1f));
+                else if (lastClickedName != method.name)
                 {
                     ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
                     colorChanger.colors = buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
@@ -877,6 +891,7 @@ namespace iiMenu.Frontend
             }.AddComponent<TextMeshPro>();
 
             UpdateButtonText updater = buttonText.gameObject.AddComponent<UpdateButtonText>();
+            updater.hasSettingsButton = hasSettingsButton;
             updater.Init(method, buttonIndex, offset);
             updater.UpdateText();
         }
@@ -1124,7 +1139,58 @@ namespace iiMenu.Frontend
             RenderIncrementalText(increment, offset);
         }
 
-        public static void RenderIncrementalText(bool increment, float offset)
+        public static void RenderSettingsButton(Module method, float offset)
+        {
+            GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            if (!UI.IsKeyboardActive())
+                buttonObject.layer = 2;
+
+            buttonObject.GetComponent<BoxCollider>().isTrigger = true;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
+
+            buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * 0.9f, ButtonDistance * 0.8f * 0.9f);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f, 0.28f - offset) : new Vector3(0.56f, -0.599f, 0.28f - offset);
+
+            ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
+            button.relatedText = method.name + " Settings";
+            button.settingsFor = method.name;
+
+            ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
+            colorChanger.colors = buttonColors[0];
+
+            FollowMenuSettings(buttonObject);
+
+            Image settingsImage = new GameObject
+            {
+                transform =
+                {
+                    parent = canvasObj.transform
+                }
+            }.AddComponent<Image>();
+
+            if (settingsIcon == null)
+                settingsIcon = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.settings.png");
+
+            if (settingsMat == null)
+                settingsMat = new Material(settingsImage.material);
+
+            settingsImage.material = settingsMat;
+            settingsImage.material.SetTexture("_MainTex", settingsIcon);
+            settingsImage.AddComponent<UIColors>().colors = textColors[1];
+
+            RectTransform imageTransform = settingsImage.GetComponent<RectTransform>();
+            imageTransform.sizeDelta = new Vector2(.03f * 0.9f, .03f * 0.9f);
+            imageTransform.localPosition = new Vector3(.064f, thinMenu ? -0.12f : -0.18f, .111f - offset / 2.6f);
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+
+            if (hideTextOnCamera)
+                imageTransform.gameObject.layer = 19;
+
+            FollowMenuSettings(settingsImage);
+        }
+
+        public static void RenderIncrementalText(bool increment, float offset, string overrideText = null)
         {
             TextMeshPro buttonText = new GameObject
             {
@@ -1135,7 +1201,7 @@ namespace iiMenu.Frontend
             }.AddComponent<TextMeshPro>();
 
             buttonText.font = activeFont;
-            buttonText.text = increment ? "+" : "-";
+            buttonText.text = overrideText ?? (increment ? "+" : "-");
             buttonText.richText = true;
             buttonText.fontSize = 1;
             buttonText.AddComponent<UIColors>().colors = textColors[1];
@@ -1279,6 +1345,8 @@ namespace iiMenu.Frontend
         }
         public static Material updateMat;
         public static Material returnMat;
+        public static Material settingsMat;
+        public static Texture2D settingsIcon;
         public static Material debugMat;
         public static Material donateMat;
 
