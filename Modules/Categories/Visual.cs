@@ -101,9 +101,139 @@ namespace iiMenu.Modules.Categories
             return color;
         }
 
+        public static bool globalScale;
+
+        private class GlobalScaleEntry
+        {
+            public GameObject Object;
+            public LineRenderer Line;
+            public bool Checked;
+            public Vector3 BaseScale;
+            public Vector3 AppliedScale;
+            public float BaseStart;
+            public float BaseEnd;
+            public float AppliedStart;
+            public float AppliedEnd;
+            public bool Applied;
+        }
+
+        private class GlobalScaleUpdater : MonoBehaviour
+        {
+            private void LateUpdate() =>
+                ApplyGlobalScale();
+        }
+
+        private static readonly List<GlobalScaleEntry> globalScaleEntries = new List<GlobalScaleEntry>();
+        private static readonly HashSet<Transform> globalScaleTransforms = new HashSet<Transform>();
+        private static GlobalScaleUpdater globalScaleUpdater;
+
+        public static GameObject RegisterVisual(GameObject visual)
+        {
+            if (globalScaleUpdater == null)
+            {
+                GameObject updaterObject = new GameObject("iiMenu_GlobalScale");
+                Object.DontDestroyOnLoad(updaterObject);
+                globalScaleUpdater = updaterObject.AddComponent<GlobalScaleUpdater>();
+            }
+
+            globalScaleEntries.Add(new GlobalScaleEntry { Object = visual });
+            globalScaleTransforms.Add(visual.transform);
+            return visual;
+        }
+
+        private static bool HasRegisteredParent(Transform visual)
+        {
+            for (Transform parent = visual.parent; parent != null; parent = parent.parent)
+                if (globalScaleTransforms.Contains(parent))
+                    return true;
+
+            return false;
+        }
+
+        public static void ApplyGlobalScale()
+        {
+            if (globalScaleEntries.RemoveAll(entry => entry.Object == null) > 0)
+                globalScaleTransforms.RemoveWhere(transform => transform == null);
+
+            Vector3 head = References.HeadCollider.transform.position;
+
+            foreach (GlobalScaleEntry entry in globalScaleEntries)
+            {
+                if (!entry.Object.activeInHierarchy || HasRegisteredParent(entry.Object.transform))
+                    continue;
+
+                if (!entry.Checked)
+                {
+                    entry.Line = entry.Object.GetComponent<LineRenderer>();
+                    entry.Checked = true;
+                }
+
+                if (entry.Line != null)
+                {
+                    LineRenderer line = entry.Line;
+
+                    if (entry.Applied && (line.startWidth != entry.AppliedStart || line.endWidth != entry.AppliedEnd))
+                        entry.Applied = false;
+
+                    if (!entry.Applied)
+                    {
+                        entry.BaseStart = line.startWidth;
+                        entry.BaseEnd = line.endWidth;
+                    }
+
+                    if (!globalScale)
+                    {
+                        if (entry.Applied)
+                        {
+                            line.startWidth = entry.BaseStart;
+                            line.endWidth = entry.BaseEnd;
+                            entry.Applied = false;
+                        }
+
+                        continue;
+                    }
+
+                    if (line.positionCount < 2)
+                        continue;
+
+                    entry.AppliedStart = entry.BaseStart * Mathf.Max(Vector3.Distance(head, line.GetPosition(0)), 0.05f);
+                    entry.AppliedEnd = entry.BaseEnd * Mathf.Max(Vector3.Distance(head, line.GetPosition(line.positionCount - 1)), 0.05f);
+
+                    line.startWidth = entry.AppliedStart;
+                    line.endWidth = entry.AppliedEnd;
+                    entry.Applied = true;
+                }
+                else
+                {
+                    Transform visual = entry.Object.transform;
+
+                    if (entry.Applied && visual.localScale != entry.AppliedScale)
+                        entry.Applied = false;
+
+                    if (!entry.Applied)
+                        entry.BaseScale = visual.localScale;
+
+                    if (!globalScale)
+                    {
+                        if (entry.Applied)
+                        {
+                            visual.localScale = entry.BaseScale;
+                            entry.Applied = false;
+                        }
+
+                        continue;
+                    }
+
+                    entry.AppliedScale = entry.BaseScale * Mathf.Max(Vector3.Distance(head, visual.position), 0.05f);
+                    visual.localScale = entry.AppliedScale;
+                    entry.Applied = true;
+                }
+            }
+        }
+
         private static LineRenderer CreateTracerLine()
         {
-            LineRenderer line = new GameObject("LineObject").AddComponent<LineRenderer>();
+            LineRenderer line = RegisterVisual(new GameObject("LineObject")).AddComponent<LineRenderer>();
             if (smoothLines)
             {
                 line.numCapVertices = 10;
@@ -130,7 +260,7 @@ namespace iiMenu.Modules.Categories
 
         public static GameObject CreateNameTag(string name)
         {
-            GameObject nameTag = new GameObject(name);
+            GameObject nameTag = RegisterVisual(new GameObject(name));
             nameTag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
 
             TextMeshPro text = nameTag.AddComponent<TextMeshPro>();
@@ -171,7 +301,7 @@ namespace iiMenu.Modules.Categories
 
         private static GameObject CreateBox()
         {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject box = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
             Object.Destroy(box.GetComponent<BoxCollider>());
 
             box.transform.localScale = new Vector3(0.5f, 0.5f, 0f);
@@ -181,7 +311,7 @@ namespace iiMenu.Modules.Categories
 
         private static GameObject CreateHollowBox(VRRig vrrig, bool thin)
         {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject box = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
             box.transform.position = vrrig.transform.position;
             Object.Destroy(box.GetComponent<BoxCollider>());
             box.transform.localScale = new Vector3(0.5f, 0.5f, 0f);
@@ -1366,7 +1496,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!labelDictionary.TryGetValue(codeName, out GameObject go))
             {
-                go = new GameObject(codeName);
+                go = RegisterVisual(new GameObject(codeName));
                 if (Manager.GetIndex("Hidden Labels").enabled)
                     go.layer = 19;
 
@@ -1807,7 +1937,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!hitboxESP.TryGetValue(vrrig, out GameObject box))
                 {
-                    box = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    box = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Capsule));
                     Object.Destroy(box.GetComponent<BoxCollider>());
 
                     box.transform.localScale = new Vector3(0.5f, 0.5f, 0f);
@@ -1955,7 +2085,7 @@ namespace iiMenu.Modules.Categories
 
             if (localTrajectoryLine == null)
             {
-                GameObject LineObject = new GameObject("LineObject");
+                GameObject LineObject = RegisterVisual(new GameObject("LineObject"));
                 localTrajectoryLine = LineObject.AddComponent<LineRenderer>();
                 if (smoothLines)
                 {
@@ -2416,7 +2546,7 @@ namespace iiMenu.Modules.Categories
                         {
                             if (vrrig.IsKIDRestricted())
                             {
-                                GameObject go = new GameObject("iiMenu_Kidtag");
+                                GameObject go = RegisterVisual(new GameObject("iiMenu_Kidtag"));
                                 go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
                                 TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
                                 TextMeshPro.fontSize = 4.8f;
@@ -2480,7 +2610,7 @@ namespace iiMenu.Modules.Categories
                             var subDetails = SubscriptionManager.GetSubscriptionDetails(vrrig);
                             if (subDetails.tier > 0)
                             {
-                                GameObject go = new GameObject("iiMenu_SubscriberTag");
+                                GameObject go = RegisterVisual(new GameObject("iiMenu_SubscriberTag"));
                                 go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
                                 TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
                                 TextMeshPro.fontSize = 4.8f;
@@ -2917,7 +3047,7 @@ namespace iiMenu.Modules.Categories
                             string userId = GetPlayerFromVRRig(vrrig).UserId;
                             if (verifiedDictionary.TryGetValue(userId, out string name))
                             {
-                                GameObject go = new GameObject("iiMenu_Verifiedtag");
+                                GameObject go = RegisterVisual(new GameObject("iiMenu_Verifiedtag"));
                                 go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
                                 TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
                                 TextMeshPro.fontSize = 4.8f;
@@ -2994,7 +3124,7 @@ namespace iiMenu.Modules.Categories
                                 else if (crashPower > 1500)
                                     crashedColor = new Color32(255, 128, 0, 255);
 
-                                GameObject go = new GameObject("iiMenu_Crashedtag");
+                                GameObject go = RegisterVisual(new GameObject("iiMenu_Crashedtag"));
                                 go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
                                 TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
                                 TextMeshPro.fontSize = 4.8f;
@@ -3084,7 +3214,7 @@ namespace iiMenu.Modules.Categories
                     {
                         if (!compactNameTags.ContainsKey(vrrig))
                         {
-                            GameObject textContainer = new GameObject("iiMenu_vrctag_text");
+                            GameObject textContainer = RegisterVisual(new GameObject("iiMenu_vrctag_text"));
                             if (hoc)
                                 textContainer.layer = 19;
 
@@ -3107,7 +3237,7 @@ namespace iiMenu.Modules.Categories
                             nameMesh.alignment = TextAlignmentOptions.Center;
                             nameMesh.richText = true;
 
-                            GameObject bgContainer = new GameObject("iiMenu_vrctag_background");
+                            GameObject bgContainer = RegisterVisual(new GameObject("iiMenu_vrctag_background"));
                             if (hoc)
                                 bgContainer.layer = 19;
 
@@ -3263,7 +3393,7 @@ namespace iiMenu.Modules.Categories
 
                 if (!minecraftNameTags.ContainsKey(vrrig))
                 {
-                    GameObject tagContainer = new GameObject("iiMenu_MinecraftTag");
+                    GameObject tagContainer = RegisterVisual(new GameObject("iiMenu_MinecraftTag"));
                     if (hoc)
                         tagContainer.layer = 19;
 
@@ -3352,7 +3482,7 @@ namespace iiMenu.Modules.Categories
                     {
                         if (!castingNameTags.ContainsKey(vrrig))
                         {
-                            GameObject go = new GameObject("iiMenu_CastingTag");
+                            GameObject go = RegisterVisual(new GameObject("iiMenu_CastingTag"));
                             go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
 
                             TextMeshPro text = go.AddComponent<TextMeshPro>();
@@ -3633,7 +3763,7 @@ namespace iiMenu.Modules.Categories
                 {
                     if (!cosmeticIndicators.TryGetValue(vrrig, out GameObject indicator))
                     {
-                        indicator = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
                         Object.Destroy(indicator.GetComponent<Collider>());
 
                         if (cosmeticMat == null)
@@ -3695,7 +3825,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!platformIndicators.TryGetValue(vrrig, out GameObject indicator))
                 {
-                    indicator = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
                     Object.Destroy(indicator.GetComponent<Collider>());
 
                     if (platformMat == null)
@@ -3736,7 +3866,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!platformIndicators.TryGetValue(vrrig, out GameObject indicator))
                 {
-                    indicator = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Quad));
                     Object.Destroy(indicator.GetComponent<Collider>());
 
                     indicator.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
@@ -3786,7 +3916,7 @@ namespace iiMenu.Modules.Categories
                     {
                         if (!voiceIndicators.TryGetValue(vrrig, out GameObject volIndicator))
                         {
-                            volIndicator = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                            volIndicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
                             Object.Destroy(volIndicator.GetComponent<Collider>());
 
                             if (voiceMat == null)
@@ -3845,7 +3975,7 @@ namespace iiMenu.Modules.Categories
                     {
                         if (!voiceIndicators.TryGetValue(vrrig, out GameObject volIndicator))
                         {
-                            volIndicator = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                            volIndicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Quad));
                             Object.Destroy(volIndicator.GetComponent<Collider>());
 
                             if (voiceEspMat == null)
@@ -3902,7 +4032,7 @@ namespace iiMenu.Modules.Categories
 
                 if (!gripIndicators.TryGetValue(vrrig, out GameObject gripIcon) || gripIcon == null)
                 {
-                    gripIcon = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    gripIcon = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Quad));
                     Object.Destroy(gripIcon.GetComponent<Collider>());
 
                     if (gripEspMat == null)
@@ -5922,7 +6052,7 @@ namespace iiMenu.Modules.Categories
 
             if (finalTextMeshPro == null)
             {
-                GameObject MeshHolder = new GameObject("TextMeshProObject");
+                GameObject MeshHolder = RegisterVisual(new GameObject("TextMeshProObject"));
                 MeshHolder.transform.parent = nameTagHolder.transform;
                 TextMeshPro newMesh = MeshHolder.AddComponent<TextMeshPro>();
 
@@ -5996,7 +6126,7 @@ namespace iiMenu.Modules.Categories
 
             if (finalRender == null)
             {
-                GameObject lineHolder = new GameObject("LineObject");
+                GameObject lineHolder = RegisterVisual(new GameObject("LineObject"));
                 lineHolder.transform.parent = lineRenderHolder.transform;
                 LineRenderer newLine = lineHolder.AddComponent<LineRenderer>();
                 if (smoothLines)
