@@ -57,7 +57,7 @@ namespace iiMenu.Libraries.Audio
             public AudioClip Source { get; set; }
             public float[] Samples;
             public int Channels;
-            private float _samplePosition;
+            private double _samplePosition;
             public float Step { get; set; }
             public bool MuteMicrophone { get; set; }
             public float Volume { get; set; } = 1f;
@@ -70,11 +70,11 @@ namespace iiMenu.Libraries.Audio
             public float CurrentTime
             {
                 get => (Samples != null && Channels > 0)
-                    ? (_samplePosition / (Samples.Length / Channels)) * Length
+                    ? (float)(_samplePosition / (Samples.Length / Channels)) * Length
                     : 0f;
                 set => Seek(value);
             }
-            public float InternalPosition
+            public double InternalPosition
             {
                 get => _samplePosition;
                 set => _samplePosition = value;
@@ -87,9 +87,9 @@ namespace iiMenu.Libraries.Audio
             public void Seek(float seconds)
             {
                 if (Samples == null || Channels <= 0) return;
-                float targetSample = seconds * Voices.Instance.OutputRate;
+                double targetSample = (double)seconds * Voices.Instance.OutputRate;
                 int maxFrames = Samples.Length / Channels;
-                _samplePosition = Mathf.Clamp(targetSample, 0, maxFrames);
+                _samplePosition = System.Math.Max(0d, System.Math.Min(targetSample, maxFrames));
             }
         }
 
@@ -317,14 +317,14 @@ namespace iiMenu.Libraries.Audio
             }
             else
             {
-                float ratio = (sourceSamples - 1f) / (targetSamples - 1f);
+                double ratio = (sourceSamples - 1d) / (targetSamples - 1d);
 
                 for (int i = 0; i < targetSamples; i++)
                 {
-                    float p = i * ratio;
+                    double p = i * ratio;
                     int a = Mathf.Clamp((int)p, 0, sourceSamples - 1);
                     int b = Mathf.Clamp(a + 1, 0, sourceSamples - 1);
-                    float t = p - a;
+                    float t = (float)(p - a);
 
                     for (int c = 0; c < channels; c++)
                     {
@@ -471,7 +471,7 @@ namespace iiMenu.Libraries.Audio
                         {
                             if (clip.Looping)
                             {
-                                clip.InternalPosition = 0f;
+                                clip.InternalPosition = 0d;
                                 continue;
                             }
 
@@ -487,7 +487,7 @@ namespace iiMenu.Libraries.Audio
                         {
                             if (clip.Looping)
                             {
-                                clip.InternalPosition = 0f;
+                                clip.InternalPosition = 0d;
 
                                 if (clip.Channels == 1)
                                 {
@@ -518,7 +518,7 @@ namespace iiMenu.Libraries.Audio
                         }
                         else
                         {
-                            float frac = clip.InternalPosition - index;
+                            float frac = (float)(clip.InternalPosition - index);
 
                             if (clip.Channels == 1)
                             {
