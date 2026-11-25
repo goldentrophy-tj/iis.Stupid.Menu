@@ -272,7 +272,9 @@ namespace iiMenu.Frontend
         public static bool dynamicSounds;
         public static bool exclusivePageSounds;
         public static bool dynamicAnimations;
-        public static bool slowDynamicAnimations;
+        // Multiplier for Dynamic Animations: 1 is normal, higher plays faster, lower plays slower.
+        public static float animationSpeed = 1f;
+        public static int animationType;
         public static string lastClickedName = "";
 
         public static Key KeyboardBind =>

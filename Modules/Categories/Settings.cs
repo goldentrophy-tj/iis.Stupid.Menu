@@ -2520,6 +2520,12 @@ namespace iiMenu.Modules.Categories
         };
         public static int inputTextColorInt = 3;
 
+        // Order matches Core.Ease: 0 is the original linear animation.
+        public static readonly string[] AnimationTypeNames = { "Linear", "Cubic", "Elastic", "Bounce", "Back", "Swirl", "Sine", "Expo" };
+
+        // Titles for Change Page Type so the grip and trigger types are not a surprise.
+        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked" };
+
         public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
         public static int outlineColorInt;
         public static int outlineMenuColorInt;
@@ -4120,6 +4126,8 @@ exit 0";
         public static void ApplyPCUI(int index) => pcBackgroundIndex = index;
         public static void ApplyJoystickMenuPosition(int index) => joystickMenuPosition = index;
         public static void ApplyNotificationTime(int index) => notificationDecayTime = index * 1000;
+        public static void ApplyAnimationSpeed(int tenths) => animationSpeed = tenths / 10f;
+        public static void ApplyAnimationType(int index) => animationType = index;
 
         public static void ApplyNotificationSound(string soundName)
         {

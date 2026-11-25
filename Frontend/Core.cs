@@ -461,6 +461,19 @@ namespace iiMenu.Frontend
 
                 if (CurrentPrompt != null && CurrentPrompt.IsText && !inTextInput)
                     Modules.Categories.Settings.SpawnKeyboard();
+
+                // Yes/No prompts: Enter accepts, Escape declines (or accepts when there is only an OK button). Text prompts already read these keys in the keyboard.
+                if (menu != null && CurrentPrompt != null && !CurrentPrompt.IsText && !inTextInput)
+                {
+                    var pressed = UnityEngine.InputSystem.Keyboard.current;
+                    if (pressed != null)
+                    {
+                        if (pressed.enterKey.wasPressedThisFrame || pressed.numpadEnterKey.wasPressedThisFrame)
+                            Toggle("Accept Prompt");
+                        else if (pressed.escapeKey.wasPressedThisFrame)
+                            Toggle(CurrentPrompt.DeclineText != null ? "Decline Prompt" : "Accept Prompt");
+                    }
+                }
                 #endregion
 
                 #region Menu Navigation Features
@@ -1009,6 +1022,10 @@ result = result.Where(b => b.legal || b.label);
                 menu.transform.rotation = smoothTargetRotation;
             }
 
+            // Swirl animation: spin the menu around the axis its face points along.
+            if (menuSwirlAngle != 0f)
+                menu.transform.rotation *= Quaternion.Euler(menuSwirlAngle, 0f, 0f);
+
             if (menuLayout != null)
                 menu.transform.rotation *= Quaternion.Inverse(MenuLayoutRotation);
 
@@ -1416,21 +1433,87 @@ result = result.Where(b => b.legal || b.label);
         }
 
 
+        // Length of a Dynamic Animations effect after the Dynamic Animation Speed setting is applied.
+        private static float AnimationTime(float seconds) =>
+            seconds / Mathf.Max(0.1f, animationSpeed);
+
+        private const int SwirlAnimation = 5;
+
+        // Angle the menu is turned by while it swirls in. RecenterMenu applies it, since it sets the rotation every frame.
+        private static float menuSwirlAngle;
+
+        // Longer than Linear for the eases that need time to show: Elastic and Bounce are invisible in 0.05 seconds.
+        private static float AnimationLength() => animationType switch
+        {
+            1 => 0.12f,
+            2 => 0.35f,
+            3 => 0.3f,
+            4 => 0.15f,
+            5 => 0.25f,
+            6 => 0.1f,
+            7 => 0.12f,
+            _ => 0.05f
+        };
+
+        // Eases t from 0 to 1. Elastic, Bounce and Back overshoot, so callers must not clamp the result.
+        public static float Ease(int type, float t)
+        {
+            t = Mathf.Clamp01(t);
+            const float c1 = 1.70158f;
+            const float c3 = c1 + 1f;
+            const float c4 = 2f * Mathf.PI / 3f;
+
+            switch (type)
+            {
+                case 1: // Cubic
+                case SwirlAnimation:
+                    return 1f - Mathf.Pow(1f - t, 3f);
+                case 2: // Elastic
+                    if (t <= 0f) return 0f;
+                    if (t >= 1f) return 1f;
+                    return Mathf.Pow(2f, -10f * t) * Mathf.Sin((t * 10f - 0.75f) * c4) + 1f;
+                case 3: // Bounce
+                    const float n1 = 7.5625f;
+                    const float d1 = 2.75f;
+                    if (t < 1f / d1) return n1 * t * t;
+                    if (t < 2f / d1) return n1 * (t -= 1.5f / d1) * t + 0.75f;
+                    if (t < 2.5f / d1) return n1 * (t -= 2.25f / d1) * t + 0.9375f;
+                    return n1 * (t -= 2.625f / d1) * t + 0.984375f;
+                case 4: // Back
+                    return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+                case 6: // Sine
+                    return Mathf.Sin(t * Mathf.PI / 2f);
+                case 7: // Expo
+                    return t >= 1f ? 1f : 1f - Mathf.Pow(2f, -10f * t);
+                default: // Linear
+                    return t;
+            }
+        }
+
         public static IEnumerator GrowCoroutine()
         {
             GameObject menuObject = menu;
 
             float elapsedTime = 0f;
+            float duration = AnimationTime(AnimationLength());
             Vector3 target = menu.transform.localScale;
-            while (elapsedTime < (slowDynamicAnimations ? 0.1f : 0.05f))
+            while (elapsedTime < duration)
             {
                 if (menuObject == null)
+                {
+                    menuSwirlAngle = 0f;
                     yield break;
+                }
 
-                menuObject.transform.localScale = Vector3.Lerp(Vector3.zero, target, elapsedTime / (slowDynamicAnimations ? 0.1f : 0.05f));
+                float eased = Ease(animationType, elapsedTime / duration);
+                menuObject.transform.localScale = Vector3.LerpUnclamped(Vector3.zero, target, eased);
+                menuSwirlAngle = animationType == SwirlAnimation ? (1f - eased) * 360f : 0f;
+
                 elapsedTime += Time.deltaTime;
                 yield return null;
             }
+
+            menuSwirlAngle = 0f;
 
             if (menuObject == null)
                 yield break;
@@ -1444,10 +1527,18 @@ result = result.Where(b => b.legal || b.label);
             menu = null;
 
             Vector3 before = menuTransform.localScale;
+            Quaternion beforeRotation = menuTransform.rotation;
             float elapsedTime = 0f;
-            while (elapsedTime < (slowDynamicAnimations ? 0.1f : 0.05f))
+            float duration = AnimationTime(AnimationLength());
+            while (elapsedTime < duration)
             {
-                menuTransform.localScale = Vector3.Lerp(before, Vector3.zero, elapsedTime / (slowDynamicAnimations ? 0.1f : 0.05f));
+                // Closing plays the opening backwards.
+                float eased = Ease(animationType, 1f - elapsedTime / duration);
+                menuTransform.localScale = Vector3.LerpUnclamped(Vector3.zero, before, eased);
+
+                if (animationType == SwirlAnimation)
+                    menuTransform.rotation = beforeRotation * Quaternion.Euler((1f - eased) * 360f, 0f, 0f);
+
                 elapsedTime += Time.deltaTime;
                 yield return null;
             }
@@ -1459,7 +1550,8 @@ result = result.Where(b => b.legal || b.label);
         {
             lastClickedName = "";
             float elapsedTime = 0f;
-            while (elapsedTime < 0.1f)
+            float duration = AnimationTime(0.1f);
+            while (elapsedTime < duration)
             {
                 if (render == null) yield break;
 
@@ -1469,7 +1561,7 @@ result = result.Where(b => b.legal || b.label);
                 render.material.color = Color.Lerp(
                     buttonColors[from].GetCurrentColor(),
                     buttonColors[to].GetCurrentColor(),
-                    elapsedTime / 0.1f
+                    elapsedTime / duration
                 );
 
                 elapsedTime += Time.deltaTime;
