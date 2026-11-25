@@ -550,7 +550,9 @@ namespace iiMenu.Frontend
                         GhostRig.transform.Find("rig/body_pivot/SlideAudio").gameObject.SetActive(false);
                         GhostRig.GetComponent<OwnershipGaurd>().enabled = false;
 
-                        Visual.FixRigMaterialESPColors(GhostRig);
+                        Mesh ghostMesh = Instantiate(GhostRig.mainSkin.sharedMesh);
+                        ghostMesh.colors32 = Enumerable.Repeat((Color32)Color.white, ghostMesh.vertexCount).ToArray();
+                        GhostRig.mainSkin.sharedMesh = ghostMesh;
 
                         GhostRig.transform.position = Vector3.one * float.MaxValue;
                     }
