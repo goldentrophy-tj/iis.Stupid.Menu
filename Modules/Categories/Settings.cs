@@ -4008,13 +4008,12 @@ exit 0";
 
         public static void CustomMenuBackground()
         {
-            if (!File.Exists($"{PluginInfo.BaseDirectory}/CustomBackground.png"))
-                LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomBackground.png", "CustomBackground.png");
-
             textureFileDirectory.Remove("CustomBackground.png");
 
             customMenuBackground = true;
-            customMenuBackgroundImage = LoadTextureFromFile("CustomBackground.png");
+            customMenuBackgroundImage = File.Exists($"{PluginInfo.BaseDirectory}/CustomBackground.png")
+                ? LoadTextureFromFile("CustomBackground.png")
+                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomBackground.png", "CustomBackground.png");
         }
 
         public static void FixMenuBackground()
@@ -4028,11 +4027,10 @@ exit 0";
             bool enabled = Manager.GetIndex("Custom Watermark").enabled;
             if (enabled)
             {
-                if (!File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png"))
-                    LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
-
                 textureFileDirectory.Remove("CustomWatermark.png");
-                customWatermark = LoadTextureFromFile("CustomWatermark.png");
+                customWatermark = File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png")
+                    ? LoadTextureFromFile("CustomWatermark.png")
+                    : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
             }
             else
             {
@@ -4054,11 +4052,10 @@ exit 0";
 
         public static void CustomWatermark()
         {
-            if (!File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png"))
-                LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
-
             textureFileDirectory.Remove("CustomWatermark.png");
-            customWatermark = LoadTextureFromFile("CustomWatermark.png");
+            customWatermark = File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png")
+                ? LoadTextureFromFile("CustomWatermark.png")
+                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
         }
         public static void CustomFontType()
         {

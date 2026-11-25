@@ -123,11 +123,19 @@ namespace iiMenu.Modules.Categories
         private static TextMeshPro mediaText;
 
         private static TMP_SpriteAsset _mediaSpriteSheet;
+
+        // The sheet packs the image once, so it is only built after the image has downloaded.
+        private static bool MediaSpriteImagesReady()
+        {
+            string url = $"{PluginInfo.ServerResourcePath}/Images/Mods/Important/pause.png";
+            Libraries.Core.Assets.LoadTextureFromURL(url, "Images/Mods/Important/pause.png");
+            return Libraries.Core.Assets.IsTextureReady(url);
+        }
         public static TMP_SpriteAsset MediaSpriteSheet
         {
             get
             {
-                if (_mediaSpriteSheet == null)
+                if (_mediaSpriteSheet == null && MediaSpriteImagesReady())
                 {
                     _mediaSpriteSheet = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
                     _mediaSpriteSheet.name = "iiMenu_SpriteSheet";

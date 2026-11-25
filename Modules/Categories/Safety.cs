@@ -583,15 +583,16 @@ namespace iiMenu.Modules.Categories
         {
             GorillaTagger.moderationMutedTime = -1f;
 
-            if (References.Computer.autoMuteType != "OFF")
+            // These do not exist until the game has finished loading or while no voice connection is up.
+            if (References.Computer != null && References.Computer.autoMuteType != "OFF")
             {
                 References.Computer.autoMuteType = "OFF";
                 PlayerPrefs.SetInt("autoMute", 0);
                 PlayerPrefs.Save();
             }
 
-            Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
-            if (mic == null)
+            Recorder mic = ManagerRegistry.NetworkSystem?.VoiceConnection?.PrimaryRecorder;
+            if (mic == null || References.LocalRig == null)
                 return;
 
             if (mic.SourceType == Recorder.InputSourceType.AudioClip)

@@ -3086,9 +3086,9 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Safety Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
 
                 ButtonHelper.Create("Change Anti Report Distance", () => Safety.AntiReportRangeNames, Safety.antiReportRangeIndex, Safety.ApplyAntiReportRange, "Changes the distance threshold for the anti report mods."),
-                ButtonHelper.CreateNumeric("Change FPS Spoof Value", 1, 120, 90, v => PlayerStats.FPS = (short)v, toolTip: "Changes the target FPS for the FPS Spoof mod."),
-                ButtonHelper.CreateNumeric("Change Target FPS Spoof Value", 1, 120, 90, v => PlayerStats.TargetFPS = (short)v, toolTip: "Changes the target FPS used by the FPS Spoof mod."),
-                ButtonHelper.CreateNumeric("Change Ping Spoof Value", short.MinValue, short.MaxValue, 60, v => PlayerStats.Ping = (short)v, toolTip: "Changes the target ping for the Ping Spoof mod."),
+                ButtonHelper.CreateNumeric("Change FPS Spoof Value", 1, 120, 90, v => PlayerStats.FPS = (short)v, v => v.ToString(), toolTip: "Changes the target FPS for the FPS Spoof mod."),
+                ButtonHelper.CreateNumeric("Change Target FPS Spoof Value", 1, 120, 90, v => PlayerStats.TargetFPS = (short)v, v => v.ToString(), toolTip: "Changes the target FPS used by the FPS Spoof mod."),
+                ButtonHelper.CreateNumeric("Change Ping Spoof Value", short.MinValue, short.MaxValue, 60, v => PlayerStats.Ping = (short)v, v => v.ToString(), toolTip: "Changes the target ping for the Ping Spoof mod."),
 
                 new Module { name = "Hide Anti Cheat Report Reasons", enableMethod =() => SendReport.AntiCheatReasonHide = true, disableMethod =() => SendReport.AntiCheatReasonHide = false, toolTip = "Hides the reason for Show Anti Cheat Reports."},
 

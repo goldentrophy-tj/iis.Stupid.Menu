@@ -449,11 +449,26 @@ namespace iiMenu.Modules.Categories
         private static float removeBlindfoldDelay;
 
         private static TMP_SpriteAsset _infoSpriteAsset;
+        private static readonly string[] InfoSpriteImages = { "steam", "meta", "oculus", "pc", "ping1", "ping2", "ping3", "ping4", "ping5" };
+
+        // The sheet packs the images once, so it is only built after every one of them has downloaded.
+        private static bool InfoSpriteImagesReady()
+        {
+            bool ready = true;
+            foreach (string image in InfoSpriteImages)
+            {
+                string url = $"{PluginInfo.ServerResourcePath}/Images/Mods/Visual/{image}.png";
+                LoadTextureFromURL(url, $"Images/Mods/Visual/{image}.png");
+                ready &= IsTextureReady(url);
+            }
+
+            return ready;
+        }
         public static TMP_SpriteAsset InfoSprites
         {
             get
             {
-                if (_infoSpriteAsset == null)
+                if (_infoSpriteAsset == null && InfoSpriteImagesReady())
                 {
                     _infoSpriteAsset = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
                     _infoSpriteAsset.name = "iiMenu_InfoSprites";

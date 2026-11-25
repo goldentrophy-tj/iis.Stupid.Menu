@@ -454,7 +454,7 @@ namespace iiMenu.Modules.Categories
         public static void ProjectileDelayWarning(bool positive)
         {
             if (projDebounceType != -1f && (!Manager.GetIndex("Friend Sided Projectile").enabled || !Manager.GetIndex("Client Sided Projectile").enabled))
-                Notifications.SendFormat("red", "WARNING", $"Using a projectile delay thats not the default may not work and have the possibility of getting you banned. Use at your own caution.", 5000);
+                Notifications.SendFormat("red", "WARNING", $"Using a projectile delay that's not the default may not work and have the possibility of getting you banned. Use at your own caution.", 5000);
         }
 
         public static Color CalculateProjectileColor()

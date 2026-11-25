@@ -135,12 +135,15 @@ namespace iiMenu.Libraries.Core
         }
 
         // Saves a download to disk through a .part file. Falls back to a buffered download when Unity cannot open the file itself (seen on Linux).
-        private static IEnumerator DownloadToFile(string url, string filePath, string fileName)
+        private static IEnumerator DownloadToFile(string url, string filePath, string fileName, int timeoutSeconds = 60)
         {
             string tempPath = Path.GetFullPath(filePath + ".part");
 
             using (UnityWebRequest request = UnityWebRequest.Get(url))
             {
+                // Without a timeout an unreachable server keeps the request (and the caller) waiting forever.
+                request.timeout = timeoutSeconds;
+
                 bool streamToDisk = true;
                 try
                 {
@@ -215,7 +218,7 @@ namespace iiMenu.Libraries.Core
             IEnumerator Load()
             {
                 Logs.Log("Downloading " + fileName);
-                yield return DownloadToFile(resourcePath, filePath, fileName);
+                yield return DownloadToFile(resourcePath, filePath, fileName, 600);
 
                 videoDownloads.Remove(fileName);
                 if (File.Exists(filePath))
@@ -248,38 +251,93 @@ namespace iiMenu.Libraries.Core
         }
 
         public static readonly Dictionary<string, Texture2D> textureUrlDictionary = new Dictionary<string, Texture2D>();
+        private static readonly HashSet<string> textureReady = new HashSet<string>();
+        private static readonly HashSet<string> textureDownloads = new HashSet<string>();
+        private static readonly Dictionary<string, float> textureRetryAt = new Dictionary<string, float>();
+        private const float TextureRetrySeconds = 30f;
+        private const int TextureTimeoutSeconds = 20;
+
+        /// <summary>True once the image behind this URL has real pixels (it was on disk or finished downloading).</summary>
+        public static bool IsTextureReady(string resourcePath) =>
+            textureReady.Contains(resourcePath);
+
+        /// <summary>
+        /// Never blocks. Returns the texture right away; if the image still has to be downloaded the texture is a 2x2
+        /// placeholder that is filled in place when the download finishes, so anything already using it updates by itself.
+        /// A failed or timed out download is retried after a cooldown instead of freezing the game.
+        /// </summary>
         public static Texture2D LoadTextureFromURL(string resourcePath, string fileName)
         {
-            if (textureUrlDictionary.TryGetValue(resourcePath, out Texture2D existingTexture))
-                return existingTexture;
-
             string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
-            string directory = Path.GetDirectoryName(filePath);
-            if (!Directory.Exists(directory))
 
-                Directory.CreateDirectory(directory);
-
-            if (!File.Exists(filePath))
+            if (textureUrlDictionary.TryGetValue(resourcePath, out Texture2D existingTexture))
             {
-                Logs.Log("Downloading " + fileName);
-                try
+                if (!textureReady.Contains(resourcePath) && !textureDownloads.Contains(resourcePath)
+                    && (!textureRetryAt.TryGetValue(resourcePath, out float retryAt) || Time.time >= retryAt))
                 {
-                    using WebClient stream = new WebClient();
-                    stream.DownloadFile(resourcePath, filePath);
+                    if (File.Exists(filePath))
+                        FinishTexture(existingTexture, resourcePath, filePath, fileName);
+                    else
+                        Coroutines.instance.StartCoroutine(DownloadTexture(existingTexture, resourcePath, filePath, fileName));
                 }
-                catch (System.Exception e)
-                {
-                    Logs.LogError($"Failed to download {fileName}: {e.Message}");
-                    try { File.Delete(filePath); } catch (System.Exception swallowed) { Logs.Debug(swallowed); }
-                    return new Texture2D(2, 2); // not cached, so a later call retries
-                }
+
+                return existingTexture;
             }
 
-            Texture2D texture = LoadTextureFromFile(fileName);
+            string directory = Path.GetDirectoryName(filePath);
+            if (!Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
 
-            textureUrlDictionary[resourcePath] = texture;
+            if (File.Exists(filePath))
+            {
+                Texture2D onDisk = LoadTextureFromFile(fileName);
+                textureUrlDictionary[resourcePath] = onDisk;
+                textureReady.Add(resourcePath);
+                return onDisk;
+            }
 
-            return texture;
+            Texture2D placeholder = new Texture2D(2, 2);
+            textureUrlDictionary[resourcePath] = placeholder;
+            Coroutines.instance.StartCoroutine(DownloadTexture(placeholder, resourcePath, filePath, fileName));
+            return placeholder;
+        }
+
+        private static IEnumerator DownloadTexture(Texture2D target, string url, string filePath, string fileName)
+        {
+            textureDownloads.Add(url);
+            Logs.Log("Downloading " + fileName);
+
+            yield return DownloadToFile(url, filePath, fileName, TextureTimeoutSeconds);
+
+            textureDownloads.Remove(url);
+
+            if (File.Exists(filePath))
+                FinishTexture(target, url, filePath, fileName);
+            else
+                textureRetryAt[url] = Time.time + TextureRetrySeconds;
+        }
+
+        // Fills the texture from the saved file. A file that is not an image (an error page) is deleted so it cannot stick.
+        private static void FinishTexture(Texture2D target, string url, string filePath, string fileName)
+        {
+            try
+            {
+                if (target != null && target.LoadImage(File.ReadAllBytes(filePath)))
+                {
+                    textureFileDirectory[fileName] = target;
+                    textureReady.Add(url);
+                    return;
+                }
+
+                Logs.LogError($"{fileName} is not a valid image, deleting it.");
+                File.Delete(filePath);
+            }
+            catch (System.Exception e)
+            {
+                Logs.LogError($"Failed to read {fileName}: {e.Message}");
+            }
+
+            textureRetryAt[url] = Time.time + TextureRetrySeconds;
         }
 
         public static readonly Dictionary<string, Texture2D> textureFileDirectory = new Dictionary<string, Texture2D>();
