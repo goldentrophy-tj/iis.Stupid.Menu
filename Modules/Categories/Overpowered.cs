@@ -3036,7 +3036,7 @@ namespace iiMenu.Modules.Categories
         private static bool ghostLabDoorOpenState = true;
 
         private static GhostLabReliableState GetGhostLabState() =>
-            UnityEngine.Object.FindObjectsByType<GhostLabReliableState>(FindObjectsSortMode.None).FirstOrDefault();
+            GetAllType<GhostLabReliableState>().FirstOrDefault();
 
         /// <summary>
         /// RemoteEntranceDoorState only gates on the receiving view's
@@ -3089,7 +3089,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!Networking.InRoom || Time.time < ghostLabCrashDelay) return;
 
-            GhostLabReliableState[] states = UnityEngine.Object.FindObjectsByType<GhostLabReliableState>(FindObjectsSortMode.None);
+            GhostLabReliableState[] states = GetAllType<GhostLabReliableState>();
             if (states == null || states.Length == 0) return;
 
             ghostLabCrashDelay = Time.time + 0.05f;
@@ -3107,7 +3107,7 @@ namespace iiMenu.Modules.Categories
                 ghostLabCrashDelay = Time.time + 0.05f;
 
                 NetPlayer targetPlayer = gunTarget.GetPlayer();
-                GhostLabReliableState[] states = UnityEngine.Object.FindObjectsByType<GhostLabReliableState>(FindObjectsSortMode.None);
+                GhostLabReliableState[] states = GetAllType<GhostLabReliableState>();
                 foreach (GhostLabReliableState state in states)
                     state.SendRPC("RemoteSingleDoorState", targetPlayer, -1);
 
@@ -3130,7 +3130,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!Networking.InRoom || Time.time < whackAMoleDelay) return;
 
-            WhackAMole[] moles = UnityEngine.Object.FindObjectsByType<WhackAMole>(FindObjectsSortMode.None);
+            WhackAMole[] moles = GetAllType<WhackAMole>();
             if (moles == null || moles.Length == 0) return;
 
             whackAMoleDelay = Time.time + 0.25f;
@@ -3148,7 +3148,7 @@ namespace iiMenu.Modules.Categories
                 whackAMoleDelay = Time.time + 0.25f;
 
                 NetPlayer targetPlayer = gunTarget.GetPlayer();
-                WhackAMole[] moles = UnityEngine.Object.FindObjectsByType<WhackAMole>(FindObjectsSortMode.None);
+                WhackAMole[] moles = GetAllType<WhackAMole>();
                 foreach (WhackAMole mole in moles)
                     mole.GetView.RPC("WhackAMoleButtonPressed", targetPlayer.GetPlayerRef());
 
@@ -3171,7 +3171,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!Networking.InRoom || Time.time < cauldronDelay) return;
 
-            MagicCauldron[] cauldrons = UnityEngine.Object.FindObjectsByType<MagicCauldron>(FindObjectsSortMode.None);
+            MagicCauldron[] cauldrons = GetAllType<MagicCauldron>();
             if (cauldrons == null || cauldrons.Length == 0) return;
 
             cauldronDelay = Time.time + 0.1f;
@@ -3190,7 +3190,7 @@ namespace iiMenu.Modules.Categories
                 cauldronDelay = Time.time + 0.1f;
 
                 NetPlayer targetPlayer = gunTarget.GetPlayer();
-                MagicCauldron[] cauldrons = UnityEngine.Object.FindObjectsByType<MagicCauldron>(FindObjectsSortMode.None);
+                MagicCauldron[] cauldrons = GetAllType<MagicCauldron>();
                 foreach (MagicCauldron cauldron in cauldrons)
                     cauldron.SendRPC("OnIngredientAdd", targetPlayer, UnityEngine.Random.Range(0, 8));
 
@@ -3213,7 +3213,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!Networking.InRoom || Time.time < skeletonScareDelay) return;
 
-            SecondLookSkeletonSynchValues[] skeletons = UnityEngine.Object.FindObjectsByType<SecondLookSkeletonSynchValues>(FindObjectsSortMode.None);
+            SecondLookSkeletonSynchValues[] skeletons = GetAllType<SecondLookSkeletonSynchValues>();
             if (skeletons == null || skeletons.Length == 0) return;
 
             skeletonScareDelay = Time.time + 0.5f;
@@ -3234,7 +3234,7 @@ namespace iiMenu.Modules.Categories
                 skeletonScareDelay = Time.time + 0.5f;
 
                 NetPlayer targetPlayer = gunTarget.GetPlayer();
-                SecondLookSkeletonSynchValues[] skeletons = UnityEngine.Object.FindObjectsByType<SecondLookSkeletonSynchValues>(FindObjectsSortMode.None);
+                SecondLookSkeletonSynchValues[] skeletons = GetAllType<SecondLookSkeletonSynchValues>();
                 foreach (SecondLookSkeletonSynchValues skeleton in skeletons)
                 {
                     skeleton.SendRPC("RemoteActivateGhost", targetPlayer);
@@ -3260,7 +3260,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!Networking.InRoom || Time.time < partyMergeDelay) return;
 
-            FriendshipGroupDetection detector = UnityEngine.Object.FindObjectsByType<FriendshipGroupDetection>(FindObjectsSortMode.None).FirstOrDefault();
+            FriendshipGroupDetection detector = GetAllType<FriendshipGroupDetection>().FirstOrDefault();
             if (detector == null) return;
 
             partyMergeDelay = Time.time + 0.25f;

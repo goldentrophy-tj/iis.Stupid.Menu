@@ -200,48 +200,11 @@ namespace iiMenu.Frontend
             }
             if (isSearching)
             {
-                List<Module> searchedMods = new List<Module>();
-                if (nonGlobalSearch && Manager.CurrentCategoryName != "Main")
-                {
-                    foreach (Module v in Manager.modules[Manager.CurrentCategoryName])
-                    {
-                        try
-                        {
-                            List<string> texts = v.aliases == null ? new List<string>() : v.aliases.ToList();
-                            texts.Add(v.RenderName);
-
-                            if (texts.Any(buttonText => buttonText.ClearTags().Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower())))
-                                searchedMods.Add(v);
-                        }
-                        catch { }
-                    }
-                }
-                else
-                {
-                    foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                    {
-                        Module[] buttonInfos = categoryEntry.Value;
-                        foreach (Module v in buttonInfos)
-                        {
-                            try
-                            {
-                                if (((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin) || (v.detected && !allowDetected) || (v.legacy && !allowLegacy))
-                                    continue;
-
-                                List<string> texts = v.aliases == null ? new List<string>() : v.aliases.ToList();
-                                texts.Add(v.RenderName);
-
-                                if (texts.Any(buttonText => buttonText.ClearTags().Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower())))
-                                    searchedMods.Add(v);
-                            }
-                            catch { }
-                        }
-                    }
-                }
+                List<Module> searchedMods = SearchModules();
 
                 if (searchedMods.Count > 0)
                 {
-                    Module[] buttons = StringsToInfos(Alphabetize(InfosToStrings(searchedMods.ToArray())));
+                    Module[] buttons = AlphabetizeModules(searchedMods.ToArray());
                     Module button = buttons[0];
 
                     if (button.incremental)

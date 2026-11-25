@@ -321,7 +321,7 @@ namespace iiMenu.Frontend
                     watchText.SafeSetText(text);
 
                     if (watchIndicatorMat == null)
-                        watchIndicatorMat = new Material(Shader.Find("GorillaTag/UberShader"));
+                        watchIndicatorMat = new Material(GameObj.FindShader("GorillaTag/UberShader"));
 
                     watchIndicatorMat.color = toSortOf[watchMenuIndex].enabled ? buttonColors[1].GetCurrentColor() : buttonColors[0].GetCurrentColor();
                     Watches[0].indicator.material = watchIndicatorMat;

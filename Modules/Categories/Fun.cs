@@ -913,7 +913,7 @@ namespace iiMenu.Modules.Categories
             jumpscareObject.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
             Object.Destroy(jumpscareObject.GetComponent<Collider>());
 
-            Material jumpscareMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            Material jumpscareMaterial = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
 
             jumpscareMaterial.SetFloat("_Surface", 1);
             jumpscareMaterial.SetFloat("_Blend", 0);

@@ -351,7 +351,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// </summary>
         public static void HardAimbot()
         {
-            foreach (SlingshotProjectile projectile in UnityEngine.Object.FindObjectsByType<SlingshotProjectile>(FindObjectsSortMode.None))
+            foreach (SlingshotProjectile projectile in GetAllType<SlingshotProjectile>())
             {
                 if (projectile == null)
                     continue;
@@ -374,7 +374,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// </summary>
         public static void SoftAimbot()
         {
-            foreach (SlingshotProjectile projectile in UnityEngine.Object.FindObjectsByType<SlingshotProjectile>(FindObjectsSortMode.None))
+            foreach (SlingshotProjectile projectile in GetAllType<SlingshotProjectile>())
             {
                 if (projectile == null)
                     continue;

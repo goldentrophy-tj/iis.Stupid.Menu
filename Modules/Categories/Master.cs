@@ -2710,7 +2710,7 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            grayZones = UnityEngine.Object.FindObjectsByType<GreyZoneManager>(FindObjectsSortMode.None);
+            grayZones = GetAllType<GreyZoneManager>();
             foreach (GreyZoneManager zone in grayZones)
             {
                 zone.forceTimeOfDayToNight = true;
@@ -2732,7 +2732,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-        public static void EnableSpamGrayZone() => grayZones = UnityEngine.Object.FindObjectsByType<GreyZoneManager>(FindObjectsSortMode.None);
+        public static void EnableSpamGrayZone() => grayZones = GetAllType<GreyZoneManager>();
 
         public static void SpamGrayZone()
         {

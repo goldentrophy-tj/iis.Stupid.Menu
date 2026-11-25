@@ -185,7 +185,7 @@ namespace iiMenu.Modules.Classes
             Renderer PointerRenderer = GunPointer.GetComponent<Renderer>();
 
             if (PointerRenderer.sharedMaterial.shader.name != "GUI/Text Shader")
-                PointerRenderer.material.shader = Shader.Find("GUI/Text Shader");
+                PointerRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
 
             PointerRenderer.material.color = gunLocked || GetGunInput(true) ? buttonColors[1].GetCurrentColor() : buttonColors[0].GetCurrentColor();
 
@@ -197,7 +197,7 @@ namespace iiMenu.Modules.Classes
                 GameObject Particle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Particle.transform.position = EndPosition;
                 Particle.transform.localScale = Vector3.one * (0.025f * (scaleWithPlayer ? References.Player.scale : 1f));
-                Particle.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                Particle.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                 Particle.AddComponent<CustomParticle>();
                 UnityEngine.Object.Destroy(Particle.GetComponent<Collider>());
             }
@@ -215,7 +215,7 @@ namespace iiMenu.Modules.Classes
 
             GunLine.gameObject.SetActive(true);
             if (GunLine.material.shader.name != "GUI/Text Shader")
-                GunLine.material.shader = Shader.Find("GUI/Text Shader");
+                GunLine.material.shader = GameObj.FindShader("GUI/Text Shader");
             GunLine.startColor = backgroundColor.GetCurrentColor();
             GunLine.endColor = backgroundColor.GetCurrentColor(0.5f);
             GunLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);

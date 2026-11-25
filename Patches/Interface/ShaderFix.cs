@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Extensions;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,7 +37,7 @@ namespace iiMenu.Patches.Interface
             else if (transparentMenu)
             {
                 Material material = __result.GetComponent<Renderer>().material;
-                material.shader = Shader.Find(shinyMenu ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit");
+                material.shader = GameObj.FindShader(shinyMenu ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit");
 
                 material.SetFloat("_Surface", 1);
                 material.SetFloat("_Blend", 0);
@@ -47,7 +48,7 @@ namespace iiMenu.Patches.Interface
                 material.renderQueue = (int)RenderQueue.Transparent;
             }
             else
-                __result.GetComponent<Renderer>().material.shader = Shader.Find(shinyMenu ? "Universal Render Pipeline/Lit" : "GorillaTag/UberShader");
+                __result.GetComponent<Renderer>().material.shader = GameObj.FindShader(shinyMenu ? "Universal Render Pipeline/Lit" : "GorillaTag/UberShader");
 
             __result.GetComponent<Renderer>().material.color = backgroundColor.GetColor(0);
         }

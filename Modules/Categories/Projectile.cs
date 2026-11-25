@@ -1381,7 +1381,7 @@ namespace iiMenu.Modules.Categories
                     Object.Destroy(newCheckpoint.GetComponent<SphereCollider>());
                     newCheckpoint.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
                     newCheckpoint.transform.position = References.RightHand.position;
-                    newCheckpoint.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    newCheckpoint.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     newCheckpoint.GetComponent<Renderer>().material.color = new Color(1f, 0f, 0f, 0.3f);
                     flingZones.Add(newCheckpoint);
                 }

@@ -126,7 +126,7 @@ namespace iiMenu.Libraries.Networking
 
                     if (iconMaterial == null)
                     {
-                        iconMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                        iconMaterial = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
 
                         iconMaterial.SetFloat("_Surface", 1);
                         iconMaterial.SetFloat("_Blend", 0);

@@ -615,7 +615,7 @@ namespace iiMenu.Modules.Categories
                 case 5:
                     platform.AddComponent<GorillaSurfaceOverride>().overrideIndex = 29;
                     if (glass == null)
-                        glass = new Material(Shader.Find("GUI/Text Shader"));
+                        glass = new Material(GameObj.FindShader("GUI/Text Shader"));
 
                     platformRenderer.material = glass;
                     break;
@@ -779,7 +779,7 @@ namespace iiMenu.Modules.Categories
                 GameObject platform = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Object.Destroy(platform.GetComponent<BoxCollider>());
                 platform.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
-                platform.GetComponent<Renderer>().material.shader = Shader.Find("GorillaTag/UberShader");
+                platform.GetComponent<Renderer>().material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 platform.transform.localScale = new Vector3(0.025f, 0.3f, 0.4f);
                 platform.transform.position = References.RightHand.position;
                 platform.transform.rotation = References.RightHand.rotation;
@@ -795,7 +795,7 @@ namespace iiMenu.Modules.Categories
                 GameObject platform = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Object.Destroy(platform.GetComponent<BoxCollider>());
                 platform.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
-                platform.GetComponent<Renderer>().material.shader = Shader.Find("GorillaTag/UberShader");
+                platform.GetComponent<Renderer>().material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 platform.transform.localScale = new Vector3(0.025f, 0.3f, 0.4f);
                 platform.transform.position = NewPointer.transform.position;
                 platform.transform.rotation = Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360));
@@ -1275,7 +1275,7 @@ namespace iiMenu.Modules.Categories
                 liner.useWorldSpace = true;
                 liner.SetPosition(0, start);
                 liner.SetPosition(1, end);
-                liner.material.shader = Shader.Find("GorillaTag/UberShader");
+                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 Object.Destroy(line, Time.deltaTime);
                 return;
             }
@@ -1297,7 +1297,7 @@ namespace iiMenu.Modules.Categories
                 web.startWidth = 0.025f;
                 web.endWidth = 0.025f;
                 web.useWorldSpace = true;
-                web.material.shader = Shader.Find("GorillaTag/UberShader");
+                web.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 web.positionCount = steps;
 
                 for (int i = 0; i < steps; i++)
@@ -1382,7 +1382,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                liner.material.shader = Shader.Find("Sprites/Default");
+                liner.material.shader = GameObj.FindShader("Sprites/Default");
                 liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
                 liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
                 liner.startWidth = 0.025f;
@@ -1444,7 +1444,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                liner.material.shader = Shader.Find("Sprites/Default");
+                liner.material.shader = GameObj.FindShader("Sprites/Default");
                 liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
                 liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
                 liner.startWidth = 0.025f;
@@ -1492,7 +1492,7 @@ namespace iiMenu.Modules.Categories
                 liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
                 liner.SetPosition(0, References.LeftHand.position);
                 liner.SetPosition(1, leftgrapplePoint);
-                liner.material.shader = Shader.Find("GorillaTag/UberShader");
+                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 Object.Destroy(line, Time.deltaTime);
             }
             else
@@ -1506,7 +1506,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                liner.material.shader = Shader.Find("Sprites/Default");
+                liner.material.shader = GameObj.FindShader("Sprites/Default");
                 liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
                 liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
                 liner.startWidth = 0.025f;
@@ -1551,7 +1551,7 @@ namespace iiMenu.Modules.Categories
                 liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
                 liner.SetPosition(0, References.RightHand.position);
                 liner.SetPosition(1, rightgrapplePoint);
-                liner.material.shader = Shader.Find("GorillaTag/UberShader");
+                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 Object.Destroy(line, Time.deltaTime);
             }
             else
@@ -1565,7 +1565,7 @@ namespace iiMenu.Modules.Categories
                     liner.numCapVertices = 10;
                     liner.numCornerVertices = 5;
                 }
-                liner.material.shader = Shader.Find("Sprites/Default");
+                liner.material.shader = GameObj.FindShader("Sprites/Default");
                 liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
                 liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
                 liner.startWidth = 0.025f;
@@ -2733,7 +2733,7 @@ namespace iiMenu.Modules.Categories
                     Object.Destroy(newCheckpoint.GetComponent<SphereCollider>());
                     newCheckpoint.transform.localScale = new Vector3(0.2f, 0.2f, 0.2f);
                     newCheckpoint.transform.position = References.RightHand.position;
-                    newCheckpoint.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    newCheckpoint.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     newCheckpoint.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
 
                     GameObject MeshHolder = new GameObject("Label");
@@ -2742,7 +2742,7 @@ namespace iiMenu.Modules.Categories
                     TextMeshPro newMesh = MeshHolder.AddComponent<TextMeshPro>();
 
                     Renderer MeshRender = newMesh.GetComponent<Renderer>();
-                    MeshRender.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    MeshRender.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     newMesh.fontSize = 1.2f;
                     newMesh.SafeSetFont(activeFont);
                     newMesh.SafeSetFontStyle(activeFontStyle);
@@ -2851,7 +2851,7 @@ namespace iiMenu.Modules.Categories
                     pearl.transform.localScale = new Vector3(0.1f, 0.1f, 0.01f);
                     if (pearlmat == null)
                     {
-                        pearlmat = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+                        pearlmat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
                         {
                             color = Color.white
                         };

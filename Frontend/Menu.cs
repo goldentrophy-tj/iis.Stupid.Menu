@@ -180,7 +180,7 @@ namespace iiMenu.Frontend
                             pride.filterMode = FilterMode.Point;
                             pride.wrapMode = TextureWrapMode.Clamp;
                         }
-                        menuBackgroundRenderer.material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                        menuBackgroundRenderer.material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                         menuBackgroundRenderer.material.color = Color.white;
                         menuBackgroundRenderer.material.mainTexture = pride;
                         break;
@@ -191,7 +191,7 @@ namespace iiMenu.Frontend
                             trans.filterMode = FilterMode.Point;
                             trans.wrapMode = TextureWrapMode.Clamp;
                         }
-                        menuBackgroundRenderer.material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                        menuBackgroundRenderer.material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                         menuBackgroundRenderer.material.color = Color.white;
                         menuBackgroundRenderer.material.mainTexture = trans;
                         break;
@@ -202,7 +202,7 @@ namespace iiMenu.Frontend
                             gay.filterMode = FilterMode.Point;
                             gay.wrapMode = TextureWrapMode.Clamp;
                         }
-                        menuBackgroundRenderer.material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                        menuBackgroundRenderer.material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                         menuBackgroundRenderer.material.color = Color.white;
                         menuBackgroundRenderer.material.mainTexture = gay;
                         break;
@@ -228,7 +228,7 @@ namespace iiMenu.Frontend
                             videoPlayer.targetTexture = rt;
                         }
 
-                        menuBackgroundRenderer.material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                        menuBackgroundRenderer.material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                         menuBackgroundRenderer.material.color = Color.white;
                         menuBackgroundRenderer.material.SetTexture("_BaseMap", videoPlayer.targetTexture);
 
@@ -241,7 +241,7 @@ namespace iiMenu.Frontend
             {
                 if (customMenuBackground)
                 {
-                    menuBackground.GetComponent<Renderer>().material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                    menuBackground.GetComponent<Renderer>().material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                     menuBackground.GetComponent<Renderer>().material.color = Color.white;
                     menuBackground.GetComponent<Renderer>().material.mainTexture = customMenuBackgroundImage;
                 }
@@ -586,49 +586,8 @@ namespace iiMenu.Frontend
                 {
                     if (isSearching)
                     {
-                        List<Module> searchedMods = new List<Module>();
-
-                        if (nonGlobalSearch && Manager.CurrentCategoryName != "Main")
-                        {
-                            foreach (Module v in Manager.modules[Manager.CurrentCategoryName])
-                            {
-                                try
-                                {
-                                    List<string> texts = v.aliases == null ? new List<string>() : v.aliases.ToList();
-                                    texts.Add(v.RenderName);
-
-                                    if (texts.Any(buttonText => buttonText.ClearTags().Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower())))
-                                        searchedMods.Add(v);
-                                }
-                                catch { }
-                            }
-                        }
-                        else
-                        {
-                            foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                            {
-                                Module[] buttonlist = categoryEntry.Value;
-                                foreach (Module v in buttonlist)
-                                {
-                                    try
-                                    {
-                                        if (((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin) || (v.detected && !allowDetected)
-                                            || (v.legacy && !allowLegacy))
-                                            continue;
-
-                                        List<string> texts = v.aliases == null ? new List<string>() : v.aliases.ToList();
-                                        texts.Add(v.RenderName);
-
-                                        if (texts.Any(buttonText => buttonText.ClearTags().Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower())))
-                                            searchedMods.Add(v);
-                                    }
-                                    catch { }
-                                }
-                            }
-                        }
-
                         buttonIndexOffset += 1;
-                        renderButtons = searchedMods.ToArray();
+                        renderButtons = SearchModules().ToArray();
                     }
                     else if (annoyingMode && Random.Range(1, 5) == 3)
                     {
@@ -692,7 +651,7 @@ namespace iiMenu.Frontend
                     }
 
                     if (Manager.GetIndex("Alphabetize Menu").enabled || isSearching)
-                        renderButtons = StringsToInfos(Alphabetize(InfosToStrings(renderButtons)));
+                        renderButtons = AlphabetizeModules(renderButtons);
 
                     if (!longMenu)
                         renderButtons = renderButtons
@@ -725,12 +684,12 @@ namespace iiMenu.Frontend
                     UnityEngine.Object.Destroy(particle.GetComponent<BoxCollider>());
                     UnityEngine.Object.Destroy(particle, 2f);
 
-                    particle.GetComponent<Renderer>().material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                    particle.GetComponent<Renderer>().material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
                     particle.GetComponent<Renderer>().material.color = Color.white;
 
                     if (cannabisMat == null)
                     {
-                        cannabisMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+                        cannabisMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
                         {
                             color = Color.white
                         };
@@ -763,7 +722,6 @@ namespace iiMenu.Frontend
 
         private static readonly List<Transform> innerOutlineEnds = new List<Transform>();
 
-        // The outline is a child of the background, so its end bars get stretched with it. Keep them 0.005 thick against the edges.
         private static void FitInnerOutline()
         {
             if (menuBackground == null)

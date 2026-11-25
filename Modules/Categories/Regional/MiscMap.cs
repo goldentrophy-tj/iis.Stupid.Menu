@@ -127,7 +127,7 @@ namespace iiMenu.Modules.Categories.Regional
         /// </summary>
         public static void GrabGhostReactorCores()
         {
-            foreach (GameEntity entity in UnityEngine.Object.FindObjectsByType<GameEntity>(FindObjectsSortMode.None))
+            foreach (GameEntity entity in GetAllType<GameEntity>())
             {
                 if (entity == null || !entity.name.Contains("GhostReactorCollectibleCore"))
                     continue;
@@ -142,7 +142,7 @@ namespace iiMenu.Modules.Categories.Regional
         /// </summary>
         public static void GrabGhostReactorSeeds()
         {
-            foreach (GameEntity entity in UnityEngine.Object.FindObjectsByType<GameEntity>(FindObjectsSortMode.None))
+            foreach (GameEntity entity in GetAllType<GameEntity>())
             {
                 if (entity == null || !entity.name.Contains("GhostReactorCollectibleSentientCore"))
                     continue;
@@ -189,7 +189,7 @@ namespace iiMenu.Modules.Categories.Regional
         /// </summary>
         public static void CompleteMonkeBizQuests()
         {
-            foreach (QuestDisplay display in UnityEngine.Object.FindObjectsByType<QuestDisplay>(FindObjectsSortMode.None))
+            foreach (QuestDisplay display in GetAllType<QuestDisplay>())
             {
                 display.quest.ApplySavedProgress(display.quest.requiredOccurenceCount);
                 display.quest.RemoveEventListener();

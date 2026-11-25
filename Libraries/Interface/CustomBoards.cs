@@ -76,7 +76,7 @@ namespace iiMenu.Libraries.Interface
 
                             if (_screenRed == null)
                             {
-                                _screenRed = new Material(Shader.Find("GorillaTag/UberShader"))
+                                _screenRed = new Material(GameObj.FindShader("GorillaTag/UberShader"))
                                 {
                                     color = new Color32(226, 73, 41, 255)
                                 };
@@ -84,7 +84,7 @@ namespace iiMenu.Libraries.Interface
 
                             if (_screenBlack == null)
                             {
-                                _screenBlack = new Material(Shader.Find("GorillaTag/UberShader"))
+                                _screenBlack = new Material(GameObj.FindShader("GorillaTag/UberShader"))
                                 {
                                     color = new Color32(39, 34, 28, 255)
                                 };
@@ -163,14 +163,14 @@ namespace iiMenu.Libraries.Interface
         private static Material _screenBlack;
 
         public static bool CustomBoardTextEnabled = true;
-        private static Material _boardMaterial = new Material(Shader.Find("GorillaTag/UberShader"));
+        private static Material _boardMaterial = new Material(GameObj.FindShader("GorillaTag/UberShader"));
         public static Material BoardMaterial
         {
             get => _boardMaterial;
             set
             {
                 if (value == null)
-                    value = new Material(Shader.Find("GorillaTag/UberShader"));
+                    value = new Material(GameObj.FindShader("GorillaTag/UberShader"));
 
                 _boardMaterial = value;
                 instance.ReloadBoards();

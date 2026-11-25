@@ -79,7 +79,7 @@ namespace iiMenu.Modules.Categories
                 urpGlass.transform.SetParent(GorillaTagger.Instance.headCollider.transform, false);
                 urpGlass.transform.localPosition = new Vector3(0f, 0f, 0.25f);
                 urpGlass.transform.localScale = new Vector3(10f, 10f, 0f);
-                urpGlass.GetComponent<Renderer>().material.shader = Shader.Find("GorillaTag/URPScryGlass");
+                urpGlass.GetComponent<Renderer>().material.shader = GameObj.FindShader("GorillaTag/URPScryGlass");
                 urpGlass.GetComponent<Renderer>().material.color = Color.clear;
             }
         }
@@ -240,7 +240,7 @@ namespace iiMenu.Modules.Categories
                 line.numCornerVertices = 5;
             }
 
-            line.material.shader = Shader.Find("GUI/Text Shader");
+            line.material.shader = GameObj.FindShader("GUI/Text Shader");
             line.startWidth = 0.025f;
             line.endWidth = 0.025f;
             line.positionCount = 25;
@@ -305,7 +305,7 @@ namespace iiMenu.Modules.Categories
             Object.Destroy(box.GetComponent<BoxCollider>());
 
             box.transform.localScale = new Vector3(0.5f, 0.5f, 0f);
-            box.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+            box.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
             return box;
         }
 
@@ -319,7 +319,7 @@ namespace iiMenu.Modules.Categories
 
             Renderer boxRenderer = box.GetComponent<Renderer>();
             boxRenderer.enabled = false;
-            boxRenderer.material.shader = Shader.Find("GUI/Text Shader");
+            boxRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
 
             float thickness = thin ? 0.025f : 0.1f;
             float length = thin ? 1.025f : 1.1f;
@@ -366,7 +366,7 @@ namespace iiMenu.Modules.Categories
 
                 meshFilter = wireframeObj.AddComponent<MeshFilter>();
                 meshRenderer = wireframeObj.AddComponent<MeshRenderer>();
-                meshRenderer.material = new Material(Shader.Find("GUI/Text Shader"))
+                meshRenderer.material = new Material(GameObj.FindShader("GUI/Text Shader"))
                 {
                     color = Color.green
                 };
@@ -479,7 +479,7 @@ namespace iiMenu.Modules.Categories
                     Rect[] rects = spriteSheet.PackTextures(textureList.ToArray(), 2, maxSize);
 
                     _infoSpriteAsset.spriteSheet = spriteSheet;
-                    _infoSpriteAsset.material = new Material(Shader.Find("TextMeshPro/Sprite"))
+                    _infoSpriteAsset.material = new Material(GameObj.FindShader("TextMeshPro/Sprite"))
                     {
                         mainTexture = spriteSheet
                     };
@@ -942,7 +942,7 @@ namespace iiMenu.Modules.Categories
             Renderer visualizeRenderer = visualizeGO.GetComponent<Renderer>();
             Color clr = color;
             clr.a = alpha;
-            visualizeRenderer.material.shader = Shader.Find("GUI/Text Shader");
+            visualizeRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
             visualizeRenderer.material.color = clr;
         }
 
@@ -1352,7 +1352,7 @@ namespace iiMenu.Modules.Categories
 
                     trailRenderer.minVertexDistance = 0.05f;
 
-                    trailRenderer.material.shader = Shader.Find("GUI/Text Shader");
+                    trailRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                     trailRenderer.time = float.PositiveInfinity;
 
                     trailRenderer.startColor = Color.black;
@@ -1396,7 +1396,7 @@ namespace iiMenu.Modules.Categories
 
             if (tapMat == null)
             {
-                tapMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                tapMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
                 tapMat.SetFloat("_Surface", 1);
                 tapMat.SetFloat("_Blend", 0);
                 tapMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -1941,7 +1941,7 @@ namespace iiMenu.Modules.Categories
                     Object.Destroy(box.GetComponent<BoxCollider>());
 
                     box.transform.localScale = new Vector3(0.5f, 0.5f, 0f);
-                    box.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    box.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
 
                     hitboxESP.Add(vrrig, box);
                 }
@@ -2092,7 +2092,7 @@ namespace iiMenu.Modules.Categories
                     localTrajectoryLine.numCapVertices = 10;
                     localTrajectoryLine.numCornerVertices = 5;
                 }
-                localTrajectoryLine.material.shader = Shader.Find("GUI/Text Shader");
+                localTrajectoryLine.material.shader = GameObj.FindShader("GUI/Text Shader");
                 localTrajectoryLine.startWidth = 0.025f;
                 localTrajectoryLine.endWidth = 0.025f;
                 localTrajectoryLine.positionCount = 25;
@@ -3256,7 +3256,7 @@ namespace iiMenu.Modules.Categories
                             infoBg.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                             Object.Destroy(infoBg.GetComponent<Collider>());
                             LineRenderer rendererInfo = infoBg.AddComponent<LineRenderer>();
-                            rendererInfo.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : Shader.Find("Sprites/Default");
+                            rendererInfo.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererInfo.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
                             rendererInfo.numCapVertices = 10;
                             rendererInfo.numCornerVertices = 5;
@@ -3272,7 +3272,7 @@ namespace iiMenu.Modules.Categories
                             nameBg.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                             Object.Destroy(nameBg.GetComponent<Collider>());
                             LineRenderer rendererName = nameBg.AddComponent<LineRenderer>();
-                            rendererName.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : Shader.Find("Sprites/Default");
+                            rendererName.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererName.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
                             rendererName.numCapVertices = 10;
                             rendererName.numCornerVertices = 5;
@@ -3418,7 +3418,7 @@ namespace iiMenu.Modules.Categories
                     background.name = "bg";
                     background.transform.SetParent(tagContainer.transform, false);
                     background.transform.localPosition = new Vector3(0, 0, 0.01f);
-                    background.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    background.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     background.GetComponent<Renderer>().material.color = new Color32(0, 0, 0, 128);
 
                     minecraftNameTags.Add(vrrig, tagContainer);
@@ -3538,7 +3538,7 @@ namespace iiMenu.Modules.Categories
 
         public static void FixRigColors()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body") && vrrig.mainSkin.sharedMaterial.shader == Shader.Find("GorillaTag/UberShader")))
+            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body") && vrrig.mainSkin.sharedMaterial.shader == GameObj.FindShader("GorillaTag/UberShader")))
                 vrrig.mainSkin.material.color = vrrig.playerColor;
         }
         public static void EnableRemoveLeaves()
@@ -3838,7 +3838,7 @@ namespace iiMenu.Modules.Categories
 
                     if (platformMat == null)
                     {
-                        platformMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                        platformMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
 
                         platformMat.SetFloat("_Surface", 1);
                         platformMat.SetFloat("_Blend", 0);
@@ -3877,10 +3877,10 @@ namespace iiMenu.Modules.Categories
                     indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Quad));
                     Object.Destroy(indicator.GetComponent<Collider>());
 
-                    indicator.GetComponent<Renderer>().material.shader = Shader.Find("GUI/Text Shader");
+                    indicator.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
 
                     if (platformEspMat == null)
-                        platformEspMat = new Material(Shader.Find("GUI/Text Shader"));
+                        platformEspMat = new Material(GameObj.FindShader("GUI/Text Shader"));
 
                     indicator.GetComponent<Renderer>().material = platformEspMat;
                     platformIndicators.Add(vrrig, indicator);
@@ -3929,7 +3929,7 @@ namespace iiMenu.Modules.Categories
 
                             if (voiceMat == null)
                             {
-                                voiceMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                                voiceMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
 
                                 if (voiceTxt == null)
                                     voiceTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visual/speak.png", $"Images/Mods/Visual/speak.png");
@@ -3987,7 +3987,7 @@ namespace iiMenu.Modules.Categories
                             Object.Destroy(volIndicator.GetComponent<Collider>());
 
                             if (voiceEspMat == null)
-                                voiceEspMat = new Material(Shader.Find("GUI/Text Shader"));
+                                voiceEspMat = new Material(GameObj.FindShader("GUI/Text Shader"));
 
                             if (voiceTxt == null)
                                 voiceTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visual/speak.png", $"Images/Mods/Visual/speak.png");
@@ -4045,7 +4045,7 @@ namespace iiMenu.Modules.Categories
 
                     if (gripEspMat == null)
                     {
-                        gripEspMat = new Material(Shader.Find("Sprites/Default"));
+                        gripEspMat = new Material(GameObj.FindShader("Sprites/Default"));
 
                         if (nameTagChams)
                         {
@@ -4113,7 +4113,7 @@ namespace iiMenu.Modules.Categories
         {
             l.transform.position = Controllers.GetTrueLeftHand().position;
             r.transform.position = Controllers.GetTrueRightHand().position;
-            References.LocalRig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+            References.LocalRig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
             References.LocalRig.mainSkin.material.color = new Color(References.LocalRig.mainSkin.sharedMaterial.color.r, References.LocalRig.mainSkin.sharedMaterial.color.g, References.LocalRig.mainSkin.sharedMaterial.color.b, 0f);
             UpdateLimbColor();
         }
@@ -4123,7 +4123,7 @@ namespace iiMenu.Modules.Categories
             Object.Destroy(l);
             Object.Destroy(r);
 
-            References.LocalRig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+            References.LocalRig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
             References.LocalRig.mainSkin.material.color = new Color(References.LocalRig.mainSkin.sharedMaterial.color.r, References.LocalRig.mainSkin.sharedMaterial.color.g, References.LocalRig.mainSkin.sharedMaterial.color.b, 1f);
         }
 
@@ -4157,7 +4157,7 @@ namespace iiMenu.Modules.Categories
                         LineHead.numCapVertices = 10;
                         LineHead.numCornerVertices = 5;
                     }
-                    LineHead.material.shader = Shader.Find("GUI/Text Shader");
+                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
                     Lines.Add(LineHead);
 
                     for (int i = 0; i < 19; i++)
@@ -4168,7 +4168,7 @@ namespace iiMenu.Modules.Categories
                             Line.numCapVertices = 10;
                             Line.numCornerVertices = 5;
                         }
-                        Line.material.shader = Shader.Find("GUI/Text Shader");
+                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
                         Lines.Add(Line);
                     }
 
@@ -4204,7 +4204,7 @@ namespace iiMenu.Modules.Categories
                     liner.startColor = color;
                     liner.endColor = color;
 
-                    liner.material.shader = Shader.Find("GUI/Text Shader");
+                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
 
                     liner.SetPosition(0, vrrig.mainSkin.bones[bones[i * 2]].position);
                     liner.SetPosition(1, vrrig.mainSkin.bones[bones[i * 2 + 1]].position);
@@ -4243,7 +4243,7 @@ namespace iiMenu.Modules.Categories
                         LineHead.numCapVertices = 10;
                         LineHead.numCornerVertices = 5;
                     }
-                    LineHead.material.shader = Shader.Find("GUI/Text Shader");
+                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
                     Lines.Add(LineHead);
 
                     for (int i = 0; i < 19; i++)
@@ -4254,7 +4254,7 @@ namespace iiMenu.Modules.Categories
                             Line.numCapVertices = 10;
                             Line.numCornerVertices = 5;
                         }
-                        Line.material.shader = Shader.Find("GUI/Text Shader");
+                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
                         Lines.Add(Line);
                     }
 
@@ -4294,7 +4294,7 @@ namespace iiMenu.Modules.Categories
                     liner.startColor = color;
                     liner.endColor = color;
 
-                    liner.material.shader = Shader.Find("GUI/Text Shader");
+                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
 
                     liner.enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
 
@@ -4339,7 +4339,7 @@ namespace iiMenu.Modules.Categories
                         LineHead.numCapVertices = 10;
                         LineHead.numCornerVertices = 5;
                     }
-                    LineHead.material.shader = Shader.Find("GUI/Text Shader");
+                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
                     Lines.Add(LineHead);
 
                     for (int i = 0; i < 19; i++)
@@ -4350,7 +4350,7 @@ namespace iiMenu.Modules.Categories
                             Line.numCapVertices = 10;
                             Line.numCornerVertices = 5;
                         }
-                        Line.material.shader = Shader.Find("GUI/Text Shader");
+                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
                         Lines.Add(Line);
                     }
 
@@ -4391,7 +4391,7 @@ namespace iiMenu.Modules.Categories
                     liner.startColor = color;
                     liner.endColor = color;
 
-                    liner.material.shader = Shader.Find("GUI/Text Shader");
+                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
 
                     liner.enabled = owner == target || theirTarget == Networking.LocalPlayer;
 
@@ -4414,7 +4414,7 @@ namespace iiMenu.Modules.Categories
             foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
             {
                 vrrig.skeleton.renderer.enabled = true;
-                vrrig.skeleton.renderer.material.shader = Shader.Find("GUI/Text Shader");
+                vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                 vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                 if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
                 if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, 0.5f); }
@@ -4441,7 +4441,7 @@ namespace iiMenu.Modules.Categories
                         if (vrrig.IsTagged() && !vrrig.isLocal)
                         {
                             vrrig.skeleton.renderer.enabled = true;
-                            vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                            vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                             vrrig.skeleton.renderer.material.color = vrrig.GetColor();
                             if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
                             if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, 0.5f); }
@@ -4449,7 +4449,7 @@ namespace iiMenu.Modules.Categories
                         else
                         {
                             vrrig.skeleton.renderer.enabled = false;
-                            vrrig.skeleton.renderer.material.shader = Shader.Find("GorillaTag/UberShader");
+                            vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                             if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
                                 vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                         }
@@ -4460,7 +4460,7 @@ namespace iiMenu.Modules.Categories
                     foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.IsTagged() && !vrrig.isLocal))
                     {
                         vrrig.skeleton.renderer.enabled = true;
-                        vrrig.skeleton.renderer.material.shader = Shader.Find("GUI/Text Shader");
+                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                         if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
                         if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
@@ -4472,7 +4472,7 @@ namespace iiMenu.Modules.Categories
                 foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
                 {
                     vrrig.skeleton.renderer.enabled = true;
-                    vrrig.skeleton.renderer.material.shader = Shader.Find("GUI/Text Shader");
+                    vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                     if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
                         vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                 }
@@ -4492,7 +4492,7 @@ namespace iiMenu.Modules.Categories
                 if (player == target)
                 {
                     vrrig.skeleton.renderer.enabled = true;
-                    vrrig.skeleton.renderer.material.shader = Shader.Find("GUI/Text Shader");
+                    vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                     vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                     if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
                     if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
@@ -4502,14 +4502,14 @@ namespace iiMenu.Modules.Categories
                     if (sillyComputer.GetTargetOf(player) == (NetPlayer)PhotonNetwork.LocalPlayer)
                     {
                         vrrig.skeleton.renderer.enabled = true;
-                        vrrig.skeleton.renderer.material.shader = Shader.Find("GUI/Text Shader");
+                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.skeleton.renderer.material.color = Color.red;
                         if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
                     }
                     else
                     {
                         vrrig.skeleton.renderer.enabled = false;
-                        vrrig.skeleton.renderer.material.shader = Shader.Find("GorillaTag/UberShader");
+                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                         if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
                             vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                     }
@@ -4522,7 +4522,7 @@ namespace iiMenu.Modules.Categories
             foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
             {
                 vrrig.skeleton.renderer.enabled = false;
-                vrrig.skeleton.renderer.material.shader = Shader.Find("GorillaTag/UberShader");
+                vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
                     vrrig.skeleton.renderer.material.color = vrrig.playerColor;
             }
@@ -4572,12 +4572,12 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     rig.mainSkin.material.color = color;
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                     if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                         rig.mainSkin.material.color = rig.playerColor;
                 }
@@ -4632,12 +4632,12 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     rig.mainSkin.material.color = color;
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                     if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                         rig.mainSkin.material.color = rig.playerColor;
                 }
@@ -4699,12 +4699,12 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     rig.mainSkin.material.color = color;
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                     if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                         rig.mainSkin.material.color = rig.playerColor;
                 }
@@ -4715,7 +4715,7 @@ namespace iiMenu.Modules.Categories
         {
             foreach (KeyValuePair<VRRig, SkinnedWireframeRenderer> pred in wireframes)
             {
-                pred.Key.mainSkin.sharedMaterial.shader = Shader.Find("GorillaTag/UberShader");
+                pred.Key.mainSkin.sharedMaterial.shader = GameObj.FindShader("GorillaTag/UberShader");
                 Object.Destroy(pred.Value);
             }
 
@@ -4938,7 +4938,7 @@ namespace iiMenu.Modules.Categories
             {
                 FixRigMaterialESPColors(vrrig);
 
-                vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                 vrrig.mainSkin.material.color = vrrig.playerColor;
                 if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
                 if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
@@ -4966,14 +4966,14 @@ namespace iiMenu.Modules.Categories
                         {
                             FixRigMaterialESPColors(vrrig);
 
-                            vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                            vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                             vrrig.mainSkin.material.color = vrrig.GetColor();
                             if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
                             if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
                         }
                         else
                         {
-                            vrrig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                            vrrig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                             if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                                 vrrig.mainSkin.material.color = vrrig.playerColor;
                         }
@@ -4985,7 +4985,7 @@ namespace iiMenu.Modules.Categories
                     {
                         FixRigMaterialESPColors(vrrig);
 
-                        vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                        vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.mainSkin.material.color = vrrig.playerColor;
                         if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
                         if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
@@ -4998,7 +4998,7 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(vrrig);
 
-                    vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                    vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                         vrrig.mainSkin.material.color = vrrig.playerColor;
                 }
@@ -5019,7 +5019,7 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(vrrig);
 
-                    vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                    vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     vrrig.mainSkin.material.color = vrrig.playerColor;
                     if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
                     if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
@@ -5028,13 +5028,13 @@ namespace iiMenu.Modules.Categories
                 {
                     if (sillyComputer.GetTargetOf(player) == (NetPlayer)PhotonNetwork.LocalPlayer)
                     {
-                        vrrig.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                        vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.mainSkin.material.color = Color.red;
                         if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
                     }
                     else
                     {
-                        vrrig.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                        vrrig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                         if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                             vrrig.mainSkin.material.color = vrrig.playerColor;
                     }
@@ -5047,7 +5047,7 @@ namespace iiMenu.Modules.Categories
             foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
             {
                 foreach (Material mat in vrrig.mainSkin.sharedMaterials)
-                    mat.shader = Shader.Find("GorillaTag/UberShader");
+                    mat.shader = GameObj.FindShader("GorillaTag/UberShader");
                 if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                     vrrig.mainSkin.material.color = vrrig.playerColor;
             }
@@ -5291,7 +5291,7 @@ namespace iiMenu.Modules.Categories
                         trail.numCornerVertices = 5;
                     }
 
-                    trail.material.shader = Shader.Find("GUI/Text Shader");
+                    trail.material.shader = GameObj.FindShader("GUI/Text Shader");
                     trail.time = shortBreadcrumbs ? 1f : 10f;
 
                     breadcrumbs.Add(rig, trail);
@@ -5344,7 +5344,7 @@ namespace iiMenu.Modules.Categories
                         trail.numCornerVertices = 5;
                     }
 
-                    trail.material.shader = Shader.Find("GUI/Text Shader");
+                    trail.material.shader = GameObj.FindShader("GUI/Text Shader");
                     trail.time = shortBreadcrumbs ? 1f : 10f;
 
                     breadcrumbs.Add(rig, trail);
@@ -5404,7 +5404,7 @@ namespace iiMenu.Modules.Categories
                         trail.numCornerVertices = 5;
                     }
 
-                    trail.material.shader = Shader.Find("GUI/Text Shader");
+                    trail.material.shader = GameObj.FindShader("GUI/Text Shader");
                     trail.time = shortBreadcrumbs ? 1f : 10f;
 
                     breadcrumbs.Add(rig, trail);
@@ -6080,7 +6080,7 @@ namespace iiMenu.Modules.Categories
                 backgroundObject.transform.parent = MeshHolder.transform;
                 backgroundObject.transform.localPosition = Vector3.zero;
                 backgroundObject.transform.localScale = new Vector3(MeshRender.bounds.size.x + 0.2f, 0.2f, 0.01f);
-                backgroundRender.material.shader = Shader.Find("GUI/Text Shader");
+                backgroundRender.material.shader = GameObj.FindShader("GUI/Text Shader");
                 backgroundRender.material.color = Color.white;
                 MeshRender.material.renderQueue = backgroundRender.sharedMaterial.renderQueue + 2;
 
@@ -6142,7 +6142,7 @@ namespace iiMenu.Modules.Categories
                     newLine.numCapVertices = 10;
                     newLine.numCornerVertices = 5;
                 }
-                newLine.material.shader = Shader.Find("GUI/Text Shader");
+                newLine.material.shader = GameObj.FindShader("GUI/Text Shader");
                 newLine.startWidth = 0.025f;
                 newLine.endWidth = 0.025f;
                 newLine.positionCount = 2;

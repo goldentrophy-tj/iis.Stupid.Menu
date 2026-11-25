@@ -558,7 +558,7 @@ namespace iiMenu.Frontend
                     }
 
                     if (GhostMaterial == null)
-                        GhostMaterial = new Material(Shader.Find("GUI/Text Shader"));
+                        GhostMaterial = new Material(GameObj.FindShader("GUI/Text Shader"));
 
                     if (legacyGhostViewLeft == null)
                     {
@@ -781,7 +781,7 @@ namespace iiMenu.Frontend
                 Rect[] rects = spriteSheet.PackTextures(textureList.ToArray(), 2, maxSize);
 
                 buttonSpriteSheet.spriteSheet = spriteSheet;
-                buttonSpriteSheet.material = new Material(Shader.Find("TextMeshPro/Sprite"))
+                buttonSpriteSheet.material = new Material(GameObj.FindShader("TextMeshPro/Sprite"))
                 {
                     mainTexture = spriteSheet
                 };
@@ -856,16 +856,7 @@ namespace iiMenu.Frontend
             IEnumerable<Module> result;
 
             if (isSearching)
-            {
-                result = nonGlobalSearch && Manager.CurrentCategoryName != "Main"
-             ? Manager.modules[Manager.CurrentCategoryName]
-                    : Manager.modules.SelectMany(category =>
-               (category.Key == "Admin Mods" || category.Key == "Mod Givers") && !Backend.Console.IsAdmin ? Array.Empty<Module>() : category.Value);
-                string query = (keyboardInput ?? "").Replace(" ", "").ToLowerInvariant();
-                result = result.Where(b => (!b.detected || allowDetected) && (!b.legacy || allowLegacy) &&
-                           (b.aliases ?? Array.Empty<string>()).Concat(new[] { b.RenderName })
-                  .Any(t => t.ClearTags().Replace(" ", "").ToLowerInvariant().Contains(query)));
-            }
+                result = SearchModules().Where(b => (!b.detected || allowDetected) && (!b.legacy || allowLegacy));
             else switch (Manager.CurrentCategoryName)
                 {
                     case "Main": result = Manager.modules[Manager.CurrentCategoryName].Where(b => !skipButtons.Contains(b.name)); break;
@@ -1129,7 +1120,7 @@ result = result.Where(b => b.legal || b.label);
                                 trail.numCornerVertices = 5;
                             }
 
-                            trail.material.shader = Shader.Find("Sprites/Default");
+                            trail.material.shader = GameObj.FindShader("Sprites/Default");
                             trail.time = 2f;
                         }
                         catch { }
@@ -1540,7 +1531,7 @@ result = result.Where(b => b.legal || b.label);
 
                 if (Manager.CurrentCategoryName == "Enabled Mods")
                 {
-                    var enabledMods = new List<string> { "Exit Enabled Mods" };
+                    count = 0;
 
                     foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
                     {
@@ -1553,10 +1544,10 @@ result = result.Where(b => b.legal || b.label);
                         if (skipSettings || skipMacros)
                             continue;
 
-                        enabledMods.AddRange(from v in buttonList where v.enabled select v.name);
+                        foreach (Module v in buttonList)
+                            if (v.enabled)
+                                count++;
                     }
-
-                    count = enabledMods.Count - 1;
                 }
 
                 if (Manager.CurrentCategoryName == "Main")
@@ -1573,53 +1564,7 @@ result = result.Where(b => b.legal || b.label);
                 count = list.Length;
 #endif
 
-                if (!isSearching) return count;
-                {
-                    List<Module> searchedMods = new List<Module>();
-
-                    if (nonGlobalSearch && Manager.CurrentCategoryName != "Main")
-                    {
-                        foreach (Module v in Manager.modules[Manager.CurrentCategoryName])
-                        {
-                            try
-                            {
-                                List<string> texts = v.aliases == null ? new List<string>() : v.aliases.ToList();
-                                texts.Add(v.RenderName);
-
-                                if (texts.Any(buttonText => buttonText.ClearTags().Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower())))
-                                    searchedMods.Add(v);
-                            }
-                            catch { }
-                        }
-                    }
-                    else
-                    {
-                        foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                        {
-                            Module[] buttonList = categoryEntry.Value;
-                            foreach (Module v in buttonList)
-                            {
-                                try
-                                {
-                                    if (((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin) || (v.detected && !allowDetected)
-                                        || (v.legacy && !allowLegacy)
-                                        || (Manager.CurrentCategoryName == "Main" && skipButtons.Contains(v.name)))
-                                        continue;
-
-                                    string displayedText = v.RenderName;
-
-                                    if (displayedText.Replace(" ", "").ToLower().Contains(keyboardInput.Replace(" ", "").ToLower()))
-                                        searchedMods.Add(v);
-                                }
-                                catch { }
-                            }
-                        }
-                    }
-
-                    count = searchedMods.Count;
-                }
-
-                return count;
+                return isSearching ? SearchModules().Count : count;
             }
         }
         public static float pageButtonChangeDelay;

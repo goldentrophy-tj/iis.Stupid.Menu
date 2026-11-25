@@ -4294,6 +4294,64 @@ namespace iiMenu.Modules
             }
         }
 
+        /// <summary>Modules matching the current search text, honoring No Global Search, detected and legacy gating.</summary>
+        public static List<Module> SearchModules()
+        {
+            string query = keyboardInput.Replace(" ", "").ToLower();
+            List<Module> results = new List<Module>();
+
+            if (nonGlobalSearch && CurrentCategoryName != "Main")
+            {
+                foreach (Module v in modules[CurrentCategoryName])
+                    if (SearchMatches(v, query))
+                        results.Add(v);
+
+                return results;
+            }
+
+            foreach (KeyValuePair<string, Module[]> categoryEntry in modules)
+            {
+                if ((categoryEntry.Key == "Admin Mods" || categoryEntry.Key == "Mod Givers") && !Backend.Console.IsAdmin)
+                    continue;
+
+                foreach (Module v in categoryEntry.Value)
+                {
+                    if ((v.detected && !allowDetected) || (v.legacy && !allowLegacy))
+                        continue;
+
+                    if (SearchMatches(v, query))
+                        results.Add(v);
+                }
+            }
+
+            return results;
+        }
+
+        private static bool SearchMatches(Module v, string query)
+        {
+            try
+            {
+                if (v.RenderName.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                    return true;
+
+                if (v.aliases != null)
+                    foreach (string alias in v.aliases)
+                        if (alias.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                            return true;
+            }
+            catch { }
+
+            return false;
+        }
+
+        public static Module[] AlphabetizeModules(Module[] array)
+        {
+            if (array.Length <= 1)
+                return array;
+
+            return new[] { array[0] }.Concat(array.Skip(1).OrderBy(m => m.name)).ToArray();
+        }
+
         public static string[] InfosToStrings(Module[] array) =>
             array.Select(button => button.name).ToArray();
 

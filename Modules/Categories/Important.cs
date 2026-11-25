@@ -148,7 +148,7 @@ namespace iiMenu.Modules.Categories
                     Rect[] rects = spriteSheet.PackTextures(textureList.ToArray(), 2, maxSize);
 
                     _mediaSpriteSheet.spriteSheet = spriteSheet;
-                    _mediaSpriteSheet.material = new Material(Shader.Find("TextMeshPro/Sprite"))
+                    _mediaSpriteSheet.material = new Material(GameObj.FindShader("TextMeshPro/Sprite"))
                     {
                         mainTexture = spriteSheet
                     };
@@ -907,7 +907,7 @@ exit";
         {
             try
             {
-                AprilFoolsGravityFX[] gravityFxManagerThingies = Object.FindObjectsByType<AprilFoolsGravityFX>(FindObjectsSortMode.None);
+                AprilFoolsGravityFX[] gravityFxManagerThingies = GetAllType<AprilFoolsGravityFX>();
 
                 foreach (AprilFoolsGravityFX gravityFxManager in gravityFxManagerThingies)
                 {

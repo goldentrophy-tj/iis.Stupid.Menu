@@ -52,6 +52,20 @@ namespace iiMenu.Extensions
             return (T[])typePool[type];
         }
 
+        private static readonly Dictionary<string, Shader> shaderCache = new Dictionary<string, Shader>();
+
+        public static Shader FindShader(string name)
+        {
+            if (shaderCache.TryGetValue(name, out Shader shader) && shader != null)
+                return shader;
+
+            shader = Shader.Find(name);
+            if (shader != null)
+                shaderCache[name] = shader;
+
+            return shader;
+        }
+
         private static float randomIndex;
         private static float randomDecayTime;
 

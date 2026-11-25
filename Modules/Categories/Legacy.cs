@@ -161,7 +161,7 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         private static void SendBalloon(VRRig target)
         {
-            ScienceExperimentManager manager = UnityEngine.Object.FindObjectsByType<ScienceExperimentManager>(FindObjectsSortMode.None).FirstOrDefault();
+            ScienceExperimentManager manager = GetAllType<ScienceExperimentManager>().FirstOrDefault();
             if (manager == null || target == null) return;
 
             NetPlayer targetPlayer = target.GetPlayer();

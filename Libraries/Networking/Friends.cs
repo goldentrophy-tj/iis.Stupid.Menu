@@ -227,7 +227,7 @@ namespace iiMenu.Libraries.Networking
                             if (starTexture == null)
                                 starTexture = Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.star.png");
 
-                            starMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+                            starMaterial = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
                             {
                                 mainTexture = starTexture
                             };
@@ -286,7 +286,7 @@ namespace iiMenu.Libraries.Networking
                             targetColor.a = 0.15f;
 
                             LineRenderer pingLine = pingObject.GetOrAddComponent<LineRenderer>();
-                            pingLine.material.shader = Shader.Find("GUI/Text Shader");
+                            pingLine.material.shader = GameObj.FindShader("GUI/Text Shader");
                             pingLine.startColor = targetColor;
                             pingLine.endColor = targetColor;
                             pingLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -569,7 +569,7 @@ namespace iiMenu.Libraries.Networking
 
                                 lineRenderer.SetPosition(0, PingPosition);
                                 lineRenderer.SetPosition(1, PingPosition + Vector3.up * 99999f);
-                                lineRenderer.material.shader = Shader.Find("GUI/Text Shader");
+                                lineRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
 
                                 PlayPositionAudio(References.Player.materialData[29].audio, PingPosition);
                                 instance.StartCoroutine(FadePing(line));

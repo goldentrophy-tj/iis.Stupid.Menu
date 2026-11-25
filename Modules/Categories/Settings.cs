@@ -2920,7 +2920,7 @@ namespace iiMenu.Modules.Categories
             if (TutorialSelector == null)
             {
                 TutorialSelector = new GameObject("iiMenu_TutorialSelector").AddComponent<LineRenderer>();
-                TutorialSelector.material.shader = Shader.Find("Sprites/Default");
+                TutorialSelector.material.shader = GameObj.FindShader("Sprites/Default");
 
                 TutorialSelector.startWidth = 0.01f;
                 TutorialSelector.endWidth = 0.01f;
@@ -3334,7 +3334,7 @@ namespace iiMenu.Modules.Categories
             if (promptMaterial != null)
                 Object.Destroy(promptMaterial);
 
-            promptMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+            promptMaterial = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
             {
                 mainTexture = spectateRenderTexture
             };
@@ -5022,7 +5022,7 @@ exit 0";
                     clickGuiLine = new GameObject("iiMenu_ClickGUILine")
                         .GetOrAddComponent<LineRenderer>();
 
-                    clickGuiLine.material = new Material(Shader.Find("GUI/Text Shader"));
+                    clickGuiLine.material = new Material(GameObj.FindShader("GUI/Text Shader"));
                     clickGuiLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
                     clickGuiLine.endWidth = clickGuiLine.startWidth;
                     clickGuiLine.useWorldSpace = true;
@@ -5171,7 +5171,7 @@ exit 0";
                     lineColor.a = 0.15f;
 
                     LineRenderer pingLine = selectObject.GetOrAddComponent<LineRenderer>();
-                    pingLine.material.shader = Shader.Find("GUI/Text Shader");
+                    pingLine.material.shader = GameObj.FindShader("GUI/Text Shader");
                     pingLine.startColor = lineColor;
                     pingLine.endColor = lineColor;
                     pingLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -5198,7 +5198,7 @@ exit 0";
                     {
                         if (lastTarget != null && lastTarget != rigTarget)
                         {
-                            lastTarget.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                            lastTarget.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                             if (lastTarget.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                                 lastTarget.mainSkin.material.color = lastTarget.playerColor;
 
@@ -5209,7 +5209,7 @@ exit 0";
                         {
                             Visual.FixRigMaterialESPColors(rigTarget);
 
-                            rigTarget.mainSkin.material.shader = Shader.Find("GUI/Text Shader");
+                            rigTarget.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                             rigTarget.mainSkin.material.color = targetColor;
 
                             References.Tagger.StartVibration(leftHand, References.Tagger.tagHapticStrength / 2f, 0.05f);
@@ -5240,7 +5240,7 @@ exit 0";
 
                         if (lastTarget != null)
                         {
-                            lastTarget.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                            lastTarget.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                             if (lastTarget.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                                 lastTarget.mainSkin.material.color = lastTarget.playerColor;
 
@@ -5258,7 +5258,7 @@ exit 0";
 
                     if (lastTarget != null)
                     {
-                        lastTarget.mainSkin.material.shader = Shader.Find("GorillaTag/UberShader");
+                        lastTarget.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                         if (lastTarget.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
                             lastTarget.mainSkin.material.color = lastTarget.playerColor;
 

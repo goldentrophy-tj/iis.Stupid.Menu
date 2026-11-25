@@ -154,7 +154,7 @@ namespace iiMenu.Modules.Categories
             liner.startColor = Color.red; liner.endColor = Color.red; liner.startWidth = 0.25f; liner.endWidth = 0.25f; liner.positionCount = 2; liner.useWorldSpace = true;
             liner.SetPosition(0, rig.transform.position + new Vector3(0f, 9999f, 0f));
             liner.SetPosition(1, rig.transform.position - new Vector3(0f, 9999f, 0f));
-            liner.material.shader = Shader.Find("GUI/Text Shader");
+            liner.material.shader = GameObj.FindShader("GUI/Text Shader");
             Object.Destroy(line, 3f);
         }
 

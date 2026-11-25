@@ -108,7 +108,7 @@ namespace iiMenu.Modules.Categories
                     if (v.material.shader.name == "GorillaTag/UberShader")
                     {
                         oldMats.Add(v, v.material);
-                        Material replacement = new Material(Shader.Find("GorillaTag/UberShader"))
+                        Material replacement = new Material(GameObj.FindShader("GorillaTag/UberShader"))
                         {
                             color = v.material.color
                         };

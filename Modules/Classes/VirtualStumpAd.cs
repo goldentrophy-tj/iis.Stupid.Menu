@@ -123,7 +123,7 @@ namespace iiMenu.Modules.Classes
 
                 MeshRenderer mr = featuredMapImage.GetOrAddComponent<MeshRenderer>();
 
-                Material videoMat = new Material(Shader.Find("Unlit/Texture"));
+                Material videoMat = new Material(iiMenu.Extensions.GameObj.FindShader("Unlit/Texture"));
                 mr.material = videoMat;
 
                 videoPlayer = featuredMapImage.GetOrAddComponent<VideoPlayer>();

@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Extensions;
 using GorillaExtensions;
 using iiMenu.Frontend.Classes;
 using UnityEngine;
@@ -74,7 +75,7 @@ namespace iiMenu.Frontend.Colors
                                     points[i] = new GradientColorKey(points[i].color, points[i].time / span);
                         }
 
-                        targetRenderer.material = new Material(Shader.Find("Universal Render Pipeline/Unlit"))
+                        targetRenderer.material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
                         {
                             mainTexture = Extensions.Colors.GetGradientTexture(points)
                         };
