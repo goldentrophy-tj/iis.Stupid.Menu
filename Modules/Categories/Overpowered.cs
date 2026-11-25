@@ -61,6 +61,22 @@ namespace iiMenu.Modules.Categories
 {
     public static class Overpowered
     {
+        // Sends the subscriber time of day RPC. Players accept it from the master client in private rooms,
+        // and the room-wide effect applies to everyone who is subscribed or in a subscription room.
+        public static void SetRoomTimeOfDay(int timeIndex)
+        {
+            if (!ManagerRegistry.NetworkSystem.InRoom || !ManagerRegistry.NetworkSystem.IsMasterClient)
+            {
+                Notifications.SendFormat("red", "ERROR", "You must be the master client in a room to set the room's time of day.");
+                return;
+            }
+
+            BetterDayNightManager manager = ManagerRegistry.BetterDayNightManager;
+            manager.SetTimeOfDay(timeIndex, true);
+            manager.photonView.RPC("ChangeTimeOfDayRPC", RpcTarget.Others, timeIndex);
+
+            iiMenu.Core.Security.RPCProtection();
+        }
         #region Settings
         public static float guardianDelay;
 

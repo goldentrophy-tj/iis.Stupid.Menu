@@ -2771,6 +2771,12 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Activate Mines Skeleton", method =() => MinesSkeleton.Catch(true), isTogglable = false, toolTip = "Wakes up the mines skeleton for everyone. Requires master client." },
                 new Module { master = true, name = "Reset Mines Skeleton", method =() => MinesSkeleton.Catch(false), isTogglable = false, toolTip = "Puts the mines skeleton back to sleep for everyone. Requires master client." },
 
+                new Module { master = true, name = "Room Morning Time", method =() => Overpowered.SetRoomTimeOfDay(1), isTogglable = false, toolTip = "Sets the time of day to morning for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Room Day Time", method =() => Overpowered.SetRoomTimeOfDay(3), isTogglable = false, toolTip = "Sets the time of day to daytime for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Room Evening Time", method =() => Overpowered.SetRoomTimeOfDay(7), isTogglable = false, toolTip = "Sets the time of day to evening for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Room Night Time", method =() => Overpowered.SetRoomTimeOfDay(0), isTogglable = false, toolTip = "Sets the time of day to night for everyone in the room. Requires master client." },
+                new Module { master = true, name = "Reset Room Time", method =() => Overpowered.SetRoomTimeOfDay(-1), isTogglable = false, toolTip = "Returns the time of day to normal for everyone in the room. Requires master client." },
+
                 new Module { master = true, name = "Critters Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
                 new Module { master = true, name = "Critters Crash All", method = Overpowered.CrashLobby, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
                 new Module { name = "Critters Freeze Master", method = Overpowered.CrittersFreeze, isTogglable = false, toolTip = "Repeatedly crashes whoever owns the critters guard until nobody is left. Works without master client." },

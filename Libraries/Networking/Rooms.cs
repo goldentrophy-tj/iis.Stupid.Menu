@@ -133,6 +133,22 @@ namespace iiMenu.Libraries.Networking
             await (ManagerRegistry.NetworkSystem as NetworkSystemPUN).TryCreateRoom(name, options);
         }
 
+        public static string DisplayRoomName(string roomName)
+        {
+            GorillaComputer computer = References.Computer;
+            if (computer == null || !computer.IsVStumpRoomName(roomName))
+                return roomName;
+
+            string mode = roomName[0] switch
+            {
+                'A' => "WEST",
+                'B' => "EAST",
+                _ => ""
+            };
+
+            return mode + "@" + computer.StripVStumpRoomPrefix(roomName);
+        }
+
         public static string RandomRoomName()
         {
             while (true)

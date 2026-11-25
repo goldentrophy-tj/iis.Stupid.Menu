@@ -303,7 +303,7 @@ namespace iiMenu.Frontend
             {
                 lastInRoom = inRoom;
                 lastRoomName = roomName;
-                roomStatus.SafeSetText(FollowMenuSettings(!inRoom ? "Not connected to room" : "Connected to room ") + roomName);
+                roomStatus.SafeSetText(FollowMenuSettings(!inRoom ? "Not connected to room" : "Connected to room ") + Libraries.Networking.Rooms.DisplayRoomName(roomName));
             }
 
             if (debugUI != null && debugUI.activeSelf)

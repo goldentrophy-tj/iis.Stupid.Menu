@@ -455,7 +455,7 @@ namespace iiMenu.Libraries.Interface
         public static void RoomJoined(string room)
         {
             if (!Frontend.Settings.disableRoomNotifications)
-                SendFormat("blue", "JOIN ROOM", $"Room Code: {room}");
+                SendFormat("blue", "JOIN ROOM", $"Room Code: {Libraries.Networking.Rooms.DisplayRoomName(room)}");
         }
 
         public static void RoomLeft(string room)
@@ -464,7 +464,7 @@ namespace iiMenu.Libraries.Interface
                 Clear();
 
             if (!Frontend.Settings.disableRoomNotifications)
-                SendFormat("blue", "LEAVE ROOM", $"Room Code: {room}");
+                SendFormat("blue", "LEAVE ROOM", $"Room Code: {Libraries.Networking.Rooms.DisplayRoomName(room)}");
         }
 
         public static void MasterClientSwitched()

@@ -2894,46 +2894,7 @@ namespace iiMenu.Modules.Categories
 
                         if (NameTagOptimize())
                         {
-                            string specialMods = null;
-                            Dictionary<string, object> customProps = new Dictionary<string, object>();
-                            foreach (DictionaryEntry dictionaryEntry in vrrig.GetPhotonPlayer().CustomProperties)
-                                customProps[dictionaryEntry.Key.ToString().ToLower()] = dictionaryEntry.Value;
-
-                            foreach (var mod in modDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
-                            {
-                                if (specialMods == null)
-                                    specialMods = mod.Value;
-                                else
-                                {
-                                    if (specialMods.Contains("&"))
-                                        specialMods = mod.Value + ", " + specialMods;
-                                    else
-                                        specialMods += " & " + mod.Value;
-                                }
-                            }
-
-                            CosmeticsController.CosmeticSet cosmeticSet = vrrig.cosmeticSet;
-                            if (cosmeticSet.items.Any(cosmetic => !cosmetic.isNullItem && !vrrig.Cosmetics().Contains(cosmetic.itemName)))
-                            {
-                                if (specialMods == null)
-                                    specialMods = "Cosmetx";
-                                else
-                                {
-                                    if (specialMods.Contains("&"))
-                                        specialMods = "Cosmetx, " + specialMods;
-                                    else
-                                        specialMods += " & Cosmetx";
-                                }
-                            }
-
-                            if (VanillaPropsBaseline.IsLoaded)
-                            {
-                                foreach (string unknownKey in VanillaPropsBaseline.FindUnknownKeys(vrrig.GetPhotonPlayer().CustomProperties))
-                                {
-                                    string flag = $"Unknown:{unknownKey}";
-                                    specialMods = specialMods == null ? flag : specialMods + ", " + flag;
-                                }
-                            }
+                            string specialMods = GetModTagText(vrrig);
 
                             tmp.SafeSetText(specialMods);
 
@@ -2954,6 +2915,53 @@ namespace iiMenu.Modules.Categories
                 }
                 catch { }
             }
+        }
+
+        // Names of detected mods on a player, or null when none are found.
+        public static string GetModTagText(VRRig vrrig)
+        {
+            string specialMods = null;
+            Dictionary<string, object> customProps = new Dictionary<string, object>();
+            foreach (DictionaryEntry dictionaryEntry in vrrig.GetPhotonPlayer().CustomProperties)
+                customProps[dictionaryEntry.Key.ToString().ToLower()] = dictionaryEntry.Value;
+
+            foreach (var mod in modDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
+            {
+                if (specialMods == null)
+                    specialMods = mod.Value;
+                else
+                {
+                    if (specialMods.Contains("&"))
+                        specialMods = mod.Value + ", " + specialMods;
+                    else
+                        specialMods += " & " + mod.Value;
+                }
+            }
+
+            CosmeticsController.CosmeticSet cosmeticSet = vrrig.cosmeticSet;
+            if (cosmeticSet.items.Any(cosmetic => !cosmetic.isNullItem && !vrrig.Cosmetics().Contains(cosmetic.itemName)))
+            {
+                if (specialMods == null)
+                    specialMods = "Cosmetx";
+                else
+                {
+                    if (specialMods.Contains("&"))
+                        specialMods = "Cosmetx, " + specialMods;
+                    else
+                        specialMods += " & Cosmetx";
+                }
+            }
+
+            if (VanillaPropsBaseline.IsLoaded)
+            {
+                foreach (string unknownKey in VanillaPropsBaseline.FindUnknownKeys(vrrig.GetPhotonPlayer().CustomProperties))
+                {
+                    string flag = $"Unknown:{unknownKey}";
+                    specialMods = specialMods == null ? flag : specialMods + ", " + flag;
+                }
+            }
+
+            return specialMods;
         }
 
         public static void CaptureVanillaProps()
@@ -3310,7 +3318,7 @@ namespace iiMenu.Modules.Categories
                         float textWidth = tm.GetPreferredValues(plainText).x * 0.65f;
                         float bgHeight = textWidth + 0.15f;
 
-                        string playerName = CleanPlayerName(vrrig.GetPlayer().NickName);
+                        string playerName = string.IsNullOrEmpty(GetModTagText(vrrig)) ? CleanPlayerName(vrrig.GetPlayer().NickName) : "Client User";
                         TextMeshPro nameTm = nameTextTr.GetComponent<TextMeshPro>();
 
                         if (NameTagOptimize())

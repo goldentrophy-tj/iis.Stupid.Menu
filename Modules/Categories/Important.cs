@@ -305,7 +305,7 @@ exit";
             {
                 updateTime = Time.time + 1f;
                 bool inRoom = Networking.InRoom;
-                string roomName = inRoom ? ManagerRegistry.NetworkSystem.RoomName : "-";
+                string roomName = inRoom ? Libraries.Networking.Rooms.DisplayRoomName(ManagerRegistry.NetworkSystem.RoomName) : "-";
 
                 discord.SetPresence(new RichPresence
                 {
