@@ -4138,7 +4138,7 @@ exit 0";
 
             if (krec != null && krec.IsRunning && Time.time > dRestartTime)
             {
-                DictationRestart();
+                Coroutines.instance.StartCoroutine(DictationRestart());
                 dRestartTime = Time.time + 1f;
             }
         }
@@ -4235,47 +4235,124 @@ exit 0";
         }
         public static void CheckFocus()
         {
-            if (!Application.isFocused && lastFocused && Time.time > timeMenuStarted + 5f)
+            bool focused = Application.isFocused;
+
+            if (!focused && lastFocused && Time.time > timeMenuStarted + 5f)
                 Notifications.SendFormat("red", "ERROR", "You are not focused on Gorilla Tag. Voice transcription mods will not function. Please focus/click on the game.");
 
-            lastFocused = Application.isFocused;
-            if (Application.isFocused && lastFocused)
-                DictationRestart();
+            // Windows stops dictation while the game is unfocused, so bring it back when focus returns.
+            if (focused && !lastFocused && Time.time > timeMenuStarted + 5f)
+                Coroutines.instance.StartCoroutine(DictationRestart());
+
+            lastFocused = focused;
         }
+
+        // Reads the keyword file. Blank lines and duplicates are dropped because a KeywordRecognizer rejects them.
+        private static string[] LoadKeywords()
+        {
+            string path = $"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt";
+            if (!File.Exists(path))
+                File.WriteAllLines(path, keyWords);
+
+            string[] fromFile = File.ReadAllLines(path)
+                .Select(keyword => keyword.Trim())
+                .Where(keyword => keyword.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            return fromFile.Length > 0 ? fromFile : keyWords;
+        }
+
+        private static void DisposeKeywordRecognizer(ref KeywordRecognizer recognizer)
+        {
+            if (recognizer == null)
+                return;
+
+            try { if (recognizer.IsRunning) recognizer.Stop(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { recognizer.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            recognizer = null;
+        }
+
+        private static void StopVoiceTimeout()
+        {
+            if (timeoutCoroutine == null)
+                return;
+
+            try { Coroutines.instance.StopCoroutine(timeoutCoroutine); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            timeoutCoroutine = null;
+        }
+
+        // The text a mod is spoken as: tags and symbols the speech engine cannot take are removed.
+        private static string VoiceName(Module v)
+        {
+            string name = v.RenderName;
+            if (name.Contains(" <color"))
+                name = name.Split(" <color")[0];
+
+            name = System.Text.RegularExpressions.Regex.Replace(name.ClearTags(), @"[^A-Za-z0-9' ]", " ");
+            return System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ").Trim();
+        }
+
+        private static readonly List<(string name, Module module)> voiceTargets = new List<(string name, Module module)>();
+
         public static void VoiceRecognitionOn()
         {
-            if (!File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt"))
-                File.WriteAllLines($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt", keyWords);
-            keyWords = File.ReadAllLines($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt");
-            mainPhrases = new KeywordRecognizer(keyWords);
+            if (!PhraseRecognitionSystem.isSupported)
+            {
+                Notifications.SendFormat("red", "ERROR", "Voice recognition is not supported on this device.", 4000);
+                return;
+            }
+
+            DisposeKeywordRecognizer(ref mainPhrases);
+
+            mainPhrases = new KeywordRecognizer(LoadKeywords());
             mainPhrases.OnPhraseRecognized += ModRecognition;
             mainPhrases.Start();
         }
+
         public static void ModRecognition(PhraseRecognizedEventArgs args)
         {
+            if (mainPhrases == null)
+                return;
+
             mainPhrases.Stop();
 
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
                 timeoutCoroutine = Coroutines.instance.StartCoroutine(Timeout(string.Empty));
 
-            List<string> rawbuttonnames = cancelKeywords.ToList();
-
+            voiceTargets.Clear();
             foreach (Module[] buttonlist in Manager.modules.Values)
             {
                 foreach (Module v in buttonlist)
                 {
-                    string buttonName = v.RenderName;
-
-                    if (buttonName.Contains(" <color"))
-                        buttonName = buttonName.Split(" <color")[0];
-
-                    rawbuttonnames.Add(buttonName);
+                    string voiceName = VoiceName(v);
+                    if (voiceName.Length > 0)
+                        voiceTargets.Add((voiceName, v));
                 }
             }
 
-            modPhrases = new KeywordRecognizer(rawbuttonnames.ToArray());
-            modPhrases.OnPhraseRecognized += ExecuteVoiceCommand;
-            modPhrases.Start();
+            string[] phrases = cancelKeywords
+                .Concat(voiceTargets.Select(target => target.name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            DisposeKeywordRecognizer(ref modPhrases);
+
+            try
+            {
+                modPhrases = new KeywordRecognizer(phrases);
+                modPhrases.OnPhraseRecognized += ExecuteVoiceCommand;
+                modPhrases.Start();
+            }
+            catch (Exception exc)
+            {
+                Logs.LogError($"Could not start voice command recognition: {exc}");
+                Notifications.SendFormat("red", "VOICE", "Could not start listening for a command.", 3000);
+                DisposeKeywordRecognizer(ref modPhrases);
+                StopVoiceTimeout();
+                mainPhrases?.Start();
+                return;
+            }
 
             if (dynamicSounds)
                 LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/select.ogg", "Audio/Menu/select.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
@@ -4287,9 +4364,9 @@ exit 0";
         {
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
             {
-                modPhrases.Stop();
-                mainPhrases.Start();
-                Coroutines.instance.StopCoroutine(timeoutCoroutine);
+                modPhrases?.Stop();
+                mainPhrases?.Start();
+                StopVoiceTimeout();
             }
 
             if (cancelKeywords.Contains(args.text))
@@ -4298,40 +4375,25 @@ exit 0";
                 return;
             }
 
-            string modTarget = null;
-            bool exactMatch = false;
+            string spoken = args.text.ToLower();
+            Module mod = null;
 
-            foreach (Module[] buttonlist in Manager.modules.Values)
+            foreach ((string name, Module module) in voiceTargets)
             {
-                if (exactMatch)
-                    break;
+                string target = name.ToLower();
 
-                foreach (Module v in buttonlist)
+                if (spoken == target)
                 {
-                    if (exactMatch)
-                        break;
-
-                    string buttonName = v.RenderName;
-
-                    if (buttonName.Contains(" <color"))
-                        buttonName = buttonName.Split(" <color")[0];
-
-                    if (args.text.ToLower() == buttonName.ToLower())
-                    {
-                        modTarget = v.name;
-                        exactMatch = true;
-                    }
-                    else
-                    {
-                        if (args.text.Contains(buttonName.ToLower()))
-                            modTarget = v.name;
-                    }
+                    mod = module;
+                    break;
                 }
+
+                if (spoken.Contains(target))
+                    mod = module;
             }
 
-            if (modTarget != null)
+            if (mod != null)
             {
-                Module mod = Manager.GetIndex(modTarget);
                 Notifications.SendFormat(mod.enabled ? "red" : "green", "VOICE", (mod.enabled ? "Disabling " : "Enabling ") + (mod.RenderName) + "...", 3000);
                 if (dynamicSounds)
                     LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/confirm.ogg", "Audio/Menu/confirm.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
@@ -4340,7 +4402,7 @@ exit 0";
                 if (!mod.legal)
                     return;
 #endif
-                Toggle(modTarget, true, true);
+                Toggle(mod.name, true, true);
             }
             else
             {
@@ -4353,18 +4415,18 @@ exit 0";
         public static IEnumerator Timeout(string text)
         {
             yield return new WaitForSeconds(10f);
+
+            if (mainPhrases == null)
+                yield break;
+
             CancelModRecognition(text);
         }
 
         public static void CancelModRecognition(string text)
         {
-            modPhrases.Stop();
-            mainPhrases.Start();
-            try
-            {
-                Coroutines.instance.StopCoroutine(timeoutCoroutine);
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
+            modPhrases?.Stop();
+            mainPhrases?.Start();
+            StopVoiceTimeout();
 
             Notifications.SendFormat("red", "VOICE", $"{(text == "i hate you" ? "I hate you too." : "Cancelling...")}", 3000);
             if (dynamicSounds)
@@ -4373,55 +4435,113 @@ exit 0";
 
         public static void VoiceRecognitionOff()
         {
-            mainPhrases?.Dispose();
-            mainPhrases?.Stop();
-            modPhrases?.Dispose();
-            modPhrases?.Stop();
-            mainPhrases = null;
-            modPhrases = null;
+            StopVoiceTimeout();
+            DisposeKeywordRecognizer(ref mainPhrases);
+            DisposeKeywordRecognizer(ref modPhrases);
             PhraseRecognitionSystem.Shutdown();
+        }
+
+        // Bumped whenever dictation is torn down, so events from a recognizer that was already stopped are ignored.
+        private static int dictationSession;
+
+        private static void FailDictation(Module mod, string reason)
+        {
+            Notifications.SendFormat("red", "ERROR", reason, 4000);
+            if (mod != null && mod.enabled)
+                Toggle(mod.name, true);
         }
 
         public static IEnumerator DictationOn()
         {
             Module mod = Manager.GetIndex("AI Assistant");
 
-            if (Application.platform == RuntimePlatform.WindowsPlayer && Environment.OSVersion.Version.Major < 10)
-                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
-            else if (Application.platform != RuntimePlatform.WindowsPlayer)
+            // Restarts can arrive after the mod was turned off, so do nothing in that case.
+            if (!mod.enabled)
+                yield break;
+
+            lastFocused = Application.isFocused;
+
+            if (Application.platform != RuntimePlatform.WindowsPlayer)
+            {
                 PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
+                yield break;
+            }
+
+            if (Environment.OSVersion.Version.Major < 10)
+            {
+                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
+                yield break;
+            }
 
             Module vc = Manager.GetIndex("Voice Commands");
             if (vc.enabled)
-                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", () => vc.SetEnabled(false), () => mod.SetEnabled(false));
+                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", () => Toggle(vc.name, true), () => mod.SetEnabled(false));
             else if (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
                 PromptSingle("You can not use AI Assistant while you have another voice-related mod on.", () => mod.SetEnabled(false), "Ok");
 
-            if (!File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt"))
-                File.WriteAllLines($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt", keyWords);
-            keyWords = File.ReadAllLines($"{PluginInfo.BaseDirectory}/iiMenu_Keywords.txt");
+            string[] kw = LoadKeywords();
 
             while (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
-                yield return null;
+            {
+                if (!mod.enabled)
+                    yield break;
 
-            string[] kw = keyWords;
+                if (PhraseRecognitionSystem.Status == SpeechSystemStatus.Failed)
+                {
+                    FailDictation(mod, "Speech recognition failed to start. Check your microphone and that Online Speech Recognition is enabled.");
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            if (!mod.enabled)
+                yield break;
+
             if (narratorName == "Mommy ASMR")
                 kw = kw.Concat(new[] { "mommy", "momma" }).ToArray();
 
-            krec = new KeywordRecognizer(kw);
+            DisposeKeywordRecognizer(ref krec);
 
-            krec.OnPhraseRecognized += (args) => Coroutines.instance.StartCoroutine(DictationRecognizer());
-            krec.Start();
-            yield break;
+            try
+            {
+                krec = new KeywordRecognizer(kw);
+                krec.OnPhraseRecognized += (args) => Coroutines.instance.StartCoroutine(DictationRecognizer());
+                krec.Start();
+            }
+            catch (Exception exc)
+            {
+                Logs.LogError($"Could not start the AI Assistant wake word: {exc}");
+                DisposeKeywordRecognizer(ref krec);
+                FailDictation(mod, "The AI Assistant could not start listening.");
+            }
         }
 
         public static IEnumerator DictationRecognizer()
         {
             Module mod = Manager.GetIndex("AI Assistant");
 
+            // A second wake word while dictation is already starting must not start another recognizer.
+            if (drec != null || !mod.enabled)
+                yield break;
+
             PhraseRecognitionSystem.Shutdown();
             while (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
+            {
+                if (!mod.enabled)
+                    yield break;
+
+                if (PhraseRecognitionSystem.Status == SpeechSystemStatus.Failed)
+                {
+                    FailDictation(mod, "Speech recognition failed to start. Check your microphone and that Online Speech Recognition is enabled.");
+                    yield break;
+                }
+
                 yield return null;
+            }
+
+            if (drec != null || !mod.enabled)
+                yield break;
 
             switch (narratorName)
             {
@@ -4438,10 +4558,13 @@ exit 0";
             if (debugDictation)
                 Logs.Log("Dictation listening");
 
-            drec = new DictationRecognizer();
-            drec.DictationResult += (text, confidence) =>
+            int session = dictationSession;
+            DictationRecognizer recognizer = new DictationRecognizer();
+            drec = recognizer;
+
+            recognizer.DictationResult += (text, confidence) =>
             {
-                if (LanguageModel.generating)
+                if (session != dictationSession || LanguageModel.generating)
                     return;
 
                 if (debugDictation)
@@ -4467,25 +4590,44 @@ exit 0";
                 }
 
                 Coroutines.instance.StartCoroutine(LanguageModel.AskAI(text));
-                return;
             };
 
-            drec.DictationComplete += (completionCause) =>
+            recognizer.DictationComplete += (completionCause) =>
             {
-                if (LanguageModel.generating)
+                if (session != dictationSession || LanguageModel.generating)
                     return;
+
                 if (debugDictation)
                     Logs.Log($"completion cause: {completionCause}");
-                if (completionCause.ToString() == "TimeoutExceeded")
+
+                bool fatal = completionCause == DictationCompletionCause.MicrophoneUnavailable
+                    || completionCause == DictationCompletionCause.NetworkFailure
+                    || completionCause == DictationCompletionCause.UnknownError;
+
+                if (fatal)
+                {
+                    FailDictation(mod, completionCause == DictationCompletionCause.MicrophoneUnavailable
+                        ? "The AI Assistant cannot use your microphone."
+                        : "The AI Assistant lost speech recognition. Check your internet connection.");
+                    return;
+                }
+
+                if (completionCause == DictationCompletionCause.TimeoutExceeded)
                 {
                     if (dynamicSounds)
                         LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
                     Notifications.SendFormat("red", "AI", $"Cancelling...", 3000);
                 }
+
+                // Every other ending (silence, pause limit, cancel) puts the wake word back so the assistant keeps working.
+                Coroutines.instance.StartCoroutine(DictationRestart());
             };
 
-            drec.DictationError += (error, hresult) =>
+            recognizer.DictationError += (error, hresult) =>
             {
+                if (session != dictationSession)
+                    return;
+
                 if (debugDictation)
                     Logs.LogError($"Dictation error: {error}");
                 if (error.Contains("Dictation support is not enabled on this device"))
@@ -4497,9 +4639,9 @@ exit 0";
                 }
             };
 
-            drec.DictationHypothesis += (text) =>
+            recognizer.DictationHypothesis += (text) =>
             {
-                if (LanguageModel.generating)
+                if (session != dictationSession || LanguageModel.generating)
                     return;
                 if (debugDictation)
                     Logs.Log($"Hypothesis: {text}");
@@ -4508,23 +4650,48 @@ exit 0";
                 Notifications.SendFormat("green", "VOICE", $"{text}");
             };
 
-            drec?.Start();
-            yield break;
+            try
+            {
+                recognizer.Start();
+            }
+            catch (Exception exc)
+            {
+                Logs.LogError($"Could not start dictation: {exc}");
+                DictationOff();
+                FailDictation(mod, "The AI Assistant could not start listening.");
+            }
         }
 
         public static IEnumerator DictationRestart()
         {
             DictationOff();
             while (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
+            {
+                if (PhraseRecognitionSystem.Status == SpeechSystemStatus.Failed)
+                {
+                    FailDictation(Manager.GetIndex("AI Assistant"), "Speech recognition failed to restart. Check your microphone and that Online Speech Recognition is enabled.");
+                    yield break;
+                }
+
                 yield return null;
+            }
+
             Coroutines.instance.StartCoroutine(DictationOn());
-            yield break;
         }
+
         public static void DictationOff()
         {
-            drec?.Dispose();
-            drec?.Stop();
+            dictationSession++;
+
+            DictationRecognizer recognizer = drec;
             drec = null;
+            if (recognizer != null)
+            {
+                try { recognizer.Stop(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+                try { recognizer.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+
+            DisposeKeywordRecognizer(ref krec);
             PhraseRecognitionSystem.Shutdown();
         }
 

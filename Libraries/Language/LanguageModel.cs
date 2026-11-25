@@ -86,6 +86,39 @@ namespace iiMenu.Libraries.Language
         public static IEnumerator AskAI(string text)
         {
             generating = true;
+            IEnumerator request = AskAIRequest(text);
+
+            while (true)
+            {
+                object current;
+                try
+                {
+                    if (!request.MoveNext())
+                        break;
+
+                    current = request.Current;
+                }
+                catch (Exception exc)
+                {
+                    Logs.LogError($"AI assistant failed, continuing: {exc}");
+                    Notifications.SendFormat("red", "ERROR", "There was an issue generating your response.", 4000);
+                    generating = false;
+
+                    if (!Manager.GetIndex("Chain Voice Commands").enabled)
+                        Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+
+                    yield break;
+                }
+
+                yield return current;
+            }
+
+            generating = false;
+        }
+
+        private static IEnumerator AskAIRequest(string text)
+        {
+            generating = true;
             string filePath = $"{PluginInfo.BaseDirectory}/iiMenu_SystemPrompt.txt";
             if (!File.Exists(filePath))
                 File.WriteAllText(filePath, SystemPrompt);

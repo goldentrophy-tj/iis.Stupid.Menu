@@ -40,6 +40,21 @@ namespace iiMenu.Libraries.Audio
 {
     public static class Transcription
     {
+        private static bool TryGetAudioUrl(string json, out string audioUrl)
+        {
+            audioUrl = null;
+
+            try
+            {
+                var responseData = JsonConvert.DeserializeObject<Dictionary<string, object>>(json);
+                if (responseData != null && responseData.TryGetValue("audio_url", out object url))
+                    audioUrl = url?.ToString().Replace("\\", "");
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            return !string.IsNullOrEmpty(audioUrl);
+        }
+
         public static IEnumerator TranscribeText(string text, Action<AudioClip> onComplete, string customFileName = null, string customPath = null)
         {
             if (Time.time < timeMenuStarted + 5f)
@@ -108,16 +123,24 @@ namespace iiMenu.Libraries.Audio
                                 yield break;
                             }
 
-                            string jsonResponse = request.downloadHandler.text;
-                            var responseData = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonResponse);
+                            if (!TryGetAudioUrl(request.downloadHandler.text, out string audioUrl))
+                            {
+                                Logs.LogError("Error getting TTS: the service returned no audio.");
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
 
-                            using UnityWebRequest dataRequest = UnityWebRequest.Get(responseData["audio_url"].ToString().Replace("\\", ""));
+                            using UnityWebRequest dataRequest = UnityWebRequest.Get(audioUrl);
                             yield return dataRequest.SendWebRequest();
 
-                            if (dataRequest.result != UnityWebRequest.Result.Success)
-                                Logs.LogError("Error downloading TTS: " + responseData["audio_url"]);
-                            else
-                                File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
+                            if (dataRequest.result != UnityWebRequest.Result.Success || dataRequest.downloadHandler.data == null || dataRequest.downloadHandler.data.Length == 0)
+                            {
+                                Logs.LogError("Error downloading TTS: " + audioUrl);
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
+
+                            File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
 
                             break;
                         }
@@ -169,16 +192,24 @@ namespace iiMenu.Libraries.Audio
                                 yield break;
                             }
 
-                            string jsonResponse = request.downloadHandler.text;
-                            var responseData = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonResponse);
+                            if (!TryGetAudioUrl(request.downloadHandler.text, out string audioUrl))
+                            {
+                                Logs.LogError("Error getting TTS: the service returned no audio.");
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
 
-                            using UnityWebRequest dataRequest = UnityWebRequest.Get(responseData["audio_url"].ToString().Replace("\\", ""));
+                            using UnityWebRequest dataRequest = UnityWebRequest.Get(audioUrl);
                             yield return dataRequest.SendWebRequest();
 
-                            if (dataRequest.result != UnityWebRequest.Result.Success)
-                                Logs.LogError("Error downloading TTS: " + responseData["audio_url"]);
-                            else
-                                File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
+                            if (dataRequest.result != UnityWebRequest.Result.Success || dataRequest.downloadHandler.data == null || dataRequest.downloadHandler.data.Length == 0)
+                            {
+                                Logs.LogError("Error downloading TTS: " + audioUrl);
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
+
+                            File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
 
                             break;
                         }
@@ -206,16 +237,24 @@ namespace iiMenu.Libraries.Audio
                                 yield break;
                             }
 
-                            string jsonResponse = request.downloadHandler.text;
-                            var responseData = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonResponse);
+                            if (!TryGetAudioUrl(request.downloadHandler.text, out string audioUrl))
+                            {
+                                Logs.LogError("Error getting TTS: the service returned no audio.");
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
 
-                            using UnityWebRequest dataRequest = UnityWebRequest.Get(responseData["audio_url"].ToString().Replace("\\", ""));
+                            using UnityWebRequest dataRequest = UnityWebRequest.Get(audioUrl);
                             yield return dataRequest.SendWebRequest();
 
-                            if (dataRequest.result != UnityWebRequest.Result.Success)
-                                Logs.LogError("Error downloading TTS: " + responseData["audio_url"]);
-                            else
-                                File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
+                            if (dataRequest.result != UnityWebRequest.Result.Success || dataRequest.downloadHandler.data == null || dataRequest.downloadHandler.data.Length == 0)
+                            {
+                                Logs.LogError("Error downloading TTS: " + audioUrl);
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
+
+                            File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
 
                             break;
                         }
@@ -249,16 +288,24 @@ namespace iiMenu.Libraries.Audio
                                 yield break;
                             }
 
-                            string jsonResponse = request.downloadHandler.text;
-                            var responseData = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonResponse);
+                            if (!TryGetAudioUrl(request.downloadHandler.text, out string audioUrl))
+                            {
+                                Logs.LogError("Error getting TTS: the service returned no audio.");
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
 
-                            using UnityWebRequest dataRequest = UnityWebRequest.Get(responseData["audio_url"].ToString().Replace("\\", ""));
+                            using UnityWebRequest dataRequest = UnityWebRequest.Get(audioUrl);
                             yield return dataRequest.SendWebRequest();
 
-                            if (dataRequest.result != UnityWebRequest.Result.Success)
-                                Logs.LogError("Error downloading TTS: " + responseData["audio_url"]);
-                            else
-                                File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
+                            if (dataRequest.result != UnityWebRequest.Result.Success || dataRequest.downloadHandler.data == null || dataRequest.downloadHandler.data.Length == 0)
+                            {
+                                Logs.LogError("Error downloading TTS: " + audioUrl);
+                                onComplete?.Invoke(null);
+                                yield break;
+                            }
+
+                            File.WriteAllBytes(filePath, dataRequest.downloadHandler.data);
 
                             break;
                         }

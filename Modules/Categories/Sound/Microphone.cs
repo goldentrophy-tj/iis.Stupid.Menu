@@ -317,14 +317,34 @@ namespace iiMenu.Modules.Categories.Sound
         {
             Module mod = Manager.GetIndex("Mask Voice");
 
-            if (Application.platform == RuntimePlatform.WindowsPlayer && Environment.OSVersion.Version.Major < 10)
-                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
-            else if (Application.platform != RuntimePlatform.WindowsPlayer)
-                PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
-
-            drec = new DictationRecognizer();
-            drec.DictationResult += (text, confidence) =>
+            if (Application.platform != RuntimePlatform.WindowsPlayer)
             {
+                PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
+                return;
+            }
+
+            if (Environment.OSVersion.Version.Major < 10)
+            {
+                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
+                return;
+            }
+
+            if (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
+            {
+                PromptSingle("You can not use Mask Voice while you have another voice-related mod on.", () => mod.SetEnabled(false), "Ok");
+                return;
+            }
+
+            DisableMaskVoice();
+
+            DictationRecognizer recognizer = new DictationRecognizer();
+            drec = recognizer;
+
+            recognizer.DictationResult += (text, confidence) =>
+            {
+                if (drec != recognizer)
+                    return;
+
                 if (Settings.debugDictation)
                     Logs.Log($"Dictation result: {text}");
                 Notifications.SendFormat("green", "VOICE", $"{text}");
@@ -339,12 +359,30 @@ namespace iiMenu.Modules.Categories.Sound
                 else
                     NarrateText(text);
             };
-            drec.DictationComplete += (completionCause) =>
+            recognizer.DictationComplete += (completionCause) =>
             {
-                drec.Start();
+                if (drec != recognizer)
+                    return;
+
+                // These do not fix themselves, so restarting would loop forever.
+                if (completionCause == DictationCompletionCause.MicrophoneUnavailable
+                    || completionCause == DictationCompletionCause.NetworkFailure
+                    || completionCause == DictationCompletionCause.UnknownError)
+                {
+                    Notifications.SendFormat("red", "ERROR", "Mask Voice lost speech recognition. Check your microphone and internet connection.", 4000);
+                    if (mod.enabled)
+                        Manager.Toggle(mod.name, true);
+                    return;
+                }
+
+                try { recognizer.Start(); }
+                catch (Exception exc) { Logs.LogError($"Could not restart dictation: {exc}"); }
             };
-            drec.DictationError += (error, hresult) =>
+            recognizer.DictationError += (error, hresult) =>
             {
+                if (drec != recognizer)
+                    return;
+
                 if (Settings.debugDictation)
                     Logs.LogError($"Dictation error: {error}; HResult = {hresult}.");
                 if (error.Contains("Dictation support is not enabled on this device"))
@@ -354,19 +392,39 @@ namespace iiMenu.Modules.Categories.Sound
                     Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?", () => { Files.Start("ms-settings:privacy-speech"); PromptSingle("Once you enable Online Speech Recognition, turn this mod back on!", () => mod.SetEnabled(false)); }, () => PromptSingle("You will not be able to use this mod until you enable Online Speech Recognition.", () => mod.SetEnabled(false)));
                 }
             };
-            drec.DictationHypothesis += (text) =>
+            recognizer.DictationHypothesis += (text) =>
             {
+                if (drec != recognizer)
+                    return;
+
                 if (Settings.debugDictation)
                     Logs.Log($"Hypothesis: {text}");
                 Notifications.Clear();
                 Notifications.SendFormat("green", "VOICE", $"{text}");
             };
-            drec.Start();
+
+            try
+            {
+                recognizer.Start();
+            }
+            catch (Exception exc)
+            {
+                Logs.LogError($"Could not start Mask Voice dictation: {exc}");
+                DisableMaskVoice();
+                Notifications.SendFormat("red", "ERROR", "Mask Voice could not start listening.", 4000);
+                if (mod.enabled)
+                    Manager.Toggle(mod.name, true);
+            }
         }
         public static void DisableMaskVoice()
         {
-            drec?.Stop();
-            drec?.Dispose();
+            DictationRecognizer recognizer = drec;
+            drec = null;
+            if (recognizer == null)
+                return;
+
+            try { recognizer.Stop(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { recognizer.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
         public static void ReloadMicrophone()
         {
