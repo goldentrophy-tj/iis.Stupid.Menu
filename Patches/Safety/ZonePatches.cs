@@ -31,7 +31,7 @@ namespace iiMenu.Patches.Safety
     /// App Quit On Enter. Hooks the zone state send — when zone sync is sent to a
     /// player entering your zone, they receive a poisoned table instead.
     /// </summary>
-    [HarmonyPatch(typeof(GameEntityManager), "SendZoneStateToPlayerOrTarget")]
+    [HarmonyPatch(typeof(GameEntityManager), nameof(GameEntityManager.SendZoneStateToPlayerOrTarget))]
     public class AppQuitOnEnter
     {
         public static bool enabled;
@@ -53,7 +53,7 @@ namespace iiMenu.Patches.Safety
     /// Auto Try Get Zone Auth. When you are alone in a zone you hold authority over,
     /// IsInZone reports true so zone authority style mods treat you as zone owner.
     /// </summary>
-    [HarmonyPatch(typeof(GameEntityManager), "IsInZone")]
+    [HarmonyPatch(typeof(GameEntityManager), nameof(GameEntityManager.IsInZone))]
     public class AutoZoneAuth
     {
         public static bool enabled;

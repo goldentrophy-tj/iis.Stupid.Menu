@@ -28,7 +28,7 @@ namespace iiMenu.Patches.Safety.AntiCrash
     /// with a skeleton that has its urn opened can't force quit your game.
     ///'s APQ and APQ2 patches. The methods are private, so they are patched by name.
     /// </summary>
-    [HarmonyPatch(typeof(SecondLookSkeleton), "FloatPlayer")]
+    [HarmonyPatch(typeof(SecondLookSkeleton), nameof(SecondLookSkeleton.FloatPlayer))]
     public class AntiAppQuitFloat
     {
         public static bool enabled;
@@ -37,7 +37,7 @@ namespace iiMenu.Patches.Safety.AntiCrash
             !enabled;
     }
 
-    [HarmonyPatch(typeof(SecondLookSkeleton), "ChuckPlayer")]
+    [HarmonyPatch(typeof(SecondLookSkeleton), nameof(SecondLookSkeleton.ChuckPlayer))]
     public class AntiAppQuitChuck
     {
         private static bool Prefix() =>

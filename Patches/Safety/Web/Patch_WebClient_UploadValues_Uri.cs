@@ -26,7 +26,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebClient), "UploadValues", new[] { typeof(Uri), typeof(System.Collections.Specialized.NameValueCollection) })]
+    [HarmonyPatch(typeof(WebClient), nameof(WebClient.UploadValues), new[] { typeof(Uri), typeof(System.Collections.Specialized.NameValueCollection) })]
     internal class Patch_WebClient_UploadValues_Uri
     {
         static bool Prefix(Uri address)

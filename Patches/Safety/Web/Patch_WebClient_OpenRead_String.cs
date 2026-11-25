@@ -25,7 +25,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebClient), "OpenRead", new[] { typeof(string) })]
+    [HarmonyPatch(typeof(WebClient), nameof(WebClient.OpenRead), new[] { typeof(string) })]
     internal class Patch_WebClient_OpenRead_String
     {
         static bool Prefix(string address, ref System.IO.Stream __result)

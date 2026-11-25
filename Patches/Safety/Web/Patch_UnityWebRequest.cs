@@ -25,7 +25,7 @@ using UnityEngine.Networking;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(UnityWebRequest), "SendWebRequest")]
+    [HarmonyPatch(typeof(UnityWebRequest), nameof(UnityWebRequest.SendWebRequest))]
     internal class Patch_UnityWebRequest
     {
         static bool Prefix(UnityWebRequest __instance)

@@ -25,7 +25,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebClient), "UploadFile", new[] { typeof(string), typeof(string) })]
+    [HarmonyPatch(typeof(WebClient), nameof(WebClient.UploadFile), new[] { typeof(string), typeof(string) })]
     internal class Patch_WebClient_UploadFile_String
     {
         static bool Prefix(string address)

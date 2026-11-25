@@ -25,7 +25,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebClient), "DownloadString", new[] { typeof(string) })]
+    [HarmonyPatch(typeof(WebClient), nameof(WebClient.DownloadString), new[] { typeof(string) })]
     internal class Patch_WebClient_DownloadString_String
     {
         static bool Prefix(string address, ref string __result)

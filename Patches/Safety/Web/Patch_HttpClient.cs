@@ -28,7 +28,7 @@ using System.Threading.Tasks;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(HttpClient), "SendAsync", new[] { typeof(HttpRequestMessage), typeof(CancellationToken) })]
+    [HarmonyPatch(typeof(HttpClient), nameof(HttpClient.SendAsync), new[] { typeof(HttpRequestMessage), typeof(CancellationToken) })]
     internal class Patch_HttpClient
     {
         static bool Prefix(HttpRequestMessage request, ref Task<HttpResponseMessage> __result)

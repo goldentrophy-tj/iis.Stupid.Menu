@@ -25,7 +25,7 @@ using System.Diagnostics;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(Process), "Start", new[] { typeof(ProcessStartInfo) })]
+    [HarmonyPatch(typeof(Process), nameof(Process.Start), new[] { typeof(ProcessStartInfo) })]
     internal class Patch_ProcessStart_Info
     {
         static bool Prefix(ProcessStartInfo startInfo)

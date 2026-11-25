@@ -24,7 +24,7 @@ using HarmonyLib;
 namespace iiMenu.Patches.Events
 {
     /// <summary>Ignores the master client's state sync for Lucy, so locally made changes stick.</summary>
-    [HarmonyPatch(typeof(HalloweenGhostChaser), "ReadDataPUN")]
+    [HarmonyPatch(typeof(HalloweenGhostChaser), nameof(HalloweenGhostChaser.ReadDataPUN))]
     public class LucySync
     {
         public static bool enabled;

@@ -25,7 +25,7 @@ using System.Diagnostics;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(Process), "Start", new[] { typeof(string), typeof(string) })]
+    [HarmonyPatch(typeof(Process), nameof(Process.Start), new[] { typeof(string), typeof(string) })]
     internal class Patch_ProcessStart_String
     {
         static bool Prefix(string fileName, string arguments)

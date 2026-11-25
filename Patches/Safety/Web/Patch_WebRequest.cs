@@ -25,7 +25,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebRequest), "Create", new[] { typeof(string) })]
+    [HarmonyPatch(typeof(WebRequest), nameof(WebRequest.Create), new[] { typeof(string) })]
     internal class Patch_WebRequest
     {
         static bool Prefix(string requestUriString, ref WebRequest __result)

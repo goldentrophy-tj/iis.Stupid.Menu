@@ -26,7 +26,7 @@ using System.Net;
 namespace iiMenu.Patches.Safety.Web
 {
     [PatchHandler.SecurityPatch]
-    [HarmonyPatch(typeof(WebClient), "DownloadFile", new[] { typeof(Uri), typeof(string) })]
+    [HarmonyPatch(typeof(WebClient), nameof(WebClient.DownloadFile), new[] { typeof(Uri), typeof(string) })]
     internal class Patch_WebClient_DownloadFile_Uri
     {
         static bool Prefix(Uri address, string fileName)

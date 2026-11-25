@@ -37,7 +37,7 @@ namespace iiMenu.Patches
         private static readonly float[] ThrusterSpeeds = { 0f, 25f, 50f, 6.5f };
         private static float thrusterOgForce, thrusterOgHorizontal, thrusterOgVertical;
 
-        [HarmonyPatch(typeof(SIGadgetWristJet), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetWristJet), nameof(SIGadgetWristJet.OnUpdateAuthority))]
         private static class ThrusterPatch
         {
             private static void Postfix(SIGadgetWristJet __instance, float dt)
@@ -69,7 +69,7 @@ namespace iiMenu.Patches
         private static readonly float[] YoyoYankSpeeds = { 11f, 18f, 45f };
         private static readonly float[] YoyoThrowMultipliers = { 1.5f, 3f, 6.7f };
 
-        [HarmonyPatch(typeof(SIGadgetDashYoyo), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetDashYoyo), nameof(SIGadgetDashYoyo.OnUpdateAuthority))]
         private static class YoyoPatch
         {
             private static void Postfix(SIGadgetDashYoyo __instance, float dt)
@@ -99,7 +99,7 @@ namespace iiMenu.Patches
         private static readonly Dictionary<SIGadgetStilt, float[]> stiltOriginals = new Dictionary<SIGadgetStilt, float[]>();
         private static readonly float[][] StiltLengths = { new[] { 4f, 4f, 4f }, new[] { 8f, 8f, 8f }, new[] { 20f, 20f, 20f } };
 
-        [HarmonyPatch(typeof(SIGadgetStilt), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetStilt), nameof(SIGadgetStilt.OnUpdateAuthority))]
         private static class StiltPatch
         {
             private static void Postfix(SIGadgetStilt __instance, float dt)
@@ -144,7 +144,7 @@ namespace iiMenu.Patches
         // Blasters
         public static bool noBlasterCooldown;
 
-        [HarmonyPatch(typeof(SIGadgetChargeBlaster), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetChargeBlaster), nameof(SIGadgetChargeBlaster.OnUpdateAuthority))]
         private static class ChargeBlasterPatch
         {
             private static void Postfix(SIGadgetChargeBlaster __instance, float dt)
@@ -154,7 +154,7 @@ namespace iiMenu.Patches
             }
         }
 
-        [HarmonyPatch(typeof(SIGadgetCooldownBlaster), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetCooldownBlaster), nameof(SIGadgetCooldownBlaster.OnUpdateAuthority))]
         private static class CooldownBlasterPatch
         {
             private static void Postfix(SIGadgetCooldownBlaster __instance, float dt)
@@ -164,7 +164,7 @@ namespace iiMenu.Patches
             }
         }
 
-        [HarmonyPatch(typeof(SIPlayer), "PlayerKnockback")]
+        [HarmonyPatch(typeof(SIPlayer), nameof(SIPlayer.PlayerKnockback))]
         private static class AntiBlasterKnockbackPatch
         {
             public static bool enabled;
@@ -187,7 +187,7 @@ namespace iiMenu.Patches
         private static readonly Dictionary<SIGadgetLaserZipline, object[]> ziplineOriginals = new Dictionary<SIGadgetLaserZipline, object[]>();
         private static bool ziplineRestored;
 
-        [HarmonyPatch(typeof(SIGadgetLaserZipline), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetLaserZipline), nameof(SIGadgetLaserZipline.OnUpdateAuthority))]
         private static class ZiplinePatch
         {
             private static void Postfix(SIGadgetLaserZipline __instance, float dt)
@@ -225,7 +225,7 @@ namespace iiMenu.Patches
         private static readonly Dictionary<SIGadgetAirGrab, object[]> airGrabOriginals = new Dictionary<SIGadgetAirGrab, object[]>();
         private static bool airGrabRestored;
 
-        [HarmonyPatch(typeof(SIGadgetAirGrab), "FixedUpdate")]
+        [HarmonyPatch(typeof(SIGadgetAirGrab), nameof(SIGadgetAirGrab.FixedUpdate))]
         private static class AirGrabPatch
         {
             private static void Postfix(SIGadgetAirGrab __instance)
@@ -263,7 +263,7 @@ namespace iiMenu.Patches
         private static readonly Dictionary<SIGadgetAirJuke, object[]> airJukeOriginals = new Dictionary<SIGadgetAirJuke, object[]>();
         private static bool airJukeRestored;
 
-        [HarmonyPatch(typeof(SIGadgetAirJuke), "FixedUpdate")]
+        [HarmonyPatch(typeof(SIGadgetAirJuke), nameof(SIGadgetAirJuke.FixedUpdate))]
         private static class AirJukePatch
         {
             private static void Postfix(SIGadgetAirJuke __instance)
@@ -315,7 +315,7 @@ namespace iiMenu.Patches
         private static readonly float[] TentacleSpeeds = { 0f, 10f, 20f };
         private static readonly Dictionary<SIGadgetTentacleArm, float> tentacleOriginals = new Dictionary<SIGadgetTentacleArm, float>();
 
-        [HarmonyPatch(typeof(SIGadgetTentacleArm), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetTentacleArm), nameof(SIGadgetTentacleArm.OnUpdateAuthority))]
         private static class TentaclePatch
         {
             private static void Postfix(SIGadgetTentacleArm __instance, float dt)
@@ -345,7 +345,7 @@ namespace iiMenu.Patches
         public static bool infinitePlatforms;
         private static readonly Dictionary<SIGadgetPlatformDeployer, int> platformOriginals = new Dictionary<SIGadgetPlatformDeployer, int>();
 
-        [HarmonyPatch(typeof(SIGadgetPlatformDeployer), "OnUpdateAuthority")]
+        [HarmonyPatch(typeof(SIGadgetPlatformDeployer), nameof(SIGadgetPlatformDeployer.OnUpdateAuthority))]
         private static class PlatformPatch
         {
             private static void Postfix(SIGadgetPlatformDeployer __instance, float dt)

@@ -5053,7 +5053,7 @@ $@"{largeNewLine}
         public static int TeleportDistanceIndex = 10;
         public static int LaunchStrengthIndex = 14;
         public static void SetTagRadius(int v) => TagRadiusIndex = v;
-        public static void SetVelBoost(int v) { VelBoostIndex = v; Modules.Categories.Movement.VelMaxBoost.Multiplier = v / 10f; }
+        public static void SetVelBoost(int v) { VelBoostIndex = v; iiMenu.Patches.Locomotion.VelMaxBoost.Multiplier = v / 10f; }
         public static void SetJaronaForce(int v) => JaronaForceIndex = v;
         public static void SetKnockStrength(int v) => KnockStrengthIndex = v;
         public static void SetTeleportDistance(int v) => TeleportDistanceIndex = v;

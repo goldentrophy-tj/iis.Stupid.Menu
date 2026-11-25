@@ -4214,20 +4214,8 @@ namespace iiMenu.Modules.Categories
             catch { }
         }
 
-        public static void EnableVelMaxBoost() => VelMaxBoost.Enabled = true;
-        public static void DisableVelMaxBoost() => VelMaxBoost.Enabled = false;
-
-        [HarmonyPatch(typeof(GTPlayer), "ExtraVelMaxMultiplier")]
-        public static class VelMaxBoost
-        {
-            public static bool Enabled;
-            public static float Multiplier = 1.2f;
-
-            private static void Postfix(ref float __result)
-            {
-                if (Enabled) __result *= Multiplier;
-            }
-        }
+        public static void EnableVelMaxBoost() => iiMenu.Patches.Locomotion.VelMaxBoost.Enabled = true;
+        public static void DisableVelMaxBoost() => iiMenu.Patches.Locomotion.VelMaxBoost.Enabled = false;
 
         public enum SelfBotMode
         {

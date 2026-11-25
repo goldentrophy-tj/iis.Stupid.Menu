@@ -26,7 +26,7 @@ using UnityEngine;
 
 namespace iiMenu.Patches.Tagging
 {
-    [HarmonyPatch(typeof(SlingshotProjectile), "OnTriggerEnter")]
+    [HarmonyPatch(typeof(SlingshotProjectile), nameof(SlingshotProjectile.OnTriggerEnter))]
     public class SnowballTag
     {
         public static bool enabled;
