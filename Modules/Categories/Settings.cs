@@ -2454,7 +2454,7 @@ namespace iiMenu.Modules.Categories
             },
             new ThemeDefinition
             {
-                Name = "Qubit",
+                Name = "Seralyth",
                 Background = () => new ExtGradient
                 {
                     colors = ExtGradient.GetSolidGradient(new Color32(118, 6, 252, 128))
