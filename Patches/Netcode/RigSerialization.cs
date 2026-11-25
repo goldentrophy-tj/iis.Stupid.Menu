@@ -55,7 +55,7 @@ namespace iiMenu.Patches.Netcode
                         {
                             __instance.SerializeReadShared(data);
                         }
-                        catch { }
+                        catch (Exception swallowed) { iiMenu.Core.Logs.Debug(swallowed); }
                         delay = oldDelay;
                     }, delay.Value)
                 );

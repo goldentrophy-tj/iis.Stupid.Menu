@@ -343,7 +343,7 @@ namespace iiMenu.Modules.Categories
                         }
                     }
                 }
-                catch { }
+                catch (System.Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -468,7 +468,7 @@ namespace iiMenu.Modules.Categories
                     {
                         Destroy(rig);
                     }
-                    catch { }
+                    catch (System.Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
         }

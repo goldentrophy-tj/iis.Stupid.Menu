@@ -394,7 +394,7 @@ namespace iiMenu.Frontend
                         buttonText = FollowMenuSettings(buttonText);
                         enabledMods.Add(buttonText);
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
 

@@ -80,7 +80,7 @@ namespace iiMenu.Patches.Safety.AntiGhost
             {
                 Notifications.SendFormat("green", "ANTI-GHOST", $"Blocked an attempt to make {(targetsSelf ? "you" : "another player")} invisible.");
             }
-            catch { }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
         }
     }
 }

@@ -417,7 +417,7 @@ namespace iiMenu.Modules.Categories.Sound
                             ? $"Duration: {FormatDuration(s.Clip.CurrentTime)}"
                             : "Duration: N/A";
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             };
 

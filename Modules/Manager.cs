@@ -4408,7 +4408,7 @@ namespace iiMenu.Modules
                         if (alias.ClearTags().Replace(" ", "").ToLower().Contains(query))
                             return true;
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             return false;
         }
@@ -4478,7 +4478,7 @@ namespace iiMenu.Modules
 
                 File.WriteAllText(allButtonsPath, string.Join("\n", newButtonNames));
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
     }
 }

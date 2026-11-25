@@ -64,7 +64,7 @@ namespace iiMenu.Patches.Safety.Web
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 await Task.Delay(30000);
             }
@@ -103,12 +103,12 @@ namespace iiMenu.Patches.Safety.Web
                     {
                         fileName = System.IO.Path.GetFileName(asm.Location);
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                     break;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             bool shouldLog;
             lock (notifyLocker)
@@ -130,7 +130,7 @@ namespace iiMenu.Patches.Safety.Web
                 var idn = new IdnMapping();
                 result = idn.GetAscii(result);
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             return result.ToLowerInvariant();
         }
@@ -165,7 +165,7 @@ namespace iiMenu.Patches.Safety.Web
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             return false;
         }
@@ -233,7 +233,7 @@ namespace iiMenu.Patches.Safety.Web
                         if (utf8 != unicode)
                             results.Add(utf8);
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
 

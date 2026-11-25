@@ -94,7 +94,7 @@ namespace iiMenu.Libraries.Interface
                             temp.ScreenBG_AlreadyInRoom = _screenBlack;
                             temp.ScreenBG_Error = _screenRed;
                         }
-                        catch { }
+                        catch (Exception swallowed) { Logs.Debug(swallowed); }
                     }
 
                     var stumpChildren = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom").transform.Children()
@@ -275,7 +275,7 @@ namespace iiMenu.Libraries.Interface
                             if (!textMeshPro.Contains(text))
                                 textMeshPro.Add(text);
                         }
-                        catch { }
+                        catch (Exception swallowed) { Logs.Debug(swallowed); }
                     }
                     ManagerRegistry.PhotonNetworkController.UpdateTriggerScreens();
 
@@ -378,7 +378,7 @@ namespace iiMenu.Libraries.Interface
                 if (motdTextDirty) RebuildMotdText();
                 motdBodyText.SafeSetText(cachedMotdBody);
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try
             {
@@ -406,7 +406,7 @@ namespace iiMenu.Libraries.Interface
                     txt.SafeSetFontStyle(activeFontStyle);
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
         #endregion
 

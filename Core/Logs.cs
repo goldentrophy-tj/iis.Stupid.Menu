@@ -20,6 +20,9 @@
  */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace iiMenu.Core
 {
@@ -64,6 +67,42 @@ namespace iiMenu.Core
 
         public static void LogWarning(object log, object[] args) =>
             Write(Level.Warning, string.Format(log?.ToString() ?? "", args));
+
+        private static readonly Dictionary<object, int> repeatCounts = new Dictionary<object, int>();
+
+        /// <summary>
+        /// Returns true on the 1st, 10th, 100th... call for a key, so repeating errors do not flood the log.
+        /// </summary>
+        public static bool ShouldLogRepeated(object key, out int count)
+        {
+            lock (repeatCounts)
+            {
+                repeatCounts.TryGetValue(key, out count);
+                repeatCounts[key] = ++count;
+            }
+
+            return count == 1 || IsPowerOfTen(count);
+        }
+
+        /// <summary>
+        /// Records an exception that was deliberately swallowed. Each call site logs on its
+        /// 1st, 10th, 100th... occurrence so a catch that fires every frame cannot flood the log.
+        /// </summary>
+        public static void Debug(Exception exception, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        {
+            if (!ShouldLogRepeated((file, line), out int count))
+                return;
+
+            LogDebug($"Swallowed {exception.GetType().Name} at {Path.GetFileName(file)}:{line} (x{count}): {exception.Message}\n{exception.StackTrace}");
+        }
+
+        private static bool IsPowerOfTen(int value)
+        {
+            while (value >= 10 && value % 10 == 0)
+                value /= 10;
+
+            return value == 1;
+        }
 
         public static void LogDebug(object log) => Write(Level.Debug, log);
 

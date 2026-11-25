@@ -99,7 +99,7 @@ namespace iiMenu.Frontend
 
                 shouldBePC = !XRSettings.isDeviceActive;
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
             #endregion
 
             try
@@ -161,7 +161,7 @@ namespace iiMenu.Frontend
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Menu Animations
@@ -334,7 +334,7 @@ namespace iiMenu.Frontend
                         lastGunTrigger = GetGunInput(true);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 try
                 {
@@ -357,7 +357,7 @@ namespace iiMenu.Frontend
                         lastGunSpawnedVibration = GunSpawned;
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 GunSpawned = false;
 
@@ -441,7 +441,7 @@ namespace iiMenu.Frontend
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 if (CurrentPrompt != null && CurrentPrompt.IsText && !inTextInput)
                     Modules.Categories.Settings.SpawnKeyboard();
@@ -624,7 +624,7 @@ namespace iiMenu.Frontend
                         legacyGhostViewRight.SetActive(false);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Miscellaneous
@@ -680,7 +680,7 @@ namespace iiMenu.Frontend
                         BindStates[bindInput] = bindValue;
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Visual Clean Up
@@ -737,7 +737,7 @@ namespace iiMenu.Frontend
                     foreach (string item in toRemoveLabel)
                         Visual.labelDictionary.Remove(item);
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 return true;
@@ -747,6 +747,20 @@ namespace iiMenu.Frontend
                 Logs.LogError($"Error with prefix at {exc.StackTrace}: {exc.Message}");
                 return false;
             }
+        }
+
+        private static Texture2D FlipHorizontally(Texture2D source)
+        {
+            int width = source.width, height = source.height;
+            Color32[] pixels = source.GetPixels32();
+
+            for (int y = 0; y < height; y++)
+                System.Array.Reverse(pixels, y * width, width);
+
+            Texture2D flipped = new Texture2D(width, height, source.format, false);
+            flipped.SetPixels32(pixels);
+            flipped.Apply();
+            return flipped;
         }
 
         private static TMP_SpriteAsset buttonSpriteSheet;
@@ -772,8 +786,9 @@ namespace iiMenu.Frontend
 
                 for (int i = 1; i <= 3; i++)
                 {
-                    AddSprite("Left" + i, LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.left{i}.png"));
-                    AddSprite("Right" + i, LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.right{i}.png"));
+                    Texture2D arrow = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.page{i}.png");
+                    AddSprite("Left" + i, arrow);
+                    AddSprite("Right" + i, FlipHorizontally(arrow));
                 }
 
                 int maxSize = 512;
@@ -947,7 +962,7 @@ result = result.Where(b => b.legal || b.label);
             {
                 OnMenuOpened?.Invoke();
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             if (dynamicSounds)
                 Sounds.Play(Sounds.DefaultSounds["Open"], global: true, vibrate: false);
@@ -998,7 +1013,7 @@ result = result.Where(b => b.legal || b.label);
             {
                 OnMenuClosed?.Invoke();
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             GetObject("Shoulder Camera")?.transform.Find("CM vcam1").gameObject.SetActive(true);
             if (dynamicSounds)
@@ -1013,7 +1028,7 @@ result = result.Where(b => b.legal || b.label);
                     TPC.transform.rotation = TPC.transform.parent.rotation;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             promptVideoPlayer?.Stop();
 
@@ -1064,7 +1079,7 @@ result = result.Where(b => b.legal || b.label);
                             Destroy(gameObject, 5f);
                         }
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
                 else
                 {
@@ -1100,7 +1115,7 @@ result = result.Where(b => b.legal || b.label);
                             comp.angularVelocity = RandomVector3(50f);
                         }
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                     if (menuTrail)
                     {
@@ -1123,7 +1138,7 @@ result = result.Where(b => b.legal || b.label);
                             trail.material.shader = GameObj.FindShader("Sprites/Default");
                             trail.time = 2f;
                         }
-                        catch { }
+                        catch (Exception swallowed) { Logs.Debug(swallowed); }
                     }
                 }
 

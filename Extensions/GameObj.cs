@@ -91,7 +91,7 @@ namespace iiMenu.Extensions
 
         public static GameObject GetObject(string find)
         {
-            if (objectPool.TryGetValue(find, out GameObject go))
+            if (objectPool.TryGetValue(find, out GameObject go) && go != null)
                 return go;
 
             GameObject tgo = GameObject.Find(find);
@@ -112,7 +112,7 @@ namespace iiMenu.Extensions
                 }
             }
             if (tgo != null)
-                objectPool.Add(find, tgo);
+                objectPool[find] = tgo;
 
             return tgo;
         }

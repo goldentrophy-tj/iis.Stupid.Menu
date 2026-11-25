@@ -432,8 +432,8 @@ namespace iiMenu.Modules.Categories.Gamemode
                 {
                     2 => factory.Where(e => e.Value.name.StartsWith("SI_")),
                     3 => factory.Where(e => e.Value.name.Contains("GhostReactor")),
-                    4 => factory.Where(e => e.Value.GetComponent<GameEntity>() != null && e.Value.GetComponent<GameEntity>().pickupable),
-                    5 => factory.Where(e => e.Value.name.Contains("GhostReactor") && e.Value.GetComponent<GameEntity>() != null && e.Value.GetComponent<GameEntity>().pickupable),
+                    4 => factory.Where(e => e.Value.TryGetComponent(out GameEntity entity) && entity.pickupable),
+                    5 => factory.Where(e => e.Value.name.Contains("GhostReactor") && e.Value.TryGetComponent(out GameEntity entity) && entity.pickupable),
                     6 => factory.Where(e => e.Value.GetComponent<GameEntity>() == null || !e.Value.GetComponent<GameEntity>().pickupable),
                     _ => factory
                 };

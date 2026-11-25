@@ -181,7 +181,7 @@ namespace iiMenu.Modules.Categories
             Quaternion Rotation = leftPrimary ? References.LeftHand.rotation : References.RightHand.rotation;
 
             References.Player.GetControllerTransform(true).position = References.Player.headCollider.transform.position + References.Player.headCollider.transform.up * (-0.5f * References.Player.scale);
-            References.Player.GetControllerTransform(true).rotation = Camera.main.transform.rotation * Quaternion.Euler(-55f, 90f, 0f);
+            References.Player.GetControllerTransform(true).rotation = References.MainCamera.transform.rotation * Quaternion.Euler(-55f, 90f, 0f);
 
             References.Player.GetControllerTransform(false).position = Position;
             References.Player.GetControllerTransform(false).rotation = Rotation;
@@ -277,7 +277,7 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void EnableSmartAntiReport()
@@ -402,7 +402,7 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void EnableAntiOculusReport() =>
@@ -508,7 +508,7 @@ namespace iiMenu.Modules.Categories
                         File.WriteAllText(fileName, text);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
                 Notifications.SendFormat("purple", "ANTI-MODERATOR", $"{vrrig.GetName()} is a moderator, you have been disconnected. Their player ID and room code have been saved to a file.");
             }
@@ -550,7 +550,7 @@ namespace iiMenu.Modules.Categories
                         File.WriteAllText(fileName, text);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
                 Notifications.SendFormat("purple", "ANTI-CONTENT CREATOR", $"{vrrig.GetName()} is a content creator, you have been disconnected. Their player ID and room code have been saved to a file.");
             }
@@ -988,7 +988,7 @@ namespace iiMenu.Modules.Categories
                         ? System.IO.File.GetAttributes(file) | hide
                         : RemoveHidden(plugins));
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
 
             foreach (string dir in System.IO.Directory.GetDirectories(plugins, "*", System.IO.SearchOption.AllDirectories))
@@ -999,7 +999,7 @@ namespace iiMenu.Modules.Categories
                         ? System.IO.File.GetAttributes(dir) | hide
                         : RemoveHidden(plugins));
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 

@@ -285,7 +285,7 @@ namespace iiMenu.Modules.Categories
             nameTag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * vrrig.scaleFactor;
 
             nameTag.transform.position = GetNameTagPosition(vrrig);
-            nameTag.transform.LookAt(Camera.main.transform.position);
+            nameTag.transform.LookAt(References.MainCamera.transform.position);
             nameTag.transform.Rotate(0f, 180f, 0f);
         }
 
@@ -995,9 +995,9 @@ namespace iiMenu.Modules.Categories
         public static void EnableShaders()
         {
             if (shaderVolume == null)
-                shaderVolume = GameObject.Find("Main Camera").AddComponent<Volume>();
+                shaderVolume = References.MainCamera.gameObject.AddComponent<Volume>();
 
-            UnityEngine.Rendering.Universal.UniversalAdditionalCameraData camData = Camera.main.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            UnityEngine.Rendering.Universal.UniversalAdditionalCameraData camData = References.MainCamera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
 
             shaderVolume.isGlobal = true;
@@ -1440,14 +1440,14 @@ namespace iiMenu.Modules.Categories
                     continue;
                 }
 
-                float x = Vector3.Dot((worldPos - Camera.main.transform.position).normalized, Camera.main.transform.right);
-                float y = Vector3.Dot((worldPos - Camera.main.transform.position).normalized, Camera.main.transform.up);
+                float x = Vector3.Dot((worldPos - References.MainCamera.transform.position).normalized, References.MainCamera.transform.right);
+                float y = Vector3.Dot((worldPos - References.MainCamera.transform.position).normalized, References.MainCamera.transform.up);
 
                 Vector2 dir = new Vector2(x, y);
 
-                obj.transform.position = Camera.main.transform.position + Camera.main.transform.forward * 0.5f
-                                           + (Camera.main.transform.right * dir.x + Camera.main.transform.up * dir.y) * 0.2f;
-                obj.transform.rotation = Quaternion.LookRotation(obj.transform.position - Camera.main.transform.position, Camera.main.transform.up);
+                obj.transform.position = References.MainCamera.transform.position + References.MainCamera.transform.forward * 0.5f
+                                           + (References.MainCamera.transform.right * dir.x + References.MainCamera.transform.up * dir.y) * 0.2f;
+                obj.transform.rotation = Quaternion.LookRotation(obj.transform.position - References.MainCamera.transform.position, References.MainCamera.transform.up);
                 obj.transform.localScale = new Vector3(0.05f, 0.05f, 0.01f);
 
                 float alpha = Mathf.Clamp01(1f - age);
@@ -1517,7 +1517,7 @@ namespace iiMenu.Modules.Categories
             TextMeshPro.SafeSetText(text);
 
             go.transform.position = (leftHand ? References.LeftHand : References.RightHand).position + Vector3.up * (GetLabelDistance(leftHand) * (scaleWithPlayer ? References.Player.scale : 1f));
-            go.transform.LookAt(Camera.main.transform.position);
+            go.transform.LookAt(References.MainCamera.transform.position);
             go.transform.Rotate(0f, 180f, 0f);
         }
         public static void UpdatePlaytime()
@@ -1697,7 +1697,7 @@ namespace iiMenu.Modules.Categories
 
         public static void EnableDebugHUD()
         {
-            DebugHudStats debugStats = Camera.main.transform.Find("DebugCanvas").GetComponent<DebugHudStats>();
+            DebugHudStats debugStats = References.MainCamera.transform.Find("DebugCanvas").GetComponent<DebugHudStats>();
 
             debugStats._builder = new StringBuilder();
             debugStats._drawCallsRecorder = ProfilerRecorder.StartNew(
@@ -1717,7 +1717,7 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableDebugHUD()
         {
-            DebugHudStats debugStats = Camera.main.transform.Find("DebugCanvas").GetComponent<DebugHudStats>();
+            DebugHudStats debugStats = References.MainCamera.transform.Find("DebugCanvas").GetComponent<DebugHudStats>();
             debugStats.gameObject.SetActive(false);
         }
 
@@ -2184,8 +2184,8 @@ namespace iiMenu.Modules.Categories
             lineRenderer.SetPositions(finalPoints);
         }
 
-        public static void SetFOV(float fov) => Camera.main.fieldOfView = fov;
-        public static void ResetFOV() => Camera.main.fieldOfView = 90f;
+        public static void SetFOV(float fov) => References.MainCamera.fieldOfView = fov;
+        public static void ResetFOV() => References.MainCamera.fieldOfView = 90f;
 
         public static void VisualizeNetworkTriggers()
         {
@@ -2198,7 +2198,7 @@ namespace iiMenu.Modules.Categories
                     if (child.gameObject.activeSelf)
                         Visualize(PrimitiveType.Cube, child.position, child.rotation, child.lossyScale, Color.red);
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2210,7 +2210,7 @@ namespace iiMenu.Modules.Categories
                 {
                     Visualize(PrimitiveType.Cube, wind.transform.position, wind.transform.rotation, wind.transform.lossyScale, Color.blue);
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2225,7 +2225,7 @@ namespace iiMenu.Modules.Categories
                     if (child.gameObject.activeSelf)
                         Visualize(PrimitiveType.Cube, child.position, child.rotation, child.lossyScale, backgroundColor.GetCurrentColor());
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
         public static float GetTagDistance(VRRig rig)
@@ -2338,7 +2338,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2380,7 +2380,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
         public static void DisableFPSTags()
@@ -2421,7 +2421,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2463,7 +2463,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2505,7 +2505,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2568,7 +2568,7 @@ namespace iiMenu.Modules.Categories
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2632,7 +2632,7 @@ namespace iiMenu.Modules.Categories
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2675,7 +2675,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2711,7 +2711,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2761,7 +2761,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2806,7 +2806,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2858,7 +2858,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -2908,12 +2908,12 @@ namespace iiMenu.Modules.Categories
                             nameTag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * vrrig.scaleFactor;
 
                             nameTag.transform.position = GetNameTagPosition(vrrig);
-                            nameTag.transform.LookAt(Camera.main.transform.position);
+                            nameTag.transform.LookAt(References.MainCamera.transform.position);
                             nameTag.transform.Rotate(0f, 180f, 0f);
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3024,7 +3024,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3079,7 +3079,7 @@ namespace iiMenu.Modules.Categories
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3163,7 +3163,7 @@ namespace iiMenu.Modules.Categories
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3306,9 +3306,10 @@ namespace iiMenu.Modules.Categories
 
                         if (NameTagOptimize())
                         {
-                            infoTextTr.GetComponent<TextMeshPro>().SafeSetText(tagText);
-                            infoTextTr.GetComponent<TextMeshPro>().SafeSetFontStyle(activeFontStyle);
-                            infoTextTr.GetComponent<TextMeshPro>().SafeSetFont(activeFont);
+                            TextMeshPro infoText = infoTextTr.GetComponent<TextMeshPro>();
+                            infoText.SafeSetText(tagText);
+                            infoText.SafeSetFontStyle(activeFontStyle);
+                            infoText.SafeSetFont(activeFont);
                         }
 
                         TextMeshPro tm = infoTextTr.GetComponent<TextMeshPro>();
@@ -3357,15 +3358,15 @@ namespace iiMenu.Modules.Categories
                         Vector3 tagPosition = GetNameTagPosition(vrrig);
 
                         textCont.transform.position = tagPosition;
-                        textCont.transform.LookAt(Camera.main.transform.position);
+                        textCont.transform.LookAt(References.MainCamera.transform.position);
                         textCont.transform.Rotate(0f, 180f, 0f);
 
                         bgCont.transform.position = tagPosition - textCont.transform.forward * 0.01f;
-                        bgCont.transform.LookAt(Camera.main.transform.position);
+                        bgCont.transform.LookAt(References.MainCamera.transform.position);
                         bgCont.transform.Rotate(0f, 180f, 0f);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3451,7 +3452,7 @@ namespace iiMenu.Modules.Categories
 
                 Vector3 tagPosition = GetNameTagPosition(vrrig);
                 container.transform.position = tagPosition;
-                container.transform.LookAt(Camera.main.transform.position);
+                container.transform.LookAt(References.MainCamera.transform.position);
                 container.transform.Rotate(0f, 180f, 0f);
 
                 container.layer = hoc ? 19 : container.layer;
@@ -3524,7 +3525,7 @@ namespace iiMenu.Modules.Categories
                         PlaceNameTag(nameTag, tmp, vrrig);
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -3640,7 +3641,7 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void EnableCosmetics()
@@ -3852,8 +3853,9 @@ namespace iiMenu.Modules.Categories
                     platformIndicators.Add(vrrig, indicator);
                 }
 
-                indicator.GetComponent<Renderer>().material.mainTexture = GetPlatformTexture(vrrig);
-                indicator.GetComponent<Renderer>().material.color = vrrig.GetColor();
+                Material indicatorMaterial = indicator.GetComponent<Renderer>().material;
+                indicatorMaterial.mainTexture = GetPlatformTexture(vrrig);
+                indicatorMaterial.color = vrrig.GetColor();
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
                 indicator.transform.position = GetNameTagPosition(vrrig);
@@ -3886,8 +3888,9 @@ namespace iiMenu.Modules.Categories
                     platformIndicators.Add(vrrig, indicator);
                 }
 
-                indicator.GetComponent<Renderer>().material.mainTexture = GetPlatformTexture(vrrig);
-                indicator.GetComponent<Renderer>().material.color = vrrig.GetColor();
+                Material indicatorMaterial = indicator.GetComponent<Renderer>().material;
+                indicatorMaterial.mainTexture = GetPlatformTexture(vrrig);
+                indicatorMaterial.color = vrrig.GetColor();
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
                 indicator.transform.position = GetNameTagPosition(vrrig);
@@ -4562,7 +4565,7 @@ namespace iiMenu.Modules.Categories
                 Vector3 toTarget = rig.transform.position - References.HeadCollider.transform.position;
                 float angle = Vector3.Angle(References.HeadCollider.transform.forward, toTarget);
 
-                bool enabled = angle <= Camera.main.fieldOfView / 1.75f;
+                bool enabled = angle <= References.MainCamera.fieldOfView / 1.75f;
                 enabled &= Vector3.Distance(rig.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.headMesh.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.leftHandTransform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.rightHandTransform.position, References.HeadCollider.transform.position) < 35f;
 
                 wireframe.enabled = enabled;
@@ -4622,7 +4625,7 @@ namespace iiMenu.Modules.Categories
                 Vector3 toTarget = rig.transform.position - References.HeadCollider.transform.position;
                 float angle = Vector3.Angle(References.HeadCollider.transform.forward, toTarget);
 
-                enabled &= angle <= Camera.main.fieldOfView / 1.75f;
+                enabled &= angle <= References.MainCamera.fieldOfView / 1.75f;
                 enabled &= Vector3.Distance(rig.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.headMesh.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.leftHandTransform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.rightHandTransform.position, References.HeadCollider.transform.position) < 35f;
 
                 wireframe.enabled = enabled;
@@ -4689,7 +4692,7 @@ namespace iiMenu.Modules.Categories
                 Vector3 toTarget = rig.transform.position - References.HeadCollider.transform.position;
                 float angle = Vector3.Angle(References.HeadCollider.transform.forward, toTarget);
 
-                enabled &= angle <= Camera.main.fieldOfView / 1.75f;
+                enabled &= angle <= References.MainCamera.fieldOfView / 1.75f;
                 enabled &= Vector3.Distance(rig.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.headMesh.transform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.leftHandTransform.position, References.HeadCollider.transform.position) < 35f && Vector3.Distance(rig.rightHandTransform.position, References.HeadCollider.transform.position) < 35f;
 
                 wireframe.enabled = enabled;
@@ -5517,7 +5520,7 @@ namespace iiMenu.Modules.Categories
                         break;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void CasualTracers()
@@ -5869,7 +5872,7 @@ namespace iiMenu.Modules.Categories
                 nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                 nameTagText.color = tagColor;
 
-                _ = $"{Vector3.Distance(Camera.main.transform.position, playerRig.transform.position):F1}m";
+                _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                 foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                 {
@@ -5937,7 +5940,7 @@ namespace iiMenu.Modules.Categories
                 nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                 nameTagText.color = tagColor;
 
-                _ = $"{Vector3.Distance(Camera.main.transform.position, playerRig.transform.position):F1}m";
+                _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                 foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                 {
@@ -5995,7 +5998,7 @@ namespace iiMenu.Modules.Categories
                     nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                     nameTagText.color = tagColor;
 
-                    _ = $"{Vector3.Distance(Camera.main.transform.position, playerRig.transform.position):F1}m";
+                    _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                     foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                     {
@@ -6025,7 +6028,7 @@ namespace iiMenu.Modules.Categories
                     nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                     nameTagText.color = tagColor;
 
-                    _ = $"{Vector3.Distance(Camera.main.transform.position, playerRig.transform.position):F1}m";
+                    _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                     foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                     {
@@ -6049,7 +6052,7 @@ namespace iiMenu.Modules.Categories
             foreach (var TextMeshPro in nameTagPool.Where(TextMeshPro => finalTextMeshPro == null && !TextMeshPro.gameObject.activeInHierarchy))
             {
                 TextMeshPro.gameObject.SetActive(true);
-                TextMeshPro.gameObject.transform.LookAt(Camera.main.transform.position);
+                TextMeshPro.gameObject.transform.LookAt(References.MainCamera.transform.position);
                 TextMeshPro.gameObject.transform.Rotate(0f, 180f, 0f);
 
                 TextMeshPro.SafeSetFontStyle(activeFontStyle);

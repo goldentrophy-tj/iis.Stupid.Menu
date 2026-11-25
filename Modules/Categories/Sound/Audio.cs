@@ -171,7 +171,7 @@ namespace iiMenu.Modules.Categories.Sound
                     {
                         PhotonNetwork.RaiseEvent(3, sendEventData, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendUnreliable);
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                     Security.RPCProtection();
 
                     sendEffectDelay = Time.time + 0.2f;

@@ -278,7 +278,7 @@ namespace iiMenu.Backend
         {
             try
             {
-                var data = JsonConvert.DeserializeObject<PreferencesData>(json);
+                var data = ParseJson(json);
                 Apply(data);
                 Save();
             }
@@ -290,7 +290,7 @@ namespace iiMenu.Backend
             try
             {
                 if (File.Exists(JsonPath))
-                    return JsonConvert.DeserializeObject<PreferencesData>(File.ReadAllText(JsonPath))
+                    return ParseJson(File.ReadAllText(JsonPath))
                         ?.buttons?.TryGetValue(buttonText, out SavedButtonState state) == true && state.enabled == true;
 
                 if (File.Exists(LegacyPath))
@@ -352,7 +352,7 @@ namespace iiMenu.Backend
             PreferencesData data;
             try
             {
-                data = JsonConvert.DeserializeObject<PreferencesData>(File.ReadAllText(path));
+                data = ParseJson(File.ReadAllText(path));
             }
             catch (Exception exception)
             {
@@ -391,6 +391,24 @@ namespace iiMenu.Backend
             return enabledMods;
         }
 
+        private static readonly JsonSerializerSettings TolerantSettings = new JsonSerializerSettings
+        {
+            Error = (sender, args) =>
+            {
+                Logs.LogError($"Skipped bad preference at '{args.ErrorContext.Path}': {args.ErrorContext.Error.Message}");
+                args.ErrorContext.Handled = true;
+            }
+        };
+
+        private static PreferencesData ParseJson(string json) =>
+            JsonConvert.DeserializeObject<PreferencesData>(json, TolerantSettings);
+
+        private static void BackupCorruptPreferences()
+        {
+            try { File.Copy(JsonPath, JsonPath + ".corrupt", true); }
+            catch (Exception e) { Logs.Log("Could not back up corrupt preferences: " + e.Message); }
+        }
+
         public static void Load()
         {
             try
@@ -409,7 +427,17 @@ namespace iiMenu.Backend
                 }
 
                 string json = File.ReadAllText(JsonPath);
-                var data = JsonConvert.DeserializeObject<PreferencesData>(json);
+                PreferencesData data;
+                try { data = ParseJson(json); }
+                catch
+                {
+                    BackupCorruptPreferences();
+                    throw;
+                }
+
+                if (data == null && !string.IsNullOrWhiteSpace(json))
+                    BackupCorruptPreferences();
+
                 Apply(data);
             }
             catch (Exception e) { Logs.Log("Error loading preferences: " + e.Message); }
@@ -457,7 +485,7 @@ namespace iiMenu.Backend
                     }
                     catch (Exception e)
                     {
-                        Logs.Log($"Failed to restore button '{kv.Key}' (value type: {kv.Value.value?.GetType().Name}, value: {kv.Value.value}): {e.Message}");
+                        Logs.Log($"Failed to restore button '{kv.Key}' (value type: {kv.Value?.value?.GetType().Name}, value: {kv.Value?.value}): {e.Message}");
                     }
                 }
 
@@ -629,7 +657,7 @@ namespace iiMenu.Backend
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void BackupPeriodically()
@@ -651,7 +679,7 @@ namespace iiMenu.Backend
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         [RunOnLaunch(LaunchPriority.DonationState)]

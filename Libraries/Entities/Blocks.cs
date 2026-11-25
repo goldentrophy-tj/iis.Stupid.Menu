@@ -148,7 +148,7 @@ namespace iiMenu.Libraries.Entities
                     {
                         blocks.Add(piece.name.Replace("(Clone)", "").GetStaticHash(), piece.displayName ?? piece.displayName);
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
 

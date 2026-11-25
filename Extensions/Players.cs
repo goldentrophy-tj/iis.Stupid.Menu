@@ -363,16 +363,33 @@ namespace iiMenu.Extensions
             rig.Distance(References.BodyCollider.transform.position);
 
         public static VRRig GetClosest(this VRRig rig) =>
-            ActiveRigs.Where(targetRig => targetRig != null && targetRig != rig)
-                                         .OrderBy(rig.Distance)
-                                         .FirstOrDefault();
+            ClosestActiveRig(rig, null);
 
-        public static VRRig GetClosestUntagged(this VRRig rig)
+        public static VRRig GetClosestUntagged(this VRRig rig) =>
+            ClosestActiveRig(rig, InfectedList());
+
+        private static VRRig ClosestActiveRig(VRRig rig, List<NetPlayer> excluded)
         {
-            List<NetPlayer> infected = InfectedList();
-            return ActiveRigs.Where(targetRig => targetRig != null && targetRig != rig && !infected.Contains(targetRig.GetPlayer()))
-                             .OrderBy(rig.Distance)
-                             .FirstOrDefault();
+            VRRig closest = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (VRRig targetRig in ActiveRigs)
+            {
+                if (targetRig == null || targetRig == rig)
+                    continue;
+
+                if (excluded != null && excluded.Contains(targetRig.GetPlayer()))
+                    continue;
+
+                float distance = rig.Distance(targetRig);
+                if (closest != null && !(distance < closestDistance))
+                    continue;
+
+                closest = targetRig;
+                closestDistance = distance;
+            }
+
+            return closest;
         }
 
         public static int GetFPS(this VRRig rig) =>

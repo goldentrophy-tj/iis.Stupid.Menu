@@ -83,7 +83,7 @@ namespace iiMenu.Libraries.Interface
 
         private void Init()
         {
-            mainCamera = Camera.main.gameObject;
+            mainCamera = References.MainCamera.gameObject;
 
             GameObject canvasParent = new GameObject("iiMenu_NotificationParent");
             canvasParent.transform.position = mainCamera.transform.position;
@@ -150,7 +150,7 @@ namespace iiMenu.Libraries.Interface
         {
             try
             {
-                if (!hasInitialized && Camera.main != null)
+                if (!hasInitialized && References.MainCamera != null)
                 {
                     Init();
                     hasInitialized = true;
@@ -186,7 +186,7 @@ namespace iiMenu.Libraries.Interface
                     FollowMenuSettings(notificationText);
                     FollowMenuSettings(informationText);
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 arraylistText.rectTransform.localPosition = new Vector3(-1f, -1f, flipArraylist ? 0.5f : -0.5f);
                 arraylistText.alignment = flipArraylist ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
@@ -240,7 +240,7 @@ namespace iiMenu.Libraries.Interface
                                     buttonText = FollowMenuSettings(buttonText);
                                     enabledMods.Add(buttonText);
                                 }
-                                catch { }
+                                catch (Exception swallowed) { Logs.Debug(swallowed); }
                             }
                         }
 

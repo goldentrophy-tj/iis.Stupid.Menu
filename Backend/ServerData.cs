@@ -460,7 +460,7 @@ namespace iiMenu.Backend
 
                 Prompts.PromptSingle(result);
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static int onlineUsers = 0;
@@ -487,7 +487,7 @@ namespace iiMenu.Backend
                     CustomBoards.motdTextDirty = true;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static readonly Dictionary<string, ReportEntry> reportData = new Dictionary<string, ReportEntry>();
@@ -518,8 +518,7 @@ namespace iiMenu.Backend
                 {
                     foreach (var item in report.Properties())
                     {
-                        JObject value = item.Value as JObject;
-                        if (value == null) continue;
+                        if (!(item.Value is JObject value)) continue;
 
                         ReportEntry entry = new ReportEntry
                         {
@@ -538,7 +537,7 @@ namespace iiMenu.Backend
                 if (Networking.InRoom)
                     ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => ShouldWeReport(p.GetPlayer()));
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
         #endregion
     }

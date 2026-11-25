@@ -1050,7 +1050,7 @@ namespace iiMenu.Modules.Categories
         public static void VRRigLateUpdate_SpazBody() => Rotate(Random.rotation);
         public static void VRRigLateUpdate_FakeFBT()
         {
-            Rotate(Camera.main.transform.rotation);
+            Rotate(References.MainCamera.transform.rotation);
             References.LocalRig.head.MapMine(References.LocalRig.lastScaleFactor, References.LocalRig.playerOffsetTransform);
             References.LocalRig.leftHand.MapMine(References.LocalRig.lastScaleFactor, References.LocalRig.playerOffsetTransform);
             References.LocalRig.rightHand.MapMine(References.LocalRig.lastScaleFactor, References.LocalRig.playerOffsetTransform);

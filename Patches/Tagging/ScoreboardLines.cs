@@ -45,7 +45,7 @@ namespace iiMenu.Patches.Tagging
                     VRRig rig = __instance.linePlayer.VRRig();
                     targetName = $"{Players.CleanPlayerName(__instance.linePlayer.NickName)}<size=50> <sprite name=\"{rig.GetPlatform()}\"> <sprite name=\"Ping{GetPing(rig)}\">{rig.GetFPS()}</size>";
                 }
-                catch { }
+                catch (System.Exception swallowed) { iiMenu.Core.Logs.Debug(swallowed); }
                 __instance.playerNameVisible = targetName;
             }
         }

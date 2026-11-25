@@ -1602,9 +1602,10 @@ namespace iiMenu.Modules.Categories
                     tb.maxDistanceFromOwner = float.MaxValue;
 
                     tb.rigidbodyInstance.isKinematic = true;
-                    tb.gameObject.GetComponent<BalloonDynamics>().stringLength = 512f;
-                    tb.gameObject.GetComponent<BalloonDynamics>().stringStrength = 512f;
-                    tb.gameObject.GetComponent<BalloonDynamics>().enableDynamics = false;
+                    BalloonDynamics dynamics = tb.gameObject.GetComponent<BalloonDynamics>();
+                    dynamics.stringLength = 512f;
+                    dynamics.stringStrength = 512f;
+                    dynamics.enableDynamics = false;
 
                     if (tb != null)
                     {
@@ -2773,7 +2774,7 @@ namespace iiMenu.Modules.Categories
                 checkpoint.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
 
                 GameObject textObject = checkpoint.transform.Find("Label").gameObject;
-                textObject.transform.LookAt(Camera.main.transform.position);
+                textObject.transform.LookAt(References.MainCamera.transform.position);
                 textObject.transform.Rotate(0f, 180f, 0f);
             }
 
@@ -3390,7 +3391,7 @@ namespace iiMenu.Modules.Categories
                             }
                         }
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
             else
@@ -3536,7 +3537,7 @@ namespace iiMenu.Modules.Categories
 
                         comp.angularVelocity = GetObject("Player Objects/Player VR Controller/GorillaPlayer/TurnParent/LeftHand Controller").GetComponent<GorillaVelocityEstimator>().angularVelocity;
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
             else
@@ -3572,7 +3573,7 @@ namespace iiMenu.Modules.Categories
 
                         comp.angularVelocity = GetObject("Player Objects/Player VR Controller/GorillaPlayer/TurnParent/RightHand Controller").GetComponent<GorillaVelocityEstimator>().angularVelocity;
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
             else
@@ -4195,7 +4196,7 @@ namespace iiMenu.Modules.Categories
                     upper.overrideIndex = 5;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void DisableNoSlipperyWalls()
@@ -4211,7 +4212,7 @@ namespace iiMenu.Modules.Categories
                     upper.overrideIndex = 3;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void EnableVelMaxBoost() => iiMenu.Patches.Locomotion.VelMaxBoost.Enabled = true;

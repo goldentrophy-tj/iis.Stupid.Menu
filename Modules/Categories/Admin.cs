@@ -251,7 +251,7 @@ namespace iiMenu.Modules.Categories
 
                 tag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * rig.scaleFactor;
                 tag.transform.position = Visual.GetNameTagPosition(rig);
-                tag.transform.LookAt(Camera.main.transform.position);
+                tag.transform.LookAt(References.MainCamera.transform.position);
                 tag.transform.Rotate(0f, 180f, 0f);
             }
         }
@@ -658,7 +658,7 @@ namespace iiMenu.Modules.Categories
                         Console.ExecuteCommand("tp", GetPlayerFromVRRig(thestrangledleft).ActorNumber, References.LeftHand.position);
                         Console.ExecuteCommand("vel", GetPlayerFromVRRig(thestrangledleft).ActorNumber, References.Player.LeftHand.velocityTracker.GetAverageVelocity(true, 0));
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                     thestrangledleft = null;
                     if (Networking.InRoom)
                         References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
@@ -698,7 +698,7 @@ namespace iiMenu.Modules.Categories
                         Console.ExecuteCommand("tp", GetPlayerFromVRRig(thestrangled).ActorNumber, References.RightHand.position);
                         Console.ExecuteCommand("vel", GetPlayerFromVRRig(thestrangled).ActorNumber, References.Player.RightHand.velocityTracker.GetAverageVelocity(true, 0));
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                     thestrangled = null;
                     if (Networking.InRoom)
                         References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);

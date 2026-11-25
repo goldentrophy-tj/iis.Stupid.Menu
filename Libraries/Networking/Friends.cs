@@ -197,7 +197,7 @@ namespace iiMenu.Libraries.Networking
                 foreach (GameObjectData gameObjectData in gameObjectDatas)
                     gameObjectData.InterpolateBetween(t);
 
-                nametag.transform.LookAt(Camera.main.transform.position);
+                nametag.transform.LookAt(References.MainCamera.transform.position);
                 nametag.transform.Rotate(0f, 180f, 0f);
             }
 
@@ -958,7 +958,7 @@ namespace iiMenu.Libraries.Networking
                     if (responseJson != null && responseJson.TryGetValue("error", out var value))
                         reason = value.ToString();
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                 failure.Invoke(reason);
             }

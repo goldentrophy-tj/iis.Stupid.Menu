@@ -164,7 +164,7 @@ namespace iiMenu.Libraries.Networking
 
                 GameObject nameTag = playerIndicator.transform.Find("iiMenu_Nametag").gameObject;
                 nameTag.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * ((distance + 0.25f) * playerRig.scaleFactor);
-                nameTag.transform.LookAt(Camera.main.transform.position);
+                nameTag.transform.LookAt(References.MainCamera.transform.position);
                 nameTag.transform.Rotate(0f, 180f, 0f);
             }
         }
@@ -197,7 +197,7 @@ namespace iiMenu.Libraries.Networking
                         }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void ExecuteCommand(string command, RaiseEventOptions options, params object[] parameters)

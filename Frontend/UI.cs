@@ -76,9 +76,6 @@ namespace iiMenu.Frontend
             uiPrefab.SetActive(isOpen);
             if (!isOpen || desktopOverlay == null) return;
 
-            if (keyboard?.backquoteKey.wasPressedThisFrame == true)
-                desktopOverlay.ToggleDebug();
-
             desktopOverlay.Refresh();
         }
         private readonly string hideGUIPath = $"{PluginInfo.BaseDirectory}/iiMenu_HideGUI.txt";
@@ -99,7 +96,7 @@ namespace iiMenu.Frontend
                         File.WriteAllText(hideGUIPath, PluginInfo.GeneratedFileFooter);
                 }
             }
-            catch { }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
 
             desktopOverlay?.HideCloseMessage();
         }

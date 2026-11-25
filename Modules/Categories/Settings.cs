@@ -3030,7 +3030,7 @@ namespace iiMenu.Modules.Categories
                     {
                         playerColor = $"#{ColorToHex(GetVRRigFromPlayer(player).playerColor)}";
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                     buttons.Add(new Module
                     {
@@ -4064,7 +4064,7 @@ exit 0";
                 catch (System.Exception e)
                 {
                     Logs.LogError($"Failed to download CustomFont.ttf: {e.Message}");
-                    try { File.Delete(filePath); } catch { }
+                    try { File.Delete(filePath); } catch (Exception swallowed) { Logs.Debug(swallowed); }
                     return;
                 }
             }
@@ -4146,7 +4146,7 @@ exit 0";
         {
             pointerIndex = index;
             pointerOffset = PointerPositions[index];
-            try { reference.transform.localPosition = pointerOffset; } catch { }
+            try { reference.transform.localPosition = pointerOffset; } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
         public static void ApplyGunVariation(int index) => gunVariation = index;
         public static void ApplyGunDirection(int index) => GunDirection = index;
@@ -4364,7 +4364,7 @@ exit 0";
             {
                 Coroutines.instance.StopCoroutine(timeoutCoroutine);
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             Notifications.SendFormat("red", "VOICE", $"{(text == "i hate you" ? "I hate you too." : "Cancelling...")}", 3000);
             if (dynamicSounds)
@@ -5055,7 +5055,7 @@ exit 0";
 
                 Vector3 direction = forward.normalized;
 
-                Vector3 screenPoint = Camera.main.WorldToScreenPoint(startPos + direction * 5f);
+                Vector3 screenPoint = References.MainCamera.WorldToScreenPoint(startPos + direction * 5f);
                 pointerData.position = screenPoint;
 
                 uiResults.Clear();
@@ -5801,7 +5801,7 @@ exit 0";
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try
             {
@@ -5813,7 +5813,7 @@ exit 0";
                         quickActions.Add(quickAction);
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try
             {
@@ -5826,7 +5826,7 @@ exit 0";
                         button.rebindKey = rebindKey;
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try
             {
@@ -5838,7 +5838,7 @@ exit 0";
                         skipButtons.Add(skipButton);
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             hasLoadedPreferences = true;
         }

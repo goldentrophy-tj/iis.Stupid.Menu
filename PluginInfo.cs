@@ -26,7 +26,7 @@ namespace iiMenu
         public const string GUID = "org.iidk.gorillatag.iimenu";
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
-        public const string BuildTimestamp = "2026-11-25T16:07:32Z";
+        public const string BuildTimestamp = "2026-11-25T16:19:41Z";
         public const string Version = "2.0.0.0";
 
         public const string BaseDirectory =
@@ -40,7 +40,7 @@ namespace iiMenu
         public static string GitMaster = "https://tianjo.cc/goldentrophy/iis.Stupid.Menu";
         public static string DonateMaster = "https://patreon.com/iiDk";
         public static string DiscordInvite = "https://discord.gg/iidk2";
-        public static string GeneratedFileFooter => $"Text file generated with ii's Stupid Menu || {GitMaster}";
+        public static string GeneratedFileFooter => $"Text file generated with ii's Stupid Menu^2 || {GitMaster}";
 
         public const string ClientResourcePath = "iiMenu.Resources.Client";
         public static string ServerResourcePath

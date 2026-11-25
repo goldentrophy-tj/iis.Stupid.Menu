@@ -425,7 +425,7 @@ exit";
 
         public static void StopQuickSongServer()
         {
-            try { quickSongSocket?.Dispose(); } catch { }
+            try { quickSongSocket?.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             quickSongSocket = null;
 
             try
@@ -433,7 +433,7 @@ exit";
                 if (quickSongServer != null && !quickSongServer.HasExited)
                     quickSongServer.Kill();
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             quickSongServer = null;
         }
@@ -493,7 +493,7 @@ exit";
 
                 ValidData = true;
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
             finally
             {
                 quickSongQuerying = false;
@@ -581,7 +581,7 @@ exit";
 
                 mediaText.transform.localScale = Vector3.one * References.LocalRig.scaleFactor;
                 mediaText.transform.position = References.HeadCollider.transform.TransformPoint(new Vector3(-0.35f, 0.2f, 1f));
-                mediaText.transform.LookAt(Camera.main.transform.position);
+                mediaText.transform.LookAt(References.MainCamera.transform.position);
                 mediaText.transform.Rotate(0f, 180f, 0f);
                 mediaText.transform.position += mediaText.transform.right * mediaText.bounds.size.x;
 
@@ -738,7 +738,7 @@ exit";
                 if (RoomObject.activeSelf)
                     RoomObject.SetActive(false);
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static IEnumerator RedeemShinyRocks()
@@ -917,7 +917,7 @@ exit";
 
                 GravityFXToggle.enabled = true;
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void EnableAprilFoolsFX()
@@ -927,7 +927,7 @@ exit";
                 GravityFXToggle.enabled = false;
                 new GameObject().AddComponent<AprilFoolsGravityFX>().Start();
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void ConnectToRegion(string region)

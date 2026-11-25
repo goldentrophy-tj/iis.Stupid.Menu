@@ -270,7 +270,7 @@ namespace iiMenu.Libraries.Core
                 catch (System.Exception e)
                 {
                     Logs.LogError($"Failed to download {fileName}: {e.Message}");
-                    try { File.Delete(filePath); } catch { }
+                    try { File.Delete(filePath); } catch (System.Exception swallowed) { Logs.Debug(swallowed); }
                     return new Texture2D(2, 2); // not cached, so a later call retries
                 }
             }

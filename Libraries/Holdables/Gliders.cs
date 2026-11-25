@@ -295,7 +295,7 @@ namespace iiMenu.Libraries.Holdables
                     else
                         glider.OnHover(null, null);
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 index++;
             }
         }

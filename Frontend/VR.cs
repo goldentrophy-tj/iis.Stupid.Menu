@@ -140,7 +140,7 @@ namespace iiMenu.Frontend
                         }
                     }
                 }
-                catch { }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
         }
 
@@ -357,7 +357,7 @@ namespace iiMenu.Frontend
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         public static void PositionMenu()

@@ -76,6 +76,12 @@ namespace iiMenu.Core
             get => GorillaTagger.Instance.rigidbody;
         }
 
+        private static Camera mainCamera;
+        public static Camera MainCamera
+        {
+            get => mainCamera != null && mainCamera.isActiveAndEnabled ? mainCamera : mainCamera = References.MainCamera;
+        }
+
         public static NetworkView MyRigView
         {
             get => GorillaTagger.Instance.myVRRig;

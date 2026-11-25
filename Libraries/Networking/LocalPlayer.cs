@@ -77,7 +77,7 @@ namespace iiMenu.Libraries.Networking
                         !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(PhotonNetwork.LocalPlayer.ActorNumber)) return;
                     References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, References.LocalRig.playerColor.r, References.LocalRig.playerColor.g, References.LocalRig.playerColor.b);
                 }
-                catch { }
+                catch (System.Exception swallowed) { Logs.Debug(swallowed); }
             }
             References.Computer.currentName = PlayerName;
 
@@ -116,7 +116,7 @@ namespace iiMenu.Libraries.Networking
 
                 RPCProtection();
             }
-            catch { }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
         }
     }
 }

@@ -149,7 +149,7 @@ namespace iiMenu.Modules.Classes
 
                 hasSetupFeaturedMapVideo = true;
             }
-            catch { }
+            catch (System.Exception swallowed) { iiMenu.Core.Logs.Debug(swallowed); }
         }
 
         private void CacheAndRemoveSpriteRenderer(GameObject target)

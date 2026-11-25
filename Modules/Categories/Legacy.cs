@@ -100,7 +100,7 @@ namespace iiMenu.Modules.Categories
         public static void LongName() => ChangeName("ǄǄǄǄǄǄǄǄǄǄǄǄ");
 
         private static AngryBeeSwarm angryBeeSwarm;
-        private static AngryBeeSwarm AngryBeeSwarm => angryBeeSwarm ??= GameObject.Find("Environment Objects/PersistentObjects_Prefab/Nowruz2024_PersistentObjects/AngryBeeSwarm/FloatingChaseBeeSwarm")?.GetComponent<AngryBeeSwarm>();
+        private static AngryBeeSwarm AngryBeeSwarm => angryBeeSwarm ??= GetObject("Environment Objects/PersistentObjects_Prefab/Nowruz2024_PersistentObjects/AngryBeeSwarm/FloatingChaseBeeSwarm")?.GetComponent<AngryBeeSwarm>();
 
         public static void KillBees()
         {

@@ -233,7 +233,7 @@ namespace iiMenu.Core
                 Visual.ClearLinePool();
                 Visual.ClearNameTagPool();
             }
-            catch { }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             HasLoaded = false;
             hasLoadedPreferences = false;

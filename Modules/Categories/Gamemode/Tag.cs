@@ -616,7 +616,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                             InstantTagPlayer(NetPlayerToPlayer(GetPlayerFromVRRig(gunTarget)));
                         }
                     }
-                    catch { }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             });
         }

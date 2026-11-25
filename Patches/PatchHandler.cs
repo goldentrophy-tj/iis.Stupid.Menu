@@ -25,6 +25,7 @@ using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 
@@ -101,10 +102,70 @@ namespace iiMenu.Patches
                 }
             }
 
+            AddFinalizers();
+
             Logs.Log($"Patched with {PatchErrors} errors");
 
             if (!awake)
                 IsPatched = true;
+        }
+
+        private static readonly Assembly MenuAssembly = typeof(PatchHandler).Assembly;
+
+        /// <summary>
+        /// Shared Harmony finalizer. If the exception came out of one of the menu's patches (or code they called),
+        /// it is logged and swallowed so it cannot break the game method it patched. Exceptions from the game's own
+        /// code pass through unchanged.
+        /// </summary>
+        public static Exception PatchFinalizer(Exception __exception, MethodBase __originalMethod)
+        {
+            if (__exception == null)
+                return null;
+
+            StackFrame[] frames = new StackTrace(__exception, false).GetFrames();
+            if (frames == null || !frames.Any(frame => frame.GetMethod()?.DeclaringType?.Assembly == MenuAssembly))
+                return __exception;
+
+            if (Logs.ShouldLogRepeated(__originalMethod, out int count))
+                Logs.LogError($"Patch on {__originalMethod?.DeclaringType?.Name}.{__originalMethod?.Name} threw (x{count}), continuing: {__exception}");
+
+            return null;
+        }
+
+        // Security patches are left alone: swallowing there could hide a failed block.
+        private static void AddFinalizers()
+        {
+            if (instance == null) return;
+
+            var finalizer = new HarmonyMethod(typeof(PatchHandler), nameof(PatchFinalizer));
+
+            foreach (MethodBase method in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
+            {
+                try
+                {
+                    lock (protectedLock)
+                    {
+                        if (ProtectedMethods.Contains(method))
+                            continue;
+                    }
+
+                    var info = HarmonyLib.Harmony.GetPatchInfo(method);
+                    if (info == null)
+                        continue;
+
+                    if (!ContainsOwner(info.Prefixes, instance.Id) && !ContainsOwner(info.Postfixes, instance.Id))
+                        continue;
+
+                    if (ContainsOwner(info.Finalizers, instance.Id))
+                        continue;
+
+                    instance.Patch(method, finalizer: finalizer);
+                }
+                catch (Exception ex)
+                {
+                    Logs.LogError($"Failed to add finalizer to {method?.Name}: {ex}");
+                }
+            }
         }
 
         public static void UnpatchAll()
