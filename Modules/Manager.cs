@@ -184,6 +184,7 @@ namespace iiMenu.Modules
                 new Module { name = "Thick Menu", enableMethod =() => thinMenu = false, disableMethod =() => thinMenu = true, toolTip = "Makes the menu thin.", legal = true},
                 new Module { name = "Stretch Menu Size", enableMethod =() => stretchMenuSize = true, disableMethod =() => stretchMenuSize = false, toolTip = "Makes Change Page Size stretch the menu vertically instead of resizing the buttons.", legal = true},
                 new Module { name = "Settings Button", enableMethod =() => settingsButton = true, disableMethod =() => settingsButton = false, toolTip = "Adds a button next to mods that have settings which takes you straight to them.", legal = true},
+                new Module { name = "Confirm Disconnect", toolTip = "Asks you to confirm before the disconnect button at the top of the menu disconnects you.", legal = true},
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
                 new Module { name = "Flip Menu", enableMethod =() => flipMenu = true, disableMethod =() => flipMenu = false, toolTip = "Flips the menu to the back of your hand.", legal = true},
 
@@ -518,7 +519,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Room Creator", method = Room.RoomCreator, isTogglable = false, toolTip = "Create your own custom room!"},
 
-                new Module { name = "Disconnect", method =() => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(), isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
+                new Module { name = "Disconnect", method =() => { if (Manager.GetIndex("Confirm Disconnect").enabled && ManagerRegistry.NetworkSystem.InRoom) Prompt("Are you sure you want to disconnect from the room?", () => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(), null, "Disconnect", "Cancel"); else ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(); }, isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
                 new Module { name = "Reconnect", aliases = new[] { "Rejoin" }, method = Room.Reconnect, isTogglable = false, toolTip = "Reconnects you from and to the the room.", legal = true},
 
                 new Module { name = "Cancel Reconnect", method = Room.CancelReconnect, isTogglable = false, toolTip = "Cancels the reconnection loop.", legal = true},
