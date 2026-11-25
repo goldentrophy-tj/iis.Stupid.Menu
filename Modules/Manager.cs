@@ -980,9 +980,6 @@ namespace iiMenu.Modules
                 new Module { name = "Flash Mesh", method = Fun.FlashMesh, disableMethod = Fun.FlashMeshOff, toolTip = "Toggles your rig mesh on and off every six frames."},
                 new Module { name = "Rainbow Playspace Color", method = Fun.RainbowPlayspace, toolTip = "Cycles your Gorilla Tagger playspace color through the rainbow via UpdateColor."},
                 new Module { name = "Hide My Cosmetics From Others", method = Fun.HideMyCosmeticsFromOthers, disableMethod = Fun.ShowMyCosmeticsToOthers, toolTip = "Hides your cosmetics from everyone else in the room via CosmeticsController."},
-                new Module { name = "Force 72 Hz", method = Fun.Refresh72, disableMethod = Fun.RefreshDefault, isTogglable = true, toolTip = "Forces the headset's refresh rate to 72 Hz."},
-                new Module { name = "Force 90 Hz", method = Fun.Refresh90, disableMethod = Fun.RefreshDefault, isTogglable = true, toolTip = "Forces the headset's refresh rate to 90 Hz."},
-                new Module { name = "Force 120 Hz", method = Fun.Refresh120, disableMethod = Fun.RefreshDefault, isTogglable = true, toolTip = "Forces the headset's refresh rate to 120 Hz."},
                 new Module { name = "Toggle Performance Refresh", method = Fun.TogglePerformanceRefresh, isTogglable = false, toolTip = "Flips the Gorilla Tagger's forced performance refresh toggle once."},
 
                 new Module { name = $"Draw Line {Bracket("green", "G")}", method = Fun.DrawLine, disableMethod = Rig.EnableRig, toolTip = "Draws a line with your rig's trail while holding <color=green>grip</color>."},

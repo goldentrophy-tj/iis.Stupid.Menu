@@ -5061,9 +5061,6 @@ $@"{largeNewLine}
         public static void TagRadius() { try { GorillaTagger.Instance.SetTagRadiusOverrideThisFrame(TagRadiusIndex / 10f); } catch { } }
         public static void RumbleHands() { try { GorillaTagger.Instance.StartVibration(true, 1f, 0.05f); GorillaTagger.Instance.StartVibration(false, 1f, 0.05f); } catch { } }
         public static void RainbowPlayspace() { try { var c = Color.HSVToRGB((Time.time * 0.25f) % 1f, 1f, 1f); GorillaTagger.Instance.UpdateColor(c.r, c.g, c.b); } catch { } }
-        public static void Refresh72() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 72f); } catch { } }
-        public static void Refresh90() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 90f); } catch { } }
-        public static void Refresh120() { try { GorillaTagger.Instance.SetForcedRefreshRate(true, 120f); } catch { } }
         public static void RefreshDefault() { try { GorillaTagger.Instance.SetForcedRefreshRate(false, 90f); } catch { } }
         public static void TogglePerformanceRefresh() { try { GorillaTagger.Instance.ToggleForcedPerformanceRefresh(); } catch { } }
         public static void HideMyCosmeticsFromOthers() { try { CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(true); } catch { } }
