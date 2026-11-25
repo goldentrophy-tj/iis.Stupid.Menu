@@ -41,7 +41,6 @@ namespace iiMenu.Libraries.Audio
         private string currentDevice;
         public AudioClip microphoneClip;
         private int lastSamplePosition;
-        private float step;
 
         private string error;
 
@@ -228,7 +227,6 @@ namespace iiMenu.Libraries.Audio
             }
 
             lastSamplePosition = 0;
-            step = (samplingRate / (float)OutputRate);
             resamplePointer = 0f;
             return true;
         }

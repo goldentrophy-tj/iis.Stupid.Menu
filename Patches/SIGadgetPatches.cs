@@ -311,7 +311,6 @@ namespace iiMenu.Patches
         public static int tentacleLengthMode; // 0 normal .. 4 max
         public static int tentacleSpeedMode; // 0 normal, 1 fast, 2 super fast
         private static readonly float[] TentacleLengths = { 1.5f, 5f, 10f, 15f, 20f };
-        private static readonly float[] TentacleLengthFactors = { 5f, 10f, 15f, 20f, 25f };
         private static readonly float[] TentacleSpeeds = { 0f, 10f, 20f };
         private static readonly Dictionary<SIGadgetTentacleArm, float> tentacleOriginals = new Dictionary<SIGadgetTentacleArm, float>();
 

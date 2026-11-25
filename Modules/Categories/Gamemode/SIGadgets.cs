@@ -660,7 +660,6 @@ namespace iiMenu.Modules.Categories.Gamemode
 
         #region Malachi 9.1 Additions
 
-        private const int BreakMovementEntityHash = 1517967647;
         private const int AudioBreakEntityHash = 1551901997;
         private const int InstantBatchCount = 102;
 

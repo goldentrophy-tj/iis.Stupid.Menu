@@ -74,11 +74,8 @@ namespace iiMenu.Modules.Categories
         private static float scalenetdel;
         private static int lastplayercount;
 
-        private static Vector3 whereOriginalPlayerPos = Vector3.zero;
-        private static Vector3 originalMePosition = Vector3.zero;
 
 
-        private static readonly Dictionary<VRRig, string> menuUsers = new Dictionary<VRRig, string>();
 
         private static float thingdeb;
 
