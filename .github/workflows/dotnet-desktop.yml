@@ -2,10 +2,9 @@
 
 name: .NET
 
+# Push only: pull requests never trigger this workflow, so outside contributors cannot run code on the runner.
 on:
   push:
-    branches: [ "master" ]
-  pull_request:
     branches: [ "master" ]
 
 jobs:
@@ -13,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write
+      contents: read
       actions: read
 
     steps:
