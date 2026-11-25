@@ -174,6 +174,8 @@ namespace iiMenu.Frontend
             set => _pageSize = value;
         }
 
+        public static float StretchLength => stretchMenuSize ? (_pageSize - 8) * 0.1f : 0f;
+
         public static float ButtonDistance
         {
             get => stretchMenuSize ? 0.1f : 0.8f / (PageSize + buttonOffset);

@@ -117,9 +117,8 @@ namespace iiMenu.Frontend
 
             if (stretchMenuSize)
             {
-                float extraLength = (_pageSize - 8) * 0.1f;
-                menuBackground.transform.localScale += new Vector3(0f, 0f, extraLength);
-                menuBackground.transform.localPosition += new Vector3(0f, 0f, -extraLength / 2f);
+                menuBackground.transform.localScale += new Vector3(0f, 0f, StretchLength);
+                menuBackground.transform.localPosition += new Vector3(0f, 0f, -StretchLength / 2f);
             }
 
             innerOutlineEnds.Clear();
@@ -386,7 +385,7 @@ namespace iiMenu.Frontend
                 RectTransform component = buildLabel.GetComponent<RectTransform>();
                 component.localPosition = Vector3.zero;
                 component.sizeDelta = new Vector2(0.28f, 0.02f);
-                component.localPosition = thinMenu ? new Vector3(0.04f, 0f, -0.17f) : new Vector3(0.04f, 0.07f, -0.17f);
+                component.localPosition = thinMenu ? new Vector3(0.04f, 0f, -0.17f - StretchLength / 2.6f) : new Vector3(0.04f, 0.07f, -0.17f - StretchLength / 2.6f);
                 component.localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f));
 
                 FollowMenuSettings(buildLabel);
@@ -895,7 +894,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Info Screen";
 
@@ -925,7 +924,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
+            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -943,7 +942,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Donate Button";
 
@@ -973,7 +972,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
+            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -991,7 +990,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f) : new Vector3(0.56f, 0.7f, -0.58f);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Update Button";
 
@@ -1021,7 +1020,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, -0.58f / 2.6f);
+            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -1039,7 +1038,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f) : new Vector3(0.56f, -0.7f, -0.58f);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f - StretchLength) : new Vector3(0.56f, -0.7f, -0.58f - StretchLength);
 
             if (offcenteredPosition)
                 buttonObject.transform.localPosition += new Vector3(0f, 0.16f, 0f);
@@ -1078,7 +1077,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, -0.58f / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, -0.58f / 2.6f);
+            imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
 
             if (offcenteredPosition)
                 imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
@@ -1170,11 +1169,11 @@ namespace iiMenu.Frontend
                 case 1:
                     CreatePageButtonPair(
                         "PreviousPage", "NextPage",
-                        new Vector3(0.09f, 0.2f, 0.9f),
-                        new Vector3(0.56f, thinMenu ? 0.65f : 0.9f, 0f),
-                        new Vector3(0.56f, thinMenu ? -0.65f : -0.9f, 0f),
-                        new Vector3(0.064f, thinMenu ? 0.195f : 0.267f, 0f),
-                        new Vector3(0.064f, thinMenu ? -0.195f : -0.267f, 0f),
+                        new Vector3(0.09f, 0.2f, 0.9f + StretchLength),
+                        new Vector3(0.56f, thinMenu ? 0.65f : 0.9f, -StretchLength / 2f),
+                        new Vector3(0.56f, thinMenu ? -0.65f : -0.9f, -StretchLength / 2f),
+                        new Vector3(0.064f, thinMenu ? 0.195f : 0.267f, -StretchLength / 2f / 2.6f),
+                        new Vector3(0.064f, thinMenu ? -0.195f : -0.267f, -StretchLength / 2f / 2.6f),
                         Gradient
                     );
                     break;
@@ -1207,10 +1206,10 @@ namespace iiMenu.Frontend
                     CreatePageButtonPair(
                         "PreviousPage", "NextPage",
                         new Vector3(0.09f, 0.102f, 0.08f),
-                        new Vector3(0.56f, thinMenu ? 0.450f : 0.7f, -0.58f),
-                        new Vector3(0.56f, thinMenu ? 0.450f : 0.7f, -0.58f) - new Vector3(0f, 0.16f, 0f),
-                        new Vector3(0.064f, thinMenu ? 0.35f / 2.6f : 0.54444444444f / 2.6f, -0.58f / 2.7f),
-                        new Vector3(0.064f, thinMenu ? 0.35f / 2.6f : 0.54444444444f / 2.6f, -0.58f / 2.7f) - new Vector3(0f, 0.0475f, 0f),
+                        new Vector3(0.56f, thinMenu ? 0.450f : 0.7f, -0.58f - StretchLength),
+                        new Vector3(0.56f, thinMenu ? 0.450f : 0.7f, -0.58f - StretchLength) - new Vector3(0f, 0.16f, 0f),
+                        new Vector3(0.064f, thinMenu ? 0.35f / 2.6f : 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.7f),
+                        new Vector3(0.064f, thinMenu ? 0.35f / 2.6f : 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.7f) - new Vector3(0f, 0.0475f, 0f),
                         Gradient,
                         new Vector2(0.03f, 0.03f)
                     );
