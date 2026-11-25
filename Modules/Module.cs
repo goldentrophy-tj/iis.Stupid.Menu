@@ -43,11 +43,35 @@ namespace iiMenu.Modules
         public Action enableMethod;
         public Action disableMethod;
 
-        public bool enabled;
+        internal static int StateVersion;
+
+        private bool _enabled;
+        public bool enabled
+        {
+            get => _enabled;
+            set
+            {
+                if (_enabled == value) return;
+                _enabled = value;
+                StateVersion++;
+            }
+        }
+
+        private bool _label;
+        public bool label
+        {
+            get => _label;
+            set
+            {
+                if (_label == value) return;
+                _label = value;
+                StateVersion++;
+            }
+        }
+
         public bool isTogglable = true;
 
         public bool hideFromArraylist;
-        public bool label;
         public bool incremental;
         public bool detected;
         public bool legacy;

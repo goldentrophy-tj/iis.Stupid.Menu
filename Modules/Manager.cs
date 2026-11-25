@@ -3714,23 +3714,20 @@ namespace iiMenu.Modules
             modules[category] = moduleList.ToArray();
         }
 
-        private static readonly List<string> postActions = new List<string>();
+        private static readonly List<Module> postActions = new List<Module>();
         public static void Postfix()
         {
             try
             {
-                foreach (string buttonName in postActions)
+                foreach (Module button in postActions)
                 {
-                    try
+                    if (button.postMethod == null) continue;
+
+                    try { InvokeModule(button, button.postMethod.Invoke); }
+                    catch (Exception exc)
                     {
-                        Module button = Manager.GetIndex(buttonName);
-                        try { InvokeModule(button, button.postMethod.Invoke); }
-                        catch (Exception exc)
-                        {
-                            Logs.LogError($"Error with mod postMethod {button.name} at {exc.StackTrace}: {exc.Message}");
-                        }
+                        Logs.LogError($"Error with mod postMethod {button.name} at {exc.StackTrace}: {exc.Message}");
                     }
-                    catch { }
                 }
             }
             catch (Exception exc)
@@ -3743,6 +3740,16 @@ namespace iiMenu.Modules
 
         private static void InvokeModule(Module button, Action invoke)
         {
+            if (button.rebindKey == null && button.customBind == null)
+            {
+                try { invoke(); }
+                catch (Exception exc)
+                {
+                    Logs.LogError($"Error with mod {button.name} at {exc.StackTrace}: {exc.Message}");
+                }
+                return;
+            }
+
             bool _leftPrimary = leftPrimary, _leftSecondary = leftSecondary;
             bool _rightPrimary = rightPrimary, _rightSecondary = rightSecondary;
             bool _leftGrab = leftGrab, _rightGrab = rightGrab;
@@ -4242,6 +4249,63 @@ namespace iiMenu.Modules
                 ReloadMenu();
         }
 
+        private static Module[] activeModules = Array.Empty<Module>();
+        private static int[] activeRanks = Array.Empty<int>();
+        private static Module[][] activeSourceArrays = Array.Empty<Module[]>();
+        private static int activeVersion = -1;
+
+        private static bool ModuleListsChanged()
+        {
+            if (modules.Count != activeSourceArrays.Length)
+                return true;
+
+            int index = 0;
+            foreach (Module[] buttonList in modules.Values)
+                if (!ReferenceEquals(buttonList, activeSourceArrays[index++]))
+                    return true;
+
+            return false;
+        }
+
+        private static void RefreshActiveModules(bool force = false)
+        {
+            if (!force && activeVersion == Module.StateVersion && !ModuleListsChanged())
+                return;
+
+            List<Module> active = new List<Module>();
+            List<int> ranks = new List<int>();
+            List<Module[]> sources = new List<Module[]>();
+
+            int rank = 0;
+            foreach (Module[] buttonList in modules.Values)
+            {
+                sources.Add(buttonList);
+                foreach (Module button in buttonList)
+                {
+                    if (button.enabled || button.label)
+                    {
+                        active.Add(button);
+                        ranks.Add(rank);
+                    }
+                    rank++;
+                }
+            }
+
+            activeModules = active.ToArray();
+            activeRanks = ranks.ToArray();
+            activeSourceArrays = sources.ToArray();
+            activeVersion = Module.StateVersion;
+        }
+
+        private static int FirstActiveIndexAfter(int rank)
+        {
+            int index = 0;
+            while (index < activeRanks.Length && activeRanks[index] <= rank)
+                index++;
+
+            return index;
+        }
+
         public static void Prefix()
         {
             if (!HasLoaded)
@@ -4270,21 +4334,26 @@ namespace iiMenu.Modules
 
                 Plugins.ExecuteUpdate();
 
-                foreach (Module[] buttonList in Manager.modules.Values)
+                RefreshActiveModules();
+                for (int i = 0; i < activeModules.Length; i++)
                 {
-                    foreach (Module button in buttonList)
+                    Module button = activeModules[i];
+                    if (!(button.enabled || button.label)) continue;
+                    if (button.method == null && button.postMethod == null) continue;
+                    if (button.postMethod != null) postActions.Add(button);
+                    if (button.firstFrame) button.firstFrame = false;
+                    else if (button.method != null)
                     {
-                        if (!(button.enabled || button.label)) continue;
-                        if (button.method == null && button.postMethod == null) continue;
-                        if (button.postMethod != null) postActions.Add(button.name);
-                        if (button.firstFrame) button.firstFrame = false;
-                        else if (button.method != null)
-                        {
-                            if (button.detected && !allowDetected) return;
-                            if (button.legacy && !allowLegacy) return;
-                            InvokeModule(button, button.method.Invoke);
-                        }
+                        if (button.detected && !allowDetected) return;
+                        if (button.legacy && !allowLegacy) return;
+                        InvokeModule(button, button.method.Invoke);
                     }
+
+                    // A mod toggled something: rebuild and resume after this module, like a live walk of every module would.
+                    if (activeVersion == Module.StateVersion) continue;
+                    int rank = activeRanks[i];
+                    RefreshActiveModules(true);
+                    i = FirstActiveIndexAfter(rank) - 1;
                 }
                 #endregion
             }
