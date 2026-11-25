@@ -355,7 +355,7 @@ exit";
             {
                 Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", () =>
                 {
-                    using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster.Substring(0, PluginInfo.GitMaster.LastIndexOf('/')) + "/QuickSongWS/releases/download/latest/QuickSong.exe");
+                    using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/QuickSongWS/releases/download/latest/QuickSong.exe");
                     UnityWebRequestAsyncOperation operation = request.SendWebRequest();
 
                     while (!operation.isDone) { }
