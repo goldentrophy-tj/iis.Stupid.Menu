@@ -643,7 +643,7 @@ namespace iiMenu.Frontend
                         renderButtons = renderButtons.AddToArray(
                             new Module
                             {
-                                name = "This category seems to be empty.",
+                                name = isSearching ? "No results found." : "This category seems to be empty.",
                                 legal = true,
                                 label = true
                             }

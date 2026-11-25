@@ -276,8 +276,11 @@ namespace iiMenu.Frontend
         public static bool IsKeyboardActive() =>
             UnityInput.GetKey(Settings.KeyboardBind) || isKeyboardPc;
 
+        public static bool IsKeyboardToggled =>
+            Settings.toggleButton && Settings.toggleButtonActive && iiMenu.Frontend.Keyboard.keyboardWithToggleButton;
+
         public static bool IsKeyboardHeld() =>
-            UnityInput.GetKey(Settings.KeyboardBind) || (inTextInput && isKeyboardPc);
+            UnityInput.GetKey(Settings.KeyboardBind) || (inTextInput && isKeyboardPc) || IsKeyboardToggled;
 
         public static void AimGunAtMouse(out RaycastHit hit, ref Vector3 direction)
         {

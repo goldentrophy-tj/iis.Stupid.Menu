@@ -960,7 +960,7 @@ result = result.Where(b => b.legal || b.label);
         private static Quaternion? recenterRotation;
         public static void RecenterMenu()
         {
-            bool isKeyboardCondition = UI.IsKeyboardCondition();
+            bool isKeyboardCondition = UI.IsKeyboardCondition() || UI.IsKeyboardToggled;
             GameObject placedMenu = menu;
             if (clickGUI)
             {

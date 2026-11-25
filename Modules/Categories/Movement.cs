@@ -990,9 +990,15 @@ namespace iiMenu.Modules.Categories
                 References.Rigidbody.linearVelocity += References.Player.headCollider.transform.forward * (Time.deltaTime * FlySpeed);
             }
         }
+        private static float wasdPitch;
+        private static bool wasdDragging;
+
         public static void EnableWASDFly()
         {
             lastPosition = References.Rigidbody.transform.position;
+            float pitch = References.Player.GetControllerTransform(false).parent.eulerAngles.x;
+            wasdPitch = pitch > 180f ? pitch - 360f : pitch;
+            wasdDragging = false;
             if (XRSettings.isDeviceActive && Time.time < timeMenuStarted + 1f)
                 Toggle("WASD Fly");
         }
@@ -1024,44 +1030,36 @@ namespace iiMenu.Modules.Categories
 
                 float turnSpeed = 250f;
 
+                float yaw = parentTransform.eulerAngles.y;
+
                 if (LeftArrow)
-                    parentTransform.eulerAngles += new Vector3(0, -turnSpeed, 0) * Time.deltaTime;
+                    yaw -= turnSpeed * Time.deltaTime;
                 if (RightArrow)
-                    parentTransform.eulerAngles += new Vector3(0, turnSpeed, 0) * Time.deltaTime;
+                    yaw += turnSpeed * Time.deltaTime;
                 if (UpArrow)
-                    parentTransform.eulerAngles += new Vector3(-turnSpeed, 0, 0) * Time.deltaTime;
+                    wasdPitch -= turnSpeed * Time.deltaTime;
                 if (DownArrow)
-                    parentTransform.eulerAngles += new Vector3(turnSpeed, 0, 0) * Time.deltaTime;
+                    wasdPitch += turnSpeed * Time.deltaTime;
 
                 if (Mouse.current.rightButton.isPressed)
                 {
-                    Quaternion currentRotation = parentTransform.rotation;
-                    Vector3 euler = currentRotation.eulerAngles;
-
-                    if (startX < 0)
+                    if (!wasdDragging)
                     {
-                        startX = euler.y;
+                        wasdDragging = true;
+                        startX = yaw;
+                        startY = wasdPitch;
                         subThingy = Mouse.current.position.value.x / Screen.width;
-                    }
-                    if (startY < 0)
-                    {
-                        startY = euler.x;
                         subThingyZ = Mouse.current.position.value.y / Screen.height;
                     }
 
-                    float newX = startY - (Mouse.current.position.value.y / Screen.height - subThingyZ) * 360 * 1.33f;
-                    float newY = startX + (Mouse.current.position.value.x / Screen.width - subThingy) * 360 * 1.33f;
-
-                    newX = newX > 180f ? newX - 360f : newX;
-                    newX = Mathf.Clamp(newX, -90f, 90f);
-
-                    parentTransform.rotation = Quaternion.Euler(newX, newY, euler.z);
+                    wasdPitch = startY - (Mouse.current.position.value.y / Screen.height - subThingyZ) * 360 * 1.33f;
+                    yaw = startX + (Mouse.current.position.value.x / Screen.width - subThingy) * 360 * 1.33f;
                 }
                 else
-                {
-                    startX = -1;
-                    startY = -1;
-                }
+                    wasdDragging = false;
+
+                wasdPitch = Mathf.Clamp(wasdPitch, -89f, 89f);
+                parentTransform.rotation = Quaternion.Euler(wasdPitch, yaw, 0f);
 
                 float speed = FlySpeed;
                 if (Shift)
