@@ -132,7 +132,6 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-
         #endregion
 
         #region Settings
@@ -177,8 +176,6 @@ namespace iiMenu.Modules.Categories
 
         public static readonly Dictionary<string, string> modsToSpoof = new Dictionary<string, string>();
 
-
-
         private static float hitDelay;
 
         private static float moleMachineDelay;
@@ -194,22 +191,14 @@ namespace iiMenu.Modules.Categories
 
         public static int targetQuestScore = 69;
 
-
         private static bool returnOrTeleport;
         public static float spamDelay;
-
-
 
         private static VirtualStumpAd virtualStumpAd;
 
         private static float purchaseDelay;
 
         public static float killDelay;
-
-
-
-
-
 
         public static Coroutine dropBoard;
 
@@ -333,7 +322,6 @@ namespace iiMenu.Modules.Categories
 
         #region Methods
 
-
         public static void UpsideDownHead() =>
             References.LocalRig.head.trackingRotationOffset.z = 180f;
 
@@ -370,8 +358,6 @@ namespace iiMenu.Modules.Categories
             headSpinIndex = index;
             headSpinSpeed = HeadSpinSpeedAmounts[index];
         }
-
-
 
         public static void FlipHands()
         {
@@ -1332,9 +1318,6 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-
-
-
         public static void AutoHitMoleType(bool isHazard)
         {
             foreach (Mole mole in GetAllType<Mole>())
@@ -1504,12 +1487,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-
-
-
         public static bool elevatorSensorOpen;
-
-
 
         public static void OpenAllElevators()
         {
@@ -1586,9 +1564,6 @@ namespace iiMenu.Modules.Categories
         public static float SplashSize = 4f;
         public static void ApplySplashSize(int index) => SplashSize = SplashSizeValues[index];
 
-
-
-
         public static void CustomVirtualStumpVideo() =>
             virtualStumpAd ??= new GameObject("iiMenu_VirtualStumpAd").AddComponent<VirtualStumpAd>();
 
@@ -1599,7 +1574,6 @@ namespace iiMenu.Modules.Categories
         }
 
         public static void ApplyCustomQuestScore(int index) => targetQuestScore = index;
-
 
         public static void SetPropDistanceLimit(float distance)
         {
@@ -1705,10 +1679,6 @@ namespace iiMenu.Modules.Categories
                 purchaseDelay = Time.time + 0.1f;
             }
         }
-
-
-
-
 
         public static void EchoMicrophone(bool status)
         {
@@ -1843,8 +1813,6 @@ namespace iiMenu.Modules.Categories
                 Voices.Get().PostProcessors.Remove("Lag");
         }
 
-
-
         public static void SetMicrophonePitch(float pitch)
         {
             if (!Networking.InRoom)
@@ -1881,23 +1849,8 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-
-
-
-
-
-
-
-
-
-
-
         public static void ProcessFrameBuffer(float[] data) =>
             Microphone.factory.Feed(data);
-
-
-
-
 
         public static void ProjectileRange()
         {
@@ -1921,7 +1874,6 @@ namespace iiMenu.Modules.Categories
                     race.Button_StartRace(5);
             }
         }
-
 
         public static void AngryBirdsSounds()
         {
@@ -3599,86 +3551,6 @@ namespace iiMenu.Modules.Categories
             });
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         public static void SpawnBlueLucy()
         {
             HalloweenGhostChaser hgc = Overpowered.Lucy;
@@ -3980,8 +3852,6 @@ namespace iiMenu.Modules.Categories
             foreach (NoncontrollableBroomstick broomstick in HalloweenBroomsticks)
                 if (broomstick != null) broomstick.duration = 30f;
         }
-
-
 
         public static void SpoofRank(bool enabled, string tier = null)
         {
@@ -4539,22 +4409,11 @@ $@"{largeNewLine}
         #endregion
         #endregion
 
-        static Vector3 OldHeadScale = Vector3.one;
-        static Vector3 OldBodyScale = Vector3.one;
-        static bool BigHeadOn;
-        static bool BigBodyOn;
-
         static float OldTimeScale = 1f;
         static bool TimeCached;
 
-        static Quaternion OldHeadRotation;
-        static bool HeadRotationCached;
-        static Vector3 OldBodySize = Vector3.one;
-        static bool BodySizeCached;
-
         static bool NoclipDashRestore;
         static bool ReverseVelocityRestore;
-        static List<Renderer> VanishCache;
 
         static string Hexify(Color c)
         {
@@ -4622,103 +4481,12 @@ $@"{largeNewLine}
         public static void HideGravityOverlay() { Notifications.information.Remove("grav"); }
         public static void HideTimeScaleOverlay() { Notifications.information.Remove("timescale"); }
 
-        public static void BiggerHead()
-        {
-            try
-            {
-                if (BigHeadOn) return;
-                OldHeadScale = References.LocalRig.headMesh.transform.localScale;
-                References.LocalRig.headMesh.transform.localScale = OldHeadScale * 2.5f;
-                BigHeadOn = true;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void ResetHead()
-        {
-            try { if (BigHeadOn) { References.LocalRig.headMesh.transform.localScale = OldHeadScale; BigHeadOn = false; } } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void SmallerHead()
-        {
-            try
-            {
-                if (BigHeadOn) return;
-                OldHeadScale = References.LocalRig.headMesh.transform.localScale;
-                References.LocalRig.headMesh.transform.localScale = OldHeadScale * 0.4f;
-                BigHeadOn = true;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void BiggerBody()
-        {
-            try
-            {
-                if (BigBodyOn) return;
-                OldBodyScale = References.LocalRig.transform.localScale;
-                References.LocalRig.transform.localScale = OldBodyScale * 1.5f;
-                BigBodyOn = true;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void ResetBody()
-        {
-            try { if (BigBodyOn) { References.LocalRig.transform.localScale = OldBodyScale; BigBodyOn = false; } } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void SmallerBody()
-        {
-            try
-            {
-                if (BigBodyOn) return;
-                OldBodyScale = References.LocalRig.transform.localScale;
-                References.LocalRig.transform.localScale = OldBodyScale * 0.6f;
-                BigBodyOn = true;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
         public static void SetTimeScale(float s)
         {
             if (!TimeCached) { OldTimeScale = Time.timeScale; TimeCached = true; }
             Time.timeScale = s;
         }
         public static void ResetTimeScale() { if (TimeCached) Time.timeScale = OldTimeScale; }
-
-        static void TrySetHeadRotation(Quaternion q)
-        {
-            try
-            {
-                if (!HeadRotationCached) { OldHeadRotation = References.LocalRig.head.rigTarget.localRotation; HeadRotationCached = true; }
-                References.LocalRig.head.rigTarget.localRotation = q;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void HeadTiltLeft() { TrySetHeadRotation(Quaternion.Euler(0, 0, 45f)); }
-        public static void HeadTiltRight() { TrySetHeadRotation(Quaternion.Euler(0, 0, -45f)); }
-        public static void HeadShake() { TrySetHeadRotation(Quaternion.Euler(0, Mathf.Sin(Time.time * 15f) * 25f, 0)); }
-        public static void HeadSpin() { TrySetHeadRotation(Quaternion.Euler(0, (Time.time * 180f) % 360f, 0)); }
-        public static void HeadNod() { TrySetHeadRotation(Quaternion.Euler(Mathf.Sin(Time.time * 8f) * 25f, 0, 0)); }
-        public static void NeckSnap() { TrySetHeadRotation(Quaternion.Euler(80f, 0, 0)); }
-        public static void ResetHeadRotation()
-        {
-            try { if (HeadRotationCached) References.LocalRig.head.rigTarget.localRotation = OldHeadRotation; } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
-        static void TrySetBodySize(Vector3 s)
-        {
-            try
-            {
-                if (!BodySizeCached) { OldBodySize = References.LocalRig.transform.localScale; BodySizeCached = true; }
-                References.LocalRig.transform.localScale = s;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void FlattenBody() { TrySetBodySize(new Vector3(1.5f, 0.3f, 1.5f)); }
-        public static void StretchBody() { TrySetBodySize(new Vector3(1f, 2f, 1f)); }
-        public static void SquishBody() { TrySetBodySize(Vector3.one * 0.4f); }
-        public static void ResetBodySize() { try { if (BodySizeCached) References.LocalRig.transform.localScale = OldBodySize; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void RotateBody()
-        {
-            try { References.LocalRig.transform.Rotate(0, Time.deltaTime * 90f, 0); } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
 
         public static void NoclipDash()
         {
@@ -4863,35 +4631,11 @@ $@"{largeNewLine}
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        public static void Vanisher()
-        {
-            try
-            {
-                bool watched = false;
-                foreach (var r in Players.ActiveRigs)
-                {
-                    if (r == null || r.isLocal) continue;
-                    var tome = (References.LocalRig.transform.position - r.head.rigTarget.position).normalized;
-                    var fwd = r.head.rigTarget.forward;
-                    if (Vector3.Dot(fwd, tome) > 0.85f) { watched = true; break; }
-                }
-                if (VanishCache == null) VanishCache = new List<Renderer>(References.LocalRig.GetComponentsInChildren<Renderer>());
-                foreach (var ren in VanishCache) if (ren != null) ren.enabled = !watched;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void VanisherOff()
-        {
-            try { if (VanishCache != null) foreach (var ren in VanishCache) if (ren != null) ren.enabled = true; VanishCache = null; } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
         static float SlipperyOldDrag = -1f;
         static List<GameObject> DroppedPlatforms = new List<GameObject>();
         static float LastPlatformTime;
         static float LastLaunchTime;
         static float LastJaronaTime;
-        static Quaternion LockedHeadRotation;
-        static bool HeadRotationLocked;
 
         public static void Jarona()
         {
@@ -4906,16 +4650,6 @@ $@"{largeNewLine}
                     t.GetComponent<Rigidbody>()?.AddForce(dir * JaronaForceIndex, ForceMode.VelocityChange);
                     Notifications.Send("Jarona!", 2);
                 });
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
-        public static void Jitter()
-        {
-            try
-            {
-                var t = References.LocalRig.transform;
-                t.position += new Vector3(UnityEngine.Random.Range(-0.03f, 0.03f), 0f, UnityEngine.Random.Range(-0.03f, 0.03f));
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
@@ -4992,18 +4726,6 @@ $@"{largeNewLine}
             try { foreach (var p in DroppedPlatforms) if (p != null) UnityEngine.Object.Destroy(p); DroppedPlatforms.Clear(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        public static void LockHead()
-        {
-            try
-            {
-                var head = References.LocalRig.head.rigTarget;
-                if (!HeadRotationLocked) { LockedHeadRotation = head.rotation; HeadRotationLocked = true; }
-                head.rotation = LockedHeadRotation;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void LockHeadOff() { HeadRotationLocked = false; }
-
         public static void RejoinRoom()
         {
             try
@@ -5016,8 +4738,6 @@ $@"{largeNewLine}
             catch { Notifications.Send("rejoin failed", 2); }
         }
 
-        public static void TinyArms() { try { References.Player.leftHand.maxArmLength = References.Player.rightHand.maxArmLength = 0.1f; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void ResetArms() { try { References.Player.leftHand.maxArmLength = References.Player.rightHand.maxArmLength = 1.5f; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void SpinAround() { try { References.Player.Turn(180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void SnapLeft() { try { References.Player.Turn(-90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void SnapRight() { try { References.Player.Turn(90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
@@ -5030,10 +4750,6 @@ $@"{largeNewLine}
         public static void LayerToDefault() { try { References.Player.ChangeLayer("Default"); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void RestoreRigLayer() { try { References.Player.RestoreLayer(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
 
-        public static void InvisibleToSelf() { try { References.LocalRig.SetInvisibleToLocalPlayer(true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void VisibleToSelf() { try { References.LocalRig.SetInvisibleToLocalPlayer(false); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void BreakLocalHandLinks() { try { References.LocalRig.BreakHandLinks(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-
         static Rigidbody GetRigidbody() { try { return References.Rigidbody; } catch { return null; } }
         public static void LockHeight() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void StickUp() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 8f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
@@ -5041,8 +4757,6 @@ $@"{largeNewLine}
         public static void StickForward() { try { var rb = GetRigidbody(); if (rb != null) { var f = References.LocalRig.head.rigTarget.forward; f.y = 0f; rb.linearVelocity = f.normalized * 8f; } } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportUp() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.up * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportDown() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.down * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void FlashMesh() { try { if (Time.frameCount % 6 == 0) References.LocalRig.SetPlayerMeshHidden(Time.frameCount / 6 % 2 == 0); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void FlashMeshOff() { try { References.LocalRig.SetPlayerMeshHidden(false); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void FastTurn() { try { References.Player.Turn(Time.deltaTime * 180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void ReverseTurn() { try { References.Player.Turn(Time.deltaTime * -180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
 
@@ -5060,11 +4774,7 @@ $@"{largeNewLine}
         public static void SetLaunchStrength(int v) => LaunchStrengthIndex = v;
         public static void TagRadius() { try { GorillaTagger.Instance.SetTagRadiusOverrideThisFrame(TagRadiusIndex / 10f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void RumbleHands() { try { GorillaTagger.Instance.StartVibration(true, 1f, 0.05f); GorillaTagger.Instance.StartVibration(false, 1f, 0.05f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void RainbowPlayspace() { try { var c = Color.HSVToRGB((Time.time * 0.25f) % 1f, 1f, 1f); GorillaTagger.Instance.UpdateColor(c.r, c.g, c.b); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void RefreshDefault() { try { GorillaTagger.Instance.SetForcedRefreshRate(false, 90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void TogglePerformanceRefresh() { try { GorillaTagger.Instance.ToggleForcedPerformanceRefresh(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void HideMyCosmeticsFromOthers() { try { CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void ShowMyCosmeticsToOthers() { try { CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(false); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void KnockbackForward() { try { References.Player.ApplyKnockback(References.LocalRig.head.rigTarget.forward, KnockStrengthIndex, true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void KnockbackBackward() { try { References.Player.ApplyKnockback(-References.LocalRig.head.rigTarget.forward, KnockStrengthIndex, true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void HoverOn() { try { References.Player.SetHoverActive(true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }

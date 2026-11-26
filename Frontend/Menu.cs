@@ -122,8 +122,17 @@ namespace iiMenu.Frontend
             }
 
             innerOutlineEnds.Clear();
+            innerOutlineRing = null;
 
-            if (innerOutline || themeType == 32)
+            if ((innerOutline || themeType == 32) && roundMenu)
+            {
+                // One rounded ring instead of four straight strips. Its mesh is built in FitInnerOutline, once the final size is known.
+                innerOutlineRing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                UnityEngine.Object.Destroy(innerOutlineRing.GetComponent<BoxCollider>());
+                innerOutlineRing.transform.SetParent(menuLayout, false);
+                innerOutlineRing.AddComponent<ObjectColors>().colors = buttonColors[1];
+            }
+            else if (innerOutline || themeType == 32)
             {
                 GameObject innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
@@ -726,11 +735,96 @@ namespace iiMenu.Frontend
         }
 
         private static readonly List<Transform> innerOutlineEnds = new List<Transform>();
+        private static GameObject innerOutlineRing;
+        private static Mesh ringMesh;
+        private static Vector3 ringMeshSize;
+
+        // Rounded-rectangle corner points (y, z) in layout space. The radii match the corners RoundMenuObject gives the menu.
+        private static List<Vector2> RoundedLoop(float halfY, float halfZ, float radiusY, float radiusZ)
+        {
+            const int steps = 6;
+            radiusY = Mathf.Clamp(radiusY, 0.0001f, halfY);
+            radiusZ = Mathf.Clamp(radiusZ, 0.0001f, halfZ);
+
+            Vector2[] centers =
+            {
+                new Vector2(halfY - radiusY, halfZ - radiusZ),
+                new Vector2(-(halfY - radiusY), halfZ - radiusZ),
+                new Vector2(-(halfY - radiusY), -(halfZ - radiusZ)),
+                new Vector2(halfY - radiusY, -(halfZ - radiusZ))
+            };
+
+            List<Vector2> points = new List<Vector2>();
+            for (int corner = 0; corner < 4; corner++)
+                for (int step = 0; step <= steps; step++)
+                {
+                    float angle = (corner * 90f + 90f * step / steps) * Mathf.Deg2Rad;
+                    points.Add(centers[corner] + new Vector2(Mathf.Cos(angle) * radiusY, Mathf.Sin(angle) * radiusZ));
+                }
+
+            return points;
+        }
+
+        // A closed ring with rounded corners, both faces and both walls, drawn from both sides.
+        private static Mesh BuildRingMesh(float halfX, float halfY, float halfZ, float thickY, float thickZ)
+        {
+            List<Vector2> outer = RoundedLoop(halfY, halfZ, 0.0255f, 0.02f);
+            List<Vector2> inner = RoundedLoop(halfY - thickY, halfZ - thickZ, 0.0255f - thickY, 0.02f - thickZ);
+
+            List<Vector3> vertices = new List<Vector3>();
+            foreach (List<Vector2> loop in new[] { outer, inner })
+                foreach (Vector2 point in loop)
+                {
+                    vertices.Add(new Vector3(halfX, point.x, point.y));
+                    vertices.Add(new Vector3(-halfX, point.x, point.y));
+                }
+
+            int count = outer.Count;
+            int OuterFront(int i) => i * 2;
+            int OuterBack(int i) => i * 2 + 1;
+            int InnerFront(int i) => (count + i) * 2;
+            int InnerBack(int i) => (count + i) * 2 + 1;
+
+            List<int> triangles = new List<int>();
+            void Quad(int a, int b, int c, int d)
+            {
+                triangles.AddRange(new[] { a, b, c, a, c, d, a, c, b, a, d, c });
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                Quad(OuterFront(i), OuterFront(j), InnerFront(j), InnerFront(i));
+                Quad(OuterBack(i), OuterBack(j), InnerBack(j), InnerBack(i));
+                Quad(OuterFront(i), OuterFront(j), OuterBack(j), OuterBack(i));
+                Quad(InnerFront(i), InnerFront(j), InnerBack(j), InnerBack(i));
+            }
+
+            Mesh mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
 
         private static void FitInnerOutline()
         {
             if (menuBackground == null)
                 return;
+
+            if (innerOutlineRing != null)
+            {
+                // Same inset and thickness the straight strips use, taken from the background's final size.
+                Vector3 size = menuBackground.transform.localScale;
+                if (ringMesh == null || ringMeshSize != size)
+                {
+                    ringMesh = BuildRingMesh(size.x * 0.5125f, size.y * 0.4873f, size.z / 2f - 0.01f, 0.0065f * size.y, 0.005f);
+                    ringMeshSize = size;
+                }
+
+                innerOutlineRing.transform.localPosition = menuBackground.transform.localPosition;
+                innerOutlineRing.GetComponent<MeshFilter>().sharedMesh = ringMesh;
+            }
 
             float length = menuBackground.transform.localScale.z;
             foreach (Transform end in innerOutlineEnds)

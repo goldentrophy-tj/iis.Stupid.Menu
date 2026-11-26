@@ -379,6 +379,7 @@ namespace iiMenu.Modules.Categories
             }
         }
         private static GameObject physicsRigObject;
+        private static Vector3 physicsRigOffset;
 
         public static void RigPhysics()
         {
@@ -386,9 +387,13 @@ namespace iiMenu.Modules.Categories
             {
                 if (physicsRigObject == null)
                 {
+                    // The ball starts at the body, not at the rig's origin (the feet): spawned half inside the floor it falls through it.
+                    Vector3 bodyCenter = References.BodyCollider.transform.position;
+                    physicsRigOffset = References.LocalRig.transform.position - bodyCenter;
+
                     physicsRigObject = new GameObject("iiMenu_RigPhysics");
                     physicsRigObject.layer = 3;
-                    physicsRigObject.transform.position = References.LocalRig.transform.position;
+                    physicsRigObject.transform.position = bodyCenter;
                     physicsRigObject.transform.rotation = References.LocalRig.transform.rotation;
 
                     SphereCollider physicsCollider = physicsRigObject.AddComponent<SphereCollider>();
@@ -398,10 +403,11 @@ namespace iiMenu.Modules.Categories
                     physicsBody.mass = 1f;
                     physicsBody.interpolation = RigidbodyInterpolation.Interpolate;
                     physicsBody.collisionDetectionMode = CollisionDetectionMode.Continuous;
+                    physicsBody.linearVelocity = References.Rigidbody.linearVelocity;
                 }
 
                 References.LocalRig.enabled = false;
-                References.LocalRig.transform.position = physicsRigObject.transform.position;
+                References.LocalRig.transform.position = physicsRigObject.transform.position + physicsRigOffset;
                 References.LocalRig.transform.rotation = physicsRigObject.transform.rotation;
             }
             else
@@ -2191,13 +2197,13 @@ namespace iiMenu.Modules.Categories
                 switch (axis.ToLower())
                 {
                     case "x":
-                        References.LocalRig.head.trackingRotationOffset.x += Fun.headSpinSpeed;
+                        References.LocalRig.head.trackingRotationOffset.x += Fun.headSpinSpeed * Time.deltaTime;
                         break;
                     case "y":
-                        References.LocalRig.head.trackingRotationOffset.y += Fun.headSpinSpeed;
+                        References.LocalRig.head.trackingRotationOffset.y += Fun.headSpinSpeed * Time.deltaTime;
                         break;
                     case "z":
-                        References.LocalRig.head.trackingRotationOffset.z += Fun.headSpinSpeed;
+                        References.LocalRig.head.trackingRotationOffset.z += Fun.headSpinSpeed * Time.deltaTime;
                         break;
                     default:
                         return;
