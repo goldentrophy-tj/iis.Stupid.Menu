@@ -1228,7 +1228,6 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Super Infection Mods", method =() => CurrentCategoryName = "Gamemode Mods", isTogglable = false, toolTip = "Returns you back to the gamemode mods."},
 
-
                 new Module { name = "Infinite Jet Fuel", method =() => WristJetFuel.enabled = true, disableMethod =() => WristJetFuel.enabled = false, toolTip = "Gives the jet gadgets in Super Infection infinite fuel."},
                 new Module { name = "Infinite Platforms", method =() => PlatformDeployer.enabled = true, disableMethod =() => PlatformDeployer.enabled = false, toolTip = "Gives the platform spawner gadgets in Super Infection infinite platforms."},
                 new Module { name = "Infinite Resources", method = SIGadgets.InfiniteResources, toolTip = "Gives you infinite resources in the Super Infection gamemode."},
