@@ -674,6 +674,13 @@ namespace iiMenu.Modules.Categories
             if (!enabled && recBodyRotary != null)
                 Object.Destroy(recBodyRotary);
         }
+        // Spin body mods turn the whole rig, so they also show the ghost rig, like Spin Bot does.
+        public static void SetSpinBodyPatch(bool enabled, Torso.PoseMode mode = Torso.PoseMode.Spin)
+        {
+            SetBodyPatch(enabled, mode);
+            ghostException = enabled;
+        }
+
         public static void RecRoomBody()
         {
             SetBodyPatch(true, Torso.PoseMode.RecRoomRotary);
@@ -684,7 +691,6 @@ namespace iiMenu.Modules.Categories
             recBodyRotary.transform.rotation = Quaternion.Lerp(recBodyRotary.transform.rotation, Quaternion.Euler(0f, References.HeadCollider.transform.rotation.eulerAngles.y, 0f), Time.deltaTime * 6.5f);
         }
         private static float semiFullBodyYRotation;
-.
         public static void SemiFullBody()
         {
             Transform head = References.HeadCollider.transform;
