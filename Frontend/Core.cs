@@ -1050,6 +1050,14 @@ result = result.Where(b => b.legal || b.label);
             if (Bootstrapper.FirstLaunch && !askedTutorial)
             {
                 askedTutorial = true;
+
+                string[] otherMenus = Preferences.FindExternalMenus();
+                if (otherMenus.Length > 0)
+                    Prompt($"Settings from {string.Join(" and ", otherMenus)} were found. Would you like to migrate your enabled mods and layout settings to this menu?",
+                        Preferences.ImportExternal);
+
+                Prompt("Would you like to enable Menu Networking? Other menu users in your room will be able to see that you have the menu, its version, and a copy of your open menu (page, category, buttons, colors and layout) on your hand. You can turn it off any time in Menu Settings.",
+                    () => Manager.Toggle("Menu Networking", true));
                 Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", Modules.Categories.Settings.ShowTutorial);
             }
 

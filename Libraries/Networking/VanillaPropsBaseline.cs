@@ -119,7 +119,7 @@ namespace iiMenu.Libraries.Networking
             foreach (DictionaryEntry entry in properties)
             {
                 string key = NormalizeKey(entry.Key);
-                if (key.Length > 0 && !vanillaKeys.Contains(key))
+                if (key.Length > 0 && !vanillaKeys.Contains(key) && key != MenuNetworking.PropertyKey.ToLowerInvariant())
                     yield return key;
             }
         }

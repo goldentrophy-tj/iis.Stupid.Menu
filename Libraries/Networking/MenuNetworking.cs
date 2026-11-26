@@ -1,0 +1,545 @@
+/*
+ * ii's Stupid Menu  Libraries/Networking/MenuNetworking.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using iiMenu.Core;
+using iiMenu.Extensions;
+using iiMenu.Modules;
+using Photon.Pun;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using static iiMenu.Frontend.Resources.Fonts;
+using static iiMenu.Frontend.Settings;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
+using TextMeshPro = TMPro.TextMeshPro;
+
+namespace iiMenu.Libraries.Networking
+{
+    /// <summary>
+    /// Shares a compact copy of the local menu through the player's custom properties (iisStupidMenu) and draws the
+    /// menus of other users on their hands. Everything read from other players is untrusted: it is length-capped,
+    /// stripped of rich text and clamped before it is used.
+    /// </summary>
+    [AddOnStart]
+    public class MenuNetworking : MonoBehaviour
+    {
+        public const string PropertyKey = "iisStupidMenu";
+
+        // Set by the Menu Networking mod. Off by default: nothing is sent or read until it is on.
+        public static bool Enabled;
+
+        private const int MaxButtons = 16;
+        private const int MaxNameLength = 32;
+        private const int MaxButtonLength = 24;
+        private const float SendInterval = 1f;
+
+        // Filled by Menu.CreateMenu with the buttons of the page that is being drawn.
+        private static string[] pageNames = Array.Empty<string>();
+        private static int pageEnabled;
+        private static int pageLabels;
+
+        public static void CapturePage(Module[] buttons)
+        {
+            if (buttons == null)
+            {
+                pageNames = Array.Empty<string>();
+                pageEnabled = pageLabels = 0;
+                return;
+            }
+
+            int count = Mathf.Min(buttons.Length, MaxButtons);
+            pageNames = new string[count];
+            pageEnabled = pageLabels = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                Module button = buttons[i];
+                pageNames[i] = button == null ? "" : Clean(button.RenderName, MaxButtonLength);
+
+                if (button == null) continue;
+                if (button.label) pageLabels |= 1 << i;
+                else if (button.enabled) pageEnabled |= 1 << i;
+            }
+        }
+
+        // No rich text, no line breaks, capped. Used on everything that is sent and everything that is received.
+        private static string Clean(string input, int length)
+        {
+            if (string.IsNullOrEmpty(input)) return "";
+
+            input = Strings.NoRichtextTags(input).Replace("\n", " ").Replace("\r", " ");
+            return input.Length > length ? input.Substring(0, length) : input;
+        }
+
+        #region Sending
+
+        private string lastSignature;
+        private float nextSend;
+        private float nextCheck;
+        private bool wasSharing;
+
+        private static string HexColor(Frontend.Colors.ExtGradient gradient) =>
+            ColorUtility.ToHtmlStringRGBA(gradient.GetColor(0));
+
+        private static string BuildPreferences()
+        {
+            int flags = 0;
+            void Flag(int bit, bool value) { if (value) flags |= 1 << bit; }
+
+            Flag(0, Frontend.VR.UsesRightHand());
+            Flag(1, flipMenu);
+            Flag(2, thinMenu);
+            Flag(3, stretchMenuSize);
+            Flag(4, lockButtonSize);
+            Flag(5, checkMode);
+            Flag(6, hideTitle);
+            Flag(7, noPageNumber);
+            Flag(8, disableFpsCounter);
+            Flag(9, scaleWithPlayer);
+            Flag(10, wristMenu);
+            Flag(11, oneHand || joystickMenu || barkMenu);
+
+            return string.Join(";",
+                flags.ToString(CultureInfo.InvariantCulture),
+                _pageSize.ToString(CultureInfo.InvariantCulture),
+                buttonOffset.ToString(CultureInfo.InvariantCulture),
+                menuScale.ToString("0.##", CultureInfo.InvariantCulture),
+                HexColor(menuBackgroundColor),
+                HexColor(buttonColors[0]),
+                HexColor(buttonColors[1]),
+                HexColor(textColors[0]),
+                HexColor(textColors[1]),
+                HexColor(textColors[2]));
+        }
+
+        private static void SetShared(Hashtable value)
+        {
+            try
+            {
+                PhotonNetwork.LocalPlayer.SetCustomProperties(new Hashtable { { PropertyKey, value } });
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        private void SendState()
+        {
+            // Spoofing to a vanilla player hides the menu, so the menu must not announce itself either.
+            bool sharing = Enabled && PhotonNetwork.InRoom && !Patches.Netcode.PropertyOverrides.enabled;
+
+            if (!sharing)
+            {
+                if (wasSharing && PhotonNetwork.InRoom)
+                    SetShared(null);
+
+                wasSharing = false;
+                lastSignature = null;
+                return;
+            }
+
+            if (Time.time < nextCheck) return;
+            nextCheck = Time.time + 0.25f;
+
+            bool open = menu != null && menuLayout != null;
+            Hashtable state = new Hashtable { { "version", PluginInfo.Version }, { "open", open } };
+            string signature = PluginInfo.Version + open;
+
+            if (open)
+            {
+                string preferences = BuildPreferences();
+                string category = Clean(Modules.Manager.CurrentCategoryName, MaxNameLength);
+                int page = pageScrolling ? pageOffset : pageNumber;
+                string buttons = string.Join("\n", pageNames);
+                string name = doCustomName ? Clean(customMenuName, MaxNameLength) : "";
+
+                state["page"] = page;
+                state["pages"] = Modules.Manager.LastPage + 1;
+                state["cat"] = category;
+                state["btn"] = buttons;
+                state["on"] = pageEnabled;
+                state["lb"] = pageLabels;
+                state["prefs"] = preferences;
+                state["name"] = name;
+
+                signature += $"|{page}|{category}|{buttons}|{pageEnabled}|{pageLabels}|{preferences}|{name}";
+            }
+
+            // A fresh join always sends, and so does the first state after the mod is turned back on.
+            if (wasSharing && signature == lastSignature) return;
+            if (Time.time < nextSend) return;
+
+            nextSend = Time.time + SendInterval;
+            lastSignature = signature;
+            wasSharing = true;
+
+            SetShared(state);
+        }
+
+        #endregion
+
+        #region Receiving
+
+        private class RemoteMenu
+        {
+            public GameObject root;
+            public Transform layout;
+            public TextMeshPro title;
+            public TextMeshPro fps;
+            public Hashtable source;
+            public readonly Dictionary<int, Material> materials = new Dictionary<int, Material>();
+
+            public string template;
+            public string category;
+            public int page;
+            public int pages;
+            public int flags;
+            public float scale;
+            public bool Has(int bit) => (flags & (1 << bit)) != 0;
+
+            public void Destroy()
+            {
+                if (root != null) UnityEngine.Object.Destroy(root);
+                foreach (Material material in materials.Values)
+                    if (material != null) UnityEngine.Object.Destroy(material);
+
+                materials.Clear();
+            }
+        }
+
+        private static readonly Dictionary<VRRig, RemoteMenu> remoteMenus = new Dictionary<VRRig, RemoteMenu>();
+        private static readonly List<VRRig> staleRigs = new List<VRRig>();
+        private static readonly HashSet<VRRig> seenRigs = new HashSet<VRRig>();        private float nextScan;
+
+        private void ScanPlayers()
+        {
+            if (!Enabled || !PhotonNetwork.InRoom)
+            {
+                ClearRemoteMenus();
+                return;
+            }
+
+            seenRigs.Clear();
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.isLocal) continue;
+
+                Photon.Realtime.Player player = rig.GetPhotonPlayer();
+                if (player?.CustomProperties == null ||
+                    !player.CustomProperties.TryGetValue(PropertyKey, out object value) ||
+                    !(value is Hashtable table) ||
+                    !(table.TryGetValue("open", out object open) && open is bool isOpen && isOpen))
+                    continue;
+
+                seenRigs.Add(rig);
+
+                if (remoteMenus.TryGetValue(rig, out RemoteMenu existing) && ReferenceEquals(existing.source, table))
+                    continue;
+
+                if (existing != null)
+                    existing.Destroy();
+
+                try
+                {
+                    remoteMenus[rig] = Build(table);
+                }
+                catch (Exception swallowed)
+                {
+                    remoteMenus.Remove(rig);
+                    Logs.Debug(swallowed);
+                }
+            }
+
+            staleRigs.Clear();
+            foreach (VRRig rig in remoteMenus.Keys)
+                if (rig == null || !seenRigs.Contains(rig))
+                    staleRigs.Add(rig);
+
+            foreach (VRRig rig in staleRigs)
+            {
+                remoteMenus[rig].Destroy();
+                remoteMenus.Remove(rig);
+            }
+        }
+
+        private static void ClearRemoteMenus()
+        {
+            if (remoteMenus.Count == 0) return;
+
+            foreach (RemoteMenu remote in remoteMenus.Values)
+                remote.Destroy();
+
+            remoteMenus.Clear();
+        }
+
+        private static string ReadString(Hashtable table, string key, int length) =>
+            table.TryGetValue(key, out object value) && value is string text ? Clean(text, length) : "";
+
+        private static int ReadInt(Hashtable table, string key, int min, int max, int fallback) =>
+            table.TryGetValue(key, out object value) && value is int number ? Mathf.Clamp(number, min, max) : fallback;
+
+        private static Color ParseColor(string[] fields, int index, Color fallback) =>
+            index < fields.Length && ColorUtility.TryParseHtmlString("#" + fields[index], out Color color) ? color : fallback;
+
+        private static Material GetMaterial(RemoteMenu remote, Color color)
+        {
+            int key = ((Color32)color).r | ((Color32)color).g << 8 | ((Color32)color).b << 16 | ((Color32)color).a << 24;
+            if (remote.materials.TryGetValue(key, out Material cached))
+                return cached;
+
+            Material material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit")) { color = color };
+
+            if (color.a < 0.99f)
+            {
+                material.SetFloat("_Surface", 1);
+                material.SetFloat("_Blend", 0);
+                material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+
+            remote.materials[key] = material;
+            return material;
+        }
+
+        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color)
+        {
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(cube.GetComponent<BoxCollider>());
+
+            cube.transform.SetParent(remote.layout, false);
+            cube.transform.localPosition = position;
+            cube.transform.localScale = scale;
+            cube.GetComponent<Renderer>().sharedMaterial = GetMaterial(remote, color);
+        }
+
+        private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color)
+        {
+            TextMeshPro label = new GameObject("Text").AddComponent<TextMeshPro>();
+            label.transform.SetParent(canvas, false);
+
+            label.font = activeFont;
+            label.fontStyle = activeFontStyle;
+            label.richText = false;
+            label.text = text;
+            label.color = color;
+            label.fontSize = 1;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0;
+
+            RectTransform rect = label.GetComponent<RectTransform>();
+            rect.sizeDelta = size;
+            rect.localPosition = position;
+            rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
+
+            return label;
+        }
+
+        // Mirrors Menu.CreateMenu: same layout object, same sizes, same positions, so it matches the real menu.
+        private static RemoteMenu Build(Hashtable table)
+        {
+            string[] prefs = ReadString(table, "prefs", 160).Split(';');
+            int flagsValue = prefs.Length > 0 && int.TryParse(prefs[0], out int parsedFlags) ? parsedFlags : 0;
+            int pageSize = prefs.Length > 1 && int.TryParse(prefs[1], out int parsedSize) ? Mathf.Clamp(parsedSize, 1, 30) : 8;
+            int offsetRows = prefs.Length > 2 && int.TryParse(prefs[2], out int parsedOffset) ? Mathf.Clamp(parsedOffset, 0, 8) : 0;
+            float scale = prefs.Length > 3 && float.TryParse(prefs[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedScale) ? Mathf.Clamp(parsedScale, 0.25f, 2f) : 1f;
+
+            Color background = ParseColor(prefs, 4, new Color32(255, 128, 0, 128));
+            Color buttonOff = ParseColor(prefs, 5, new Color32(170, 85, 0, 255));
+            Color buttonOn = ParseColor(prefs, 6, new Color32(85, 42, 0, 255));
+            Color titleText = ParseColor(prefs, 7, new Color32(255, 190, 125, 255));
+            Color textOff = ParseColor(prefs, 8, titleText);
+            Color textOn = ParseColor(prefs, 9, titleText);
+
+            RemoteMenu remote = new RemoteMenu
+            {
+                source = table,
+                flags = flagsValue,
+                scale = scale,
+                template = ReadString(table, "name", MaxNameLength),
+                category = ReadString(table, "cat", MaxNameLength),
+                page = ReadInt(table, "page", 0, 999, 0),
+                pages = ReadInt(table, "pages", 1, 999, 1)
+            };
+
+            bool thin = remote.Has(2);
+            bool stretch = remote.Has(3);
+            float stretchLength = stretch ? (pageSize - 8) * 0.1f : 0f;
+            float distance = stretch ? 0.1f : 0.8f / pageSize;
+            float buttonSize = remote.Has(4) ? 0.1f : distance;
+
+            remote.root = new GameObject("iiMenu_RemoteMenu");
+            remote.layout = new GameObject("Layout").transform;
+            remote.layout.SetParent(remote.root.transform, false);
+            remote.layout.localRotation = MenuLayoutRotation;
+            remote.layout.localScale = new Vector3(0.1f, 0.3f, 0.3825f);
+
+            Vector3 backgroundScale = thin ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
+            backgroundScale.z += stretchLength;
+            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background);
+
+            Transform canvas = new GameObject("Canvas").transform;
+            canvas.SetParent(remote.layout, false);
+            canvas.localScale = new Vector3(1f / 0.1f, 1f / 0.3f, 1f / 0.3825f);
+
+            if (!remote.Has(6))
+                remote.title = AddText(canvas, "", new Vector3(0.06f, 0f, 0.165f), new Vector2(0.28f, 0.05f), titleText);
+
+            if (!remote.Has(8))
+                remote.fps = AddText(canvas, "", new Vector3(0.06f, 0f, remote.Has(6) ? 0.175f : 0.135f), new Vector2(0.28f, 0.02f), titleText);
+
+            string[] names = ReadString(table, "btn", MaxButtons * (MaxButtonLength + 1)).Split('\n');
+            int enabledMask = ReadInt(table, "on", 0, int.MaxValue, 0);
+            int labelMask = ReadInt(table, "lb", 0, int.MaxValue, 0);
+
+            for (int i = 0; i < names.Length && i < MaxButtons; i++)
+            {
+                if (names[i].Length == 0) continue;
+
+                float offset = (i + offsetRows) * distance;
+                bool isLabel = (labelMask & (1 << i)) != 0;
+                bool isEnabled = (enabledMask & (1 << i)) != 0;
+
+                if (!isLabel)
+                    AddCube(remote,
+                        new Vector3(0.56f, 0f, 0.28f - offset),
+                        thin ? new Vector3(0.09f, 0.9f, buttonSize * 0.8f) : new Vector3(0.09f, 1.3f, buttonSize * 0.8f),
+                        isEnabled ? buttonOn : buttonOff);
+
+                AddText(canvas, names[i],
+                    new Vector3(0.064f, 0f, 0.111f - offset / 2.6f),
+                    new Vector2(0.2f, 0.03f * (buttonSize / 0.1f)),
+                    isEnabled ? textOn : textOff);
+            }
+
+            RefreshLabels(remote, null);
+            return remote;
+        }
+
+        private static string FormatName(RemoteMenu remote, VRRig rig)
+        {
+            if (remote.template.Length == 0)
+                return "ii's Stupid Menu²";
+
+            string name = remote.template;
+            name = name.Replace("{page}", (remote.page + 1).ToString());
+            name = name.Replace("{pages}", remote.pages.ToString());
+            name = name.Replace("{category}", remote.category);
+            name = name.Replace("{version}", ReadString(remote.source, "version", 16));
+            name = name.Replace("{fps}", rig == null ? "0" : rig.GetFPS().ToString());
+            name = name.Replace("{name}", rig == null ? "" : Clean(rig.GetName(), 12));
+            return name;
+        }
+
+        private static void RefreshLabels(RemoteMenu remote, VRRig rig)
+        {
+            if (remote.title != null)
+                remote.title.text = FormatName(remote, rig) + (remote.Has(7) ? "" : $" {remote.page + 1}");
+
+            if (remote.fps != null)
+                remote.fps.text = rig == null ? "FPS: 0" : $"FPS: {rig.GetFPS()}";
+        }
+
+        private static void Position(VRRig rig, RemoteMenu remote)
+        {
+            Transform root = remote.root.transform;
+            Transform head = rig.head.rigTarget;
+
+            if (remote.Has(10)) // wrist menu: floats above the hand, facing the head
+            {
+                VRMap hand = remote.Has(0) ? rig.rightHand : rig.leftHand;
+                root.position = hand.rigTarget.position + new Vector3(0f, 0.3f, 0f);
+                root.LookAt(head.position);
+                root.rotation = Quaternion.Euler(root.rotation.eulerAngles + new Vector3(-90f, 0f, -90f));
+            }
+            else if (remote.Has(11)) // one hand / joystick / bark: floats in front of the face
+            {
+                root.position = head.TransformPoint(new Vector3(0f, -0.1f, 0.5f));
+                root.LookAt(head.position);
+                root.rotation = Quaternion.Euler(root.rotation.eulerAngles + new Vector3(-90f, 0f, -90f));
+            }
+            else
+            {
+                VRMap hand = remote.Has(0) ? rig.rightHand : rig.leftHand;
+                // rigTarget carries the avatar's hand offset; undo it to get the controller's rotation the real menu uses.
+                Quaternion handRotation = hand.rigTarget.rotation * Quaternion.Inverse(Quaternion.Euler(hand.trackingRotationOffset));
+
+                root.position = hand.rigTarget.position;
+                root.rotation = remote.Has(0)
+                    ? Quaternion.Euler(handRotation.eulerAngles + new Vector3(0f, 0f, 180f))
+                    : handRotation;
+
+                if (remote.Has(1))
+                    root.rotation = Quaternion.Euler(root.rotation.eulerAngles + new Vector3(0f, 0f, 180f));
+            }
+
+            root.rotation *= Quaternion.Inverse(MenuLayoutRotation);
+            root.localScale = Vector3.one * (remote.scale * (remote.Has(9) ? rig.scaleFactor : 1f));
+        }
+
+        #endregion
+
+        private float nextLabelRefresh;
+
+        private void Update()
+        {
+            try
+            {
+                SendState();
+
+                if (Time.time >= nextScan)
+                {
+                    nextScan = Time.time + 0.25f;
+                    ScanPlayers();
+                }
+
+                if (Time.time >= nextLabelRefresh)
+                {
+                    nextLabelRefresh = Time.time + 0.5f;
+                    foreach (KeyValuePair<VRRig, RemoteMenu> pair in remoteMenus)
+                        if (pair.Key != null)
+                            RefreshLabels(pair.Value, pair.Key);
+                }
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        // After the rigs have moved this frame, so the menu does not trail behind the hand.
+        private void LateUpdate()
+        {
+            foreach (KeyValuePair<VRRig, RemoteMenu> pair in remoteMenus)
+            {
+                if (pair.Key == null || pair.Value.root == null) continue;
+
+                try { Position(pair.Key, pair.Value); }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        private void OnDestroy() =>
+            ClearRemoteMenus();
+    }
+}

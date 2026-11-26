@@ -170,6 +170,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Right Hand", enableMethod = Modules.Categories.Settings.RightHand, disableMethod = Modules.Categories.Settings.LeftHand, toolTip = "Puts the menu on your right hand.", legal = true},
                 new Module { name = "Both Hands", enableMethod =() => bothHands = true, disableMethod =() => bothHands = false, toolTip = "Puts the menu on your both of your hands.", legal = true},
+                new Module { name = "Menu Networking", enableMethod =() => MenuNetworking.Enabled = true, disableMethod =() => MenuNetworking.Enabled = false, toolTip = "Shares your open menu with other menu users and shows theirs on their hands.", legal = true},
 
                 new Module { name = "One Handed Menu", enableMethod =() => oneHand = true, disableMethod =() => oneHand = false, toolTip = "Makes the menu open in front of you, so you can use it with one hand.", legal = true},
                 new Module { name = "Joystick Menu", enableMethod =() => joystickMenu = true, disableMethod = Modules.Categories.Settings.JoystickMenuOff, toolTip = "Makes the menu into something like Colossal, click your joysticks to open, joysticks to move between mods and pages, and click your left joystick to toggle a mod.", legal = true},
@@ -394,7 +395,7 @@ namespace iiMenu.Modules
                 new Module { name = "Save Preferences", method = Preferences.Save, isTogglable = false, toolTip = "Saves your preferences to a file.", legal = true},
                 new Module { name = "Load Preferences", method = Preferences.Load, isTogglable = false, toolTip = "Loads your preferences from a file.", legal = true},
                 new Module { name = "Disable Autosave", enableMethod = () => Preferences.DisableAutoSave = true, disableMethod = () => Preferences.DisableAutoSave = false, toolTip = "Disables the auto save mechanism.", legal = true},
-                new Module { name = "Import External Preferences", aliases = new[] { "Import Seralyth Settings", "Import Seralyth", "Import Untitled", "Import Poison", "Import iisStupidMenu" }, method = Preferences.ImportExternal, isTogglable = false, toolTip = "Copies your enabled mods and UI settings from iisStupidMenu, SeralythMenu, or Poison in your Gorilla Tag folder.", legal = true},
+                new Module { name = "Import External Preferences", aliases = new[] { "Import Seralyth Settings", "Import Seralyth", "Import Poison", "Import Qubit" }, method = Preferences.ImportExternal, isTogglable = false, toolTip = "Copies your enabled mods and UI settings from iisStupidMenu, SeralythMenu, or Poison in your Gorilla Tag folder.", legal = true},
                 new Module { name = "Panic", method = Modules.Categories.Settings.Panic, isTogglable = false, toolTip = "Disables every single active mod.", legal = true},
             },
 

@@ -575,7 +575,10 @@ namespace iiMenu.Frontend
             }
 
             if (CurrentPrompt != null)
+            {
+                Libraries.Networking.MenuNetworking.CapturePage(null);
                 RenderPrompt();
+            }
             else
             {
                 // Button render code
@@ -658,6 +661,8 @@ namespace iiMenu.Frontend
                             .Skip(pageNumber * (PageSize - buttonIndexOffset) + pageOffset)
                             .Take(PageSize - buttonIndexOffset)
                             .ToArray();
+
+                    Libraries.Networking.MenuNetworking.CapturePage(renderButtons);
 
                     for (int i = 0; i < renderButtons.Length; i++)
                         AddButton((i + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i]);

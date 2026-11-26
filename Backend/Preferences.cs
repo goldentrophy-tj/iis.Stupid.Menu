@@ -302,7 +302,27 @@ namespace iiMenu.Backend
         }
 
         // Folders in the Gorilla Tag folder where other menus keep their preferences
-        private static readonly string[] ExternalMenuFolders = { "SeralythMenu", "Poison" };
+        private static readonly string[] ExternalMenuFolders = { "SeralythMenu", "Poison", "Qubit" };
+
+        /// <summary>The names of the other menus that have preferences that ImportExternal can read.</summary>
+        public static string[] FindExternalMenus()
+        {
+            try
+            {
+                return ExternalMenuFolders
+                    .Where(folder =>
+                    {
+                        string directory = Path.Combine(Files.GetGamePath(), folder);
+                        return Directory.Exists(directory) && Directory.GetFiles(directory, "*Preferences*.json").Length > 0;
+                    })
+                    .ToArray();
+            }
+            catch (Exception exception)
+            {
+                Logs.Debug(exception);
+                return Array.Empty<string>();
+            }
+        }
 
         /// <summary>
         /// Turns on every mod that was enabled in another menu and copies its layout settings.
