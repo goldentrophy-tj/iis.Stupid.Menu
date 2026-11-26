@@ -402,6 +402,9 @@ namespace iiMenu.Extensions
 
         public static int GetTruePing(this VRRig rig)
         {
+            if (rig.velocityHistoryList.Count == 0)
+                return 0;
+
             double ping = Math.Abs((rig.velocityHistoryList[0].time - PhotonNetwork.Time) * 1000);
             int safePing = (int)Math.Clamp(Math.Round(ping), 0, int.MaxValue);
 
