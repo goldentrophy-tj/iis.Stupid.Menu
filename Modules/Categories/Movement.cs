@@ -291,7 +291,8 @@ namespace iiMenu.Modules.Categories
 
         public static Vector3 lastPosition = Vector3.zero;
 
-        private static float driveSpeed;
+        // Same as DriveSpeedAmounts[0] ("Normal"), which the setting shows until it is changed.
+        private static float driveSpeed = 10f;
         public static int driveInt;
         public static readonly float[] DriveSpeedAmounts = { 10f, 30f, 50f, 100f, 3f };
         public static readonly string[] DriveSpeedNames = { "Normal", "Fast", "Ultra Fast", "The Flash", "Slow" };
