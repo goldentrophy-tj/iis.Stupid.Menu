@@ -140,26 +140,6 @@ namespace iiMenu.Libraries.Networking
 
         public static bool PhysicalPlatforms;
 
-        private static readonly Dictionary<VRRig, List<int>> indicatorDistanceList = new Dictionary<VRRig, List<int>>();
-        public static float GetIndicatorDistance(VRRig rig)
-        {
-            if (indicatorDistanceList.ContainsKey(rig))
-            {
-                if (indicatorDistanceList[rig][0] == Time.frameCount)
-                {
-                    indicatorDistanceList[rig].Add(Time.frameCount);
-                    return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
-                }
-
-                indicatorDistanceList[rig].Clear();
-                indicatorDistanceList[rig].Add(Time.frameCount);
-                return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
-            }
-
-            indicatorDistanceList.Add(rig, new List<int> { Time.frameCount });
-            return 0.8f;
-        }
-
         public void Update()
         {
             if (Time.time > UpdateTime)
@@ -248,7 +228,7 @@ namespace iiMenu.Libraries.Networking
                     playerStar.GetComponent<Renderer>().material.color = playerRig.playerColor;
 
                     playerStar.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * playerRig.scaleFactor;
-                    playerStar.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (GetIndicatorDistance(playerRig) * playerRig.scaleFactor);
+                    playerStar.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (Visual.GetIndicatorDistance(playerRig) * playerRig.scaleFactor);
                     playerStar.transform.LookAt(References.Tagger.headCollider.transform.position);
                 }
 

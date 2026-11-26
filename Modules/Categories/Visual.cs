@@ -2286,6 +2286,32 @@ namespace iiMenu.Modules.Categories
             return anchorNameTag ? rig.transform : rig.headMesh.transform;
         }
 
+        private static readonly Dictionary<VRRig, List<int>> indicatorDistanceList = new Dictionary<VRRig, List<int>>();
+        public static float GetIndicatorDistance(VRRig rig)
+        {
+            if (indicatorDistanceList.ContainsKey(rig))
+            {
+                if (indicatorDistanceList[rig][0] == Time.frameCount)
+                {
+                    indicatorDistanceList[rig].Add(Time.frameCount);
+                    return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
+                }
+
+                indicatorDistanceList[rig].Clear();
+                indicatorDistanceList[rig].Add(Time.frameCount);
+                return (0.3f + indicatorDistanceList[rig].Count * 0.5f);
+            }
+
+            indicatorDistanceList.Add(rig, new List<int> { Time.frameCount });
+            return 0.8f;
+        }
+
+        public static Vector3 GetIndicatorPosition(VRRig rig)
+        {
+            Transform anchor = GetNameTagTransform(rig);
+            return anchor.position + anchor.up * (GetIndicatorDistance(rig) * rig.scaleFactor);
+        }
+
         public static void NameTags()
         {
             List<KeyValuePair<VRRig, GameObject>> nametagsCopy = nametags.ToList();
@@ -2952,6 +2978,9 @@ namespace iiMenu.Modules.Categories
                         specialMods += " & " + mod.Value;
                 }
             }
+
+            if (vrrig.GetPhotonPlayer().CustomProperties.ContainsKey(MenuNetworking.PropertyKey))
+                specialMods = specialMods == null ? "ii's Stupid Menu" : specialMods + " & ii's Stupid Menu";
 
             CosmeticsController.CosmeticSet cosmeticSet = vrrig.cosmeticSet;
             if (cosmeticSet.items.Any(cosmetic => !cosmetic.isNullItem && !vrrig.Cosmetics().Contains(cosmetic.itemName)))
@@ -3805,7 +3834,7 @@ namespace iiMenu.Modules.Categories
                     indicator.GetComponent<Renderer>().material.mainTexture = texture;
 
                     indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
-                    indicator.transform.position = GetNameTagPosition(vrrig);
+                    indicator.transform.position = GetIndicatorPosition(vrrig);
                     indicator.transform.LookAt(References.HeadCollider.transform.position);
                 }
                 else if (currentCosmetic == null && cosmeticIndicators.TryGetValue(vrrig, out GameObject staleIndicator))
@@ -3873,7 +3902,7 @@ namespace iiMenu.Modules.Categories
                 indicatorMaterial.color = vrrig.GetColor();
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
-                indicator.transform.position = GetNameTagPosition(vrrig);
+                indicator.transform.position = GetIndicatorPosition(vrrig);
                 indicator.transform.LookAt(References.HeadCollider.transform.position);
             }
         }
@@ -3908,7 +3937,7 @@ namespace iiMenu.Modules.Categories
                 indicatorMaterial.color = vrrig.GetColor();
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
-                indicator.transform.position = GetNameTagPosition(vrrig);
+                indicator.transform.position = GetIndicatorPosition(vrrig);
                 indicator.transform.LookAt(References.HeadCollider.transform.position);
             }
         }
@@ -3968,7 +3997,7 @@ namespace iiMenu.Modules.Categories
 
                         volIndicator.GetComponent<Renderer>().material.color = vrrig.GetColor();
                         volIndicator.transform.localScale = new Vector3(size, size, 0.01f) * vrrig.scaleFactor;
-                        volIndicator.transform.position = GetNameTagPosition(vrrig);
+                        volIndicator.transform.position = GetIndicatorPosition(vrrig);
                         volIndicator.transform.LookAt(References.HeadCollider.transform.position);
                     }
                     else
@@ -4018,7 +4047,7 @@ namespace iiMenu.Modules.Categories
 
                         volIndicator.GetComponent<Renderer>().material.color = vrrig.GetColor();
                         volIndicator.transform.localScale = new Vector3(size, size, 0.01f) * vrrig.scaleFactor;
-                        volIndicator.transform.position = GetNameTagPosition(vrrig);
+                        volIndicator.transform.position = GetIndicatorPosition(vrrig);
                         volIndicator.transform.LookAt(References.HeadCollider.transform.position);
                     }
                     else
@@ -4091,7 +4120,7 @@ namespace iiMenu.Modules.Categories
                 {
                     renderer.material.color = vrrig.GetColor();
                     gripIcon.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * vrrig.scaleFactor;
-                    gripIcon.transform.position = GetNameTagPosition(vrrig);
+                    gripIcon.transform.position = GetIndicatorPosition(vrrig);
                     gripIcon.transform.LookAt(References.HeadCollider.transform.position);
                 }
             }

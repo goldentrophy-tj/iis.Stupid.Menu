@@ -228,17 +228,76 @@ namespace iiMenu.Libraries.Networking
 
         private static readonly Dictionary<VRRig, RemoteMenu> remoteMenus = new Dictionary<VRRig, RemoteMenu>();
         private static readonly List<VRRig> staleRigs = new List<VRRig>();
-        private static readonly HashSet<VRRig> seenRigs = new HashSet<VRRig>();        private float nextScan;
+        private static readonly HashSet<VRRig> seenRigs = new HashSet<VRRig>();
+        private float nextScan;
+
+        private static readonly HashSet<VRRig> menuUsers = new HashSet<VRRig>();
+        private static readonly Dictionary<VRRig, GameObject> icons = new Dictionary<VRRig, GameObject>();
+        private static Material iconMaterial;
+        public static bool IndicatorsEnabled = true;
+
+        private static void UpdateIcons()
+        {
+            staleRigs.Clear();
+            foreach (KeyValuePair<VRRig, GameObject> pair in icons)
+                if (!IndicatorsEnabled || pair.Key == null || pair.Value == null || !menuUsers.Contains(pair.Key))
+                    staleRigs.Add(pair.Key);
+
+            foreach (VRRig rig in staleRigs)
+            {
+                if (icons[rig] != null) UnityEngine.Object.Destroy(icons[rig]);
+                icons.Remove(rig);
+            }
+
+            if (!IndicatorsEnabled) return;
+
+            foreach (VRRig rig in menuUsers)
+            {
+                if (rig == null) continue;
+
+                if (!icons.TryGetValue(rig, out GameObject icon))
+                {
+                    icon = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    UnityEngine.Object.Destroy(icon.GetComponent<Collider>());
+
+                    if (iconMaterial == null)
+                    {
+                        iconMaterial = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
+                        {
+                            mainTexture = Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.icon.png")
+                        };
+
+                        iconMaterial.SetFloat("_Surface", 1);
+                        iconMaterial.SetFloat("_Blend", 0);
+                        iconMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                        iconMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                        iconMaterial.SetFloat("_ZWrite", 0);
+                        iconMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                        iconMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                    }
+
+                    icon.GetComponent<Renderer>().sharedMaterial = iconMaterial;
+                    icons.Add(rig, icon);
+                }
+
+                icon.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * rig.scaleFactor;
+                icon.transform.position = Modules.Categories.Visual.GetIndicatorPosition(rig);
+                icon.transform.LookAt(References.HeadCollider.transform.position);
+                icon.transform.Rotate(0f, 0f, Mathf.Sin(Time.time * 4f) * 20f, Space.Self);
+            }
+        }
 
         private void ScanPlayers()
         {
             if (!Enabled || !PhotonNetwork.InRoom)
             {
+                menuUsers.Clear();
                 ClearRemoteMenus();
                 return;
             }
 
             seenRigs.Clear();
+            menuUsers.Clear();
 
             foreach (VRRig rig in Players.ActiveRigs)
             {
@@ -247,8 +306,12 @@ namespace iiMenu.Libraries.Networking
                 Photon.Realtime.Player player = rig.GetPhotonPlayer();
                 if (player?.CustomProperties == null ||
                     !player.CustomProperties.TryGetValue(PropertyKey, out object value) ||
-                    !(value is Hashtable table) ||
-                    !(table.TryGetValue("open", out object open) && open is bool isOpen && isOpen))
+                    !(value is Hashtable table))
+                    continue;
+
+                menuUsers.Add(rig);
+
+                if (!(table.TryGetValue("open", out object open) && open is bool isOpen && isOpen))
                     continue;
 
                 seenRigs.Add(rig);
@@ -530,6 +593,9 @@ namespace iiMenu.Libraries.Networking
         // After the rigs have moved this frame, so the menu does not trail behind the hand.
         private void LateUpdate()
         {
+            try { UpdateIcons(); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
             foreach (KeyValuePair<VRRig, RemoteMenu> pair in remoteMenus)
             {
                 if (pair.Key == null || pair.Value.root == null) continue;
