@@ -683,6 +683,49 @@ namespace iiMenu.Modules.Categories
 
             recBodyRotary.transform.rotation = Quaternion.Lerp(recBodyRotary.transform.rotation, Quaternion.Euler(0f, References.HeadCollider.transform.rotation.eulerAngles.y, 0f), Time.deltaTime * 6.5f);
         }
+        private static float semiFullBodyYRotation;
+.
+        public static void SemiFullBody()
+        {
+            Transform head = References.HeadCollider.transform;
+
+            if (SemiFullBodyHandsDown(head))
+                semiFullBodyYRotation = Mathf.LerpAngle(semiFullBodyYRotation, SemiFullBodyTargetRotation(head), 0.8f);
+            else
+                semiFullBodyYRotation = head.eulerAngles.y;
+
+            SetBodyPatch(true, Torso.PoseMode.RecRoomRotary);
+
+            if (recBodyRotary == null)
+                recBodyRotary = new GameObject("ii_recBodyRotary");
+
+            recBodyRotary.transform.rotation = Quaternion.Euler(0f, semiFullBodyYRotation, 0f);
+        }
+
+        private static bool SemiFullBodyHandsDown(Transform head) =>
+            References.LeftHand.position.y < head.position.y && References.RightHand.position.y < head.position.y;
+
+        private static float SemiFullBodyTargetRotation(Transform head)
+        {
+            Vector3 headForward = head.forward;
+            headForward.y = 0f;
+            headForward.Normalize();
+
+            Vector3 handCenter = (References.LeftHand.position + References.RightHand.position) / 2f;
+            Vector3 handDirection = handCenter - head.position;
+            handDirection.y = 0f;
+            handDirection.Normalize();
+
+            Vector3 torsoDirection = Vector3.Lerp(headForward, handDirection, 0.45f);
+            torsoDirection.Normalize();
+
+            // Hands behind you: ignore them.
+            if (Vector3.Dot(torsoDirection, headForward) < 0f)
+                torsoDirection = headForward;
+
+            return Quaternion.LookRotation(torsoDirection, Vector3.up).eulerAngles.y;
+        }
+
         public static void FreezeBodyRotation()
         {
             SetBodyPatch(true, Torso.PoseMode.RecRoomRotary);
