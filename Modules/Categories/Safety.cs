@@ -172,7 +172,7 @@ namespace iiMenu.Modules.Categories
             if (leftSecondary)
                 NoFinger();
 
-            References.Player.inOverlay = leftPrimary;
+            References.Player.inOverlay = leftSecondary;
         }
 
         public static void FakeBrokenController()
