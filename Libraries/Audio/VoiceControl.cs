@@ -77,7 +77,7 @@ namespace iiMenu.Libraries.Audio
             };
 
             ManagerRegistry.PhotonVoiceNetwork.Client.OpRaiseEvent(
-                202,
+                Photon.Voice.VoiceEvent.Code,
                 eventData,
                 raiseOptions,
                 sendOptions
@@ -88,6 +88,106 @@ namespace iiMenu.Libraries.Audio
         {
             for (int i = 0; i < 2; i++)
                 MuteTarget(ReceiverGroup.All);
+        }
+
+        private static float lastVoiceCrash;
+        // Thanks 1564244116798447688/Muck/zackxbt.gov for help with finding
+
+        public static void CrashTarget(object target, int rigViewId)
+        {
+            if (Time.time - lastVoiceCrash < 0.5f)
+                return;
+            lastVoiceCrash = Time.time;
+
+            RaiseEventOptions raiseOptions = new RaiseEventOptions();
+
+            if (target is ReceiverGroup group)
+                raiseOptions.Receivers = group;
+            else if (target is int[] actors)
+                raiseOptions.TargetActors = actors;
+            else if (target is RaiseEventOptions options)
+                raiseOptions = options;
+            else
+                return;
+
+            SendOptions sendOptions = new SendOptions
+            {
+                Reliability = true,
+                Channel = 0
+            };
+
+            ManagerRegistry.PhotonVoiceNetwork.Client.OpRaiseEvent(
+                Photon.Voice.VoiceEvent.Code,
+                new object[] { (byte)0, (byte)2, new byte[] { 0 } },
+                raiseOptions,
+                sendOptions
+            );
+
+            Dictionary<byte, object> voiceData = new Dictionary<byte, object>
+            {
+                { 1, (byte)0 },         // vid
+                { 2, 48000 },           // sr
+                { 3, 2 },               // c
+                { 4, int.MaxValue },    // fd
+                { 5, 30000 },           // br
+                { 10, rigViewId },      // ud
+                { 11, (byte)0 },        // ev
+                { 12, Codec.AudioOpus } // c
+            };
+
+            object[] eventData =
+            {
+                (byte)0,
+                (byte)1,
+                new object[] { voiceData }
+            };
+
+            ManagerRegistry.PhotonVoiceNetwork.Client.OpRaiseEvent(
+                Photon.Voice.VoiceEvent.Code,
+                eventData,
+                raiseOptions,
+                sendOptions
+            );
+        }
+
+        public static void VoiceCrashGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                RaycastHit Ray = GunData.Ray;
+
+                if (gunLocked && lockTarget != null)
+                {
+                    for (int i = 0; i < 2; i++)
+                        CrashTarget(new int[] { lockTarget.GetPlayer().ActorNumber }, lockTarget.GetPhotonView().ViewID);
+                }
+
+                if (GetGunInput(true))
+                {
+                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    if (gunTarget && !gunTarget.IsLocal())
+                    {
+                        gunLocked = true;
+                        lockTarget = gunTarget;
+                    }
+                }
+            }, new GunLibrary.GunSettings
+            {
+                onIdle = () =>
+                {
+                    if (gunLocked)
+                    {
+                        gunLocked = false;
+                        References.LocalRig.enabled = true;
+                    }
+                }
+            });
+        }
+
+        public static void VoiceCrashAll()
+        {
+            for (int i = 0; i < 2; i++)
+                CrashTarget(ReceiverGroup.Others, References.LocalRig.GetPhotonView().ViewID);
         }
 
         public static void DeafenGun()

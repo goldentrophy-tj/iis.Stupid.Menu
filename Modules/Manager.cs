@@ -1749,12 +1749,12 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Legacy Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { master = true, name = "Instant Crash Gun", aliases = new[] { "Crash Gun", "App Quit Gun" }, method = Master.ZoneAppQuitGun, toolTip = "Shoot someone to instantly crash them."},
-                new Module { master = true, name = "Instant Crash All", aliases = new[] { "Crash All", "App Quit All" }, method = Master.ZoneAppQuitAll, isTogglable = false, toolTip = "Instantly crashes everyone in ghost reactor."},
-                new Module { master = true, name = "Instant Crash Touch", aliases = new[] { "Crash Touch", "App Quit Touch" }, method = Master.ZoneAppQuitTouch, toolTip = "Touch someone to instantly crash them."},
-                new Module { master = true, name = "Instant Crash On Touch", aliases = new[] { "Crash On Touch", "App Quit On Touch" }, method = Master.ZoneAppQuitOnTouch, toolTip = "When someone touches you, they will instantly crash."},
-                new Module { master = true, name = "Instant Crash Aura", aliases = new[] { "Crash Aura", "App Quit Aura" }, method = Master.InstantCrashAura, toolTip = "Instantly crashes everyone that comes near you."},
-                new Module { master = true, name = "Instant Crash On Enter", aliases = new[] { "Crash On Enter", "App Quit On Enter" }, enableMethod =() => iiMenu.Patches.Safety.AppQuitOnEnter.enabled = true, disableMethod =() => iiMenu.Patches.Safety.AppQuitOnEnter.enabled = false, toolTip = "When someone enters your zone, they will instantly crash."},
+                new Module { master = true, name = "Zone Instant Crash Gun", aliases = new[] { "Crash Gun", "App Quit Gun" }, method = Master.ZoneAppQuitGun, toolTip = "Shoot someone to instantly crash them."},
+                new Module { master = true, name = "Zone Instant Crash All", aliases = new[] { "Crash All", "App Quit All" }, method = Master.ZoneAppQuitAll, isTogglable = false, toolTip = "Instantly crashes everyone in ghost reactor."},
+                new Module { master = true, name = "Zone Instant Crash Touch", aliases = new[] { "Crash Touch", "App Quit Touch" }, method = Master.ZoneAppQuitTouch, toolTip = "Touch someone to instantly crash them."},
+                new Module { master = true, name = "Zone Instant Crash On Touch", aliases = new[] { "Crash On Touch", "App Quit On Touch" }, method = Master.ZoneAppQuitOnTouch, toolTip = "When someone touches you, they will instantly crash."},
+                new Module { master = true, name = "Zone Instant Crash Aura", aliases = new[] { "Crash Aura", "App Quit Aura" }, method = Master.InstantCrashAura, toolTip = "Instantly crashes everyone that comes near you."},
+                new Module { master = true, name = "Zone Instant Crash On Enter", aliases = new[] { "Crash On Enter", "App Quit On Enter" }, enableMethod =() => iiMenu.Patches.Safety.AppQuitOnEnter.enabled = true, disableMethod =() => iiMenu.Patches.Safety.AppQuitOnEnter.enabled = false, toolTip = "When someone enters your zone, they will instantly crash."},
 
                 new Module { master = true, name = "Beach Score Orange", method =() => Master.BeachScore(1), isTogglable = false, legacy = true, toolTip = "Makes the orange team in beach score by 1. Requires master client."},
                 new Module { master = true, name = "Beach Score Blue", method =() => Master.BeachScore(0), isTogglable = false, legacy = true, toolTip = "Makes the blue team in beach score by 1. Requires master client."},
@@ -2794,6 +2794,9 @@ namespace iiMenu.Modules
                 new Module { name = "Deafen Gun", method = VoiceControl.DeafenGun, toolTip = "Makes whoever your hand deseries not be able to hear anyone else."},
                 new Module { name = "Deafen All", method = VoiceControl.DeafenAll, toolTip = "Makes everyone not be able to hear anyone except you."},
 
+                new Module { name = "Instant Crash Gun", method = VoiceControl.VoiceCrashGun, toolTip = "Crashes whoever your hand desires with a malformed voice info packet." },
+                new Module { name = "Instant Crash All", method = VoiceControl.VoiceCrashAll, isTogglable = false, toolTip = "Crashes everyone in the room with a malformed voice info packet." },
+
                 new Module { name = "Lock Room", method =() => Overpowered.SetRoomStatus(false), isTogglable = false, toolTip = "Locks the room so no one else can join."},
                 new Module { name = "Unlock Room", method =() => Overpowered.SetRoomStatus(true), isTogglable = false, toolTip = "Unlocks the room so anyone can join."},
                 new Module { name = "Close Room", enableMethod =() => ViewSerialization.OverrideSerialization = () => false, method = Overpowered.CloseRoom, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Kicks everyone in the room." },
@@ -3574,8 +3577,24 @@ namespace iiMenu.Modules
         public static void RemoveCategory(string categoryName) =>
             modules.Remove(categoryName);
 
+        private static void MakeNameUnique(Module module)
+        {
+            if (GetIndex(module.name) == null)
+                return;
+
+            string baseName = module.name;
+            int suffix = 2;
+            while (GetIndex($"{baseName} ({suffix})") != null)
+                suffix++;
+
+            module.displayName ??= baseName;
+            module.name = $"{baseName} ({suffix})";
+            Logs.Log($"Duplicate button '{baseName}' renamed to '{module.name}'.");
+        }
+
         public static void AddModule(string category, Module module, int index = -1)
         {
+            MakeNameUnique(module);
             List<Module> moduleList = modules[category].ToList();
             if (index > 0)
                 moduleList.Insert(index, module);
@@ -3587,6 +3606,9 @@ namespace iiMenu.Modules
 
         public static void AddModules(string category, Module[] modulesToAdd, int index = -1)
         {
+            foreach (Module module in modulesToAdd)
+                MakeNameUnique(module);
+
             List<Module> moduleList = modules[category].ToList();
             if (index > 0)
             {
