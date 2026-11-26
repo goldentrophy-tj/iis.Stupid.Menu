@@ -4409,9 +4409,6 @@ $@"{largeNewLine}
         #endregion
         #endregion
 
-        static float OldTimeScale = 1f;
-        static bool TimeCached;
-
         static bool NoclipDashRestore;
         static bool ReverseVelocityRestore;
 
@@ -4481,13 +4478,6 @@ $@"{largeNewLine}
         public static void HideGravityOverlay() { Notifications.information.Remove("grav"); }
         public static void HideTimeScaleOverlay() { Notifications.information.Remove("timescale"); }
 
-        public static void SetTimeScale(float s)
-        {
-            if (!TimeCached) { OldTimeScale = Time.timeScale; TimeCached = true; }
-            Time.timeScale = s;
-        }
-        public static void ResetTimeScale() { if (TimeCached) Time.timeScale = OldTimeScale; }
-
         public static void NoclipDash()
         {
             try
@@ -4553,37 +4543,6 @@ $@"{largeNewLine}
             try { References.Rigidbody.useGravity = true; ReverseVelocityRestore = false; } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        public static void Moonwalk()
-        {
-            try
-            {
-                var v = References.Rigidbody.linearVelocity;
-                References.Rigidbody.linearVelocity = new Vector3(-v.x, v.y, -v.z);
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
-        public static void Grapple()
-        {
-            try
-            {
-                if (!rightPrimary) return;
-                var origin = References.LocalRig.head.rigTarget.position;
-                var dir = References.LocalRig.head.rigTarget.forward;
-                if (Physics.Raycast(origin, dir, out RaycastHit hit, 50f))
-                {
-                    var pull = (hit.point - References.LocalRig.transform.position).normalized * 10f;
-                    References.Rigidbody.linearVelocity = pull;
-                }
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
-        public static void SlowWalk()
-        {
-            try { References.Rigidbody.linearVelocity *= 0.6f; } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
         public static void DataGun()
         {
             try
@@ -4631,7 +4590,6 @@ $@"{largeNewLine}
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        static float SlipperyOldDrag = -1f;
         static List<GameObject> DroppedPlatforms = new List<GameObject>();
         static float LastPlatformTime;
         static float LastLaunchTime;
@@ -4676,35 +4634,6 @@ $@"{largeNewLine}
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        public static void WallHop()
-        {
-            try
-            {
-                if (!rightPrimary) return;
-                var head = References.LocalRig.head.rigTarget;
-                if (Physics.Raycast(head.position, head.forward, out RaycastHit hit, 1.2f))
-                {
-                    var v = References.Rigidbody.linearVelocity;
-                    References.Rigidbody.linearVelocity = new Vector3(v.x * 0.2f, 6f, v.z * 0.2f);
-                }
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
-        public static void Slippery()
-        {
-            try
-            {
-                if (SlipperyOldDrag < 0f) SlipperyOldDrag = References.Rigidbody.linearDamping;
-                References.Rigidbody.linearDamping = 0.01f;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-        public static void SlipperyOff()
-        {
-            try { if (SlipperyOldDrag >= 0f) { References.Rigidbody.linearDamping = SlipperyOldDrag; SlipperyOldDrag = -1f; } } catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
-
         public static void DropPlatform()
         {
             try
@@ -4738,23 +4667,14 @@ $@"{largeNewLine}
             catch { Notifications.Send("rejoin failed", 2); }
         }
 
-        public static void SpinAround() { try { References.Player.Turn(180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void SnapLeft() { try { References.Player.Turn(-90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void SnapRight() { try { References.Player.Turn(90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void ForceRigidbodySync() { try { References.Player.ForceRigidBodySync(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void ResetRigHands() { try { References.Player.ResetHands(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void ResetRigidbodyInterpolation() { try { References.Player.ResetRigidbodyInterpolation(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void MaximumSlip() { try { References.Player.SetMaximumSlipThisFrame(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportToOrigin() { try { References.Player.TeleportTo(Vector3.zero, Quaternion.identity); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void LayerToUI() { try { References.Player.ChangeLayer("UI"); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void LayerToDefault() { try { References.Player.ChangeLayer("Default"); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void RestoreRigLayer() { try { References.Player.RestoreLayer(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
 
         static Rigidbody GetRigidbody() { try { return References.Rigidbody; } catch { return null; } }
         public static void LockHeight() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void StickUp() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 8f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void StickDown() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, -8f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void StickForward() { try { var rb = GetRigidbody(); if (rb != null) { var f = References.LocalRig.head.rigTarget.forward; f.y = 0f; rb.linearVelocity = f.normalized * 8f; } } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportUp() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.up * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportDown() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.down * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void FastTurn() { try { References.Player.Turn(Time.deltaTime * 180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
@@ -4763,24 +4683,16 @@ $@"{largeNewLine}
         public static int TagRadiusIndex = 30;
         public static int VelBoostIndex = 12;
         public static int JaronaForceIndex = 30;
-        public static int KnockStrengthIndex = 15;
         public static int TeleportDistanceIndex = 10;
         public static int LaunchStrengthIndex = 14;
         public static void SetTagRadius(int v) => TagRadiusIndex = v;
         public static void SetVelBoost(int v) { VelBoostIndex = v; iiMenu.Patches.Locomotion.VelMaxBoost.Multiplier = v / 10f; }
         public static void SetJaronaForce(int v) => JaronaForceIndex = v;
-        public static void SetKnockStrength(int v) => KnockStrengthIndex = v;
         public static void SetTeleportDistance(int v) => TeleportDistanceIndex = v;
         public static void SetLaunchStrength(int v) => LaunchStrengthIndex = v;
         public static void TagRadius() { try { GorillaTagger.Instance.SetTagRadiusOverrideThisFrame(TagRadiusIndex / 10f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void RumbleHands() { try { GorillaTagger.Instance.StartVibration(true, 1f, 0.05f); GorillaTagger.Instance.StartVibration(false, 1f, 0.05f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void RefreshDefault() { try { GorillaTagger.Instance.SetForcedRefreshRate(false, 90f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void KnockbackForward() { try { References.Player.ApplyKnockback(References.LocalRig.head.rigTarget.forward, KnockStrengthIndex, true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void KnockbackBackward() { try { References.Player.ApplyKnockback(-References.LocalRig.head.rigTarget.forward, KnockStrengthIndex, true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void HoverOn() { try { References.Player.SetHoverActive(true); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void HoverOff() { try { References.Player.SetHoverActive(false); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void FreezeRightHand() { try { References.Player.TempFreezeHand(false, 0.1f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void FreezeLeftHand() { try { References.Player.TempFreezeHand(true, 0.1f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void ForceHoverDisallow() { try { References.Player.ForceHoverDisallowed(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
     }
 }

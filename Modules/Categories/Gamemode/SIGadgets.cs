@@ -717,7 +717,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         }
 
         /// <summary>
-        /// Builds the CreateItemsRPC payload the game expects — net ids, hashes,
+        /// Builds the CreateItemsRPC payload the game expects: net ids, hashes,
         /// packed positions, packed rotations, create data and invalid net ids.
         /// </summary>
         private static object[] BuildCreateItemsPayload(GameEntityManager manager, int[] hashes, Vector3[] positions, Quaternion[] rotations)

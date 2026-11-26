@@ -436,7 +436,6 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Pull Mod Power", () => Movement.PullModPowerNames, Movement.pullPowerInt, Movement.ApplyPullModPower, "Changes the power of the pull mod."),
                 ButtonHelper.CreateNumeric("Change Timer Speed", 1, 50, Movement.timerPowerIndex, Movement.ApplyTimerSpeed, v => (v / 10f).ToString(), "Changes the speed of the timer mod."),
                 ButtonHelper.CreateNumeric("Change Vel Boost Multiplier", 10, 30, Fun.VelBoostIndex, Fun.SetVelBoost, v => (v / 10f).ToString("0.0") + "x", "Changes the multiplier of the vel boost mod."),
-                ButtonHelper.CreateNumeric("Change Knock Strength", 5, 40, Fun.KnockStrengthIndex, Fun.SetKnockStrength, v => v.ToString(), "Changes the strength of the knock mods."),
                 ButtonHelper.CreateNumeric("Change Teleport Distance", 1, 50, Fun.TeleportDistanceIndex, Fun.SetTeleportDistance, v => v + "m", "Changes the distance of the TP Up and TP Down mods."),
                 ButtonHelper.CreateNumeric("Change Launch Strength", 5, 40, Fun.LaunchStrengthIndex, Fun.SetLaunchStrength, v => v.ToString(), "Changes the strength of the launch mod."),
                 ButtonHelper.Create("cdSpeed", () => Movement.DriveSpeedNames, Movement.driveInt, Movement.ApplyDriveSpeed, "Changes the speed of the drive mod.", overlapText: "Change Drive Speed"),
@@ -655,7 +654,6 @@ namespace iiMenu.Modules
                 new Module { name = "Change Queue to Default", displayName = $"Change Queue {Bracket("green", "Default")}", method =() => References.Computer.currentQueue = "DEFAULT", isTogglable = false, toolTip = "Changes your queue to default."},
                 new Module { name = "Change Queue to Minigames", displayName = $"Change Queue {Bracket("green", "Minigames")}", method =() => References.Computer.currentQueue = "MINIGAMES", isTogglable = false, toolTip = "Changes your queue to minigames."},
                 new Module { name = "Change Queue to Competitive", displayName = $"Change Queue {Bracket("green", "Competitive")}", method =() => References.Computer.currentQueue = "COMPETITIVE", isTogglable = false, toolTip = "Changes your queue to competitive."},
-
 
                 new Module { name = $"Change Target Gamemode {Bracket("green", "Casual")}", method =() => References.Computer.SetGameModeWithoutButton("Casual"), isTogglable = false, toolTip = "Changes your target gamemode to casual."},
                 new Module { name = $"Change Target Gamemode {Bracket("green", "Infection")}", method =() => References.Computer.SetGameModeWithoutButton("Infection"), isTogglable = false, toolTip = "Changes your target gamemode to infection."},
@@ -894,21 +892,12 @@ namespace iiMenu.Modules
 
                 new Module { name = "Slide Control", enableMethod = Movement.EnableSlideControl, disableMethod = Movement.DisableSlideControl, toolTip = "Lets you control yourself on ice. Use Slide Control Amount in Movement Settings to pick how much grip.", settings = "Slide Control Amount"},
 
-                new Module { name = "Freeze Time", enableMethod =() => Fun.SetTimeScale(0.01f), disableMethod = Fun.ResetTimeScale, toolTip = "Nearly freezes the game timescale."},
-                new Module { name = "Moonwalk", method = Fun.Moonwalk, toolTip = "Inverts your horizontal velocity every frame — you drift backwards when you try to walk forwards."},
-                new Module { name = $"Grapple {Bracket("green", "A")}", method = Fun.Grapple, toolTip = "While holding <color=green>A</color>, raycasts from your head and pulls you toward whatever it hits."},
-                new Module { name = "Slow Walk", method = Fun.SlowWalk, toolTip = "Multiplies your rigidbody velocity every frame, slowing down your movement."},
                 new Module { name = $"Launch {Bracket("green", "A")}", method = Fun.Launch, toolTip = "Launches you straight up when you press <color=green>A</color>.", settings = "Change Launch Strength"},
-                new Module { name = $"Wall Hop {Bracket("green", "A")}", method = Fun.WallHop, toolTip = "While holding <color=green>A</color>, boosts you upward against any wall your head faces."},
-                new Module { name = "Slippery", enableMethod = Fun.Slippery, disableMethod = Fun.SlipperyOff, toolTip = "Slashes your rigidbody drag so you keep sliding forever."},
-                new Module { name = "Backwards", method = Fun.Backwards, toolTip = "Flips your horizontal velocity every frame — forward becomes backward, left becomes right."},
+                new Module { name = "Backwards", method = Fun.Backwards, toolTip = "Flips your horizontal velocity every frame: forward becomes backward, left becomes right."},
                 new Module { name = $"Drop Platform {Bracket("green", "A")}", method = Fun.DropPlatform, disableMethod = Fun.DropPlatformOff, toolTip = "Press <color=green>A</color> to drop a solid platform under your feet. Spawns up to twelve before recycling.", settings = "Change Platform Type"},
                 new Module { name = "Velocity Boost", aliases = new[] { "Vel Boost" }, enableMethod = Movement.EnableVelMaxBoost, disableMethod = Movement.DisableVelMaxBoost, toolTip = "Raises your velocity cap. You can change the multiplier in Movement Settings.", settings = "Change Vel Boost Multiplier"},
-                new Module { name = "Spin", method = Fun.SpinAround, isTogglable = false, toolTip = "Instantly turns your playspace 180 degrees."},
-                new Module { name = "Snap L", method = Fun.SnapLeft, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees left."},
-                new Module { name = "Snap R", method = Fun.SnapRight, isTogglable = false, toolTip = "Instantly turns your playspace 90 degrees right."},
-                new Module { name = "Fast Turn", method = Fun.FastTurn, toolTip = "Continuously rotates your playspace clockwise."},
-                new Module { name = "Reverse Turn", method = Fun.ReverseTurn, toolTip = "Continuously rotates your playspace counter-clockwise."},
+                new Module { name = "Clockwise Rotating Playspace", method = Fun.FastTurn, toolTip = "Continuously rotates your playspace clockwise."},
+                new Module { name = "Counter Clockwise Rotating Playspace", method = Fun.ReverseTurn, toolTip = "Continuously rotates your playspace counter-clockwise."},
                 new Module { name = "Sync Body", method = Fun.ForceRigidbodySync, isTogglable = false, toolTip = "Forces an immediate rigidbody sync on the local player."},
                 new Module { name = "Reset Hands", method = Fun.ResetRigHands, isTogglable = false, toolTip = "Resets both your hand positions."},
                 new Module { name = "Reset Interp", method = Fun.ResetRigidbodyInterpolation, isTogglable = false, toolTip = "Resets the player's rigidbody interpolation."},
@@ -916,19 +905,10 @@ namespace iiMenu.Modules
                 new Module { name = "Teleport Origin", aliases = new[] { "TP Origin" }, method = Fun.TeleportToOrigin, isTogglable = false, toolTip = "Teleports you to world origin."},
                 new Module { name = "Teleport Up", aliases = new[] { "TP Up" }, method = Fun.TeleportUp, isTogglable = false, toolTip = "Teleports you ten meters straight up."},
                 new Module { name = "Teleport Down", aliases = new[] { "TP Down" }, method = Fun.TeleportDown, isTogglable = false, toolTip = "Teleports you ten meters straight down."},
-                new Module { name = "UI Layer", method = Fun.LayerToUI, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to UI."},
-                new Module { name = "Default Layer", method = Fun.LayerToDefault, disableMethod = Fun.RestoreRigLayer, toolTip = "Changes the player's collision layer to Default."},
                 new Module { name = "Lock Height", method = Fun.LockHeight, toolTip = "Zeroes your vertical velocity every frame so you can't rise or fall."},
-                new Module { name = $"Stick Up {Bracket("green", "Hold")}", method = Fun.StickUp, toolTip = "Forces your vertical velocity up every frame."},
-                new Module { name = $"Stick Down {Bracket("green", "Hold")}", method = Fun.StickDown, toolTip = "Forces your vertical velocity down every frame."},
-                new Module { name = "Stick Forward", method = Fun.StickForward, toolTip = "Forces your velocity in the direction your head faces every frame."},
-                new Module { name = $"Knock Fwd {Bracket("green", "A")}", method = Fun.KnockbackForward, toolTip = "Applies a real clamped knockback in your head's forward direction via GTPlayer's own knockback system.", settings = "Change Knock Strength"},
-                new Module { name = $"Knock Back {Bracket("green", "A")}", method = Fun.KnockbackBackward, toolTip = "Applies a real clamped knockback in your head's backward direction via GTPlayer's own knockback system.", settings = "Change Knock Strength"},
                 new Module { name = "Rumble", method = Fun.RumbleHands, toolTip = "Sends max-amplitude haptic vibration to both controllers every frame."},
-                new Module { name = "Hover Mode", enableMethod = Fun.HoverOn, disableMethod = Fun.HoverOff, toolTip = "Enables the game's hoverboard hover-active state on your rig."},
-                new Module { name = $"Freeze Hand R {Bracket("green", "Hold")}", method = Fun.FreezeRightHand, toolTip = "Keeps your right hand position frozen every frame via GTPlayer's TempFreezeHand."},
-                new Module { name = $"Freeze Hand L {Bracket("green", "Hold")}", method = Fun.FreezeLeftHand, toolTip = "Keeps your left hand position frozen every frame via GTPlayer's TempFreezeHand."},
-                new Module { name = "Force Hover Disallow", method = Fun.ForceHoverDisallow, isTogglable = false, toolTip = "Calls GTPlayer's ForceHoverDisallowed once — kicks you off any active hoverboard."},
+                new Module { name = $"Freeze Left Hand {Bracket("green", "Hold")}", method = Fun.FreezeLeftHand, toolTip = "Keeps your left hand position frozen every frame via GTPlayer's TempFreezeHand."},
+                new Module { name = $"Freeze Right Hand {Bracket("green", "Hold")}", method = Fun.FreezeRightHand, toolTip = "Keeps your right hand position frozen every frame via GTPlayer's TempFreezeHand."},
 
                 new Module { name = "Throw Controllers", method = Movement.ThrowControllers, toolTip = "Lets you throw your controllers with <color=green>X</color> or <color=green>A</color>."},
                 new Module { name = "Controller Flick", aliases = new[] { "DC Flick", "Disconnect Flick" }, enableMethod = Movement.EnableControllerFlick, method = Movement.ControllerFlick, disableMethod = Movement.DisableControllerFlick, toolTip = "Flicks your controllers in a similar way to disconnecting them with <color=green>X</color> or <color=green>A</color>."},
@@ -1067,7 +1047,6 @@ namespace iiMenu.Modules
                 new Module { name = "Head All", aliases = new[] { "Blowjob All" }, enableMethod = Rig.HeadAll, method = Rig.IntercourseNoises, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes you thrust everyone in the room, but lower, with sounds."}
             },
 
-
             ["Gamemode Mods"] = new[]
             {
                 new Module { name = "Exit Gamemode Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
@@ -1120,7 +1099,6 @@ namespace iiMenu.Modules
 
                 new Module { name = "Slingshot Helper", method = Paintbrawl.SlingshotHelper, toolTip = "Helps you grab the small paintball on your slingshot."},
                 new Module { name = "Slingshot Trigger Bot", method = Paintbrawl.SlingshotTriggerBot, toolTip = "Releases the small paintball on your slingshot when hovering over another player."},
-
 
                 // Former Master Mods
                 new Module { master = true, name = "Infection to Tag", method = Master.InfectionToTag, disableMethod = Master.FixThreshold, toolTip = "Turns the game into tag instead of infection." },
@@ -1313,7 +1291,6 @@ namespace iiMenu.Modules
                 new Module { name = "Item Insta Sphere Gun", method = SIGadgets.ItemInstaSphereGun, isTogglable = false, toolTip = "Shoot and instantly spawn a sphere of 102 selected items."},
                 new Module { name = "Item Ellipsoid Gun", method = SIGadgets.ItemEllipsoidGun, isTogglable = false, toolTip = "Shoot and make circles along each axis with selected items."},
                 new Module { name = "Destroy Gadget Gun", method = SIGadgets.DestroyGadgetGun, toolTip = "Destroys any gadget which your hand desires."},
-
 
                 // Former Master Mods
                 new Module { master = true, name = "Super Infection Crash Gun", method = Master.SuperInfectionCrashGun, toolTip = "Crashes whoever your hand desires in the Super Infection gamemode."},
@@ -1625,7 +1602,6 @@ namespace iiMenu.Modules
                 new Module { name = "Schizophrenic Gun", method = Fun.SchizophrenicGun, toolTip = "Makes you disappear for whoever your hand desires."},
                 new Module { name = "Reverse Schizophrenic Gun", method = Fun.ReverseSchizophrenicGun, toolTip = "Makes you only appear for whoever your hand desires."},
 
-
                 new Module { name = $"Auto Clicker {Bracket("green", "T")}", method = Fun.AutoClicker, toolTip = "Automatically presses  trigger for you when holding <color=green>trigger</color>."},
 
                 new Module { name = "Keyboard Tracker", enableMethod = Fun.EnableKeyboardTracker, method = Fun.KeyboardTracker, disableMethod = Fun.DisableKeyboardTracker, toolTip = "Tracks everyone's keyboard inputs in the lobby."},
@@ -1679,10 +1655,8 @@ namespace iiMenu.Modules
                 new Module { name = "Mute DJ Sets", method = Fun.MuteDJSets, disableMethod = Fun.UnmuteDJSets, toolTip = "Mutes every DJ set so you don't have to hear the worst music known to man."},
                 new Module { name = "Infinite Dreidel", method =() => Dreidels.enabled = true, disableMethod =() => Dreidels.enabled = false, toolTip = "Makes the dreidel cosmetic spin forever."},
 
-
                 new Module { name = "Disable Pitch Scaling", method = Fun.DisablePitchScaling, disableMethod = Fun.EnablePitchScaling, toolTip = "Disables the pitch effects on players' voices when they are a different scale."},
                 new Module { name = "Disable Mouth Movement", method = Fun.DisableMouthMovement, disableMethod = Fun.EnableMouthMovement, toolTip = "Disables your mouth from moving."},
-
 
                 new Module { name = $"Get Bracelet {Bracket("green", "G")}", method =() => Fun.GetBracelet(true), toolTip = "Gives you a party bracelet without needing to be in a party."},
                 new Module { name = $"Spam Bracelet {Bracket("green", "G")}", method = Fun.BraceletSpam, toolTip = "Spams the party bracelet on and off."},
@@ -1699,18 +1673,14 @@ namespace iiMenu.Modules
                 new Module { name = "Badge Tier Spoof", method = Fun.SpoofBadge, disableMethod =() => RankedProgression.enabled = false, toolTip = "Spoofs your competitive badge, showing that you have a higher rank than you really do.", settings = "Change Badge Tier"},
                 new Module { name = "Ignore Friend Privacy", method =() => FriendCards.enabled = true, disableMethod =() => FriendCards.enabled = false, toolTip = "Allows you to join friends that have their privacy setting set to private."},
 
-
-
                 new Module { name = "Flood Developer Messages", method = Fun.EnableFloodDeveloperMessages, disableMethod = Fun.DisableFloodDeveloperMessages, toolTip = "Repeatedly submits developer messages to flood the report queue."},
                 new Module { name = "Flood Logs Gun", method = Fun.FloodLogsGun, toolTip = "Floods whoever your hand desires's client logs."},
                 new Module { name = "Flood Logs All", method = Fun.FloodLogsAll, toolTip = "Floods everyone in the room's client logs."},
 
                 new Module { name = "Custom Virtual Stump Video", enableMethod = Fun.CustomVirtualStumpVideo, disableMethod = Fun.DisableCustomVirtualStumpVideo, toolTip = "Plays a video by the virtual stump VR headset in stump."},
 
-
                 new Module { name = "Slingshot Self", enableMethod =() => Fun.SlingshotSelf(), disableMethod =() => Fun.SlingshotSelf(false), toolTip = "Gives you a client sided slingshot."},
                 new Module { name = "Angry Birds", enableMethod =() => ProjectileLaunch.enabled = true, method = Fun.AngryBirdsSounds, disableMethod =() => ProjectileLaunch.enabled = false, toolTip = "Flings you in whatever direction your slingshot's projectiles are heading."},
-
 
                 new Module { name = "Projectile Range", method = Fun.ProjectileRange, toolTip = "Increases the hitbox scale of your projectiles."},
 
@@ -1718,7 +1688,6 @@ namespace iiMenu.Modules
                 new Module { name = "Flash Held Projectile", enableMethod = Projectile.HookProjectileColors, method =() => Fun.projHookColor = Time.time % 0.2f > 0.1f ? Color.white : Color.black, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Changes your projectile's color to be rainbow"},
                 new Module { name = "Strobe Held Projectile", enableMethod = Projectile.HookProjectileColors, method =() => Fun.projHookColor = RandomColor(), disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Changes your projectile's color to be rainbow"},
                 new Module { name = "Custom Held Projectile", enableMethod = Projectile.HookProjectileColors, method =() => Fun.projHookColor = new Color(Fun.red / 10f, Fun.green / 10f, Fun.blue / 10f), disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Changes your projectile's color to be whatever your custom projectile color is set to in the projectile settings."},
-
 
                 new Module { name = "Entity Reach", method =() => EntityGrabbing.enabled = true, disableMethod =() => EntityGrabbing.enabled = false, toolTip = "Gives you the ability to grab entities from farther away in the horror map." },
 
@@ -1728,7 +1697,6 @@ namespace iiMenu.Modules
                 new Module { name = "Spaz Tool Stations", method = Fun.SpazToolStations, toolTip = "Spazzes out the tool purchase stations in the horror map." },
                 new Module { name = "Purchase All Tool Stations", method = Fun.PurchaseAllToolStations, toolTip = "Makes every tool purchase station force purchase in the horror map." },
 
-
                 new Module { name = "Spaz All Moles", method = Fun.SpazMoleMachines, toolTip = "Gives the moles a seizure."},
                 new Module { name = "Auto Start Moles", method = Fun.AutoStartMoles, toolTip = "Automatically starts the mole games."},
                 new Module { name = "Auto Hit Moles", method =() => Fun.AutoHitMoleType(false), toolTip = "Hits all of the moles automatically."},
@@ -1736,7 +1704,6 @@ namespace iiMenu.Modules
 
                 new Module { name = "Disable Mining Cooldown", enableMethod = ()=> Fun.DisableMiningCooldown(false), disableMethod =() => Fun.DisableMiningCooldown(true), toolTip = "Remove the cooldown on your pickaxe for mining."},
                 new Module { name = "Instant Mining", enableMethod = ()=> Fun.StationaryMining(true), disableMethod =() => Fun.StationaryMining(false), toolTip = "Be able to mine by swinging your pickaxe at any speed."},
-
 
                 // Former Master Mods
                 new Module { master = true, name = "Material Self", method =() => { if (!(Time.time > Master.materialDelay)) return; Master.MaterialTarget(References.LocalRig); Master.materialDelay = Time.time + 0.1f; }, toolTip = "Flashes the materials of yourself."},
@@ -2121,7 +2088,6 @@ namespace iiMenu.Modules
 
                 new Module { name = "Save Builder Table Data", method = Blocks.SaveBuilderTableData, isTogglable = false, toolTip = "Dumps the data of your current build to a JSON file." },
                 new Module { name = "Load Builder Table Data", method = Blocks.LoadBuilderTableData, isTogglable = false, toolTip = "Loads the data of the dumped JSON files in your game directory and saves it to your current slot." },
-
 
                 // Former Master Mods
                 new Module { master = true, name = "Virtual Stump Crash Gun", method = Master.MasterVirtualStumpCrashGun, toolTip = "Crashes whoever your hand desires in the virtual stump."},
@@ -2520,7 +2486,7 @@ namespace iiMenu.Modules
                 new Module { name = "Become Hidden on Leaderboard", method =() => Fun.BecomePlayer("I", new Color32(0, 53, 2, 255)), isTogglable = false, toolTip = "Sets your name to \"I\" and your color to a dark green, matching the leaderboard." },
                 new Module { name = "Copy Identity Gun", method = Fun.CopyIdentityGun, toolTip = "Steals the identity of whoever your hand desires." },
                 new Module { name = "Data Gun", method = Fun.DataGun, toolTip = "Aims at a player and copies their nickname, userid, color and actor number to your clipboard." },
-                new Module { name = $"Jarona Gun {Bracket("green", "A")}", method = Fun.Jarona, toolTip = "Aim at a player and press <color=green>A</color> to Jarona them — launches them away with a yelled Jarona!", settings = "Change Jarona Force" },
+                new Module { name = $"Jarona Gun {Bracket("green", "A")}", method = Fun.Jarona, toolTip = "Aim at a player and press <color=green>A</color> to Jarona them: launches them away with a yelled Jarona!", settings = "Change Jarona Force" },
                 new Module { name = "Copy Cosmetics Gun", method = Fun.CopyCosmeticsGun, toolTip = "Steals the cosmetics of whoever your hand desires." },
                 new Module { name = "Change Accessories", displayName = "Change Cosmetics", method = Fun.ChangeAccessories, toolTip = "Use your grips to change what hat you're wearing." },
                 new Module { name = "Spaz Accessories", displayName = $"Spaz Cosmetics {Bracket("green", "All")}", method = Cosmetics.SpazAccessories, toolTip = "Spazzes your hats out for everyone when holding <color=green>trigger</color>." },
@@ -2735,7 +2701,6 @@ namespace iiMenu.Modules
 
                 new Module { name = $"Anti Report {Bracket("green", "Snowball Fling")}", method = Projectile.AntiReportSnowballFling, toolTip = "Flings whoever tries to report you with the snowballs.", settings = "Change Anti Report Distance"}
             },
-
 
             ["Overpowered Mods"] = new[]
             {
@@ -3421,13 +3386,11 @@ namespace iiMenu.Modules
 
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
 
-
                 new Module { name = "Admin Kick Gun", method = Admin.AdminKickGun, toolTip = "Kicks whoever your hand desires if they're using the menu.", legal = true},
                 new Module { name = "Admin Kick All", method = Admin.AdminKickAll, isTogglable = false, toolTip = "Kicks everyone using the menu.", legal = true},
 
                 new Module { name = "Admin Crash Gun", method = Admin.AdminCrashGun, toolTip = "Crashes whoever your hand desires if they're using the menu.", legal = true},
                 new Module { name = "Admin Crash All", method = Admin.AdminCrashAll, toolTip = "Crashes everyone using the menu.", legal = true},
-
 
                 new Module { name = "Admin Flip Menu Gun", method = Admin.FlipMenuGun, toolTip = "Flips the menu of whoever your hand desires if they're using the menu.", legal = true},
 
@@ -3458,8 +3421,6 @@ namespace iiMenu.Modules
                 new Module { name = "Admin Disable Menu All", method =() => Admin.AdminLockdownAll(true), toolTip = "Disables the menu of whoever your hand desires if they're using one.", legal = true},
                 new Module { name = "Admin Enable Menu All", method =() => Admin.AdminLockdownAll(false), toolTip = "Enables the menu of whoever your hand desires if they're using one.", legal = true},
 
-
-
                 new Module { name = "Admin Teleport Gun", method = Admin.AdminTeleportGun, toolTip = "Teleports whoever using the menu to wherever your hand desires.", legal = true},
                 new Module { name = "Admin Fling Gun", method = Admin.AdminFlingGun, toolTip = "Flings whoever your hand desires upwards.", legal = true},
                 new Module { name = "Admin Strangle", method = Admin.AdminStrangle, toolTip = "Strangles whoever you grab if they're using the menu.", legal = true},
@@ -3472,7 +3433,6 @@ namespace iiMenu.Modules
                 new Module { name = $"Admin Laser {Bracket("green", "A")}", method = Admin.AdminLaser, toolTip = "Shines a red laser out of your hand when holding <color=green>A</color> or <color=green>X</color>.", legal = true},
                 new Module { name = $"Admin Beam {Bracket("green", "T")}", method = Admin.AdminBeam, toolTip = "Shines a rainbow spinning laser out of your head when holding <color=green>trigger</color>.", legal = true},
 
-
                 new Module { name = "NotifLabel", displayName = "No Notification Set", label = true, legal = true},
                 new Module { name = "Set Notification", isTogglable = false, method = Admin.GetTargetNotification, toolTip = "Changes the notification text. The notification text is based off of what you type into the search bar.", legal = true},
                 new Module { name = "Admin Notify Self", isTogglable = false, method = Admin.NotifySelf, toolTip = "Sends a notification to yourself. The notification text is based off of what you type into the search bar.", legal = true},
@@ -3482,7 +3442,6 @@ namespace iiMenu.Modules
                 new Module { name = "Admin Join Gun", enableMethod = Admin.GetTargetNotification, method = Admin.JoinGun, toolTip = "Brings whoever your hand desires to a room. The room is based off of what you type into the search bar.", legal = true},
                 new Module { name = "Admin Join All", isTogglable = false, method = Admin.JoinAll, toolTip = "Brings everyone using the menu to a room. The room is based off of what you type into the search bar.", legal = true},
                 new Module { name = "Admin Network Scale", method = Admin.AdminNetworkScale, disableMethod = Admin.UnAdminNetworkScale, toolTip = "Networks your scale to others with the menu.", legal = true},
-
 
                 new Module { name = "Admin Levitate All", method = Admin.FlyAllUsing, toolTip = "Sends everyone using the menu flying away upwards.", legal = true},
                 new Module { name = "Admin Bring Gun", method = Admin.AdminBringGun, toolTip = "Brings whoever your hand desires to you if they're using the menu.", legal = true},

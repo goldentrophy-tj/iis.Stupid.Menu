@@ -28,7 +28,7 @@ using System.Linq;
 namespace iiMenu.Patches.Safety
 {
     /// <summary>
-    /// App Quit On Enter. Hooks the zone state send — when zone sync is sent to a
+    /// App Quit On Enter. Hooks the zone state send: when zone sync is sent to a
     /// player entering your zone, they receive a poisoned table instead.
     /// </summary>
     [HarmonyPatch(typeof(GameEntityManager), nameof(GameEntityManager.SendZoneStateToPlayerOrTarget))]

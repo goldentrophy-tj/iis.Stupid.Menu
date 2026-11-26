@@ -2899,7 +2899,7 @@ namespace iiMenu.Modules.Categories
             {
                 using (System.IO.BinaryWriter writer = new System.IO.BinaryWriter(stream))
                 {
-                    // Header int the game deserializer never reads — shifts every
+                    // Header int the game deserializer never reads: shifts every
                     // subsequent component read off by four bytes.
                     writer.Write(0);
 
@@ -2912,7 +2912,7 @@ namespace iiMenu.Modules.Categories
                             components[i].SerializeZoneData(writer);
                     }
 
-                    writer.Write(int.MaxValue); // entity count — allocation bomb on read
+                    writer.Write(int.MaxValue); // entity count: allocation bomb on read
                     writer.Flush();
 
                     poisoned = Ionic.Zlib.GZipStream.CompressBuffer(stream.ToArray());
@@ -2931,7 +2931,7 @@ namespace iiMenu.Modules.Categories
                 int size = Mathf.Min(ZoneTableChunkSize, poisoned.Length - sent);
                 Array.Copy(poisoned, sent, chunk, 0, size);
 
-                // Direct NetPlayer send — single victim, not a broadcast.
+                // Direct NetPlayer send: single victim, not a broadcast.
                 netView.SendRPC("SendTableDataRPC", ManagerRegistry.NetworkSystem.GetPlayer(victim), packet, poisoned.Length, chunk);
 
                 sent += size;
@@ -3048,7 +3048,7 @@ namespace iiMenu.Modules.Categories
                 int used = Math.Min(raw.Length, padded.Length);
                 Buffer.BlockCopy(raw, 0, padded, 0, used);
 
-                // 0xFFFFFF7F filler to the end of the buffer — deserializer reads NaN-ish floats forever.
+                // 0xFFFFFF7F filler to the end of the buffer: deserializer reads NaN-ish floats forever.
                 for (int i = used; i + 4 <= padded.Length; i += 4)
                 {
                     padded[i] = 255;
@@ -3121,8 +3121,8 @@ namespace iiMenu.Modules.Categories
         }
 
         /// <summary>
-        /// Kicks everyone above you on the leaderboard — everyone with a lower actor
-        /// number — from the top down until you are the master client.
+        /// Kicks everyone above you on the leaderboard: everyone with a lower actor
+        /// number: from the top down until you are the master client.
         /// </summary>
         public static void SetMasterClientByKick()
         {
