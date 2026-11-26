@@ -369,6 +369,7 @@ namespace iiMenu.Modules.Categories
 
         public static bool leftWallWalk;
         public static bool bothWallWalk;
+        public static bool wallWalkKeepGravity;
 
         public static readonly float[] WallWalkStrengthAmounts = { 2f, 5f, 9.81f, 15f, 50f };
         public static readonly string[] WallWalkStrengthNames = { "Very Weak", "Weak", "Normal", "Strong", "Very Strong" };
@@ -2556,7 +2557,8 @@ namespace iiMenu.Modules.Categories
             if (walkPos != Vector3.zero && wallWalkKey)
             {
                 References.Rigidbody.AddForce(walkNormal * -wallWalkStrength, ForceMode.Acceleration);
-                ZeroGravity();
+                if (!wallWalkKeepGravity)
+                    ZeroGravity();
             }
         }
 
@@ -4108,25 +4110,6 @@ namespace iiMenu.Modules.Categories
 
         #region Tweaks
 
-        public static void Tiptoe()
-        {
-            References.LocalRig.head.trackingPositionOffset = new Vector3(0f, 0.12f, 0f);
-        }
-
-        public static void DisableTiptoe()
-        {
-            References.LocalRig.head.trackingPositionOffset = Vector3.zero;
-        }
-
-        private static bool previousFrontflip;
-
-        public static void Frontflip()
-        {
-            if (rightPrimary && !previousFrontflip)
-                References.Rigidbody.angularVelocity = References.Player.headCollider.transform.right * -15f;
-
-            previousFrontflip = rightPrimary;
-        }
         #endregion
 
 

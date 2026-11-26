@@ -425,6 +425,7 @@ namespace iiMenu.Modules
                 new Module { name = "Legacy Spider Webs", aliases = new[] { "Legacy Spider Man" }, toolTip = "Makes the spider man webs use plain lines instead of rope physics."},
                 new Module { name = "Left Hand Wall Walk", method =() => Movement.leftWallWalk = true, disableMethod =() => Movement.leftWallWalk = false, toolTip = "Swaps the wall walk mod to your left hand."},
                 new Module { name = "Both Hands Wall Walk", method =() => Movement.bothWallWalk = true, disableMethod =() => Movement.bothWallWalk = false, toolTip = "Allows you to use wall walk with both of your hands."},
+                new Module { name = "Wall Walk Keeps Gravity", method =() => Movement.wallWalkKeepGravity = true, disableMethod =() => Movement.wallWalkKeepGravity = false, toolTip = "Makes the wall walk mod keep your normal gravity instead of turning it off while you walk."},
 
                 ButtonHelper.Create("Change Fly Speed", () => Movement.FlySpeedNames, Movement.flySpeedCycle, Movement.ApplyFlySpeed, "Changes the speed of the fly mods, such as Iron Man."),
                 ButtonHelper.Create("Change Playspace Abuse Speed", () => Movement.PlayspaceAbuseNames, Movement.playspaceAbuseIndex, Movement.ApplyPlayspaceAbuseSpeed, "Changes the speed of the playspace abuse mods."),
@@ -879,14 +880,6 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Velocity Cap", enableMethod = Movement.DisableVelocityCap, disableMethod =() => Movement.playspace.enabled = true, toolTip = "Lets you go as fast as you want without hitting the velocity limit."},
 
                 new Module { name = "Funny Movement", displayName = "Exponential Movement", aliases = new[] { "Funny Movement" }, method = Movement.FunMove, toolTip = "Multiplies your velocity every frame, making you exponential."},
-
-                new Module { name = "Tiptoe", method = Movement.Tiptoe, disableMethod = Movement.DisableTiptoe, toolTip = "Moves your head up slightly, letting you peek over walls and ledges."},
-                new Module { name = "Frontflip", method = Movement.Frontflip, toolTip = "Makes you do a frontflip when pressing right primary."},
-                new Module { name = "Backflip", method = Rig.Backflip, toolTip = "Makes your body do a backflip when you click your right joystick.", settings = "Silent Flip"},
-                new Module { name = "Spaz Monke", method = Rig.SpazMonke, toolTip = "Spazzes your rig around your body when holding <color=green>grip</color>."},
-                new Module { name = "Wacky Monke", method = Rig.WackyMonke, toolTip = "Spazzes your rig but weird."},
-                new Module { name = "Chase Player Gun", method =() => Rig.ChasePlayerGun(2.5f), toolTip = "Makes your rig chase whoever your hand desires."},
-                new Module { name = "Fast Chase Player Gun", method =() => Rig.ChasePlayerGun(12f), toolTip = "Makes your rig chase whoever your hand desires fast."},
                 new Module { name = "Fake Grey Screen", method = Rig.FakeGreyScreen, disableMethod = Rig.FixHead, toolTip = "Makes your head flick backwards when you click your right joystick."},
 
                 new Module { name = "Slip Slap", enableMethod = Movement.SlipSlap, disableMethod = Movement.DisableSlipSlap, toolTip = "Allows you to slip slap again."},
