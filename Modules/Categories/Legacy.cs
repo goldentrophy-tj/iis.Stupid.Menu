@@ -87,14 +87,14 @@ namespace iiMenu.Modules.Categories
             if (Time.time > scDelay)
             {
                 scDelay = Time.time + 1.01f;
-                References.MyRigView.SendRPC("RPC_UpdateNativeSize", RpcTarget.Others, new object[] { Movement.sizeScale });
+                References.MyRigView?.SendRPC("RPC_UpdateNativeSize", RpcTarget.Others, new object[] { Movement.sizeScale });
             }
         }
 
         public static void DisableSizeChanger()
         {
             Movement.DisableSizeChanger();
-            References.MyRigView.SendRPC("RPC_UpdateNativeSize", RpcTarget.Others, new object[] { 1f });
+            References.MyRigView?.SendRPC("RPC_UpdateNativeSize", RpcTarget.Others, new object[] { 1f });
         }
 
         public static void LongName() => ChangeName("ǄǄǄǄǄǄǄǄǄǄǄǄ");

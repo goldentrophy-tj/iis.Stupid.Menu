@@ -632,7 +632,7 @@ namespace iiMenu.Modules.Categories
                     {
                         thestrangledleft = rig;
                         if (Networking.InRoom)
-                            References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
                         else
                             References.LocalRig.PlayHandTapLocal(89, true, 999999f);
                     }
@@ -658,7 +658,7 @@ namespace iiMenu.Modules.Categories
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
                     thestrangledleft = null;
                     if (Networking.InRoom)
-                        References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
                     else
                         References.LocalRig.PlayHandTapLocal(89, true, 999999f);
                 }
@@ -672,7 +672,7 @@ namespace iiMenu.Modules.Categories
                     {
                         thestrangled = rig;
                         if (Networking.InRoom)
-                            References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
                         else
                             References.LocalRig.PlayHandTapLocal(89, false, 999999f);
                     }
@@ -698,7 +698,7 @@ namespace iiMenu.Modules.Categories
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
                     thestrangled = null;
                     if (Networking.InRoom)
-                        References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
                     else
                         References.LocalRig.PlayHandTapLocal(89, false, 999999f);
                 }

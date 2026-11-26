@@ -75,7 +75,7 @@ namespace iiMenu.Libraries.Networking
                     if (!References.Computer.friendJoinCollider.playerIDsCurrentlyTouching.Contains(PhotonNetwork
                             .LocalPlayer.UserId) &&
                         !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(PhotonNetwork.LocalPlayer.ActorNumber)) return;
-                    References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, References.LocalRig.playerColor.r, References.LocalRig.playerColor.g, References.LocalRig.playerColor.b);
+                    References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, References.LocalRig.playerColor.r, References.LocalRig.playerColor.g, References.LocalRig.playerColor.b);
                 }
                 catch (System.Exception swallowed) { Logs.Debug(swallowed); }
             }
@@ -104,13 +104,13 @@ namespace iiMenu.Libraries.Networking
                 switch (target)
                 {
                     case null:
-                        References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, color.r, color.g, color.b);
                         break;
                     case NetPlayer player:
-                        References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", player, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", player, color.r, color.g, color.b);
                         break;
                     case RpcTarget targets:
-                        References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", targets, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", targets, color.r, color.g, color.b);
                         break;
                 }
 

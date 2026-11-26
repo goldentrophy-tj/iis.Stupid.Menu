@@ -55,7 +55,7 @@ namespace iiMenu.Patches.Rigs
                             {
                                 for (int i = 0; i < tapMultiplier; i++)
                                 {
-                                    References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, audioClipIndex, isLeftHand, handTapSpeed);
+                                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, audioClipIndex, isLeftHand, handTapSpeed);
                                 }
                                 Security.RPCProtection();
                             }

@@ -445,7 +445,7 @@ namespace iiMenu.Modules.Categories
                     switch (general)
                     {
                         case NetPlayer player:
-                            References.MyRigView.SendRPC(WaterVolume.WaterSplashRPC, NetPlayerToPlayer(player), parameters);
+                            References.MyRigView?.SendRPC(WaterVolume.WaterSplashRPC, NetPlayerToPlayer(player), parameters);
                             break;
                         case RpcTarget target:
                             {
@@ -457,7 +457,7 @@ namespace iiMenu.Modules.Categories
                                     target = RpcTarget.Others;
                                 }
 
-                                References.MyRigView.SendRPC(WaterVolume.WaterSplashRPC, target, parameters);
+                                References.MyRigView?.SendRPC(WaterVolume.WaterSplashRPC, target, parameters);
                                 break;
                             }
                         case int[] targets:
@@ -630,7 +630,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (Networking.InRoom)
                 {
-                    References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, true, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, true, 999999f);
                     Security.RPCProtection();
                 }
                 else
@@ -640,7 +640,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (Networking.InRoom)
                 {
-                    References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, false, 999999f);
                     Security.RPCProtection();
                 }
                 else
@@ -1130,7 +1130,7 @@ namespace iiMenu.Modules.Categories
                     if (Time.time > pressButtonDelay)
                     {
                         pressButtonDelay = Time.time + 0.1f;
-                        References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
                         Security.RPCProtection();
                     }
                 }
@@ -1176,7 +1176,7 @@ namespace iiMenu.Modules.Categories
             if (Time.time > pressButtonDelay)
             {
                 pressButtonDelay = Time.time + 0.1f;
-                References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
                 Security.RPCProtection();
             }
         }
@@ -1361,8 +1361,15 @@ namespace iiMenu.Modules.Categories
             }
         }
 
-        public static void SetBraceletState(bool enable, bool isLeftHand) =>
-            References.MyRigView.SendRPC("EnableNonCosmeticHandItemRPC", RpcTarget.All, enable, isLeftHand);
+        public static void SetBraceletState(bool enable, bool isLeftHand)
+        {
+            // Applied to your own rig directly, so it also works offline. The RPC only tells everyone else.
+            NonCosmeticHandItem item = isLeftHand ? References.LocalRig.nonCosmeticLeftHandItem : References.LocalRig.nonCosmeticRightHandItem;
+            if (item != null)
+                item.EnableItem(enable);
+
+            References.MyRigView?.SendRPC("EnableNonCosmeticHandItemRPC", RpcTarget.All, enable, isLeftHand);
+        }
 
         public static void GetBracelet(bool state)
         {
@@ -2516,7 +2523,7 @@ namespace iiMenu.Modules.Categories
         {
             GunLibrary.Target(gunTarget =>
             {
-                References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, gunTarget.cosmeticSet.ToPackedIDArray(), gunTarget.tryOnSet.ToPackedIDArray(), false);
+                References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, gunTarget.cosmeticSet.ToPackedIDArray(), gunTarget.tryOnSet.ToPackedIDArray(), false);
                 stealCosmeticsDelay = Time.time + 0.5f;
             }, new GunLibrary.GunSettings { when = () => Time.time > stealCosmeticsDelay });
         }
@@ -3134,7 +3141,7 @@ namespace iiMenu.Modules.Categories
 
                     if (Time.time > Fun.splashDel)
                     {
-                        References.MyRigView.SendRPC("RPC_PlaySplashEffect", lockTarget.GetPlayer(), lockTarget.transform.position + RandomVector3(0.5f), RandomQuaternion(), SplashSize, 100f, true, false);
+                        References.MyRigView?.SendRPC("RPC_PlaySplashEffect", lockTarget.GetPlayer(), lockTarget.transform.position + RandomVector3(0.5f), RandomQuaternion(), SplashSize, 100f, true, false);
                         Security.RPCProtection();
                         Fun.splashDel = Time.time + 0.1f;
                     }
@@ -3191,7 +3198,7 @@ namespace iiMenu.Modules.Categories
             {
                 Fun.splashDel = Time.time + 0.05f;
                 VRRig rig = GetRandomVRRig();
-                References.MyRigView.SendRPC("RPC_PlaySplashEffect", rig.GetPlayer(), rig.transform.position + RandomVector3(0.5f), RandomQuaternion(), SplashSize, 100f, true, false);
+                References.MyRigView?.SendRPC("RPC_PlaySplashEffect", rig.GetPlayer(), rig.transform.position + RandomVector3(0.5f), RandomQuaternion(), SplashSize, 100f, true, false);
             }
         }
         public static void TinnitusGun()
@@ -3294,7 +3301,7 @@ namespace iiMenu.Modules.Categories
                 {
                     if (Time.time > Fun.splashDel)
                     {
-                        References.MyRigView.SendRPC("RPC_PlaySplashEffect", lockTarget.GetPlayer(), lockTarget.headMesh.transform.TransformPoint(Vector3.forward * 0.2f), RandomQuaternion(), SplashSize, 100f, true, false);
+                        References.MyRigView?.SendRPC("RPC_PlaySplashEffect", lockTarget.GetPlayer(), lockTarget.headMesh.transform.TransformPoint(Vector3.forward * 0.2f), RandomQuaternion(), SplashSize, 100f, true, false);
                         Fun.splashDel = Time.time + 0.1f;
                     }
 
@@ -3303,7 +3310,7 @@ namespace iiMenu.Modules.Categories
                         if (Time.time > Movement.soundSpamDelay)
                         {
                             Movement.soundSpamDelay = Time.time + 0.1f;
-                            References.MyRigView.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
                         }
                     }
                     else
@@ -3316,7 +3323,7 @@ namespace iiMenu.Modules.Categories
                             };
 
                             Movement.soundSpamDelay = Time.time + 0.1f;
-                            References.MyRigView.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
                         }
                     }
 
@@ -3398,7 +3405,7 @@ namespace iiMenu.Modules.Categories
 
             if (Time.time > Fun.splashDel)
             {
-                References.MyRigView.SendRPC("RPC_PlaySplashEffect", GetPlayerFromVRRig(randomRig), randomRig.headMesh.transform.TransformPoint(Vector3.forward * 0.2f), RandomQuaternion(), SplashSize, 100f, true, false);
+                References.MyRigView?.SendRPC("RPC_PlaySplashEffect", GetPlayerFromVRRig(randomRig), randomRig.headMesh.transform.TransformPoint(Vector3.forward * 0.2f), RandomQuaternion(), SplashSize, 100f, true, false);
                 Fun.splashDel = Time.time + 0.1f;
             }
 
@@ -3407,7 +3414,7 @@ namespace iiMenu.Modules.Categories
                 if (Time.time > Movement.soundSpamDelay)
                 {
                     Movement.soundSpamDelay = Time.time + 0.1f;
-                    References.MyRigView.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
                 }
             }
             else
@@ -3420,7 +3427,7 @@ namespace iiMenu.Modules.Categories
                     };
 
                     Movement.soundSpamDelay = Time.time + 0.1f;
-                    References.MyRigView.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
                 }
             }
 
@@ -4250,7 +4257,7 @@ $@"{largeNewLine}
             controller.currentWornSet = brokenSet;
             References.LocalRig.cosmeticSet = brokenSet;
 
-            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, brokenSet.ToPackedIDArray(), controller.tryOnSet.ToPackedIDArray());
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, brokenSet.ToPackedIDArray(), controller.tryOnSet.ToPackedIDArray());
 
             yield return new WaitForSeconds(0.1f);
 
@@ -4390,8 +4397,8 @@ $@"{largeNewLine}
                 return;
             }
 
-            References.MyRigView.SendRPC("RPC_EnableNonCosmeticHandItem", RpcTarget.All, enable, true);
-            References.MyRigView.SendRPC("RPC_EnableNonCosmeticHandItem", RpcTarget.All, enable, false);
+            References.MyRigView?.SendRPC("RPC_EnableNonCosmeticHandItem", RpcTarget.All, enable, true);
+            References.MyRigView?.SendRPC("RPC_EnableNonCosmeticHandItem", RpcTarget.All, enable, false);
         }
 
         private static bool braceletSpam;

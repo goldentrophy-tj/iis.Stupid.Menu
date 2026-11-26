@@ -760,7 +760,7 @@ namespace iiMenu.Modules.Categories
                     string fName = prefix + names[Random.Range(0, names.Length)] + suffix;
                     ChangeName(fName.EnforceLength(12), true);
 
-                    References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
+                    References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
                     nameSpoofRigs.Add(rig);
                 }
             }
@@ -784,7 +784,7 @@ namespace iiMenu.Modules.Categories
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal).Where(rig => !colorSpoofRigs.Contains(rig)))
             {
-                References.MyRigView.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
+                References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
                 colorSpoofRigs.Add(rig);
             }
         }

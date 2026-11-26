@@ -148,7 +148,7 @@ namespace iiMenu.Libraries.Entities
                         ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                         References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                     }
-                    References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
+                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
                     Security.RPCProtection();
                 }
             }
@@ -177,7 +177,7 @@ namespace iiMenu.Libraries.Entities
                         ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                         References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                     }
-                    References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
+                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
                     Security.RPCProtection();
                 }
             }
@@ -205,7 +205,7 @@ namespace iiMenu.Libraries.Entities
                         ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                         References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
                     }
-                    References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
+                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
                     Security.RPCProtection();
                 }
             }
@@ -230,7 +230,7 @@ namespace iiMenu.Libraries.Entities
                 ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(hats, ManagerRegistry.CosmeticsController);
                 References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(hats, ManagerRegistry.CosmeticsController);
             }
-            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(hats), PackCosmetics(hats), false);
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(hats), PackCosmetics(hats), false);
             Security.RPCProtection();
         }
 
@@ -241,7 +241,7 @@ namespace iiMenu.Libraries.Entities
             archiveCosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray();
             ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(cosmeticArray, ManagerRegistry.CosmeticsController);
             References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(cosmeticArray, ManagerRegistry.CosmeticsController);
-            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(cosmeticArray), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(cosmeticArray), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
             Security.RPCProtection();
         }
 
@@ -249,7 +249,7 @@ namespace iiMenu.Libraries.Entities
         {
             ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(archiveCosmetics, ManagerRegistry.CosmeticsController);
             References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(archiveCosmetics, ManagerRegistry.CosmeticsController);
-            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, archiveCosmetics, ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, archiveCosmetics, ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
             Security.RPCProtection();
         }
 
@@ -331,12 +331,12 @@ namespace iiMenu.Libraries.Entities
             {
                 string[] cosmetics = { "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null", "null" };
                 SendConsoleCosmetics(cosmetics, null);
-                References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, PackCosmetics(cosmetics), PackCosmetics(cosmetics), false);
+                References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, PackCosmetics(cosmetics), PackCosmetics(cosmetics), false);
                 Security.RPCProtection();
             }
             if (lasttagged && !References.LocalRig.IsTagged())
             {
-                References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+                References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
                 Security.RPCProtection();
             }
             lasttagged = References.LocalRig.IsTagged();
@@ -412,7 +412,7 @@ namespace iiMenu.Libraries.Entities
                     oldCosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray();
                     string[] cosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToDisplayNameArray().Where(c => !string.Equals(c, "NOTHING", StringComparison.OrdinalIgnoreCase)).ToArray();
 
-                    References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
                 }
             }
         }
@@ -433,7 +433,7 @@ namespace iiMenu.Libraries.Entities
             string[] cosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToDisplayNameArray().Where(c => !string.Equals(c, "NOTHING", StringComparison.OrdinalIgnoreCase)).ToArray();
 
             SendConsoleCosmetics(cosmetics, player.UserId);
-            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
         }
     }
 }

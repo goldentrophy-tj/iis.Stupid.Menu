@@ -47,7 +47,7 @@ namespace iiMenu.Patches.Rigs
                 {
                     if (ManagerRegistry.CosmeticsController.isHidingCosmeticsFromRemotePlayers)
                     {
-                        References.MyRigView.SendRPC("RPC_HideAllCosmetics", info.Sender);
+                        References.MyRigView?.SendRPC("RPC_HideAllCosmetics", info.Sender);
                         return false;
                     }
 
@@ -70,7 +70,7 @@ namespace iiMenu.Patches.Rigs
                             ManagerRegistry.CosmeticsController
                         );
 
-                        References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", ManagerRegistry.NetworkSystem.GetPlayer(info.senderID), items.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+                        References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", ManagerRegistry.NetworkSystem.GetPlayer(info.senderID), items.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
                         return false;
                     }
                 }
@@ -98,7 +98,7 @@ namespace iiMenu.Patches.Rigs
 
                 yield return new WaitForSeconds(0.1f);
 
-                References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, Cosmetics.PackCosmetics(cosmeticArray), ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), false);
+                References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, Cosmetics.PackCosmetics(cosmeticArray), ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), false);
                 References.LocalRig.enabled = true;
                 yield return new WaitForSeconds(0.5f);
 

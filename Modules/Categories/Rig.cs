@@ -1873,7 +1873,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (Networking.InRoom)
                 {
-                    References.MyRigView.SendRPC("RPC_PlayHandTap", RpcTarget.All, 64, true, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 64, true, 999999f);
 
                     if (Manager.GetIndex("Splash Intercourse").enabled)
                         Fun.WaterSplash(References.LocalRig.transform.position, References.LocalRig.transform.rotation);
