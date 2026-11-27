@@ -64,8 +64,9 @@ namespace iiMenu.Libraries.Networking
             JoinRandom();
         }
 
-        public static void CreateRoom(string roomName, bool isPublic, byte roomSize = 0, JoinType roomJoinType = JoinType.Solo)
+        public static void CreateRoom(string roomName, bool isPublic, byte roomSize = 0, JoinType roomJoinType = JoinType.Solo, bool? isModded = null)
         {
+            isModded ??= Overpowered.kickToModded;
             if (roomSize > 10 && !roomName.StartsWith("@"))
                 roomName = $"@{roomName}";
             var netTrigger = ManagerRegistry.PhotonNetworkController.currentJoinTrigger ?? References.Computer.GetJoinTriggerForZone("forest");
@@ -78,7 +79,12 @@ namespace iiMenu.Libraries.Networking
                 CustomProps = new Hashtable
                 {
                     { "platform", ManagerRegistry.PhotonNetworkController.platformTag },
-                    { "gameMode", netTrigger.GetFullDesiredGameModeString() },
+                    { "gameMode", new GameModeString
+                        {
+                            zone = netTrigger.networkZone,
+                            queue = (isModded ?? false) ? "MODDED_" + References.Computer.currentQueue : References.Computer.currentQueue,
+                            gameType = netTrigger.GetDesiredGameType()
+                        }.ToString() },
                     { "language", LocalisationManager.CurrentLanguage.ToString() },
                     { "fan_club", SubscriptionManager.IsLocalSubscribed() ? "true" : "false" },
                     { "queueName", References.Computer.currentQueue },

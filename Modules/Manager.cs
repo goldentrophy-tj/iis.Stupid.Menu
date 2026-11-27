@@ -3060,6 +3060,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Unlock on Crash", toolTip = "Unlocks the room when crashing someone. This makes the mod more powerful." },
                 new Module { name = "Kick to Public", enableMethod =() => Overpowered.kickToPublic = true, disableMethod =() => Overpowered.kickToPublic = false, toolTip = "Makes the kick mods send the user to a public lobby. This allows for chaining of commands." },
+                new Module { name = "Kick to Modded", enableMethod =() => Overpowered.kickToModded = true, disableMethod =() => Overpowered.kickToModded = false, toolTip = "Makes the kick mods send the user to a modded lobby. This allows for detected mods to be ran." },
                 new Module { name = "Kick to Specific Room", enableMethod = Overpowered.KickToSpecificRoom, disableMethod =() => Overpowered.specificRoom = null, toolTip = "Makes the kick mods send the user to the specific room of your choice." },
                 new Module { name = "Rejoin on Kick", enableMethod =() => Overpowered.rejoinOnKick = true, disableMethod =() => Overpowered.rejoinOnKick = false, toolTip = "Makes room based kick mods join the room you kicked the target in once they have been kicked." },
                 new Module { name = "Fast Kick", enableMethod =() => Overpowered.instantCreate = true, disableMethod =() => Overpowered.instantCreate = false, toolTip = "Instantly creates a room instead of checking if one already exists." },

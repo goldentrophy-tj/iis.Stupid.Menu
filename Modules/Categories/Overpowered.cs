@@ -390,6 +390,7 @@ namespace iiMenu.Modules.Categories
         public static float delay;
 
         public static bool kickToPublic;
+        public static bool kickToModded;
         public static bool rejoinOnKick;
         public static string specificRoom;
 
@@ -1916,12 +1917,6 @@ namespace iiMenu.Modules.Categories
             yield return new WaitUntil(() => Networking.InRoom);
             yield return new WaitForSeconds(0.5f);
 
-            Hashtable hash = new Hashtable
-            {
-                { RoomConfig.Room_GameModePropKey, string.Join("", References.Computer.allowedMapsToJoin) + (References.Computer.currentQueue + "MODDED_") + References.Computer.currentGameMode.Value }
-            };
-            PhotonNetwork.CurrentRoom.SetCustomProperties(hash);
-
             UpdateModdedLabel();
         }
 
@@ -1981,7 +1976,7 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            Libraries.Networking.Rooms.CreateRoom(specificRoom ?? RandomString(), kickToPublic, 0, JoinType.JoinWithNearby);
+            Libraries.Networking.Rooms.CreateRoom(specificRoom ?? RandomString(), kickToPublic, 0, JoinType.JoinWithNearby, true);
         }
 
         public static void StumpKickGun()
@@ -2219,7 +2214,7 @@ namespace iiMenu.Modules.Categories
             {
                 partyLastCode = PhotonNetwork.CurrentRoom.Name;
                 waitForPlayerJoin = false;
-                Libraries.Networking.Rooms.JoinRoom(Libraries.Networking.Rooms.RandomRoomName(), JoinType.ForceJoinWithParty);
+                Libraries.Networking.Rooms.CreateRoom(Libraries.Networking.Rooms.RandomRoomName(), false, roomJoinType: JoinType.ForceJoinWithParty, isModded: true);
                 partyTime = Time.time + 0.25f;
                 partyKickReconnecting = false;
                 amountPartying = ManagerRegistry.FriendshipGroupDetection.myPartyMemberIDs.Count - 1;
