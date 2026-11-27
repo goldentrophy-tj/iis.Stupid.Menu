@@ -56,16 +56,6 @@ namespace iiMenu.Modules.Categories.Regional
                 Security.RPCProtection();
             }
         }
-        public static void ElevatorProximitySensor()
-        {
-            if (ManagerRegistry.GRElevatorManager == null) return;
-
-            bool inRange = Vector3.Distance(References.LocalRig.transform.position, ManagerRegistry.GRElevatorManager.transform.position) <= 3f;
-            if (inRange == Fun.elevatorSensorOpen) return;
-
-            Fun.elevatorSensorOpen = inRange;
-            SetElevatorDoorState(inRange);
-        }
         public static void BasementDoorSpam()
         {
             if (!Networking.InRoom) return;
@@ -93,20 +83,6 @@ namespace iiMenu.Modules.Categories.Regional
         }
         public static void BarrelGun()
         {
-            if (Manager.GetIndex("Weak Barrel Fling").enabled)
-            {
-                GunLibrary.Target(lockTarget =>
-                {
-                    if (!GetGunInput(true)) return;
-
-                    Vector3 targetPosition = lockTarget.transform.position;
-                    Vector3 spawnPosition = targetPosition + Vector3.down * 3.47f;
-                    Vector3 velocity = (targetPosition - spawnPosition).normalized * 1200f;
-                    ThrowableProjectiles.SendBarrelProjectile(spawnPosition, velocity, Quaternion.identity);
-                }, new GunLibrary.GunSettings { locks = true });
-                return;
-            }
-
             GunLibrary.Aim(GunData =>
             {
                 if (GetGunInput(true))

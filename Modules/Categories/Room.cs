@@ -209,27 +209,6 @@ namespace iiMenu.Modules.Categories
                 yield return new WaitForSeconds(Important.reconnectDelay);
             }
         }
-
-        public static Coroutine lobbyHopperRoutine;
-
-        public static IEnumerator LobbyHopperCoroutine()
-        {
-            while (true)
-            {
-                yield return new WaitForSeconds(15f);
-                JoinRandom();
-            }
-        }
-
-        public static void ConnectToRegion(string region)
-        {
-            string currentRegion = PhotonNetwork.CloudRegion?.Replace("/*", "");
-            if (currentRegion != region)
-                PhotonNetwork.ConnectToRegion(region);
-
-            NetworkSystemPUN punNetwork = (NetworkSystemPUN)ManagerRegistry.NetworkSystem;
-            punNetwork.currentRegionIndex = Array.IndexOf(punNetwork.regionNames, region);
-        }
         #endregion
     }
 }
