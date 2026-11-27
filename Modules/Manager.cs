@@ -2795,9 +2795,6 @@ namespace iiMenu.Modules
                 new Module { name = "Deafen Gun", method = VoiceControl.DeafenGun, toolTip = "Makes whoever your hand deseries not be able to hear anyone else."},
                 new Module { name = "Deafen All", method = VoiceControl.DeafenAll, toolTip = "Makes everyone not be able to hear anyone except you."},
 
-                new Module { name = "Instant Crash Gun", method = VoiceControl.VoiceCrashGun, toolTip = "Crashes whoever your hand desires with a malformed voice info packet." },
-                new Module { name = "Instant Crash All", method = VoiceControl.VoiceCrashAll, isTogglable = false, toolTip = "Crashes everyone in the room with a malformed voice info packet." },
-
                 new Module { name = "Lock Room", method =() => Overpowered.SetRoomStatus(false), isTogglable = false, toolTip = "Locks the room so no one else can join."},
                 new Module { name = "Unlock Room", method =() => Overpowered.SetRoomStatus(true), isTogglable = false, toolTip = "Unlocks the room so anyone can join."},
                 new Module { name = "Close Room", enableMethod =() => ViewSerialization.OverrideSerialization = () => false, method = Overpowered.CloseRoom, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Kicks everyone in the room." },
@@ -3238,6 +3235,9 @@ namespace iiMenu.Modules
                 new Module { name = "Detected Set Master Client Self", displayName = "Set Master Client Self", method =() => Overpowered.SetMasterClient(), isTogglable = false, detected = true, toolTip = "Sets you as the master client by kicking everyone above you on the leaderboard."},
                 new Module { name = "Detected Set Master Client Gun", displayName = "Set Master Client Gun", method = Overpowered.SetMasterClientGun, isTogglable = false, detected = true, toolTip = "Sets whoever your hand desires as the master client."},
 
+                new Module { name = "Instant Crash Gun", method = VoiceControl.VoiceCrashGun, detected = true, toolTip = "Crashes whoever your hand desires with a malformed voice info packet." },
+                new Module { name = "Instant Crash All", method = VoiceControl.VoiceCrashAll, isTogglable = false, detected = true, toolTip = "Crashes everyone in the room with a malformed voice info packet." },
+
                 new Module { name = "Detected Lag Gun", displayName = "Lag Gun", method = Detected.LagGun, detected = true, toolTip = "Lags whoever your hand desires."},
                 new Module { name = "Detected Lag All", displayName = "Lag All", method = Detected.LagAll, detected = true, toolTip = "Lags everyone in the room."},
                 new Module { name = "Detected Lag Aura", displayName = "Lag Aura", method = Detected.LagAura, detected = true, toolTip = "Lags players nearby you."},
@@ -3572,6 +3572,31 @@ namespace iiMenu.Modules
             return null;
         }
 
+        private const string DetectedCategory = "Detected Mods";
+
+        // Anything flagged detected lives in the Detected Mods category, wherever it was declared
+        [RunOnLaunch(LaunchPriority.Scene)]
+        public static void MoveDetectedModules()
+        {
+            List<Module> moved = new List<Module>();
+            foreach (string category in modules.Keys.ToList())
+            {
+                if (category == DetectedCategory) continue;
+
+                Module[] detected = modules[category].Where(module => module.detected).ToArray();
+                if (detected.Length == 0) continue;
+
+                modules[category] = modules[category].Where(module => !module.detected).ToArray();
+                moved.AddRange(detected);
+            }
+
+            if (moved.Count == 0) return;
+
+            modules[DetectedCategory] = modules[DetectedCategory].Concat(moved).ToArray();
+            cacheGetIndex.Clear();
+            Logs.Log($"Moved {moved.Count} detected mod(s) into the Detected Mods category.");
+        }
+
         public static void AddCategory(string categoryName) =>
             modules.Add(categoryName, new Module[] { });
 
@@ -3596,6 +3621,12 @@ namespace iiMenu.Modules
         public static void AddModule(string category, Module module, int index = -1)
         {
             MakeNameUnique(module);
+            if (module.detected && category != DetectedCategory)
+            {
+                category = DetectedCategory;
+                index = -1;
+            }
+
             List<Module> moduleList = modules[category].ToList();
             if (index > 0)
                 moduleList.Insert(index, module);
@@ -3609,6 +3640,13 @@ namespace iiMenu.Modules
         {
             foreach (Module module in modulesToAdd)
                 MakeNameUnique(module);
+
+            Module[] detectedToAdd = modulesToAdd.Where(module => module.detected).ToArray();
+            if (category != DetectedCategory && detectedToAdd.Length > 0)
+            {
+                AddModules(DetectedCategory, detectedToAdd);
+                modulesToAdd = modulesToAdd.Where(module => !module.detected).ToArray();
+            }
 
             List<Module> moduleList = modules[category].ToList();
             if (index > 0)

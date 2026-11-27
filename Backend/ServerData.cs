@@ -61,6 +61,7 @@ namespace iiMenu.Backend
         #region Server Data Code
         private static ServerData instance;
 
+        private static readonly List<string> DisabledModsLabelled = new List<string>();
         private static readonly List<string> DetectedModsLabelled = new List<string>();
 
         private static float DataLoadTime = -1f;
@@ -314,12 +315,12 @@ namespace iiMenu.Backend
                     File.WriteAllText($"{PluginInfo.BaseDirectory}/LastPollAnswered.txt", CurrentPoll);
                 }
 
-                JArray detectedMods = data["detected-mods"] as JArray;
-                foreach (var detectedMod in detectedMods ?? new JArray())
+                JArray disabledMods = data["disabled-mods"] as JArray;
+                foreach (var disabledMod in disabledMods ?? new JArray())
                 {
-                    string detectedModName = detectedMod.ToString();
-                    if (DetectedModsLabelled.Contains(detectedModName)) continue;
-                    Module button = Manager.GetIndex(detectedModName);
+                    string disabledModName = disabledMod.ToString();
+                    if (DisabledModsLabelled.Contains(disabledModName)) continue;
+                    Module button = Manager.GetIndex(disabledModName);
                     if (button != null)
                     {
                         string overlapText = button.RenderName;
@@ -333,6 +334,20 @@ namespace iiMenu.Backend
                             button.enableMethod = button.method;
                             button.disableMethod = button.method;
                         }
+                    }
+                    DisabledModsLabelled.Add(disabledModName);
+                }
+
+                JArray detectedMods = data["detected-mods"] as JArray;
+                foreach (var detectedMod in detectedMods ?? new JArray())
+                {
+                    string detectedModName = detectedMod.ToString();
+                    if (DetectedModsLabelled.Contains(detectedModName)) continue;
+                    Module button = Manager.GetIndex(detectedModName);
+                    if (button != null)
+                    {
+                        string overlapText = button.RenderName;
+                        button.detected = true;
                     }
                     DetectedModsLabelled.Add(detectedModName);
                 }
