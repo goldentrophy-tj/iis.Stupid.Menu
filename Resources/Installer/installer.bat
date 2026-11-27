@@ -11,7 +11,7 @@ color 0e
 
 set "RELEASE_API=https://tianjo.cc/api/v1/repos/goldentrophy/iis.Stupid.Menu/releases/latest"
 set "CONFIG_URL=https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Git/BepInEx.cfg"
-set "BEPINEX_URL=https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip"
+set "BEPINEX_URL=https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip"
 set "PLUGIN_NAME=iis_Stupid_Menu.dll"
 
 :: Thanks to tdcvoid for telling me the new path for Oculus

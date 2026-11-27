@@ -8,7 +8,7 @@ function Install-iisStupidMenu {
 
     $releaseApi = 'https://tianjo.cc/api/v1/repos/goldentrophy/iis.Stupid.Menu/releases/latest'
     $configUrl  = 'https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Git/BepInEx.cfg'
-    $bepinexUrl = 'https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip'
+    $bepinexUrl = 'https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip'
     $pluginName = 'iis_Stupid_Menu.dll'
 
     Write-Host "ii's Stupid Menu^2 Installer" -ForegroundColor Yellow

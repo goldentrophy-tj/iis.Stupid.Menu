@@ -2,7 +2,7 @@
 # Made by libval (@libval)
 set -e
 
-BEPINEX_REPO="https://api.github.com/repos/BepInEx/BepInEx/releases/latest"
+BEPINEX_URL="https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip"
 IIS_STUPID_MENU_SQUARED_REPO="https://tianjo.cc/api/v1/repos/goldentrophy/iis.Stupid.Menu/releases/latest"
 
 echo "Starting installer..."
@@ -32,15 +32,7 @@ TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
 echo ""
-echo "Step 2. Fetching latest BepInEx release..."
-BEPINEX_URL=$(curl -fsSL "$BEPINEX_REPO" | jq -er '
-    [.assets[]
-    | select(.name | test("^BepInEx_win_x64_.*\\.zip$"))
-    | .browser_download_url]
-    | if length == 1 then .[0]
-      else error("Expected exactly one Windows x64 ZIP asset")
-      end
-')
+echo "Step 2. Using BepInEx 5.4.23.6..."
 echo "Step 3. Downloading BepInEx..."
 curl -fL "$BEPINEX_URL" -o "$TEMP_DIR/bepinex.zip"
 
