@@ -62,7 +62,7 @@ namespace iiMenu.Libraries.Core
             public MethodInfo[] Update;
         }
 
-        private static readonly HttpClient httpClient = new HttpClient();
+        private static readonly HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
         public static readonly List<Plugin> PluginList = new List<Plugin>();
         public static void LoadPlugins()
@@ -150,8 +150,39 @@ namespace iiMenu.Libraries.Core
             return cleaned;
         }
 
-        public static void DownloadPlugin(string name, string url)
+        private const long MaxPluginBytes = 25 * 1024 * 1024;
+
+        private static byte[] DownloadCapped(Uri uri)
         {
+            using HttpResponseMessage response = httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult();
+            response.EnsureSuccessStatusCode();
+
+            if (response.Content.Headers.ContentLength > MaxPluginBytes)
+                throw new InvalidDataException("Plugin exceeds the size limit.");
+
+            using Stream stream = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
+            using MemoryStream buffer = new MemoryStream();
+            byte[] chunk = new byte[81920];
+            int read;
+            while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+                if (buffer.Length > MaxPluginBytes)
+                    throw new InvalidDataException("Plugin exceeds the size limit.");
+            }
+            return buffer.ToArray();
+        }
+
+        public static void DownloadPlugin(string name, string url, string sha256)
+        {
+            sha256 = sha256?.Trim();
+            if (string.IsNullOrEmpty(sha256) || sha256.Length != 64)
+            {
+                Logs.Log($"Refused to download plugin '{name}': library entry has no valid SHA-256.");
+                Notifications.SendFormat("red", "FAILED", "Refused to download " + name + ": no checksum.");
+                return;
+            }
+
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps)
             {
                 Logs.Log($"Refused to download plugin '{name}': URL is not a valid HTTPS address ({url}).");
@@ -171,12 +202,22 @@ namespace iiMenu.Libraries.Core
 
             try
             {
-                byte[] data = httpClient.GetByteArrayAsync(uri).GetAwaiter().GetResult();
+                byte[] data = DownloadCapped(uri);
 
+                string actual = BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(data)).Replace("-", "");
+                if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    Logs.Log($"Refused plugin '{name}': SHA-256 mismatch (expected {sha256}, got {actual}).");
+                    Notifications.SendFormat("red", "FAILED", "Refused " + name + ": checksum mismatch.");
+                    return;
+                }
+
+                // Write to a temp file first so a failed write never destroys the existing plugin.
+                string temp = destination + ".tmp";
+                File.WriteAllBytes(temp, data);
                 if (File.Exists(destination))
                     File.Delete(destination);
-
-                File.WriteAllBytes(destination, data);
+                File.Move(temp, destination);
             }
             catch (Exception e)
             {
@@ -373,7 +414,9 @@ namespace iiMenu.Libraries.Core
                 if (plugin.Length <= 2) continue;
                 index++;
                 string[] data = plugin.Split(";");
-                buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = data[0], method = () => DownloadPlugin(data[0], data[2]), isTogglable = false, toolTip = data[1] });
+                // Library line format: name;description;url;sha256
+                string hash = data.Length > 3 ? data[3] : null;
+                buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = data[0], method = () => DownloadPlugin(data[0], data[2], hash), isTogglable = false, toolTip = data[1] });
             }
 
             Manager.modules["Temporary Category"] = buttonInfos.ToArray();
