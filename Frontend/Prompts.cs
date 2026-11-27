@@ -203,7 +203,7 @@ namespace iiMenu.Frontend
                     textRect.sizeDelta = new Vector2(textRect.sizeDelta.x, textRect.sizeDelta.y * 6f);
 
                 if (noAutoSizeText)
-                    textRect.sizeDelta = new Vector2(9f, 0.015f);
+                    textRect.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
 
                 if (hideTextOnCamera)
                     textRect.gameObject.layer = 19;
@@ -266,7 +266,7 @@ namespace iiMenu.Frontend
                     textRect.sizeDelta = new Vector2(textRect.sizeDelta.x, textRect.sizeDelta.y * 6f);
 
                 if (noAutoSizeText)
-                    textRect.sizeDelta = new Vector2(9f, 0.015f);
+                    textRect.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
 
                 if (hideTextOnCamera)
                     textRect.gameObject.layer = 19;

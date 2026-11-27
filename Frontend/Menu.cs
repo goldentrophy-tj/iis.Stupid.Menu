@@ -349,7 +349,7 @@ namespace iiMenu.Frontend
                 component.localPosition = Vector3.zero;
                 component.sizeDelta = new Vector2(0.28f, 0.05f);
                 if (noAutoSizeText)
-                    component.sizeDelta = new Vector2(0.28f, 0.015f);
+                    component.sizeDelta = new Vector2(0.28f, 0.015f * overflowTextScale);
 
                 if (hideTextOnCamera)
                     component.gameObject.layer = 19;
@@ -459,7 +459,7 @@ namespace iiMenu.Frontend
                 fps.enableAutoSizing = true;
                 fps.fontSizeMin = 0;
                 RectTransform fpsTransform = fps.GetComponent<RectTransform>();
-                fpsTransform.sizeDelta = noAutoSizeText ? new Vector2(9f, 0.015f) : new Vector2(0.28f, 0.02f);
+                fpsTransform.sizeDelta = noAutoSizeText ? new Vector2(9f, 0.015f * overflowTextScale) : new Vector2(0.28f, 0.02f);
                 fpsTransform.localPosition = new Vector3(0.06f, 0f, hideTitle ? 0.175f : 0.135f);
                 fpsTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -565,7 +565,7 @@ namespace iiMenu.Frontend
                 textTransform.localPosition = Vector3.zero;
                 textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonSize / 0.1f));
                 if (noAutoSizeText)
-                    textTransform.sizeDelta = new Vector2(9f, 0.015f);
+                    textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
 
                 if (hideTextOnCamera)
                     textTransform.gameObject.layer = 19;
@@ -1272,7 +1272,7 @@ namespace iiMenu.Frontend
             textTransform.localPosition = Vector3.zero;
             textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonSize / 0.1f));
             if (noAutoSizeText)
-                textTransform.sizeDelta = new Vector2(9f, 0.015f);
+                textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
 
             if (hideTextOnCamera)
                 textTransform.gameObject.layer = 19;
@@ -1387,7 +1387,7 @@ namespace iiMenu.Frontend
                 textRect.sizeDelta = new Vector2(textRect.sizeDelta.x, textRect.sizeDelta.y * 6f);
 
             if (noAutoSizeText)
-                textRect.sizeDelta = new Vector2(9f, 0.015f);
+                textRect.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
 
             if (hideTextOnCamera)
                 textRect.gameObject.layer = 19;

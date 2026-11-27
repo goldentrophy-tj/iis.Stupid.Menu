@@ -255,6 +255,7 @@ namespace iiMenu.Modules
                 new Module { name = "Lowercase Mode", enableMethod =() => lowercaseMode = true, disableMethod =() => lowercaseMode = false, toolTip = "Makes the entire menu's text lowercase.", legal = true},
                 new Module { name = "Uppercase Mode", enableMethod =() => uppercaseMode = true, disableMethod =() => uppercaseMode = false, toolTip = "Makes the entire menu's text uppercase.", legal = true},
                 new Module { name = "Overflow Mode", enableMethod =() => noAutoSizeText = true, disableMethod =() => noAutoSizeText = false, toolTip = "Makes the entire menu's text overflow.", legal = true},
+                ButtonHelper.CreateNumeric("Change Overflow Text Scale", 1, 30, 10, Modules.Categories.Settings.ApplyOverflowTextScale, v => (v / 10f).ToString("0.0") + "x", "Changes the text scale used by Overflow Mode. 1.0x is the default.", legal: true),
 
                 ButtonHelper.Create("Change Menu Language", () => Modules.Categories.Settings.LanguageNames, 0, Modules.Categories.Settings.ApplyMenuLanguage, "Changes the language of the menu.", legal: true),
                 ButtonHelper.Create("Change Menu Button", () => Modules.Categories.Settings.MenuButtonNames, menuButtonIndex, Modules.Categories.Settings.ApplyMenuButton, "Changes the button used to open menu.", legal: true),
@@ -4461,7 +4462,7 @@ public class UpdateButtonText : MonoBehaviour
         RectTransform textTransform = tmp.rectTransform;
         textTransform.localPosition = Vector3.zero;
         textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonSize / 0.1f));
-        if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f);
+        if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
         if (hideTextOnCamera) textTransform.gameObject.layer = 19;
         textTransform.localPosition = new Vector3(.064f, 0, .111f - offset / 2.6f);
         textTransform.localRotation = Quaternion.Euler(180f, 90f, 90f);
