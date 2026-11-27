@@ -693,9 +693,6 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Gamemode Buttons", enableMethod =() => Safety.SetGamemodeButtonActive(false), disableMethod =() => Safety.SetGamemodeButtonActive(), toolTip = "Disables the gamemode buttons."},
                 new Module { name = "Support Page Spoof", method = Safety.SpoofSupportPage, toolTip = "Makes the support page appear as if you are on Oculus."},
 
-                new Module { name = "FPS Spoofer", enableMethod =() => { CompetitiveFPSSpoof.enabled = true; CompetitiveFPSSpoof.weighted = false; }, disableMethod =() => CompetitiveFPSSpoof.enabled = false, toolTip = "Spoofs the FPS other players see on your competitive stats to a random value."},
-                new Module { name = "Weighted FPS Spoofer", enableMethod =() => { CompetitiveFPSSpoof.enabled = true; CompetitiveFPSSpoof.weighted = true; }, disableMethod =() => CompetitiveFPSSpoof.enabled = false, toolTip = "Spoofs the FPS other players see on your competitive stats to a realistic looking value, to avoid detection."},
-
                 new Module { name = "Flush RPCs", method = Security.RPCProtection, isTogglable = false, toolTip = "Flushes all RPC calls, good after you stop spamming." },
                 new Module { name = "Anti Crash",  aliases = new[] { "Anti Crash", "Anti App Quit", "Exploit Guard" }, enableMethod =() => { AntiCrashPatches.enabled = true; AntiAppQuitFloat.enabled = true; }, disableMethod =() => { AntiCrashPatches.enabled = false; AntiAppQuitFloat.enabled = false; }, toolTip = "Prevents crashers from completely annihilating your computer, including the mines skeleton force quit.", legal = true},
                 new Module { name = "Anti Ban Crash", enableMethod =() => AntiBanCrash1.enabled = true, disableMethod =() => AntiBanCrash1.enabled = false, toolTip = "Prevents your game from crashing when you are banned."},
