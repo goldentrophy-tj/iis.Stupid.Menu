@@ -4779,6 +4779,103 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static void UpdateChamsShader(Material target, Material src, Color color, bool isFace = false)
+        {
+            if (!uberChams)
+                uberChams = LoadAsset<Shader>("UberChams");
+
+            target.shader = uberChams;
+            Texture2DArray atlas = src.GetTexture("_BaseMap_Atlas") as Texture2DArray;
+            float slice = src.GetFloat("_BaseMap_AtlasSlice");
+            target.SetTexture("_BaseMap_Atlas", atlas);
+            target.SetFloat("_BaseMap_AtlasSlice", slice);
+            if (src.HasProperty("_BaseMap_ST"))
+            {
+                Vector4 st = src.GetVector("_BaseMap_ST");
+                target.SetVector("_BaseMap_ST", st);
+            }
+            if (isFace)
+            {
+                target.SetFloat("_UseMouthMap", 1.0f);
+                if (src.HasProperty("_MouthMap"))
+                {
+                    Texture mouthTex = src.GetTexture("_MouthMap");
+                    if (mouthTex != null)
+                        target.SetTexture("_MouthMap", mouthTex);
+                }
+                if (src.HasProperty("_MouthMap_ST"))
+                {
+                    Vector4 mouthST = src.GetVector("_MouthMap_ST");
+                    target.SetVector("_MouthMap_ST", mouthST);
+                }
+            }
+            else
+            {
+                target.SetFloat("_UseMouthMap", 0f);
+            }
+            target.SetColor("_Color", color);
+        }
+
+        // Starter list of staff and event item identifiers, add whatever else counts as rare
+        private static readonly string[] RareCosmeticIds = { "LBAAD.", "LBAAK.", "LMAPY.", "LBADE.", "LBAGS.", "LBANI." };
+
+        public static void CosmeticChams() =>
+            ApplyCosmeticChams(null);
+
+        public static void RareCosmeticChams() =>
+            ApplyCosmeticChams(RareCosmeticIds);
+
+        private static void ApplyCosmeticChams(string[] itemIds)
+        {
+            foreach (VRRig vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal && vrrig.initializedCosmetics))
+            {
+                foreach (GameObject cosmetic in vrrig.cosmetics)
+                {
+                    if (cosmetic == null || !cosmetic.activeInHierarchy)
+                        continue;
+
+                    if (itemIds != null && !itemIds.Any(id => cosmetic.name.Contains(id)))
+                        continue;
+
+                    foreach (Renderer renderer in cosmetic.GetComponentsInChildren<Renderer>())
+                    {
+                        if (originalMaterials.ContainsKey(renderer))
+                            continue;
+
+                        Material[] originals = renderer.sharedMaterials.Select(material => new Material(material)).ToArray();
+                        originalMaterials[renderer] = originals;
+
+                        Material[] chams = renderer.materials;
+                        for (int i = 0; i < chams.Length; i++)
+                            UpdateChamsShader(chams[i], originals[i], chams[i].color);
+
+                        renderer.materials = chams;
+                    }
+                }
+            }
+        }
+
+        public static void DisableCosmeticChams()
+        {
+            foreach (VRRig vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            {
+                foreach (GameObject cosmetic in vrrig.cosmetics)
+                {
+                    if (cosmetic == null)
+                        continue;
+
+                    foreach (Renderer renderer in cosmetic.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (!originalMaterials.TryGetValue(renderer, out Material[] originals))
+                            continue;
+
+                        renderer.materials = originals.Select(material => new Material(material)).ToArray();
+                        originalMaterials.Remove(renderer);
+                    }
+                }
+            }
+        }
+
         public static void Chams()
         {
             foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal && vrrig.colorInitialized && vrrig.initializedCosmetics && vrrig.mainSkin.material.shader.name != "Custom/UberChams"))
@@ -4786,39 +4883,8 @@ namespace iiMenu.Modules.Categories
                 if (!uberChams)
                     uberChams = LoadAsset<Shader>("UberChams");
 
-                static void updateShader(Material target, Material src, Color color, bool isFace = false)
-                {
-                    target.shader = uberChams;
-                    Texture2DArray atlas = src.GetTexture("_BaseMap_Atlas") as Texture2DArray;
-                    float slice = src.GetFloat("_BaseMap_AtlasSlice");
-                    target.SetTexture("_BaseMap_Atlas", atlas);
-                    target.SetFloat("_BaseMap_AtlasSlice", slice);
-                    if (src.HasProperty("_BaseMap_ST"))
-                    {
-                        Vector4 st = src.GetVector("_BaseMap_ST");
-                        target.SetVector("_BaseMap_ST", st);
-                    }
-                    if (isFace)
-                    {
-                        target.SetFloat("_UseMouthMap", 1.0f);
-                        if (src.HasProperty("_MouthMap"))
-                        {
-                            Texture mouthTex = src.GetTexture("_MouthMap");
-                            if (mouthTex != null)
-                                target.SetTexture("_MouthMap", mouthTex);
-                        }
-                        if (src.HasProperty("_MouthMap_ST"))
-                        {
-                            Vector4 mouthST = src.GetVector("_MouthMap_ST");
-                            target.SetVector("_MouthMap_ST", mouthST);
-                        }
-                    }
-                    else
-                    {
-                        target.SetFloat("_UseMouthMap", 0f);
-                    }
-                    target.SetColor("_Color", color);
-                }
+                static void updateShader(Material target, Material src, Color color, bool isFace = false) =>
+                    UpdateChamsShader(target, src, color, isFace);
 
                 SkinnedMeshRenderer bodyRenderer = vrrig.mainSkin;
                 if (!originalMaterials.ContainsKey(bodyRenderer))

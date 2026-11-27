@@ -81,14 +81,61 @@ namespace iiMenu.Modules.Categories.Regional
                 Security.RPCProtection();
             }
         }
+        public static bool weakBarrelFling;
+
         public static void BarrelGun()
         {
+            if (weakBarrelFling)
+            {
+                BarrelFlingGun();
+                return;
+            }
+
             GunLibrary.Aim(GunData =>
             {
                 if (GetGunInput(true))
                     ThrowableProjectiles.SendBarrelProjectile(GunData.NewPointer.transform.position + Vector3.up, Vector3.zero, Quaternion.identity);
             });
         }
+
+        private static void BarrelFlingGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                if (!GetGunInput(true))
+                    return;
+
+                // Fire from below the target, straight up through them
+                Vector3 origin = gunTarget.transform.position + Vector3.down * 1.5f;
+                ThrowableProjectiles.SendBarrelProjectile(origin, Vector3.up * 100f, Quaternion.identity);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        private static bool? wasNearElevator;
+
+        /// <summary>
+        /// Opens the ghost reactor elevator door when you walk up to it, and closes it when you walk away.
+        /// </summary>
+        public static void ElevatorProximitySensor()
+        {
+            GRElevatorManager manager = ManagerRegistry.GRElevatorManager;
+            if (manager == null || !Networking.InRoom)
+                return;
+
+            if (!manager.elevatorByLocation.TryGetValue(GRElevatorManager.ElevatorLocation.GhostReactor, out GRElevator elevator))
+                return;
+
+            bool isNear = Vector3.Distance(References.BodyCollider.transform.position, elevator.transform.position) < 4f;
+            if (isNear == wasNearElevator)
+                return;
+
+            wasNearElevator = isNear;
+            GRElevatorManager.ElevatorButtonPressed(isNear ? GRElevator.ButtonType.Open : GRElevator.ButtonType.Close, GRElevatorManager.ElevatorLocation.GhostReactor);
+            Security.RPCProtection();
+        }
+
+        public static void DisableElevatorProximitySensor() =>
+            wasNearElevator = null;
 
         public static void SendElevatorTo(GRElevator.ButtonType destination)
         {

@@ -1129,6 +1129,68 @@ namespace iiMenu.Modules.Categories
                 return false;
             };
         }
+        private static bool shadowCloneActive;
+
+        /// <summary>
+        /// Locks onto a player and makes your avatar mirror their body, head, and hands while standing beside them.
+        /// </summary>
+        public static void ShadowCloneGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                shadowCloneActive = true;
+
+                VRRig local = References.LocalRig;
+                local.enabled = false;
+
+                Vector3 offset = gunTarget.syncRotation * Vector3.right;
+
+                local.transform.position = gunTarget.syncPos + offset;
+                local.transform.rotation = gunTarget.syncRotation;
+
+                local.head.rigTarget.rotation = gunTarget.head.rigTarget.rotation;
+
+                local.leftHand.rigTarget.position = gunTarget.leftHand.rigTarget.position + offset;
+                local.rightHand.rigTarget.position = gunTarget.rightHand.rigTarget.position + offset;
+
+                local.leftHand.rigTarget.rotation = gunTarget.leftHand.rigTarget.rotation;
+                local.rightHand.rigTarget.rotation = gunTarget.rightHand.rigTarget.rotation;
+            }, new GunLibrary.GunSettings { locks = true });
+
+            // Locking target gives no idle hook, so hand the avatar back once the lock ends
+            if (shadowCloneActive && !gunLocked)
+            {
+                shadowCloneActive = false;
+                References.LocalRig.enabled = true;
+            }
+        }
+
+        public static void DisableShadowCloneGun()
+        {
+            shadowCloneActive = false;
+            EnableRig();
+        }
+
+        /// <summary>
+        /// Holds a non-VR player's hands out at their sides instead of the default PC pose.
+        /// </summary>
+        public static void PCAvatarPose()
+        {
+            VRRig rig = References.LocalRig;
+            if (XRSettings.isDeviceActive || !rig.enabled)
+                return;
+
+            Transform body = rig.transform;
+
+            rig.leftHand.rigTarget.position = body.position + body.rotation * new Vector3(-0.55f, 0f, 0.15f);
+            rig.rightHand.rigTarget.position = body.position + body.rotation * new Vector3(0.55f, 0f, 0.15f);
+
+            rig.leftHand.rigTarget.rotation = body.rotation;
+            rig.rightHand.rigTarget.rotation = body.rotation;
+
+            FixRigHandRotation();
+        }
+
         public static void CopyMovementGun()
         {
             GunLibrary.Aim(GunData =>

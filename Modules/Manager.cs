@@ -171,6 +171,7 @@ namespace iiMenu.Modules
                 new Module { name = "Right Hand", enableMethod = Modules.Categories.Settings.RightHand, disableMethod = Modules.Categories.Settings.LeftHand, toolTip = "Puts the menu on your right hand.", legal = true},
                 new Module { name = "Both Hands", enableMethod =() => bothHands = true, disableMethod =() => bothHands = false, toolTip = "Puts the menu on your both of your hands.", legal = true},
                 new Module { name = "Menu Networking", enableMethod =() => MenuNetworking.Enabled = true, disableMethod =() => MenuNetworking.Enabled = false, toolTip = "Shares your open menu with other menu users and shows theirs on their hands.", legal = true},
+                new Module { name = "Remember Last Category", enableMethod = Modules.Categories.Settings.EnableRememberLastCategory, disableMethod = Modules.Categories.Settings.DisableRememberLastCategory, toolTip = "Reopens the category you last had open the next time you launch the menu.", legal = true},
                 new Module { name = "Disable Menu Indicators", enableMethod =() => MenuNetworking.IndicatorsEnabled = false, disableMethod =() => MenuNetworking.IndicatorsEnabled = true, toolTip = "Disables the rocking icon that appears above the head of people sharing their menu through Menu Networking."},
 
                 new Module { name = "One Handed Menu", enableMethod =() => oneHand = true, disableMethod =() => oneHand = false, toolTip = "Makes the menu open in front of you, so you can use it with one hand.", legal = true},
@@ -461,6 +462,7 @@ namespace iiMenu.Modules
             ["Rig Settings"] = new[]
             {
                 new Module { name = "Exit Rig Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings page."},
+                new Module { name = "Move Hands With PC Click", enableMethod =() => Important.movePCHandsWithClick = true, disableMethod =() => Important.movePCHandsWithClick = false, toolTip = "Moves your right hand to where your cursor is pointing when using PC Button Click."},
 
                 ButtonHelper.Create("Change Arm Length", () => Movement.ArmLengthNames, Movement.longarmCycle, Movement.ApplyArmLength, "Changes the length of the long arm mods."),
                 ButtonHelper.Create("Change Prediction Amount", () => Movement.PredictionAmountNames, Movement.predInt, Movement.ApplyPredictionAmount, "Changes the power of the predictions."),
@@ -531,6 +533,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Join Last Room", method =() => JoinRoom(lastRoom), isTogglable = false, toolTip = "Joins the last room you left.", legal = true},
                 new Module { name = "Join Random", method = JoinRandom, isTogglable = false, toolTip = "Joins a random public room.", legal = true},
+                new Module { name = "Lobby Hopper", enableMethod = Room.EnableLobbyHopper, method = Room.LobbyHopper, toolTip = "Joins a random public room every 30 seconds.", legal = true},
 
 
 
@@ -607,6 +610,7 @@ namespace iiMenu.Modules
                 new Module { name = "Copy Room Size", method = Fun.CopyRoomSize, isTogglable = false, toolTip = "Copies the current room's player count (n/m) to the clipboard.", legal = true},
                 new Module { name = "Copy Master Name", method = Fun.CopyMasterName, isTogglable = false, toolTip = "Copies the master client's nickname to the clipboard.", legal = true},
                 new Module { name = "Copy All Nicknames", method = Fun.CopyAllNicknames, isTogglable = false, toolTip = "Copies every player's nickname in the room to the clipboard.", legal = true},
+                new Module { name = "Mothership ID Gun", method = Fun.MothershipIdGun, toolTip = "Copies the mothership ID of whoever your hand desires to your clipboard.", legal = true},
                 new Module { name = "Copy Current Time", method = Fun.CopyCurrentTime, isTogglable = false, toolTip = "Copies your current local time to the clipboard.", legal = true},
                 new Module { name = "Copy Current Scene", method = Fun.CopyCurrentScene, isTogglable = false, toolTip = "Copies the active scene name to the clipboard.", legal = true},
                 new Module { name = "Copy Head Position", method = Fun.CopyHeadPosition, isTogglable = false, toolTip = "Copies your head's rig target position to the clipboard.", legal = true},
@@ -701,6 +705,8 @@ namespace iiMenu.Modules
                 new Module { name = "Anti Ghost", enableMethod =() => GhostProtection.enabled = true, disableMethod =() => GhostProtection.enabled = false, toolTip = "Ignores ghost and isolate events that were not sent by the master client, keeping everyone visible.", legal = true},
                 new Module { name = $"Anti Ghost {Bracket("green", "Notify")}", enableMethod =() => GhostProtection.Notify = true, disableMethod =() => GhostProtection.Notify = false, toolTip = "Notifies you whenever someone tries to ghost or isolate a player."},
                 new Module { name = "Anti Stump Kick", enableMethod =() => GroupSearch.enabled = true, disableMethod =() => GroupSearch.enabled = false, toolTip = "Stops people from group kicking you.", legal = true},
+                new Module { name = "Master Switch Protection", enableMethod = Safety.EnableMasterSwitchProtection, disableMethod = Safety.DisableMasterSwitchProtection, toolTip = "Disconnects you if the master client changes several times in a short time, which is used to crash rooms.", legal = true},
+                new Module { name = "Block Group Shuttling", enableMethod =() => ShuttleSearch.enabled = true, disableMethod =() => ShuttleSearch.enabled = false, toolTip = "Stops people from moving you into their group's room with the shuttle.", legal = true},
                 new Module { name = "Auto Clear Cache", method = Safety.AutoClearCache, toolTip = "Automatically clears your game's cache (garbage collector) every minute to prevent memory leaks.", legal = true},
                 new Module { name = "Anti Moderator", method = Safety.AntiModerator, toolTip = "When someone with the stick joins, you get disconnected and their player ID and room code gets saved to a file."},
                 new Module { name = "Anti Content Creator", method = Safety.AntiContentCreator, toolTip = "When a content creator joins, you get disconnected and their player ID and room code gets saved to a file."},
@@ -1018,6 +1024,8 @@ namespace iiMenu.Modules
                 new Module { name = "Piggyback Gun", aliases = new[] { "Ride Gun" }, method = Rig.PiggybackGun, toolTip = "Teleports you on top of whoever your hand desires repeatedly."},
                 new Module { name = "Piggyback All", aliases = new[] { "Ride All" }, enableMethod = Rig.PiggybackAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes you appear on top of everyone in the room"},
                 new Module { name = "Copy Movement Gun", method = Rig.CopyMovementGun, toolTip = "Makes your rig copy the movement of whoever your hand desires."},
+                new Module { name = "Shadow Clone Gun", method = Rig.ShadowCloneGun, disableMethod = Rig.DisableShadowCloneGun, toolTip = "Makes your rig mirror whoever your hand desires while standing beside them." },
+                new Module { name = "PC Avatar Pose", enableMethod =() => Torso.VRRigLateUpdate += Rig.PCAvatarPose, disableMethod =() => Torso.VRRigLateUpdate -= Rig.PCAvatarPose, toolTip = "Holds your hands out at your sides instead of the default PC pose." },
                 new Module { name = "Copy Movement All", enableMethod = Rig.CopyMovementAll, disableMethod =() => { ViewSerialization.OverrideSerialization = null; Rig.followPositions.Clear(); }, toolTip = "Makes your rig copy the movement of every player in the room."},
                 new Module { name = "Follow Player Gun", method = Rig.FollowPlayerGun, toolTip = "Flies your rig towards whoever your hand desires."},
                 new Module { name = "Follow All Players", enableMethod = Rig.FollowAllPlayers, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Flies your rig towards everyone in the room."},
@@ -1131,6 +1139,7 @@ namespace iiMenu.Modules
             ["Guardian Mods"] = new[]
             {
                 new Module { name = "Always Guardian", method = Overpowered.AlwaysGuardian, disableMethod = Rig.EnableRig, toolTip = "Makes you always the guardian."},
+                new Module { master = true, name = "Guardian Spam", enableMethod = Master.EnableGuardianSpam, disableMethod = Master.DisableGuardianSpam, toolTip = "Repeatedly makes random players the guardian for a moment. Requires master client." },
                 new Module { name = "Guardian Protector", method = Overpowered.GuardianProtector, toolTip = "Pushes people away from the guardian moon if they try to approach it."},
 
                 new Module { name = "Guardian Grab Gun", method = Overpowered.GuardianGrabGun, toolTip = "Grabs whoever your hand desires if you're the guardian."},
@@ -1518,6 +1527,8 @@ namespace iiMenu.Modules
                 new Module { name = "Reset FOV", method = Visual.ResetFOV, isTogglable = false, toolTip = "Resets your camera's field of view back to default."},
 
                 new Module { name = "Casual Chams", method = Visual.CasualChams, disableMethod = Visual.DisableChams, toolTip = "Lets you see players fur through walls. Shows everyone."},
+                new Module { name = "Cosmetic Chams", method = Visual.CosmeticChams, disableMethod = Visual.DisableCosmeticChams, toolTip = "Lets you see the cosmetics other players are wearing through walls."},
+                new Module { name = "Rare Cosmetic Chams", method = Visual.RareCosmeticChams, disableMethod = Visual.DisableCosmeticChams, toolTip = "Lets you see rare cosmetics other players are wearing through walls."},
                 new Module { name = "Infection Chams", method = Visual.InfectionChams, disableMethod = Visual.DisableChams, toolTip = "Lets you see players fur through walls. Shows untagged when tagged, vice versa."},
                 new Module { name = "Hunt Chams", method = Visual.HuntChams, disableMethod = Visual.DisableChams, toolTip = "Lets you see players fur through walls. Shows your target and who is hunting you."},
                 new Module { name = "Automatic Chams", method =() => Visual.AutomaticESP(Visual.InfectionChams, Visual.HuntChams, Visual.CasualChams), disableMethod = Visual.DisableChams, toolTip = "Lets you see players fur through walls. Shows targets for the current gamemode."},
@@ -1625,6 +1636,7 @@ namespace iiMenu.Modules
                 new Module { name = "Grab GhostReactor Seeds", method = MiscMap.GrabGhostReactorSeeds, toolTip = "Grabs seeds for the ghost reactor when holding <color=green>grip</color>."},
 
                 new Module { name = "Report Gun", method = Fun.ReportGun, toolTip = "Reports whoever your hand desires for cheating."},
+                new Module { name = "Automatic Reporting", enableMethod = Fun.EnableAutoReporting, method = Fun.AutoReporting, disableMethod = Fun.DisableAutoReporting, toolTip = "Reports anyone in the room that is on the community report list." },
                 new Module { name = "Report All", method = Fun.ReportAll, isTogglable = false, toolTip = "Reports everyone in the room for cheating."},
 
                 new Module { name = "Trigger Anti Report Gun", method = Fun.TriggerAntiReportGun, toolTip = "Triggers whoever your hand desires' anti report if enabled."},
@@ -1696,6 +1708,7 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Grey Screen All", enableMethod = ()=> Master.ActivateGreyZone(true), disableMethod =() => Master.ActivateGreyZone(false), toolTip = "Makes everyone's screen grey." },
                 new Module { master = true, name = "Spaz Grey Screen Gun", method = Master.SpazGreyZoneGun, disableMethod = () => ViewSerialization.OverrideSerialization = null, toolTip = "Makes whoever your hand desires' screen flash grey." },
                 new Module { master = true, name = "Spaz Grey Screen All", method = Master.SpazGreyZone, disableMethod =() => Master.ActivateGreyZone(false), toolTip = "Makes everyone's screen flash grey." },
+                new Module { master = true, name = "Grey Zone Lock", method = Master.GreyZoneLock, disableMethod = Master.DisableGreyZoneLock, toolTip = "Keeps the grey zone event running forever at night time with normal gravity. Requires master client." },
                 new Module { master = true, name = "Spaz Prop Hunt", method = Master.SpazPropHunt, toolTip = "Repeatedly starts and ends the prop hunt gamemode."},
                 new Module { master = true, name = "Spaz Prop Hunt Objects", method = Master.SpazPropHuntObjects, toolTip = "Repeatedly randomizes everyone's selected object in the prop hunt gamemode."},
                 new Module { master = true, name = "Invincibility", method = Master.Invincibility, toolTip = "Makes you unable to die in the ghost reactor."},
@@ -1802,6 +1815,7 @@ namespace iiMenu.Modules
                 new Module { name = "Become Lucy", method = Fun.BecomeLucy, disableMethod = Rig.EnableRig, toolTip = "Turns you into the bug." },
                 new Module { name = "Fast Lucy", method = Fun.FastLucy, toolTip = "Makes lucy become really fast." },
                 new Module { name = "Slow Lucy", method = Fun.SlowLucy, toolTip = "Makes lucy become really slow." },
+                new Module { name = "Freeze Lucy", method = Fun.FreezeLucy, toolTip = "Makes lucy stop moving." },
                 new Module { master = true, name = "Restless Lucy", enableMethod = Lucy.EnableRestless, disableMethod = Lucy.DisableRestless, toolTip = "Makes Lucy rise way more often, never giving anyone a break. Requires master client." },
                 new Module { master = true, name = "Hyper Lucy", enableMethod = Lucy.EnableHyper, disableMethod = Lucy.DisableHyper, toolTip = "Makes Lucy permanently accelerate, until she's breaking the sound barrier. Requires master client." },
                 new Module { master = true, name = "Lucy Rain", method = Lucy.Rain, toolTip = "Makes Lucy gong teleport between her spawn points over and over. Requires master client." },
@@ -1906,6 +1920,9 @@ namespace iiMenu.Modules
 
                 new Module { name = "Pumpkin Watcher", enableMethod =() => WatcherEyes.enabled = true, disableMethod =() => WatcherEyes.enabled = false, toolTip = "Makes the pumpkin in stump always look at you." },
                 new Module { name = "Pumpkin Gazer", enableMethod = WatcherEyes.EnableGazer, disableMethod = WatcherEyes.DisableGazer, toolTip = "Makes the pumpkin in stump instantly look at you when you look away." },
+                new Module { name = "Disable Halloween Terraformer", enableMethod =() => Fun.SetHalloweenTerraformer(false), disableMethod =() => Fun.SetHalloweenTerraformer(true), toolTip = "Hides the Halloween terraformer in forest." },
+                new Module { name = "Fast Broomsticks", enableMethod = Fun.FastBroomsticks, disableMethod = Fun.ResetBroomsticks, toolTip = "Makes the Halloween broomsticks in forest travel faster. Requires master client." },
+                new Module { name = "Slow Broomsticks", enableMethod = Fun.SlowBroomsticks, disableMethod = Fun.ResetBroomsticks, toolTip = "Makes the Halloween broomsticks in forest travel slower. Requires master client." },
 
                 // Other seasons/events
                 new Module { name = $"Lava Splash Hands {Bracket("green", "G")}", method = Fun.LavaSplashHands, toolTip = "Splashes lava when holding <color=green>grip</color>, if you're near the lava forest map." },
@@ -1992,6 +2009,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Basement Door Spam", method = City.BasementDoorSpam, toolTip = "Repeatedly opens and closes the basement door."},
                 new Module { name = "Elevator Door Spam", method = City.ElevatorDoorSpam, toolTip = "Repeatedly opens and closes the elevator door."},
+                new Module { name = "Elevator Proximity Sensor", method = City.ElevatorProximitySensor, disableMethod = City.DisableElevatorProximitySensor, toolTip = "Opens the ghost reactor elevator door when you get near it, and closes it when you walk away." },
 
                 new Module { name = "Send Elevator To Mall", method = City.SendElevatorToMall, isTogglable = false, toolTip = "Sends the city elevator to the mall." },
                 new Module { name = "Send Elevator To City", method = City.SendElevatorToCity, isTogglable = false, toolTip = "Sends the city elevator to the city." },
@@ -2046,6 +2064,8 @@ namespace iiMenu.Modules
                 new Module { name = "Rain Building Blocks", method = Blocks.RainBuildingBlocks, toolTip = "Makes the building blocks fall around you like rain." },
                 new Module { name = "Building Block Fountain", method = Blocks.BuildingBlockFountain, toolTip = "Spurts building blocks out of your head like a fountain." },
                 new Module { name = "Building Block Aura", method = Blocks.BuildingBlockAura, toolTip = "Moves the building blocks around you at random positions." },
+                new Module { name = "Block Trail", enableMethod = Blocks.EnableBlockTrail, method = Blocks.BlockTrail, toolTip = "Places building blocks behind you as you move." },
+                new Module { name = "Block Firework", method = Blocks.BlockFirework, isTogglable = false, toolTip = "Launches a ring of building blocks out of your right hand like a firework." },
 
                 new Module { master = true, name = "Block Sphere", method = Blocks.BlockSphere, toolTip = "Spawns blocks in a sphere around you. Requires master client."},
                 new Module { master = true, name = "Block Sphere Gun", method = Blocks.BlockSphereGun, toolTip = "Spawns blocks in a sphere at wherever your hand desires. Requires master client."},
@@ -2358,6 +2378,7 @@ namespace iiMenu.Modules
                 new Module { name = "Orbit Tablet", method = LckCamera.OrbitTablet, toolTip = "Orbits the tablet around you." },
                 new Module { name = "Orbit Balloons", method = Balloons.OrbitBalloons, toolTip = "Orbits the balloons around you." },
                 new Module { name = "Orbit Gliders", method = Gliders.OrbitGliders, toolTip = "Orbits the gliders around you." },
+                new Module { name = "Glider Audio Visualizer", method = Gliders.GliderAudioVisualizer, toolTip = "Rings the gliders around your head, rising and falling with your microphone volume." },
                 new Module { name = "Orbit Hoverboards", method = Hoverboards.OrbitHoverboards, toolTip = "Orbits the hoverboards around you."},
                 new Module { name = "Bug Aura", method =() => Bugs.ObjectAura("Floating Bug Holdable"), toolTip = "Teleports the bug around you in random positions." },
                 new Module { name = "Bat Aura", method =() => Bugs.ObjectAura("Cave Bat Holdable"), toolTip = "Teleports the bat around you in random positions." },
@@ -2440,6 +2461,7 @@ namespace iiMenu.Modules
                 new Module { name = "H1D3 Name Cycle", method =() => Fun.NameCycle(new[] { "H1D3", "HE", "HAS", "AWOKEN" }), toolTip = "Sets your name on a loop to \"H1D3\", \"HE\", \"HAS\", and \"AWOKEN\"", settings = "Change Cycle Delay" },
                 new Module { name = "No Escape Name Cycle", method =() => Fun.NameCycle(new[] { "THERE", "IS", "NO", "ESCAPE" }), toolTip = "Sets your name on a loop to \"THERE\", \"IS\", \"NO\", and \"ESCAPE\"", settings = "Change Cycle Delay" },
                 new Module { name = "Run Rabbit Name Cycle", method =() => Fun.NameCycle(new[] { "RUN", "RABBIT" }), toolTip = "Sets your name on a loop to \"RUN\" and \"RABBIT\".", settings = "Change Cycle Delay" },
+                new Module { name = "Emoji Name Cycle", method =() => Fun.NameCycle(new[] { "😀", "😃", "😄", "😁", "😆", "😊", "🙂", "😎" }), toolTip = "Sets your name on a loop to a bunch of smiley emojis.", settings = "Change Cycle Delay" },
                 new Module { name = "Random Name Cycle", method = Fun.RandomNameCycle, toolTip = "Sets your name on a loop to a bunch of random characters.", settings = "Change Cycle Delay" },
                 new Module { name = "Custom Name Cycle", enableMethod = Fun.EnableCustomNameCycle, method =() => Fun.NameCycle(Fun.names), toolTip = "Sets your name on a loop to whatever's in the file.", settings = "Change Cycle Delay" },
                 new Module { name = "Animated Name", method = Fun.AnimatedName, disableMethod =() => { ChangeName(Fun.name); Fun.name = null;  }, toolTip = "Animates your current username." },
@@ -3107,6 +3129,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Target FOV", 0, 4, 2, Fun.ApplyTargetFOV, v => (70 + (v * 10)).ToString(), "Changes the target field of view for the \"Camera FOV\" mod.", legal: true),
 
                 new Module { name = "Zero Gravity Blocks", toolTip = "Removes the gravity from the blocks."},
+                new Module { name = "Weak Barrel Fling", enableMethod =() => City.weakBarrelFling = true, disableMethod =() => City.weakBarrelFling = false, toolTip = "Makes the barrel gun lock onto a player and fling them with barrels launched from below while holding <color=green>trigger</color>."},
                 new Module { name = "Random Block Type", toolTip = "Selects a random block when using block mods."},
 
                 new Module { name = "No Random Position Grab", toolTip = "Disables the position randomization in the \"Grab All ### Blocks\" mods."},

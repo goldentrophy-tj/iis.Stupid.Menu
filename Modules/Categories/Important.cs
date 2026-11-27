@@ -852,16 +852,21 @@ exit";
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = int.MaxValue;
         }
+        public static bool movePCHandsWithClick;
+
         public static void PCButtonClick()
         {
             if (Mouse.current.leftButton.isPressed)
             {
                 Ray ray = TPC.ScreenPointToRay(Mouse.current.position.ReadValue());
-                Physics.Raycast(ray, out var Ray, 512f, NoInvisLayerMask());
+                bool hit = Physics.Raycast(ray, out var Ray, 512f, NoInvisLayerMask());
 
                 oldLocalPosition ??= References.Tagger.rightHandTriggerCollider.transform.localPosition;
                 References.Tagger.rightHandTriggerCollider.GetComponent<TransformFollow>().enabled = false;
                 References.Tagger.rightHandTriggerCollider.transform.position = Ray.point;
+
+                if (movePCHandsWithClick && hit)
+                    References.LocalRig.rightHand.rigTarget.position = Ray.point;
             }
             else
             {

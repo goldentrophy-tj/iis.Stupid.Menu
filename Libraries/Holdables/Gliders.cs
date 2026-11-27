@@ -125,6 +125,41 @@ namespace iiMenu.Libraries.Holdables
             }
         }
 
+        private static float[] visualizerHeights = Array.Empty<float>();
+
+        /// <summary>
+        /// Rings every glider around your head, rising and falling with your microphone volume.
+        /// </summary>
+        public static void GliderAudioVisualizer()
+        {
+            GliderHoldable[] gliders = GetAllType<GliderHoldable>();
+            if (visualizerHeights.Length != gliders.Length)
+                visualizerHeights = new float[gliders.Length];
+
+            // GetRecorderLoudness is 0 when the rig has no loudness component
+            float loudness = References.LocalRig.GetRecorderLoudness();
+            Vector3 center = References.HeadCollider.transform.position;
+            float spin = Time.time * 0.3f;
+
+            for (int i = 0; i < gliders.Length; i++)
+            {
+                GliderHoldable glider = gliders[i];
+                if (glider.GetView.Owner != PhotonNetwork.LocalPlayer)
+                {
+                    glider.OnHover(null, null);
+                    continue;
+                }
+
+                visualizerHeights[i] = Mathf.Lerp(visualizerHeights[i], loudness * 5f, Time.deltaTime * 10f);
+
+                float angle = spin + Mathf.PI * 2f / gliders.Length * i;
+                Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+
+                glider.gameObject.transform.position = center + outward * 6f + Vector3.up * (visualizerHeights[i] - 1f);
+                glider.gameObject.transform.rotation = Quaternion.LookRotation(outward);
+            }
+        }
+
         public static void GrabGliders()
         {
             if (rightGrab)

@@ -1075,6 +1075,77 @@ namespace iiMenu.Modules.Categories
             foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
                 GorillaPlayerScoreboardLine.ReportPlayer(player.UserId, GorillaPlayerLineButton.ButtonType.Cheating, player.NickName);
         }
+        private const string AutoReportListUrl = "https://raw.githubusercontent.com/AutoReportSystem/ARSPlayerIDs/refs/heads/main/Player%20Ids.txt";
+        private static HashSet<string> autoReportList = new HashSet<string>();
+        private static readonly HashSet<string> autoReported = new HashSet<string>();
+        private static bool autoReportActive;
+
+        public static void EnableAutoReporting()
+        {
+            autoReportActive = true;
+            autoReportList = new HashSet<string>();
+            Coroutines.instance.StartCoroutine(LoadAutoReportList());
+        }
+
+        private static IEnumerator LoadAutoReportList()
+        {
+            using UnityWebRequest request = UnityWebRequest.Get(AutoReportListUrl);
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success || !autoReportActive)
+                yield break;
+
+            autoReportList = request.downloadHandler.text
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Trim())
+                .Where(line => line.Length > 0 && !line.StartsWith("#"))
+                .ToHashSet();
+        }
+
+        public static void AutoReporting()
+        {
+            if (!iiMenu.Core.Networking.InRoom || autoReportList.Count == 0)
+                return;
+
+            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+            {
+                if (!autoReportList.Contains(player.UserId) || !autoReported.Add(player.UserId))
+                    continue;
+
+                Notifications.SendFormat("red", "AUTO-REPORT", $"{player.NickName} is on the report list, reporting them.");
+                GorillaPlayerScoreboardLine.ReportPlayer(player.UserId, GorillaPlayerLineButton.ButtonType.Cheating, player.NickName);
+            }
+        }
+
+        public static void DisableAutoReporting()
+        {
+            autoReportActive = false;
+            autoReportList.Clear();
+            autoReported.Clear();
+        }
+
+        private static float mothershipIdDelay;
+        public static void MothershipIdGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                mothershipIdDelay = Time.time + 0.5f;
+
+                try
+                {
+                    Player player = gunTarget.GetPhotonPlayer();
+                    string id = player.CustomProperties[PlayerConfig.Mothership_Id]?.ToString();
+
+                    if (string.IsNullOrEmpty(id))
+                        return;
+
+                    GUIUtility.systemCopyBuffer = id;
+                    Notifications.SendFormat("green", "SUCCESS", $"Copied {player.NickName}'s mothership ID: {id}");
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }, new GunLibrary.GunSettings { when = () => Time.time > mothershipIdDelay });
+        }
+
         public static void TriggerAntiReportGun()
         {
             GunLibrary.Aim(GunData =>
@@ -3756,6 +3827,65 @@ namespace iiMenu.Modules.Categories
                 hgc.currentSpeed = 1f;
             else Notifications.SendFormat("red", "ERROR", "You are not master client.");
         }
+
+        public static void FreezeLucy()
+        {
+            HalloweenGhostChaser hgc = Overpowered.Lucy;
+            if (hgc.IsMine)
+                hgc.currentSpeed = 0f;
+            else Notifications.SendFormat("red", "ERROR", "You are not master client.");
+        }
+
+        public static void SetHalloweenTerraformer(bool active)
+        {
+            // The object sits somewhere under the Halloween hierarchy, so match on name and an ancestor
+            foreach (Transform candidate in GetAllType<Transform>(0f))
+            {
+                if (candidate == null || candidate.name.IndexOf("Terraformer", StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                for (Transform parent = candidate.parent; parent != null; parent = parent.parent)
+                {
+                    if (parent.name.IndexOf("Halloween", StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;
+
+                    candidate.gameObject.SetActive(active);
+                    break;
+                }
+            }
+        }
+
+        private static readonly Dictionary<NoncontrollableBroomstick, float> originalBroomstickDurations = new Dictionary<NoncontrollableBroomstick, float>();
+        private const float FastBroomstickDuration = 10f;
+        private const float SlowBroomstickDuration = 90f;
+
+        /// <summary>
+        /// Changes how long the Halloween broomsticks take to travel their path. Pass null to restore the default.
+        /// </summary>
+        public static void SetBroomstickDuration(float? duration)
+        {
+            if (!PhotonNetwork.IsMasterClient)
+            {
+                Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                return;
+            }
+
+            foreach (NoncontrollableBroomstick broomstick in GetAllType<NoncontrollableBroomstick>(0f))
+            {
+                originalBroomstickDurations.TryAdd(broomstick, broomstick.duration);
+                float target = duration ?? originalBroomstickDurations[broomstick];
+
+                // The travel rate is cached from duration when the broomstick starts
+                broomstick.duration = target;
+                HarmonyLib.Traverse broomstickData = HarmonyLib.Traverse.Create(broomstick);
+                broomstickData.Field("secondsToCycles").SetValue(1.0 / target);
+                broomstickData.Field("progressPerFixedUpdate").SetValue(Time.fixedDeltaTime / target);
+            }
+        }
+
+        public static void FastBroomsticks() => SetBroomstickDuration(FastBroomstickDuration);
+        public static void SlowBroomsticks() => SetBroomstickDuration(SlowBroomstickDuration);
+        public static void ResetBroomsticks() => SetBroomstickDuration(null);
 
         public static void SpoofRank(bool enabled, string tier = null)
         {

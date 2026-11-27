@@ -1684,6 +1684,99 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private const int GreyZoneNormalGravityOption = 1;
+
+        /// <summary>
+        /// Keeps the grey zone event running forever, at night, with its normal gravity option.
+        /// </summary>
+        public static void GreyZoneLock()
+        {
+            if (!Networking.InRoom)
+                return;
+
+            if (!Networking.IsMasterClient)
+            {
+                Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                return;
+            }
+
+            GreyZoneManager manager = ManagerRegistry.GreyZoneManager;
+
+            if (!manager.GreyZoneActive)
+                manager.ActivateGreyZoneAuthority();
+            else // refresh the start time so the event's duration never runs out
+                manager.greyZoneActivationTime = manager.photonConnectedDuringActivation ? PhotonNetwork.Time : Time.time;
+
+            HarmonyLib.Traverse.Create(manager).Field("gravityFactorOptionSelection").SetValue(GreyZoneNormalGravityOption);
+            ManagerRegistry.BetterDayNightManager.SetTimeOfDay(0);
+        }
+
+        public static void DisableGreyZoneLock()
+        {
+            if (!Networking.InRoom || !Networking.IsMasterClient)
+                return;
+
+            ManagerRegistry.GreyZoneManager.DeactivateGreyZoneAuthority();
+            ManagerRegistry.GreyZoneManager.ForceStopGreyZone(); // cuts the ambience right away instead of fading it
+        }
+
+        private static Coroutine guardianSpamRoutine;
+
+        public static void EnableGuardianSpam()
+        {
+            if (guardianSpamRoutine != null)
+                Coroutines.instance.StopCoroutine(guardianSpamRoutine);
+
+            guardianSpamRoutine = Coroutines.instance.StartCoroutine(GuardianSpamCoroutine());
+        }
+
+        public static void DisableGuardianSpam()
+        {
+            if (guardianSpamRoutine != null)
+                Coroutines.instance.StopCoroutine(guardianSpamRoutine);
+
+            guardianSpamRoutine = null;
+
+            if (Networking.IsMasterClient)
+            {
+                foreach (GorillaGuardianZoneManager zone in GorillaGuardianZoneManager.zoneManagers.Where(zone => zone.enabled && zone.IsZoneValid()))
+                    zone.SetGuardian(null);
+            }
+        }
+
+        private static IEnumerator GuardianSpamCoroutine()
+        {
+            while (true)
+            {
+                if (!Networking.IsMasterClient)
+                {
+                    Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                    guardianSpamRoutine = null;
+                    yield break;
+                }
+
+                List<GorillaGuardianZoneManager> zones = GorillaGuardianZoneManager.zoneManagers
+                    .Where(zone => zone.enabled && zone.IsZoneValid())
+                    .ToList();
+                List<NetPlayer> players = ManagerRegistry.NetworkSystem.PlayerListOthers.ToList();
+
+                if (ManagerRegistry.GorillaGameManager?.GameType() != GameModeType.Guardian || zones.Count == 0 || players.Count == 0)
+                {
+                    yield return new WaitForSeconds(1f);
+                    continue;
+                }
+
+                GorillaGuardianZoneManager zone = zones[UnityEngine.Random.Range(0, zones.Count)];
+                zone.SetGuardian(players[UnityEngine.Random.Range(0, players.Count)]);
+
+                yield return new WaitForSeconds(0.5f);
+
+                zone.SetGuardian(null);
+
+                yield return new WaitForSeconds(0.1f);
+            }
+        }
+
         public static void ChangeLavaState(InfectionLavaController.RisingLavaState state)
         {
             InfectionLavaController controller = InfectionLavaController.ActiveControllers.FirstOrDefault();

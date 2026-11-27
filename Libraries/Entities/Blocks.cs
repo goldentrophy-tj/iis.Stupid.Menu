@@ -528,6 +528,55 @@ namespace iiMenu.Libraries.Entities
             Security.RPCProtection();
         }
 
+        private static Vector3? blockTrailLastPosition;
+        private const float BlockTrailSpacing = 0.75f;
+
+        /// <summary>
+        /// Resets the trail's distance reference, so enabling it doesn't place a block at an old position.
+        /// </summary>
+        public static void EnableBlockTrail() =>
+            blockTrailLastPosition = References.BodyCollider.transform.position;
+
+        /// <summary>
+        /// Places a block at your body whenever you've moved far enough from the last one.
+        /// </summary>
+        public static void BlockTrail()
+        {
+            Vector3 position = References.BodyCollider.transform.position;
+            blockTrailLastPosition ??= position;
+
+            if (Vector3.Distance(position, blockTrailLastPosition.Value) < BlockTrailSpacing)
+                return;
+
+            blockTrailLastPosition = position;
+            CreatePiece(pieceIdSet, position, Quaternion.identity, 0);
+            Security.RPCProtection();
+        }
+
+        /// <summary>
+        /// Launches a ring of blocks from your right hand that bursts like a firework.
+        /// </summary>
+        public static void BlockFirework() =>
+            Coroutines.instance.StartCoroutine(BlockFireworkCoroutine());
+
+        private static IEnumerator BlockFireworkCoroutine()
+        {
+            const int count = 16;
+            Vector3 origin = References.RightHand.position;
+
+            for (int i = 0; i < count; i++)
+            {
+                float angle = Mathf.PI * 2f / count * i;
+                Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+
+                CreatePiece(pieceIdSet, origin, Quaternion.identity, 0, velocity: outward * 3f + Vector3.up * Random.Range(8f, 14f));
+                Security.RPCProtection();
+
+                // CreatePiece drops calls that come in faster than the block delay
+                yield return new WaitForSeconds(Mathf.Max(0.03f, blockDebounce + 0.01f));
+            }
+        }
+
         public static void OrbitBlocks()
         {
             CreatePiece(pieceIdSet, References.HeadCollider.transform.position + new Vector3(MathF.Cos((float)Time.frameCount / 30), 0f, MathF.Sin((float)Time.frameCount / 30)), Quaternion.identity, 0);

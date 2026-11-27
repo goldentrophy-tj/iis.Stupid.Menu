@@ -168,6 +168,21 @@ namespace iiMenu.Modules.Categories
             }, "My own", "Random");
         }
 
+        private static float lobbyHopperDelay;
+        private const float LobbyHopperInterval = 30f;
+
+        public static void EnableLobbyHopper() =>
+            lobbyHopperDelay = Time.time + LobbyHopperInterval;
+
+        public static void LobbyHopper()
+        {
+            if (Time.time < lobbyHopperDelay)
+                return;
+
+            lobbyHopperDelay = Time.time + LobbyHopperInterval;
+            iiMenu.Libraries.Networking.Rooms.JoinRandom();
+        }
+
         public static void QueueRoom(string roomName)
         {
             if (Important.queueCoroutine != null)

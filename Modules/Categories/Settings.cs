@@ -3436,6 +3436,36 @@ namespace iiMenu.Modules.Categories
             Manager.CurrentCategoryName = "Temporary Category";
         }
 
+        private const string LastCategoryKey = "iiMenu_LastCategory";
+
+        // These ask for a confirmation or hold temporary content, so reopening them directly would skip that
+        private static readonly string[] UnrememberedCategories = { "Temporary Category", "Legacy Mods", "Detected Mods", "Admin Mods", "Mod Givers" };
+
+        public static void EnableRememberLastCategory()
+        {
+            Manager.OnCategoryChanged -= SaveLastCategory;
+            Manager.OnCategoryChanged += SaveLastCategory;
+
+            // Only reopen the category when the saved toggle is applied on launch, not when it is clicked mid-session
+            if (!iiMenu.Backend.Preferences.IsApplyingPreferences)
+                return;
+
+            string saved = PlayerPrefs.GetString(LastCategoryKey, "Main");
+            Manager.CurrentCategoryName = Manager.modules.ContainsKey(saved) ? saved : "Main";
+        }
+
+        public static void DisableRememberLastCategory() =>
+            Manager.OnCategoryChanged -= SaveLastCategory;
+
+        private static void SaveLastCategory()
+        {
+            if (UnrememberedCategories.Contains(Manager.CurrentCategoryName))
+                return;
+
+            PlayerPrefs.SetString(LastCategoryKey, Manager.CurrentCategoryName);
+            PlayerPrefs.Save();
+        }
+
         public static void RightHand()
         {
             rightHand = true;

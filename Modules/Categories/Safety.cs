@@ -368,6 +368,36 @@ namespace iiMenu.Modules.Categories
             });
         }
 
+        private static readonly List<float> masterSwitchTimes = new List<float>();
+        private const int MasterSwitchLimit = 4;
+        private const float MasterSwitchWindow = 3f;
+
+        public static void EnableMasterSwitchProtection()
+        {
+            ManagerRegistry.NetworkSystem.OnMasterClientSwitchedEvent -= OnMasterSwitchedProtection;
+            ManagerRegistry.NetworkSystem.OnMasterClientSwitchedEvent += OnMasterSwitchedProtection;
+        }
+
+        public static void DisableMasterSwitchProtection()
+        {
+            ManagerRegistry.NetworkSystem.OnMasterClientSwitchedEvent -= OnMasterSwitchedProtection;
+            masterSwitchTimes.Clear();
+        }
+
+        private static void OnMasterSwitchedProtection(NetPlayer masterClient)
+        {
+            float now = Time.time;
+            masterSwitchTimes.RemoveAll(time => now - time > MasterSwitchWindow);
+            masterSwitchTimes.Add(now);
+
+            if (masterSwitchTimes.Count < MasterSwitchLimit)
+                return;
+
+            masterSwitchTimes.Clear();
+            ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
+            Notifications.SendFormat("purple", "ANTI-CRASH", "The master client changed too many times in a row, you have been disconnected.");
+        }
+
         public static void AntiReportJoinRandom()
         {
             AntiReport((vrrig, position) =>
