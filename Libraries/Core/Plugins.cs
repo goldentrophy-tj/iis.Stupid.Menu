@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.API;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
@@ -47,6 +48,10 @@ namespace iiMenu.Libraries.Core
             public string Description;
 
             public Assembly Assembly;
+
+            // Set for plugins using the stable iiMenu.API; null for legacy reflection plugins.
+            public PluginBase Instance;
+            public PluginContext Context;
         }
 
         private class PluginHooks
@@ -67,7 +72,7 @@ namespace iiMenu.Libraries.Core
             if (PluginList.Count > 0)
             {
                 foreach (var plugin in PluginList.Where(plugin => plugin.Enabled))
-                    DisablePlugin(plugin.Assembly);
+                    DisablePlugin(plugin);
             }
 
             cacheHooks.Clear();
@@ -100,19 +105,23 @@ namespace iiMenu.Libraries.Core
                     string pluginName = file.Replace($"{PluginInfo.BaseDirectory}/Plugins/", "");
 
                     Assembly assembly = GetAssembly(file);
-                    string[] pluginData = GetPluginInfo(assembly);
 
                     Plugin plugin = new Plugin()
                     {
                         FileName = pluginName,
-                        Name = pluginData[0],
-                        Description = pluginData[1],
                         Assembly = assembly,
                         Enabled = !disabledPlugins.Contains(pluginName)
                     };
 
+                    if (!TryCreateApiPlugin(plugin))
+                    {
+                        string[] pluginData = GetPluginInfo(assembly);
+                        plugin.Name = pluginData[0];
+                        plugin.Description = pluginData[1];
+                    }
+
                     if (plugin.Enabled)
-                        EnablePlugin(plugin.Assembly);
+                        EnablePlugin(plugin);
 
                     PluginList.Add(plugin);
                 }
@@ -183,9 +192,9 @@ namespace iiMenu.Libraries.Core
         public static void TogglePlugin(Plugin plugin)
         {
             if (plugin.Enabled)
-                DisablePlugin(plugin.Assembly);
+                DisablePlugin(plugin);
             else
-                EnablePlugin(plugin.Assembly);
+                EnablePlugin(plugin);
 
             plugin.Enabled = !plugin.Enabled;
 
@@ -202,8 +211,11 @@ namespace iiMenu.Libraries.Core
             {
                 try
                 {
-                    foreach (MethodInfo method in ResolveHooks(plugin.Assembly).Update)
-                        method.Invoke(null, null);
+                    if (plugin.Instance != null)
+                        plugin.Instance.Update();
+                    else
+                        foreach (MethodInfo method in ResolveHooks(plugin.Assembly).Update)
+                            method.Invoke(null, null);
                 }
                 catch (Exception e) { Logs.Log("Error with Update() with plugin " + plugin.Name + ": " + e); }
             }
@@ -215,8 +227,11 @@ namespace iiMenu.Libraries.Core
             {
                 try
                 {
-                    foreach (MethodInfo method in ResolveHooks(plugin.Assembly).OnGUI)
-                        method.Invoke(null, null);
+                    if (plugin.Instance != null)
+                        plugin.Instance.OnGUI();
+                    else
+                        foreach (MethodInfo method in ResolveHooks(plugin.Assembly).OnGUI)
+                            method.Invoke(null, null);
                 }
                 catch (Exception e) { Logs.Log("Error with OnGUI() with plugin " + plugin.Name + ": " + e); }
             }
@@ -276,22 +291,53 @@ namespace iiMenu.Libraries.Core
             return hooks;
         }
 
-        private static void EnablePlugin(Assembly assembly)
+        // Finds the PluginBase entry class. Returns false for legacy plugins; a rejected API plugin stays disabled.
+        private static bool TryCreateApiPlugin(Plugin plugin)
         {
-            try
+            Type type = plugin.Assembly.GetTypes().FirstOrDefault(t => !t.IsAbstract && typeof(PluginBase).IsAssignableFrom(t));
+            if (type == null) return false;
+
+            PluginAttribute info = type.GetCustomAttribute<PluginAttribute>();
+            plugin.Name = info?.Name ?? type.Name;
+            plugin.Description = info?.Description ?? "";
+
+            if (info != null && info.ApiVersion > PluginApi.Version)
             {
-                ResolveHooks(assembly).OnEnable?.Invoke(null, null);
+                Logs.Log($"Plugin {plugin.Name} needs plugin API v{info.ApiVersion}, this menu has v{PluginApi.Version}. Update the menu.");
+                plugin.Description = $"Needs a newer menu (API v{info.ApiVersion}). " + plugin.Description;
+                plugin.Enabled = false;
+                return true;
             }
-            catch (Exception e) { Logs.Log($"Error invoking OnEnable() on {assembly.GetName().Name}: {e}"); }
+
+            plugin.Instance = (PluginBase)Activator.CreateInstance(type);
+            plugin.Context = new PluginContext(plugin.Name);
+            plugin.Instance.Menu = plugin.Context;
+            return true;
         }
 
-        private static void DisablePlugin(Assembly assembly)
+        private static void EnablePlugin(Plugin plugin)
         {
             try
             {
-                ResolveHooks(assembly).OnDisable?.Invoke(null, null);
+                if (plugin.Instance != null)
+                    plugin.Instance.OnEnable();
+                else
+                    ResolveHooks(plugin.Assembly).OnEnable?.Invoke(null, null);
             }
-            catch (Exception e) { Logs.Log($"Error invoking OnDisable() on {assembly.GetName().Name}: {e}"); }
+            catch (Exception e) { Logs.Log($"Error invoking OnEnable() on {plugin.Name}: {e}"); }
+        }
+
+        private static void DisablePlugin(Plugin plugin)
+        {
+            try
+            {
+                if (plugin.Instance != null)
+                    plugin.Instance.OnDisable();
+                else
+                    ResolveHooks(plugin.Assembly).OnDisable?.Invoke(null, null);
+            }
+            catch (Exception e) { Logs.Log($"Error invoking OnDisable() on {plugin.Name}: {e}"); }
+            finally { plugin.Context?.Cleanup(); }
         }
 
         #region Menu Integration
