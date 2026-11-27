@@ -1138,6 +1138,8 @@ namespace iiMenu.Modules
 
             ["Guardian Mods"] = new[]
             {
+                new Module { name = "Exit Guardian Mods", method =() => CurrentCategoryName = "Gamemode Mods", isTogglable = false, toolTip = "Returns you back to the gamemode mods."},
+
                 new Module { name = "Always Guardian", method = Overpowered.AlwaysGuardian, disableMethod = Rig.EnableRig, toolTip = "Makes you always the guardian."},
                 new Module { master = true, name = "Guardian Spam", enableMethod = Master.EnableGuardianSpam, disableMethod = Master.DisableGuardianSpam, toolTip = "Repeatedly makes random players the guardian for a moment. Requires master client." },
                 new Module { name = "Guardian Protector", method = Overpowered.GuardianProtector, toolTip = "Pushes people away from the guardian moon if they try to approach it."},
