@@ -3228,9 +3228,6 @@ namespace iiMenu.Modules
                 new Module { name = "Detected Set Master Client Self", displayName = "Set Master Client Self", method =() => Overpowered.SetMasterClient(), isTogglable = false, detected = true, toolTip = "Sets you as the master client by kicking everyone above you on the leaderboard."},
                 new Module { name = "Detected Set Master Client Gun", displayName = "Set Master Client Gun", method = Overpowered.SetMasterClientGun, isTogglable = false, detected = true, toolTip = "Sets whoever your hand desires as the master client."},
 
-                new Module { name = "Instant Crash Gun", method = VoiceControl.VoiceCrashGun, detected = true, toolTip = "Crashes whoever your hand desires with a malformed voice info packet." },
-                new Module { name = "Instant Crash All", method = VoiceControl.VoiceCrashAll, isTogglable = false, detected = true, toolTip = "Crashes everyone in the room with a malformed voice info packet." },
-
                 new Module { name = "Detected Lag Gun", displayName = "Lag Gun", method = Detected.LagGun, detected = true, toolTip = "Lags whoever your hand desires."},
                 new Module { name = "Detected Lag All", displayName = "Lag All", method = Detected.LagAll, detected = true, toolTip = "Lags everyone in the room."},
                 new Module { name = "Detected Lag Aura", displayName = "Lag Aura", method = Detected.LagAura, detected = true, toolTip = "Lags players nearby you."},
