@@ -153,6 +153,8 @@ namespace iiMenu.Libraries.Interface
                         if (characterDistanceArchive.TryGetValue(txt, out float charDistance))
                             txt.characterSpacing = charDistance;
                     }
+
+                    characterDistanceArchive.Clear();
                 }
 
                 _customBoardFonts = value;
@@ -198,6 +200,7 @@ namespace iiMenu.Libraries.Interface
         public GameObject motdText;
 
         private TMP_FontAsset archiveGorillaTagFont;
+        private float nextFontPass;
 
         private string cachedMotdHeading;
         private string cachedMotdBody;
@@ -387,20 +390,32 @@ namespace iiMenu.Libraries.Interface
                 if (!CustomBoardsEnabled || !CustomBoardTextEnabled)
                     targetColor = Color.white;
 
+                // Font/spacing changes rebuild TMP meshes, so they run at 4Hz instead of every frame.
+                bool fontPass = CustomBoardFonts && Time.unscaledTime >= nextFontPass;
+                if (fontPass) nextFontPass = Time.unscaledTime + 0.25f;
+
                 foreach (TextMeshPro txt in textMeshPro)
                 {
-                    if (!txt.isActiveAndEnabled) continue;
+                    if (txt == null || !txt.isActiveAndEnabled) continue;
 
-                    txt.color = targetColor;
-                    FollowMenuSettings(txt);
+                    if (txt.color != targetColor)
+                        txt.color = targetColor;
 
-                    if (!CustomBoardFonts) continue;
+                    if (!CustomBoardFonts)
+                    {
+                        FollowMenuSettings(txt);
+                        continue;
+                    }
+
+                    if (!fontPass) continue;
+
                     archiveGorillaTagFont ??= txt.font;
 
                     if (!characterDistanceArchive.ContainsKey(txt))
                         characterDistanceArchive[txt] = txt.characterSpacing;
 
-                    txt.characterSpacing = 0f;
+                    // Pass 0 spacing directly: setting it afterwards fought FollowMenuSettings and rebuilt the mesh every frame.
+                    FollowMenuSettings(txt, 0f);
 
                     txt.SafeSetFont(activeFont);
                     txt.SafeSetFontStyle(activeFontStyle);
