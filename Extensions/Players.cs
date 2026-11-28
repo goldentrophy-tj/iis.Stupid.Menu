@@ -476,8 +476,12 @@ namespace iiMenu.Extensions
         public static string Cosmetics(this VRRig rig) =>
             rig._playerOwnedCosmetics.Concat();
 
-        public static bool IsVIMSubscriber(this VRRig rig) =>
-            ManagerRegistry.SubscriptionManager.subData[rig.GetPlayer()].active;
+        // A player has no entry until their subscription data arrives, so a plain indexer throws KeyNotFoundException
+        public static bool IsVIMSubscriber(this VRRig rig)
+        {
+            NetPlayer player = rig.GetPlayer();
+            return player != null && ManagerRegistry.SubscriptionManager.subData.TryGetValue(player, out var data) && data.active;
+        }
 
         private static readonly List<VRRig> _rigs = new List<VRRig>();
         private static int _lastFrame = -1;

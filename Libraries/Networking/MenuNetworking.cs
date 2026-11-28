@@ -233,6 +233,7 @@ namespace iiMenu.Libraries.Networking
         private static readonly HashSet<VRRig> menuUsers = new HashSet<VRRig>();
         private static readonly Dictionary<VRRig, GameObject> icons = new Dictionary<VRRig, GameObject>();
         private static Material iconMaterial;
+        private static MaterialPropertyBlock iconBlock;
         public static bool IndicatorsEnabled = true;
 
         private static void UpdateIcons()
@@ -282,7 +283,18 @@ namespace iiMenu.Libraries.Networking
                 icon.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * rig.scaleFactor;
                 icon.transform.position = Modules.Categories.Visual.GetIndicatorPosition(rig);
                 icon.transform.LookAt(References.HeadCollider.transform.position);
-                icon.transform.Rotate(0f, 0f, Mathf.Sin(Time.time * 4f) * 20f, Space.Self);
+                // Same rock as the PC watermark: 10 degrees at Time.time * 2
+                icon.transform.Rotate(0f, 0f, Mathf.Sin(Time.time * 2f) * 10f, Space.Self);
+
+                // The material is shared, so the player color goes on per renderer
+                iconBlock ??= new MaterialPropertyBlock();
+                Color tint = rig.playerColor;
+                tint.a = 1f;
+                Renderer iconRenderer = icon.GetComponent<Renderer>();
+                iconRenderer.GetPropertyBlock(iconBlock);
+                iconBlock.SetColor("_BaseColor", tint);
+                iconBlock.SetColor("_Color", tint);
+                iconRenderer.SetPropertyBlock(iconBlock);
             }
         }
 
@@ -356,6 +368,23 @@ namespace iiMenu.Libraries.Networking
 
         private static string ReadString(Hashtable table, string key, int length) =>
             table.TryGetValue(key, out object value) && value is string text ? Clean(text, length) : "";
+
+        // The button list is joined with line breaks, which Clean would turn into spaces and leave one giant "button".
+        // Split first, then clean each name on its own.
+        private static string[] ReadLines(Hashtable table, string key, int totalLength)
+        {
+            if (!(table.TryGetValue(key, out object value) && value is string text))
+                return Array.Empty<string>();
+
+            if (text.Length > totalLength)
+                text = text.Substring(0, totalLength);
+
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+                lines[i] = Clean(lines[i], MaxButtonLength);
+
+            return lines;
+        }
 
         private static int ReadInt(Hashtable table, string key, int min, int max, int fallback) =>
             table.TryGetValue(key, out object value) && value is int number ? Mathf.Clamp(number, min, max) : fallback;
@@ -473,7 +502,7 @@ namespace iiMenu.Libraries.Networking
             if (!remote.Has(8))
                 remote.fps = AddText(canvas, "", new Vector3(0.06f, 0f, remote.Has(6) ? 0.175f : 0.135f), new Vector2(0.28f, 0.02f), titleText);
 
-            string[] names = ReadString(table, "btn", MaxButtons * (MaxButtonLength + 1)).Split('\n');
+            string[] names = ReadLines(table, "btn", MaxButtons * (MaxButtonLength + 1));
             int enabledMask = ReadInt(table, "on", 0, int.MaxValue, 0);
             int labelMask = ReadInt(table, "lb", 0, int.MaxValue, 0);
 

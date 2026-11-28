@@ -305,9 +305,9 @@ namespace iiMenu.Libraries.Interface
         // The bar colors step down the list so the rows read as one continuous gradient line.
         public static string AdvancedArraylistLine(string text, int index, bool flip)
         {
-            string bar = $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(index * -0.1f))}> </mark>";
+            string bar = $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(index * -0.1f))}>   </mark>";
             string gap = "<space=0.5em>";
-            string body = $"<mark=#000000B3> <color=#{ColorToHex(textColors[1].GetCurrentColor())}>{text}</color> </mark>";
+            string body = $"<mark=#000000B3> <color=#{ColorToHex(textColors[1].GetCurrentColor())}>{text}</color>   </mark>";
 
             return flip ? body + gap + bar : bar + gap + body;
         }
