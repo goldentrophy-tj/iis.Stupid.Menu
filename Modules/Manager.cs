@@ -224,7 +224,7 @@ namespace iiMenu.Modules
                 new Module { name = "Dynamic Gradients", enableMethod =() => dynamicGradients = true, disableMethod =() => dynamicGradients = false, toolTip = "Makes gradients dynamic, showing you the full gradient instead of a pulsing color.", legal = true},
                 new Module { name = "Horizontal Gradients", enableMethod =() => { horizontalGradients = true; cacheGradients.Clear(); }, disableMethod =() => { horizontalGradients = false; cacheGradients.Clear(); }, toolTip = "Rotates the dynamic gradients by 90 degrees.", legal = true},
                 new Module { name = "Scrolling Gradients", enableMethod =() => scrollingGradients = true, disableMethod =() => scrollingGradients = false, toolTip = "Scrolls the dynamic gradients over time.", legal = true},
-                new Module { name = "Legacy Gradients", enableMethod =() => { legacyGradients = true; cacheGradients.Clear(); }, disableMethod =() => { legacyGradients = false; cacheGradients.Clear(); }, toolTip = "Makes dynamic gradients drop the final color point, so cyclic themes (e.g. red to blue to red) only show the first half instead of looping back.", legal = true},
+                new Module { name = "Loop Gradients", enableMethod =() => { loopGradients = true; cacheGradients.Clear(); }, disableMethod =() => { loopGradients = false; cacheGradients.Clear(); }, toolTip = "Keeps the final color point of dynamic gradients, so cyclic themes (e.g. red to blue to red) loop back instead of only showing the first half.", legal = true},
                 new Module { name = "Flip Gradients", enableMethod = Modules.Categories.Settings.FlipGradients, disableMethod = Modules.Categories.Settings.FlipGradients, toolTip = "Flips every dynamic gradient's color points in reverse order.", legal = true},
                 new Module { name = "Dynamic Sounds", enableMethod =() => dynamicSounds = true, disableMethod =() => dynamicSounds = false, toolTip = "Adds more sounds to the menu, giving you a better sense of control.", legal = true},
                 new Module { name = "Disable Adaptive Buttons", enableMethod =() => adaptiveButtons = false, disableMethod =() => adaptiveButtons = true, toolTip = "Disables the rebinding of buttons to make your experience better based on what controllers you're using.", legal = true},
@@ -390,6 +390,7 @@ namespace iiMenu.Modules
                 new Module { name = "Info Button", enableMethod =() => enableDebugButton = true, disableMethod =() => enableDebugButton = false, toolTip = "Shows an information button at the bottom of the menu."},
 
                 new Module { name = "Hide Text on Camera", enableMethod =() => hideTextOnCamera = true, disableMethod =() => hideTextOnCamera = false, displayName = "Streamer Mode Menu Text", toolTip = "Makes the menu's text only render on VR."},
+                new Module { name = "Menu Pointer", method = Modules.Categories.Settings.MenuPointer, disableMethod = Modules.Categories.Settings.DisableMenuPointer, toolTip = "Adds a line from the hand with the pointer while the menu is open. Point at a button and pull the trigger to press it. Tapping a button with your hand still works.", legal = true},
                 new Module { name = "Hide Pointer", enableMethod =() => hidePointer = true, disableMethod =() => hidePointer = false, toolTip = "Hides the pointer above your hand.", legal = true},
                 new Module { name = "Hide Settings", enableMethod =() => hideSettings = true, disableMethod =() => hideSettings = false, toolTip = "Hides all settings from the Enabled Mods tab, and all arraylists.", legal = true},
                 new Module { name = "Hide Macros", enableMethod =() => hideMacros = true, disableMethod =() => hideMacros = false, toolTip = "Hides all macros from the Enabled Mods tab." },
@@ -468,6 +469,7 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Macro Playback Range", () => Movement.MacroPlaybackRangeNames, Movement.macroPlaybackRangeIndex, Movement.ApplyMacroPlaybackRange, "Changes the range where macros can play."),
 
                 new Module { name = "Hand Oriented Strafe", toolTip = "Makes the strafe mods move you in the forward direction of your hand."},
+                new Module { name = "Disable Camera Zoom", enableMethod =() => Important.disableCameraZoom = true, disableMethod =() => Important.disableCameraZoom = false, toolTip = "Stops the first person camera from zooming when holding C and scrolling."},
                 new Module { name = "Disable Stationary WASD Fly", toolTip = "Disables WASD Fly keeping you in-place when not moving."},
 
                 new Module { name = "Networked Grapple Mods", method = Movement.NetworkedGrappleMods, toolTip = "Makes the spider man and grappling hook mods networked, showing the line for everyone. This requires a balloon."},

@@ -1355,8 +1355,13 @@ namespace iiMenu.Modules.Categories
 
         public static void WatchOn() =>
             Watches[1].gameObject.SetActive(true);
+        private static bool watchTextMissingLogged;
+
         public static void WatchStep()
         {
+            if (Watches.Count < 2)
+                return;
+
             TextMeshProUGUI tmp = Watches[1].text;
 
             if (tmp)
@@ -1388,8 +1393,9 @@ namespace iiMenu.Modules.Categories
                 watchText += "</color>";
                 tmp.SafeSetText(lowercaseMode ? watchText.ToLower() : uppercaseMode ? watchText.ToUpper() : watchText);
             }
-            else
+            else if (!watchTextMissingLogged)
             {
+                watchTextMissingLogged = true;
                 Logs.LogError("Watch text component not found");
             }
         }
@@ -1614,20 +1620,24 @@ namespace iiMenu.Modules.Categories
 
         public static void ExtraRoomInfo(bool? overlapInRoom = null)
         {
-            if (overlapInRoom ?? Networking.InRoom)
+            var customProps = (overlapInRoom ?? Networking.InRoom) ? ManagerRegistry.NetworkSystem.CurrentRoom?.CustomProps : null;
+            if (customProps != null)
             {
-                ManagerRegistry.NetworkSystem.CurrentRoom.CustomProps.TryGetValue("platform", out var platform);
-                ManagerRegistry.NetworkSystem.CurrentRoom.CustomProps.TryGetValue("language", out var language);
-                ManagerRegistry.NetworkSystem.CurrentRoom.CustomProps.TryGetValue("mmrTier", out var mmrTier);
+                customProps.TryGetValue("platform", out var platform);
+                customProps.TryGetValue("language", out var language);
+                customProps.TryGetValue("mmrTier", out var mmrTier);
 
                 Notifications.information["Language"] = language?.ToString() ?? "Unknown";
                 Notifications.information["Platform"] = platform?.ToString() ?? "Unknown";
                 if (mmrTier != null)
                     Notifications.information["MMR Tier"] = mmrTier.ToString();
+                else
+                    Notifications.information.Remove("MMR Tier");
             }
             else
             {
                 Notifications.information.Remove("Language");
+                Notifications.information.Remove("Platform");
                 Notifications.information.Remove("MMR Tier");
             }
         }
@@ -1748,7 +1758,7 @@ namespace iiMenu.Modules.Categories
 
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -3315,7 +3325,8 @@ namespace iiMenu.Modules.Categories
             foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
             {
                 Object.Destroy(nametag.Value);
-                Object.Destroy(compactTagBackgrounds[nametag.Key]);
+                if (compactTagBackgrounds.TryGetValue(nametag.Key, out GameObject staleBackground))
+                    Object.Destroy(staleBackground);
                 compactNameTags.Remove(nametag.Key);
                 compactTagBackgrounds.Remove(nametag.Key);
             }
@@ -3326,8 +3337,17 @@ namespace iiMenu.Modules.Categories
                 {
                     if (!vrrig.IsLocal() || selfNameTag)
                     {
-                        if (!compactNameTags.ContainsKey(vrrig))
+                        bool hasTag = compactNameTags.TryGetValue(vrrig, out GameObject existingText) && existingText != null;
+                        bool hasBackground = compactTagBackgrounds.TryGetValue(vrrig, out GameObject existingBackground) && existingBackground != null;
+                        if (!hasTag || !hasBackground)
                         {
+                            if (compactNameTags.TryGetValue(vrrig, out GameObject brokenText) && brokenText != null)
+                                Object.Destroy(brokenText);
+                            if (compactTagBackgrounds.TryGetValue(vrrig, out GameObject brokenBackground) && brokenBackground != null)
+                                Object.Destroy(brokenBackground);
+                            compactNameTags.Remove(vrrig);
+                            compactTagBackgrounds.Remove(vrrig);
+
                             GameObject textContainer = RegisterVisual(new GameObject("iiMenu_vrctag_text"));
                             if (hoc)
                                 textContainer.layer = 19;
@@ -3387,8 +3407,8 @@ namespace iiMenu.Modules.Categories
                             rendererName.startWidth = 0.1f;
                             rendererName.endWidth = 0.1f;
 
-                            compactNameTags.Add(vrrig, textContainer);
-                            compactTagBackgrounds.Add(vrrig, bgContainer);
+                            compactNameTags[vrrig] = textContainer;
+                            compactTagBackgrounds[vrrig] = bgContainer;
                         }
 
                         GameObject textCont = compactNameTags[vrrig];
@@ -3398,6 +3418,15 @@ namespace iiMenu.Modules.Categories
                         Transform nameTextTr = textCont.transform.Find("nametag");
                         Transform infoBgTr = bgCont.transform.Find("infobg");
                         Transform nameBgTr = bgCont.transform.Find("namebg");
+
+                        if (infoTextTr == null || nameTextTr == null || infoBgTr == null || nameBgTr == null)
+                        {
+                            Object.Destroy(textCont);
+                            Object.Destroy(bgCont);
+                            compactNameTags.Remove(vrrig);
+                            compactTagBackgrounds.Remove(vrrig);
+                            continue;
+                        }
 
                         string compactCreationDate = GetCreationDate(vrrig.GetPlayer().UserId, null, "MMM dd, yyyy");
                         string tagText =

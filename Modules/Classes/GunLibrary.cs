@@ -66,7 +66,7 @@ namespace iiMenu.Modules.Classes
 
                 if (GetGunInput(true) && (locks || settings?.when == null || settings.when()))
                 {
-                    VRRig gunTarget = gunData.Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = gunData.Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         if (locks)

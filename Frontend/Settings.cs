@@ -153,7 +153,7 @@ namespace iiMenu.Frontend
         public static bool dynamicGradients;
         public static bool horizontalGradients;
         public static bool scrollingGradients;
-        public static bool legacyGradients;
+        public static bool loopGradients;
         public static bool particleSpawnEffect;
         public static bool animatedTitle;
         public static bool gradientTitle;

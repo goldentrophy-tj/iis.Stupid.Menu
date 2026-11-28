@@ -166,7 +166,7 @@ namespace iiMenu.Modules.Categories.Sound
 
                 if (gunLocked && lockTarget != null)
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         if (VoiceRecorder.enabled)
@@ -271,7 +271,7 @@ namespace iiMenu.Modules.Categories.Sound
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
