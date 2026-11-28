@@ -2000,7 +2000,7 @@ namespace iiMenu.Modules
                 new Module { name = "Reload Microphone", aliases = new[] { "Restart Microphone" }, method = Microphone.ReloadMicrophone, isTogglable = false,  toolTip = "Restarts / fixes your microphone.", legal = true},
 
                 new Module { name = "Voice Changers", method =() => CurrentCategoryName = "Voice Changers", isTogglable = false, toolTip = "Brings you into a category with voice changers."},
-
+                new Module { name = "VRChat Mic Indicators", method = Categories.Sound.MicrophoneToggle.Update, enableMethod = Categories.Sound.MicrophoneToggle.Enable, disableMethod = Categories.Sound.MicrophoneToggle.Disable, toolTip = "Press B on your controller or F2 on your keyboard to toggle your microphone. Orange is on; red is muted. Plays a soft chime.", legal = true},
                 new Module { name = "Microphone Feedback", aliases = new[] { "Hear Self" }, method =() => Microphone.SetDebugEchoMode(true), disableMethod =() => Microphone.SetDebugEchoMode(false), toolTip = "Plays sound coming through your microphone back to your speakers.", legal = true},
                 new Module { name = "Self Mute", enableMethod = Microphone.SelfMute, disableMethod = Microphone.DisableSelfMute, toolTip = "Mutes your own rig's voice audio for yourself."},
                 new Module { name = "Copy Voice Gun", method = Microphone.CopyVoiceGun, disableMethod = Microphone.DisableCopyVoice, toolTip = "Copies the voice of whoever your hand desires."},
