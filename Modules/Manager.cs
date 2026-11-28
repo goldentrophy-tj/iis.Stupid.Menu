@@ -3795,7 +3795,7 @@ namespace iiMenu.Modules
                                 return;
 
                             if (fromMenu)
-                                Backend.Telemetry.RecordModule(target.name);
+                                Backend.Telemetry.RecordModule(target.name, target.legacy, target.detected);
 
                             switch (fromMenu)
                             {

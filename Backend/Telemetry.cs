@@ -135,17 +135,46 @@ namespace iiMenu.Backend
             if (!Disabled) Bump(PatchCounts, Normalize(patch, 80), 50);
         }
 
-        public static void RecordModule(string name)
+        // Which optional features this install has touched this session. Only a fixed list of names is ever sent, never what was done in them.
+        // The server keeps one yes/no per install per day to work out what share of users use each feature.
+        private static readonly HashSet<string> Features = new HashSet<string>();
+
+        public static void RecordFeature(string feature)
+        {
+            if (Disabled || string.IsNullOrEmpty(feature)) return;
+            lock (Gate) Features.Add(feature);
+        }
+
+        public static void RecordModule(string name, bool legacy = false, bool detected = false)
         {
             if (Disabled || string.IsNullOrEmpty(name)) return;
+
+            if (legacy) RecordFeature("legacy_used");
+            if (detected) RecordFeature("detected_used");
+            switch (name)
+            {
+                case "Friends": RecordFeature("friends_opened"); break;
+                case "Achievements": RecordFeature("achievements_opened"); break;
+                case "Legacy Mods": RecordFeature("legacy_opened"); break;
+                case "Detected Mods": RecordFeature("detected_opened"); break;
+            }
+
             string clean = Normalize(name, 64);
-            Bump(ModuleCounts, clean, 300);
+            Bump(ModuleCounts, clean, 400);
             lock (Gate)
             {
                 Toggles.Add(new KeyValuePair<float, string>(Time.realtimeSinceStartup, clean));
                 if (Toggles.Count > 60) Toggles.RemoveAt(0);
                 Push(new EventRecord { t = Time.realtimeSinceStartup, kind = "module", name = clean, local = true });
             }
+        }
+
+        private static bool updatePromptRecorded;
+        public static void RecordUpdatePrompted()
+        {
+            if (Disabled || updatePromptRecorded) return;
+            updatePromptRecorded = true; // once per session, however often the prompt is reshown
+            AddUpdateEvent("prompted", null);
         }
 
         public static void RecordUpdateStarted()
@@ -457,6 +486,19 @@ namespace iiMenu.Backend
             return list;
         }
 
+        // Features touched so far, plus two states that are true without any click: Menu Networking on, and being a new install (under a week old)
+        private static List<string> FeatureList()
+        {
+            var list = new List<string>(Features);
+            try
+            {
+                if (Manager.GetIndex("Menu Networking")?.enabled == true) list.Add("menu_networking");
+                if (DateTime.UtcNow - File.GetCreationTimeUtc(InstallFile) < TimeSpan.FromDays(7)) list.Add("new_install");
+            }
+            catch { /* the list is best effort */ }
+            return list;
+        }
+
         private Dictionary<string, object> BuildReport(bool reset)
         {
             lock (Gate)
@@ -465,7 +507,7 @@ namespace iiMenu.Backend
                 {
                     ["v"] = 1, ["install"] = installId, ["version"] = Normalize(PluginInfo.Version, 24), ["gameVersion"] = Normalize(Application.version, 24),
                     ["store"] = Store, ["mode"] = Mode,
-                    ["errors"] = Tally(ErrorCounts, "key", 50), ["modules"] = Tally(ModuleCounts, "name", 100), ["patches"] = Tally(PatchCounts, "name", 50),
+                    ["errors"] = Tally(ErrorCounts, "key", 50), ["modules"] = Tally(ModuleCounts, "name", 400), ["features"] = FeatureList(), ["patches"] = Tally(PatchCounts, "name", 50),
                     ["events"] = Tally(EventTally, "name", 40), ["active"] = ActiveModules(), ["updates"] = UpdateEvents.ToList(),
                     ["perf"] = new Dictionary<string, int[]> { ["open"] = (int[])PerfOpen.Clone(), ["closed"] = (int[])PerfClosed.Clone() }
                 };

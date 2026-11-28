@@ -362,6 +362,7 @@ namespace iiMenu.Frontend
             LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/Notifications/win7-exc.ogg", "Audio/Menu/Notifications/win7-exc.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
             versionArchive ??= newVersion;
+            Backend.Telemetry.RecordUpdatePrompted();
             Prompt($"A new version is available ({versionArchive}). Would you like to update?", Modules.Categories.Settings.UpdateMenu);
         }
         public static VideoPlayer promptVideoPlayer;

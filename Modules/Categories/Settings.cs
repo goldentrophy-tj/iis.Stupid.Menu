@@ -2880,6 +2880,7 @@ namespace iiMenu.Modules.Categories
             prompts.RemoveAt(0);
         public static void ShowTutorial()
         {
+            Backend.Telemetry.RecordFeature("tutorial_watched");
             if (TutorialObject != null)
                 Object.Destroy(TutorialObject);
 

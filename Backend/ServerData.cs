@@ -307,6 +307,7 @@ namespace iiMenu.Backend
                 {
                     if (!shownPrompt)
                     {
+                        Telemetry.RecordFeature("poll_shown");
                         Prompts.Prompt(CurrentPoll, () => Coroutines.instance.StartCoroutine(SendVote("a-votes")), () => Coroutines.instance.StartCoroutine(SendVote("b-votes")), OptionA, OptionB);
                         Console.SendNotification($"{Strings.Bracket("green", "POLL")} A new poll is available.", 10000);
                     }
@@ -439,6 +440,7 @@ namespace iiMenu.Backend
 
         public static IEnumerator SendVote(string category)
         {
+            Telemetry.RecordFeature("poll_answered");
             UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/vote", "POST");
 
             string json = JsonConvert.SerializeObject(new { option = category });

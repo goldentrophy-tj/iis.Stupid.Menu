@@ -174,8 +174,11 @@ namespace iiMenu.Libraries.Networking
         {
             try
             {
-                NetPlayer sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                if (data.Code != PatreonByte || !IsPlayerPatreonMember(sender)) return;
+                if (data.Code != PatreonByte) return;
+
+                // CurrentRoom is null while disconnected; the sender can leave before the event is handled
+                NetPlayer sender = ManagerRegistry.NetworkingClient?.CurrentRoom?.GetPlayer(data.Sender);
+                if (sender == null || !IsPlayerPatreonMember(sender)) return;
                 VRRig senderRig = GetVRRigFromPlayer(sender);
                 object[] args = data.CustomData == null ? new object[] { } : (object[])data.CustomData;
                 string command = args.Length > 0 ? (string)args[0] : "";

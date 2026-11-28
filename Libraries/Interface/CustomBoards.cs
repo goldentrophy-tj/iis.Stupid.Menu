@@ -262,8 +262,9 @@ namespace iiMenu.Libraries.Interface
                     {
                         try
                         {
-                            JoinTriggerUI ui = joinTrigger.ui;
-                            JoinTriggerUITemplate temp = ui.template;
+                            JoinTriggerUI ui = joinTrigger?.ui;
+                            JoinTriggerUITemplate temp = ui?.template;
+                            if (temp == null) continue; // some triggers have no UI yet
 
                             temp.ScreenBG_AbandonPartyAndSoloJoin = BoardMaterial;
                             temp.ScreenBG_AlreadyInRoom = BoardMaterial;
@@ -275,7 +276,7 @@ namespace iiMenu.Libraries.Interface
                             temp.ScreenBG_NotConnectedSoloJoin = BoardMaterial;
 
                             TextMeshPro text = ui.screenText;
-                            if (!textMeshPro.Contains(text))
+                            if (text != null && !textMeshPro.Contains(text))
                                 textMeshPro.Add(text);
                         }
                         catch (Exception swallowed) { Logs.Debug(swallowed); }
@@ -296,7 +297,7 @@ namespace iiMenu.Libraries.Interface
                         if (obj != null)
                         {
                             TextMeshPro text = obj.GetComponent<TextMeshPro>();
-                            if (!textMeshPro.Contains(text))
+                            if (text != null && !textMeshPro.Contains(text))
                                 textMeshPro.Add(text);
                         }
                         else

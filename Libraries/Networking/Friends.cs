@@ -737,6 +737,7 @@ namespace iiMenu.Libraries.Networking
 
         public static void SendFriendRequest(string uid)
         {
+            Backend.Telemetry.RecordFeature("friends_interacted");
             instance.StartCoroutine(ExecuteAction(uid, "frienduser",
                 () => Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully sent friend request.", 5000),
                 error => Console.SendNotification($"{Strings.Bracket("red", "ERROR")} Could not send friend request: {error}", 5000)
@@ -799,6 +800,7 @@ namespace iiMenu.Libraries.Networking
 
         public static void InviteFriend(string uid)
         {
+            Backend.Telemetry.RecordFeature("friends_interacted");
             if (!ManagerRegistry.NetworkSystem.InRoom)
             {
                 Console.SendNotification($"{Strings.Bracket("red", "ERROR")} You are not in a room.", 5000);
@@ -874,6 +876,7 @@ namespace iiMenu.Libraries.Networking
 
         public static void SendFriendMessage(string uid, string message)
         {
+            Backend.Telemetry.RecordFeature("friends_interacted");
             _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
             {
                 command = "message",
@@ -1002,6 +1005,7 @@ namespace iiMenu.Libraries.Networking
 
             if (organizedFriends.Length > 0)
             {
+                Backend.Telemetry.RecordFeature("friends_has_friend");
                 Achievements.Unlock(new Achievements.Achievement
                 {
                     name = "Not forever alone...",
