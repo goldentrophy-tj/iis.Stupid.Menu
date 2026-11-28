@@ -397,6 +397,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Advanced Arraylist", enableMethod =() => advancedArraylist = true, disableMethod =() => advancedArraylist = false, toolTip = "Updates the FPS Counter less, making it easier to read.", legal = true},
                 new Module { name = "Flip Arraylist", enableMethod =() => flipArraylist = true, disableMethod =() => flipArraylist = false, toolTip = "Flips the arraylist at the top of the screen.", legal = true},
+                new Module { name = "Flip Notifications", enableMethod =() => flipNotifications = true, disableMethod =() => flipNotifications = false, toolTip = "Moves the notifications to the other side of the screen.", legal = true},
 
                 new Module { name = "Slow FPS Counter", enableMethod =() => fpsCountTimed = true, disableMethod =() => fpsCountTimed = false, toolTip = "Updates the FPS Counter less, making it easier to read.", legal = true},
                 new Module { name = "Average FPS Counter", enableMethod =() => fpsCountAverage = true, disableMethod =() => fpsCountAverage = false, toolTip = "Smooths out the FPS Counter, making it easier to read.", legal = true},

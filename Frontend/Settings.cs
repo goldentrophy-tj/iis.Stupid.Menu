@@ -126,6 +126,7 @@ namespace iiMenu.Frontend
         public static int pageButtonType = 1;
         public static bool hideBrackets;
         public static bool flipArraylist;
+        public static bool flipNotifications;
         public static bool hidePointer;
         public static bool rockWatermark = true;
         public static bool disableWatermark;

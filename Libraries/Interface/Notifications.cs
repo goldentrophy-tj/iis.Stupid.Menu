@@ -173,7 +173,8 @@ namespace iiMenu.Libraries.Interface
                     notificationText.SafeSetFont(activeFont);
                     notificationText.SafeSetFontStyle(activeFontStyle);
                     notificationText.SafeSetFontSize(notificationScale);
-                    notificationText.rectTransform.localPosition = new Vector3(-1f, disableNotifications ? -100f : -1f, -0.5f);
+                    notificationText.rectTransform.localPosition = new Vector3(-1f, disableNotifications ? -100f : -1f, flipNotifications ? 0.5f : -0.5f);
+                    notificationText.alignment = flipNotifications ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
                     notificationText.Chams();
 
                     informationText.SafeSetFont(activeFont);
