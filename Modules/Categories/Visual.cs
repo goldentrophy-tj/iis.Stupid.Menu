@@ -254,6 +254,8 @@ namespace iiMenu.Modules.Categories
 
         public static void ApplyTracerThickness(int steps) => tracerWidth = steps * 0.0025f;
         public static void ApplyVisualTransparency(int tenths) => visualAlpha = tenths / 10f;
+        public static float breadcrumbLength = 10f;
+        public static void ApplyBreadcrumbLength(int seconds) => breadcrumbLength = seconds;
 
         private static void StyleTracer(LineRenderer line, Color color)
         {
@@ -5308,7 +5310,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
             {
@@ -5325,7 +5326,7 @@ namespace iiMenu.Modules.Categories
                     }
 
                     trail.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    trail.time = shortBreadcrumbs ? 1f : 10f;
+                    trail.time = breadcrumbLength;
 
                     breadcrumbs.Add(rig, trail);
                 }
@@ -5359,7 +5360,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
@@ -5377,7 +5377,7 @@ namespace iiMenu.Modules.Categories
                     }
 
                     trail.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    trail.time = shortBreadcrumbs ? 1f : 10f;
+                    trail.time = breadcrumbLength;
 
                     breadcrumbs.Add(rig, trail);
                 }
@@ -5416,7 +5416,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
 
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer target = hunt.GetTargetOf(Networking.LocalPlayer);
@@ -5436,7 +5435,7 @@ namespace iiMenu.Modules.Categories
                     }
 
                     trail.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    trail.time = shortBreadcrumbs ? 1f : 10f;
+                    trail.time = breadcrumbLength;
 
                     breadcrumbs.Add(rig, trail);
                 }

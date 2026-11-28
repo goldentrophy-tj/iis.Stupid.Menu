@@ -179,7 +179,7 @@ namespace iiMenu.Modules.Classes
                 GunPointer = GameObject.CreatePrimitive(PrimitiveType.Sphere);
 
             GunPointer.SetActive(true);
-            GunPointer.transform.localScale = (smallGunPointer ? new Vector3(0.1f, 0.1f, 0.1f) : new Vector3(0.2f, 0.2f, 0.2f)) * (scaleWithPlayer ? References.Player.scale : 1f);
+            GunPointer.transform.localScale = Vector3.one * gunPointerSize * (scaleWithPlayer ? References.Player.scale : 1f);
             GunPointer.transform.position = EndPosition;
 
             Renderer PointerRenderer = GunPointer.GetComponent<Renderer>();
@@ -187,7 +187,9 @@ namespace iiMenu.Modules.Classes
             if (PointerRenderer.sharedMaterial.shader.name != "GUI/Text Shader")
                 PointerRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
 
-            PointerRenderer.material.color = gunLocked || GetGunInput(true) ? buttonColors[1].GetCurrentColor() : buttonColors[0].GetCurrentColor();
+            Color pointerColor = gunLocked || GetGunInput(true) ? buttonColors[1].GetCurrentColor() : buttonColors[0].GetCurrentColor();
+            pointerColor.a = gunAlpha;
+            PointerRenderer.material.color = pointerColor;
 
             if (disableGunPointer)
                 PointerRenderer.enabled = false;
@@ -216,10 +218,14 @@ namespace iiMenu.Modules.Classes
             GunLine.gameObject.SetActive(true);
             if (GunLine.material.shader.name != "GUI/Text Shader")
                 GunLine.material.shader = GameObj.FindShader("GUI/Text Shader");
-            GunLine.startColor = backgroundColor.GetCurrentColor();
-            GunLine.endColor = backgroundColor.GetCurrentColor(0.5f);
-            GunLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
-            GunLine.endWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
+            Color lineStart = backgroundColor.GetCurrentColor();
+            Color lineEnd = backgroundColor.GetCurrentColor(0.5f);
+            lineStart.a = gunAlpha;
+            lineEnd.a = gunAlpha;
+            GunLine.startColor = lineStart;
+            GunLine.endColor = lineEnd;
+            GunLine.startWidth = gunLineWidth * (scaleWithPlayer ? References.Player.scale : 1f);
+            GunLine.endWidth = gunLineWidth * (scaleWithPlayer ? References.Player.scale : 1f);
             GunLine.useWorldSpace = true;
             if (smoothLines)
             {
@@ -462,7 +468,13 @@ namespace iiMenu.Modules.Classes
         public static Vector3 MidVelocity;
 
         public static bool SmoothGunPointer;
-        public static bool smallGunPointer;
+        // Set by the Change Gun Pointer Size, Change Gun Line Width and Change Gun Transparency settings
+        public static float gunPointerSize = 0.1f;
+        public static float gunLineWidth = 0.025f;
+        public static float gunAlpha = 1f;
+        public static void ApplyGunPointerSize(int hundredths) => gunPointerSize = hundredths / 100f;
+        public static void ApplyGunLineWidth(int steps) => gunLineWidth = steps * 0.0025f;
+        public static void ApplyGunTransparency(int tenths) => gunAlpha = tenths / 10f;
         public static bool disableGunPointer;
         public static bool disableGunLine;
         public static bool SwapGunHand;

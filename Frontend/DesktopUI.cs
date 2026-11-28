@@ -296,6 +296,13 @@ namespace iiMenu.Frontend
                 watermark.gameObject.SetActive(!disableWatermark && !hidePCWatermark);
             }
 
+            if (controlBackground != null) controlBackground.rectTransform.localScale = Vector3.one * pcUIScale[0];
+            if (arraylist != null) arraylist.rectTransform.localScale = Vector3.one * pcUIScale[1];
+            if (roomStatus != null) roomStatus.rectTransform.localScale = Vector3.one * pcUIScale[2];
+            if (versionLabel != null) versionLabel.rectTransform.localScale = Vector3.one * pcUIScale[3];
+            if (watermark != null) watermark.rectTransform.localScale = Vector3.one * pcUIScale[4];
+            if (debugUI != null) debugUI.transform.localScale = Vector3.one * pcUIScale[5];
+
             if (textOnRight != disableWatermark)
             {
                 textOnRight = disableWatermark;

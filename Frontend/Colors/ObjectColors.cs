@@ -70,7 +70,7 @@ namespace iiMenu.Frontend.Colors
 
             if (!Frontend.Settings.transparentMenu) return;
             Color color = targetRenderer.sharedMaterial.color;
-            color.a = 0.5f;
+            color.a = Frontend.Settings.menuAlpha;
             targetRenderer.material.color = color;
         }
 

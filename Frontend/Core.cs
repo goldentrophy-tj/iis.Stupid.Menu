@@ -1669,7 +1669,7 @@ result = result.Where(b => b.legal || b.label);
 
                 // Same half transparency ObjectColors gives the buttons, so the click does not flash fully opaque
                 if (transparentMenu)
-                    clickColor.a = 0.5f;
+                    clickColor.a = menuAlpha;
 
                 render.material.color = clickColor;
 
@@ -1822,14 +1822,14 @@ result = result.Where(b => b.legal || b.label);
             AddRef(customMenuBackgroundImage); AddRef(customWatermark); AddRef(iiMenu.Frontend.Resources.Fonts.activeFont);
 
             Add(themeType); Add(arrowType); Add(menuShape); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
-            Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuScale.GetHashCode());
+            Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuAlpha.GetHashCode()); Add(menuScale.GetHashCode());
             Add(overflowTextScale.GetHashCode()); Add(ButtonDistance.GetHashCode()); Add(animationSpeed.GetHashCode());
             AddString(inputTextColor); AddString(customMenuName);
 
             bool[] flags =
             {
                 thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
-                transparentMenu, crystallizeMenu, outlineMenu, outlineText, underlineText, strikethroughText, smallCapsText,
+                crystallizeMenu, outlineMenu, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, legacyGradients, animatedTitle, gradientTitle, pageScrolling,

@@ -105,7 +105,8 @@ namespace iiMenu.Frontend
         public static bool hideTitle;
         public static bool flipMenu;
         public static bool shinyMenu;
-        public static bool transparentMenu;
+        public static float menuAlpha = 1f;
+        public static bool transparentMenu => menuAlpha < 0.999f;
         public static bool crystallizeMenu;
         public static bool outlineMenu;
         // null means the outline follows the theme colors.
@@ -132,6 +133,8 @@ namespace iiMenu.Frontend
         public static bool hidePCControls;
         public static bool hidePCRoomStatus;
         public static bool hidePCArraylist;
+        // PC UI part scales: control panel, arraylist, room status, build label, watermark, info screen
+        public static readonly float[] pcUIScale = { 1f, 1f, 1f, 1f, 1f, 1f };
         public static bool noAutoSizeText;
         public static float overflowTextScale = 1f;
         public static float menuThickness = 1f;
