@@ -776,13 +776,9 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
             },
 
-            [FortniteEmotes.Category] = FortniteEmotes.BuildModules(),
-
             ["Movement Mods"] = new[]
             {
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
-
-                new Module { name = "Fortnite Emotes", method = FortniteEmotes.Open, isTogglable = false, toolTip = "Opens the Fortnite emotes. The first time it offers to download the emote assets." },
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},
@@ -950,6 +946,8 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Air", displayName = "Disable Wind Barriers", aliases = new[] { "Disable Air" }, enableMethod =() => { ForceVolumes.enabled = true; GetObject("Environment Objects/LocalObjects_Prefab/Forest/Environment/Forest_ForceVolumes/").SetActive(false); GetObject("Environment Objects/LocalObjects_Prefab/ForestToHoverboard/TurnOnInForestAndHoverboard/ForestDome_CollisionOnly").SetActive(false); }, disableMethod =() => { ForceVolumes.enabled = false; GetObject("Environment Objects/LocalObjects_Prefab/Forest/Environment/Forest_ForceVolumes/").SetActive(true); GetObject("Environment Objects/LocalObjects_Prefab/ForestToHoverboard/TurnOnInForestAndHoverboard/ForestDome_CollisionOnly").SetActive(true); }, toolTip = "Disables the wind barriers in every map." },
 
             },
+
+            [Movement.FortniteEmotes.Category] = Movement.FortniteEmotes.BuildModules(),
             ["Rig Mods"] = new[]
             {
                 new Module { name = "Exit Rig Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
@@ -1030,6 +1028,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Freeze Body Rotation {Bracket("green", "G")}", method = Rig.FreezeBodyRotation, disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Freezes your body rotation in place, but not your head, when holding <color=green>grip</color>."},
                 new Module { name = $"Auto Dance {Bracket("green", "A")}", aliases = new[] { "Emote" }, method = Rig.AutoDance, toolTip = "Makes you dance when holding <color=green>A</color>."},
                 new Module { name = $"Auto Griddy {Bracket("green", "A")}", method = Rig.AutoGriddy, toolTip = "Makes you griddy when holding <color=green>A</color>."},
+                new Module { name = "Fortnite Emotes", method = Movement.FortniteEmotes.Open, isTogglable = false, toolTip = "Opens the Fortnite emotes." },
                 new Module { name = $"Auto T Pose {Bracket("green", "A")}", displayName = $"T Pose {Bracket("green", "A")}", method = Rig.AutoTPose, toolTip = "Makes you t pose when holding <color=green>A</color>. Good for fly trolling."},
                 new Module { name = $"Helicopter {Bracket("green", "A")}", method = Rig.Helicopter, toolTip = "Turns you into a helicopter when holding <color=green>A</color>."},
                 new Module { name = $"Beyblade {Bracket("green", "A")}", method = Rig.Beyblade, toolTip = "Turns you into a beyblade when holding <color=green>A</color>."},
