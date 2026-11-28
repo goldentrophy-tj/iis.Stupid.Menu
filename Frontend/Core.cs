@@ -1256,7 +1256,11 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.parent = menuLayout;
             gameObject.transform.localRotation = Quaternion.identity;
             gameObject.transform.localPosition = toOut.transform.localPosition;
-            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f);
+            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f) * menuOutlineAmount;
+
+            // The background can be a sphere, cylinder etc. The outline has to be the same shape, not a cube
+            if (toOut == menuBackground && menuShape > 0 && !roundMenu)
+                gameObject.GetComponent<MeshFilter>().sharedMesh = toOut.GetComponent<MeshFilter>().sharedMesh;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
             colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
@@ -1274,7 +1278,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.parent = toOut.transform.parent;
             gameObject.transform.localRotation = toOut.transform.localRotation;
             gameObject.transform.localPosition = toOut.transform.localPosition;
-            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f);
+            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f) * menuOutlineAmount;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
             colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
@@ -1284,7 +1288,7 @@ result = result.Where(b => b.legal || b.label);
         {
             Outline outline = canvasObject.gameObject.AddComponent<Outline>();
             outline.effectColor = outlineColor;
-            outline.effectDistance = new Vector2(0.001f, 0.001f);
+            outline.effectDistance = new Vector2(0.001f, 0.001f) * textOutlineAmount;
             outline.useGraphicAlpha = true;
         }
 
@@ -1424,12 +1428,10 @@ result = result.Where(b => b.legal || b.label);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
+            // Never Destroy the old meshes: pieces of the live menu (including ones built a moment ago) still use them,
+            // and Destroy would make those pieces vanish. Dropping the references is enough to keep the cache bounded.
             if (roundedMenuMeshes.Count > 200)
-            {
-                foreach (Mesh old in roundedMenuMeshes.Values)
-                    if (old != null) Destroy(old);
                 roundedMenuMeshes.Clear();
-            }
 
             return roundedMenuMeshes[key] = mesh;
         }
@@ -1612,9 +1614,38 @@ result = result.Where(b => b.legal || b.label);
             Destroy(menuTransform.gameObject);
         }
 
+        // Marks a button whose click animation is running. A newer click bumps id, which makes the older animation stop.
+        public class ClickToken : MonoBehaviour
+        {
+            public int id;
+            public bool active;
+        }
+
         public static IEnumerator ButtonClick(int buttonIndex, Renderer render)
         {
             lastClickedName = "";
+
+            ClickToken token = render != null ? render.gameObject.GetOrAddComponent<ClickToken>() : null;
+            int clickId = 0;
+            if (token != null)
+            {
+                clickId = ++token.id;
+                token.active = true;
+            }
+
+            try
+            {
+                yield return ButtonClickRoutine(buttonIndex, render, token, clickId);
+            }
+            finally
+            {
+                if (token != null && token.id == clickId)
+                    token.active = false;
+            }
+        }
+
+        private static IEnumerator ButtonClickRoutine(int buttonIndex, Renderer render, ClickToken token, int clickId)
+        {
             float elapsedTime = 0f;
             float duration = AnimationTime(0.1f);
 
@@ -1628,7 +1659,7 @@ result = result.Where(b => b.legal || b.label);
 
             while (elapsedTime < duration)
             {
-                if (render == null) yield break;
+                if (render == null || (token != null && token.id != clickId)) yield break;
 
                 Color clickColor = Color.Lerp(
                     buttonColors[from].GetCurrentColor(),
@@ -1646,10 +1677,14 @@ result = result.Where(b => b.legal || b.label);
                 yield return null;
             }
 
-            if (render == null) yield break;
+            if (render == null || (token != null && token.id != clickId)) yield break;
 
             ObjectColors colorChanger = render.gameObject.AddComponent<ObjectColors>();
             colorChanger.colors = buttonColors[buttonIndex < 0 && swapButtonColors ? 1 : 0];
+
+            iiMenu.Frontend.Classes.ButtonCollider owner = render.GetComponent<iiMenu.Frontend.Classes.ButtonCollider>();
+            if (owner != null)
+                owner.appliedColors = null; // forces the next refresh to apply the real state
 
             if (roundMenu)
             {
@@ -1711,7 +1746,7 @@ result = result.Where(b => b.legal || b.label);
 
             if (outlineText && canOutline)
             {
-                const float outlineWidth = 0.2f;
+                float outlineWidth = 0.2f * textOutlineAmount;
 
                 if (!Mathf.Approximately(tmp.outlineWidth, outlineWidth))
                     tmp.outlineWidth = outlineWidth;
@@ -1741,6 +1776,158 @@ result = result.Where(b => b.legal || b.label);
         {
             if (outlineText)
                 OutlineCanvasObject(canvasObject);
+        }
+
+        // Optimized Loading
+        // A plain mod toggle only changes which buttons are lit, so recolor the buttons that are already there. The menu
+        // is rebuilt from scratch whenever anything that shapes it (page, category, settings, prompts) differs from
+        // when it was built. A wrong refresh leaves stale buttons on screen, so every doubt returns false.
+        public static Module[] lastRenderButtons;
+        public static string builtSignature;
+
+        public static void SoftReloadMenu()
+        {
+            if (!legacyMenuLoading && TrySoftRefresh())
+                return;
+
+            ReloadMenu();
+        }
+
+        public static string MenuSignature()
+        {
+            int h = 17;
+            void Add(int value) { unchecked { h = h * 31 + value; } }
+            void AddRef(object value) => Add(value == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value));
+            void AddString(string value) => Add(value == null ? 0 : value.GetHashCode());
+
+            string category = Manager.CurrentCategoryName;
+            AddString(category);
+            if (Manager.modules.TryGetValue(category, out Module[] list))
+            {
+                AddRef(list);
+                foreach (Module module in list)
+                    AddString(module?.name);
+            }
+
+            Add(pageNumber); Add(pageOffset); Add(PageSize); Add(buttonOffset);
+            Add(isSearching ? 1 : 0); AddString(keyboardInput); Add(inTextInput ? 1 : 0);
+            AddRef(CurrentPrompt);
+            Add(quickActions.Count); Add(favorites.Count); Add(skipButtons.Count);
+            Add(Manager.GetIndex("Alphabetize Menu")?.enabled == true ? 1 : 0);
+            Add(ServerData.OutdatedVersion ? 1 : 0); Add(acceptedDonations ? 1 : 0);
+
+            AddRef(backgroundColor); AddRef(menuBackgroundColor); AddRef(outlineMenuGradient);
+            AddRef(buttonColors[0]); AddRef(buttonColors[1]);
+            for (int i = 0; i < textColors.Length; i++) AddRef(textColors[i]);
+            AddRef(customMenuBackgroundImage); AddRef(customWatermark); AddRef(iiMenu.Frontend.Resources.Fonts.activeFont);
+
+            Add(themeType); Add(arrowType); Add(menuShape); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
+            Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuScale.GetHashCode());
+            Add(overflowTextScale.GetHashCode()); Add(ButtonDistance.GetHashCode()); Add(animationSpeed.GetHashCode());
+            AddString(inputTextColor); AddString(customMenuName);
+
+            bool[] flags =
+            {
+                thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
+                transparentMenu, crystallizeMenu, outlineMenu, outlineText, underlineText, strikethroughText, smallCapsText,
+                innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
+                rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
+                horizontalGradients, scrollingGradients, legacyGradients, animatedTitle, gradientTitle, pageScrolling,
+                incrementalButtons, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
+                homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
+                adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros
+            };
+            foreach (bool flag in flags)
+                Add(flag ? 1 : 0);
+
+            return h.ToString();
+        }
+
+        private static bool TrySoftRefresh()
+        {
+            try
+            {
+                if (menu == null || menuLayout == null || lastRenderButtons == null || builtSignature == null) return false;
+                if (clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
+
+                string category = Manager.CurrentCategoryName;
+                if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods") return false;
+
+                // A round button built transparent stays hidden for good, and a dynamic gradient is baked into the material, so both states have to agree
+                if (roundMenu && buttonColors[0].transparent != buttonColors[1].transparent) return false;
+                if (dynamicGradients && (buttonColors[0].IsFlat() != buttonColors[1].IsFlat() || buttonColors[0].transparent != buttonColors[1].transparent)) return false;
+                if (incrementalButtons && lastRenderButtons.Any(button => button != null && button.incremental)) return false;
+
+                if (MenuSignature() != builtSignature) return false;
+
+                // Check everything first so a refusal never leaves the menu half updated
+                var buttons = new List<iiMenu.Frontend.Classes.ButtonCollider>();
+                foreach (iiMenu.Frontend.Classes.ButtonCollider collider in menuLayout.GetComponentsInChildren<iiMenu.Frontend.Classes.ButtonCollider>(true))
+                {
+                    if (!collider.tracked) continue;
+
+                    Module module = Manager.GetIndex(collider.relatedText);
+                    if (module == null || collider.GetComponent<Renderer>() == null) return false;
+                    if (Modules.Categories.Settings.IsPingedSetting(module.name)) return false;
+
+                    buttons.Add(collider);
+                }
+
+                if (buttons.Count == 0) return false;
+
+                foreach (iiMenu.Frontend.Classes.ButtonCollider collider in buttons)
+                {
+                    Module module = Manager.GetIndex(collider.relatedText);
+                    Renderer render = collider.GetComponent<Renderer>();
+
+                    ClickToken token = render.GetComponent<ClickToken>();
+                    if (token != null && token.active) continue;
+
+                    if (dynamicAnimations && lastClickedName == module.name)
+                    {
+                        // Same hand-off AddButton does for the button that was just pressed
+                        ObjectColors running = render.GetComponent<ObjectColors>();
+                        if (running != null)
+                        {
+                            running.enabled = false;
+                            Destroy(running);
+                        }
+
+                        collider.appliedColors = null;
+                        Coroutines.instance.StartCoroutine(ButtonClick(collider.buttonIndex, render));
+                        continue;
+                    }
+
+                    bool shouldSwap = swapButtonColors && collider.buttonIndex < 0;
+                    ExtGradient target = buttonColors[shouldSwap ^ module.enabled ? 1 : 0];
+                    if (collider.appliedColors == target) continue;
+
+                    ObjectColors colorChanger = render.GetComponent<ObjectColors>();
+                    if (colorChanger == null)
+                    {
+                        colorChanger = render.gameObject.AddComponent<ObjectColors>();
+                        colorChanger.colors = target;
+
+                        if (roundMenu)
+                        {
+                            render.enabled = false;
+                            colorChanger.overrideTransparency = false;
+                        }
+                    }
+                    else
+                        colorChanger.Rebind(target);
+
+                    collider.appliedColors = target;
+                }
+
+                Libraries.Networking.MenuNetworking.CapturePage(lastRenderButtons);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Logs.Debug(exception);
+                return false;
+            }
         }
 
         public static void ReloadMenu()

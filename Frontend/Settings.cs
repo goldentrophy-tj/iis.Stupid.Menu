@@ -136,6 +136,8 @@ namespace iiMenu.Frontend
         public static float overflowTextScale = 1f;
         public static float menuThickness = 1f;
         public static float roundingAmount = 1f;
+        public static float menuOutlineAmount = 1f;
+        public static float textOutlineAmount = 1f;
         public static bool customMenuBackground;
         public static bool menuTrail;
         public static bool adaptiveButtons = true;
@@ -255,6 +257,7 @@ namespace iiMenu.Frontend
         public static bool disableFpsCounter;
         public static bool disableReturnButton;
         public static bool homeButton;
+        public static bool legacyMenuLoading;
         public static bool enableDebugButton;
 
         public static bool ghostException;

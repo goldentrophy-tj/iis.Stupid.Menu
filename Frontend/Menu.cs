@@ -55,6 +55,9 @@ namespace iiMenu.Frontend
     {
         public static GameObject CreateMenu()
         {
+            lastRenderButtons = null;
+            builtSignature = null;
+
             if (clickGUI)
             {
                 menu = LoadObject<GameObject>("ClickGUI");
@@ -143,8 +146,8 @@ namespace iiMenu.Frontend
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
                 innerOutlineSegment.transform.localRotation = Quaternion.identity;
-                innerOutlineSegment.transform.localPosition = new Vector3(0f, -0.4840625f, 0f);
-                innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f, 0.98f);
+                innerOutlineSegment.transform.localPosition = new Vector3(0f, -(0.4873125f - 0.00325f * menuOutlineAmount), 0f);
+                innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f * menuOutlineAmount, 0.98f);
 
                 ObjectColors colorChanger = innerOutlineSegment.AddComponent<ObjectColors>();
                 colorChanger.colors = buttonColors[1];
@@ -153,8 +156,8 @@ namespace iiMenu.Frontend
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
                 innerOutlineSegment.transform.parent = menuBackground.transform;
                 innerOutlineSegment.transform.localRotation = Quaternion.identity;
-                innerOutlineSegment.transform.localPosition = new Vector3(0f, 0.4840625f, 0f);
-                innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f, 0.98f);
+                innerOutlineSegment.transform.localPosition = new Vector3(0f, 0.4873125f - 0.00325f * menuOutlineAmount, 0f);
+                innerOutlineSegment.transform.localScale = new Vector3(1.025f, 0.0065f * menuOutlineAmount, 0.98f);
 
                 colorChanger = innerOutlineSegment.AddComponent<ObjectColors>();
                 colorChanger.colors = buttonColors[1];
@@ -680,6 +683,8 @@ namespace iiMenu.Frontend
 
                     for (int i = 0; i < renderButtons.Length; i++)
                         AddButton((i + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i]);
+
+                    lastRenderButtons = renderButtons;
                 }
                 catch (Exception ex)
                 {
@@ -691,6 +696,9 @@ namespace iiMenu.Frontend
             FitInnerOutline();
 
             RecenterMenu();
+
+            if (lastRenderButtons != null)
+                builtSignature = MenuSignature();
 
             if (themeType == 48)
             {
@@ -743,6 +751,7 @@ namespace iiMenu.Frontend
         private static GameObject innerOutlineRing;
         private static Mesh ringMesh;
         private static Vector3 ringMeshSize;
+        private static float ringMeshAmount;
 
         // Rounded-rectangle corner points (y, z) in layout space. The radii match the corners RoundMenuObject gives the menu.
         public static List<Vector2> RoundedLoop(float halfY, float halfZ, float radiusY, float radiusZ)
@@ -775,7 +784,7 @@ namespace iiMenu.Frontend
         {
             float round = Settings.roundingAmount;
             List<Vector2> outer = RoundedLoop(halfY, halfZ, 0.0255f * round, 0.02f * round);
-            List<Vector2> inner = RoundedLoop(halfY - thickY, halfZ - thickZ, 0.0255f * round - thickY, 0.02f * round - thickZ);
+            List<Vector2> inner = RoundedLoop(halfY - thickY, halfZ - thickZ, Mathf.Max(0.001f, 0.0255f * round - thickY), Mathf.Max(0.001f, 0.02f * round - thickZ));
 
             List<Vector3> vertices = new List<Vector3>();
             foreach (List<Vector2> loop in new[] { outer, inner })
@@ -822,10 +831,11 @@ namespace iiMenu.Frontend
             {
                 // Same inset and thickness the straight strips use, taken from the background's final size.
                 Vector3 size = menuBackground.transform.localScale;
-                if (ringMesh == null || ringMeshSize != size)
+                if (ringMesh == null || ringMeshSize != size || ringMeshAmount != menuOutlineAmount)
                 {
-                    ringMesh = BuildRingMesh(size.x * 0.5125f, size.y * 0.4873f, size.z / 2f - 0.01f, 0.0065f * size.y, 0.005f);
+                    ringMesh = BuildRingMesh(size.x * 0.5125f, size.y * 0.4873f, size.z / 2f - 0.01f, 0.0065f * size.y * menuOutlineAmount, 0.005f * menuOutlineAmount);
                     ringMeshSize = size;
+                    ringMeshAmount = menuOutlineAmount;
                 }
 
                 innerOutlineRing.transform.localPosition = menuBackground.transform.localPosition;
@@ -839,8 +849,8 @@ namespace iiMenu.Frontend
                     continue;
 
                 float side = Mathf.Sign(end.localPosition.z);
-                end.localPosition = new Vector3(0f, 0f, side * (0.5f - 0.0125f / length));
-                end.localScale = new Vector3(end.localScale.x, end.localScale.y, 0.005f / length);
+                end.localPosition = new Vector3(0f, 0f, side * (0.5f - (0.01f + 0.0025f * menuOutlineAmount) / length));
+                end.localScale = new Vector3(end.localScale.x, end.localScale.y, 0.005f * menuOutlineAmount / length);
             }
         }
 
@@ -886,6 +896,8 @@ namespace iiMenu.Frontend
 
                 ButtonCollider Button = buttonObject.AddComponent<ButtonCollider>();
                 Button.relatedText = method.name;
+                Button.tracked = true;
+                Button.buttonIndex = buttonIndex;
 
                 if (incrementalButtons)
                 {
@@ -929,6 +941,8 @@ namespace iiMenu.Frontend
                 {
                     ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
                     colorChanger.colors = buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
+                    if (Button != null)
+                        Button.appliedColors = colorChanger.colors;
 
                     if (joystickMenu && buttonIndex == joystickButtonSelected)
                     {

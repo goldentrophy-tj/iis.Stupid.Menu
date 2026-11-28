@@ -209,6 +209,22 @@ namespace iiMenu.Frontend
             text.alignment = mirror ? TextAlignmentOptions.BottomRight : layout.alignment;
         }
 
+        // Outline Text also outlines the PC UI text. Only the outline is touched, not the spacing the VR menu text gets.
+        private static void ApplyTextOutline(TMP_Text text)
+        {
+            if (text == null) return;
+
+            Material material = text.fontSharedMaterial;
+            if (material == null || !material.HasProperty(ShaderUtilities.ID_OutlineWidth) || !material.HasProperty(ShaderUtilities.ID_OutlineColor)) return;
+
+            float width = outlineText ? 0.2f * textOutlineAmount : 0f;
+            if (!Mathf.Approximately(text.outlineWidth, width))
+                text.outlineWidth = width;
+
+            if (outlineText && text.outlineColor != outlineColor)
+                text.outlineColor = outlineColor;
+        }
+
         private static void ApplyPanelOutline(Graphic graphic, Color color)
         {
             if (graphic == null) return;
@@ -308,7 +324,12 @@ namespace iiMenu.Frontend
                 textObject.color = textColors[1].GetCurrentColor();
                 textObject.SafeSetFont(activeFont);
                 textObject.SafeSetFontStyle(activeFontStyle);
+                ApplyTextOutline(textObject);
             }
+
+            ApplyTextOutline(versionLabel);
+            ApplyTextOutline(roomStatus);
+            ApplyTextOutline(arraylist);
 
             foreach (var imageObject in imageObjects)
                 if (imageObject != null) imageObject.color = buttonColors[0].GetCurrentColor();
@@ -353,6 +374,7 @@ namespace iiMenu.Frontend
                     textObject.color = textColors[1].GetCurrentColor();
                     textObject.SafeSetFont(activeFont);
                     textObject.SafeSetFontStyle(activeFontStyle);
+                    ApplyTextOutline(textObject);
                 }
 
                 TextMeshProUGUI title = debugUI.transform.Find("Title")?.GetComponent<TextMeshProUGUI>();

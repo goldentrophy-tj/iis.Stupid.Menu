@@ -36,6 +36,11 @@ namespace iiMenu.Frontend.Classes
         public bool incremental;
         public bool positive;
 
+        // Set by Menu.AddButton. Optimized Loading uses these to recolor a button in place instead of rebuilding the menu.
+        public bool tracked;
+        public int buttonIndex;
+        public iiMenu.Frontend.Colors.ExtGradient appliedColors;
+
         public void OnTriggerEnter(Collider collider)
         {
             if (!(Time.time > buttonCooldown) ||

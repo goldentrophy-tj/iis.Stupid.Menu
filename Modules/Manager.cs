@@ -258,6 +258,8 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Usage Telemetry", enableMethod =() => Backend.Telemetry.SetDisabled(true), disableMethod =() => Backend.Telemetry.SetDisabled(false), toolTip = "Stops the menu from sending anonymous usage statistics and crash reports. See iidk.online/policy for exactly what is sent.", legal = true},
                 new Module { name = "Overflow Mode", enableMethod =() => noAutoSizeText = true, disableMethod =() => noAutoSizeText = false, toolTip = "Makes the entire menu's text overflow.", legal = true},
                 ButtonHelper.CreateNumeric("Change Menu Thickness", 1, 100, 10, Modules.Categories.Settings.ApplyMenuThickness, v => (v / 10f).ToString("0.0") + "x", "Changes how thick the menu is. The front stays where it is and the menu grows backwards. 1.0x is the default.", legal: true),
+                ButtonHelper.CreateNumeric("Change Menu Outline Amount", 1, 50, 10, Modules.Categories.Settings.ApplyMenuOutlineAmount, v => (v / 10f).ToString("0.0") + "x", "Changes how thick the menu outline is when Outline Menu is on. 1.0x is the default.", legal: true),
+                ButtonHelper.CreateNumeric("Change Text Outline Amount", 1, 50, 10, Modules.Categories.Settings.ApplyTextOutlineAmount, v => (v / 10f).ToString("0.0") + "x", "Changes how thick the text outline is when Outline Text is on. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change Rounding Amount", 1, 40, 10, Modules.Categories.Settings.ApplyRoundingAmount, v => (v / 10f).ToString("0.0") + "x", "Changes how round the corners are when Round Menu is on. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change Overflow Text Scale", 1, 30, 10, Modules.Categories.Settings.ApplyOverflowTextScale, v => (v / 10f).ToString("0.0") + "x", "Changes the text scale used by Overflow Mode. 1.0x is the default.", legal: true),
 
@@ -362,6 +364,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Menu Title", enableMethod =() => { buttonOffset = pageButtonType == 2 ? 1 : -1; hideTitle = true; }, method =() => { buttonOffset = pageButtonType == 2 ? 1 : -1; hideTitle = true; }, disableMethod =() => { buttonOffset = pageButtonType == 2 ? 2 : 0; hideTitle = false; }, toolTip = "Hides the menu title, allowing for more buttons per page.", legal = true},
                 new Module { name = "Disable Search Button", enableMethod =() => disableSearchButton = true, disableMethod =() => disableSearchButton = false, toolTip = "Disables the search button at the bottom of the menu.", legal = true},
                 new Module { name = "Home Button", enableMethod =() => homeButton = true, disableMethod =() => homeButton = false, toolTip = "Turns the return button into a home button that takes you straight to the home page. It goes back to a return button when you used a settings button to jump to a setting.", legal = true},
+                new Module { name = "Legacy Menu Loading", enableMethod =() => legacyMenuLoading = true, disableMethod =() => legacyMenuLoading = false, toolTip = "Rebuilds the whole menu every time you toggle a mod, like older versions did. By default the buttons are recolored in place and the menu only rebuilds when its layout changes.", legal = true},
                 new Module { name = "Disable Return Button", enableMethod =() => disableReturnButton = true, disableMethod =() => disableReturnButton = false, toolTip = "Disables the return button at the bottom of the menu.", legal = true},
                 new Module { name = "Disable Page Buttons", enableMethod = Modules.Categories.Settings.DisablePageButtons, disableMethod =() => disablePageButtons = false, toolTip = "Disables the page buttons. Recommended with Joystick Menu.", legal = true},
                 new Module { name = "Disable Page Number", enableMethod =() => noPageNumber = true, disableMethod =() => noPageNumber = false, toolTip = "Disables the current page number in the title text.", legal = true},
@@ -3991,7 +3994,7 @@ namespace iiMenu.Modules
             iiMenu.Libraries.Interface.Notifications.arraylistVersion++;
 
             if (!clickGUI)
-                ReloadMenu();
+                SoftReloadMenu();
         }
 
         public static void Toggle(Module buttonInfo, bool fromMenu = false, bool ignoreForce = false) =>
@@ -4200,7 +4203,7 @@ namespace iiMenu.Modules
                 Logs.LogError($"{buttonText} does not exist");
 
             if (!clickGUI && reload)
-                ReloadMenu();
+                SoftReloadMenu();
         }
 
         private static Module[] activeModules = Array.Empty<Module>();

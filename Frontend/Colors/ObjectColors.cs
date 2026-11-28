@@ -64,25 +64,7 @@ namespace iiMenu.Frontend.Colors
                 else
                 {
                     if (targetRenderer.sharedMaterial.shader.name != "Universal Render Pipeline/Unlit" && targetRenderer.sharedMaterial.mainTexture == null)
-                    {
-                        GradientColorKey[] points = colors.colors;
-                        if (Frontend.Settings.legacyGradients && points.Length > 2)
-                        {
-                            points = points[..^1];
-                            float span = points[^1].time;
-                            if (span > 0f)
-                                for (int i = 0; i < points.Length; i++)
-                                    points[i] = new GradientColorKey(points[i].color, points[i].time / span);
-                        }
-
-                        targetRenderer.material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
-                        {
-                            mainTexture = Extensions.Colors.GetGradientTexture(points)
-                        };
-
-                        if (Frontend.Settings.scrollingGradients)
-                            gameObject.GetOrAddComponent<ScrollMaterial>();
-                    }
+                        ApplyGradientMaterial();
                 }
             }
 
@@ -90,6 +72,39 @@ namespace iiMenu.Frontend.Colors
             Color color = targetRenderer.sharedMaterial.color;
             color.a = 0.5f;
             targetRenderer.material.color = color;
+        }
+
+        private void ApplyGradientMaterial()
+        {
+            GradientColorKey[] points = colors.colors;
+            if (Frontend.Settings.legacyGradients && points.Length > 2)
+            {
+                points = points[..^1];
+                float span = points[^1].time;
+                if (span > 0f)
+                    for (int i = 0; i < points.Length; i++)
+                        points[i] = new GradientColorKey(points[i].color, points[i].time / span);
+            }
+
+            targetRenderer.material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"))
+            {
+                mainTexture = Extensions.Colors.GetGradientTexture(points)
+            };
+
+            if (Frontend.Settings.scrollingGradients)
+                gameObject.GetOrAddComponent<ScrollMaterial>();
+        }
+
+        // Switches this component to another gradient without rebuilding the object it sits on
+        public void Rebind(ExtGradient newColors)
+        {
+            colors = newColors;
+            if (targetRenderer == null) return; // Start has not run yet and will pick the new colors up
+
+            if (Frontend.Settings.dynamicGradients && !colors.transparent && !colors.IsFlat())
+                ApplyGradientMaterial();
+
+            Update();
         }
 
         public Renderer targetRenderer;
