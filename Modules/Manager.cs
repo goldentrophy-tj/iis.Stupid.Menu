@@ -1686,6 +1686,7 @@ namespace iiMenu.Modules
                 new Module { name = "Custom Quest Score", method = Fun.CustomQuestScore, toolTip = "Gives you a custom quest score. You can change this in the settings.", settings = "Change Custom Quest Score"},
 
                 new Module { name = "Matchmaking Tier Spoof", method =() => Fun.SpoofRank(true, Fun.targetRank), disableMethod =() => Fun.SpoofRank(false), toolTip = "Spoofs your rank for competitive lobbies, letting you join higher or lower lobbies."},
+                new Module { name = "Player Platform Spoof", method = Fun.SpoofPlayerPlatform, disableMethod = Fun.RestorePlayerPlatform, toolTip = "Changes the platform in your custom properties to Quest." },
                 new Module { name = "Matchmaking Platform Spoof", method =() => Fun.SpoofPlatform(true, "Quest"), disableMethod =() => Fun.SpoofPlatform(false), toolTip = "Spoofs your platform for competitive lobbies, letting you join quest lobbies."},
 
                 new Module { name = "Badge Tier Spoof", method = Fun.SpoofBadge, disableMethod =() => RankedProgression.enabled = false, toolTip = "Spoofs your competitive badge, showing that you have a higher rank than you really do.", settings = "Change Badge Tier"},
