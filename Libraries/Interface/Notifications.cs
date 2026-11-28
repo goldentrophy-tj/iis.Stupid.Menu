@@ -253,10 +253,8 @@ namespace iiMenu.Libraries.Interface
                         for (int i = 0; i < sortedMods.Length; i++)
                         {
                             if (advancedArraylist)
-                                /* Flipped */
-                                sb.Append(flipArraylist ? $"..." : $"...").Append('\n');
+                                sb.Append(AdvancedArraylistLine(sortedMods[i], i, flipArraylist)).Append('\n');
                             else
-                                /* Normal  */
                                 sb.Append(sortedMods[i]).Append('\n');
                         }
                         arraylistText.SafeSetText(sb.ToString());
@@ -267,7 +265,8 @@ namespace iiMenu.Libraries.Interface
                     if (Time.time > updateArraylistColorTimer)
                     {
                         updateArraylistColorTimer = Time.time + 0.1f;
-                        arraylistText.color = Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor();
+                        // The advanced rows color themselves, and a tint on the text would also tint their bars and backings
+                        arraylistText.color = advancedArraylist ? Color.white : Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor();
                     }
                 }
                 else if (!arraylistText.text.IsNullOrEmpty())
@@ -300,6 +299,17 @@ namespace iiMenu.Libraries.Interface
                 canvas.layer = Manager.GetIndex("Hide Notifications on Camera").enabled ? 19 : 0;
             }
             catch (Exception e) { Logs.Log(e); }
+        }
+
+        // One advanced arraylist row: a gradient bar, a clear gap, then the text on its own translucent backing.
+        // The bar colors step down the list so the rows read as one continuous gradient line.
+        public static string AdvancedArraylistLine(string text, int index, bool flip)
+        {
+            string bar = $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(index * -0.1f))}> </mark>";
+            string gap = "<space=0.5em>";
+            string body = $"<mark=#000000B3> <color=#{ColorToHex(textColors[1].GetCurrentColor())}>{text}</color> </mark>";
+
+            return flip ? body + gap + bar : bar + gap + body;
         }
 
         public static void Send(string notificationText, int clearTime = -1)

@@ -2884,6 +2884,7 @@ namespace iiMenu.Modules.Categories
 
             orbAngle += Time.deltaTime * 1.6f;
 
+            Vector3 position = background.transform.position
                 + layout.up * (Mathf.Sin(orbAngle) * radiusY)
                 + layout.forward * (Mathf.Cos(orbAngle) * radiusZ)
                 + layout.right * (Mathf.Cos(orbAngle) * margin * 1.5f);

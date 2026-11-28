@@ -41,7 +41,7 @@ namespace iiMenu.Patches.Tagging
         public static int tagCount;
 
         private static void PlaySound(string name) =>
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/TagSounds/{name}.wav", $"{name}.wav", clip => clip.Play(Frontend.Settings.buttonClickVolume / 10f));
+            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/TagSounds/{name}.ogg", $"Audio/Mods/Fun/TagSounds/{name}.ogg", clip => clip.Play(Frontend.Settings.buttonClickVolume / 10f));
 
         public static void Postfix(NetPlayer player)
         {

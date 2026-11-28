@@ -407,9 +407,7 @@ namespace iiMenu.Frontend
             for (int i = 0; i < sortedMods.Length; i++)
             {
                 if (advancedArraylist)
-                    modListText += (flipArraylist ?
-                        $"<color=#{ColorToHex(textColors[1].GetCurrentColor())}>{sortedMods[i]} </color><mark=#{ColorToHex(buttonColors[1].GetCurrentColor(i * -0.1f))}> </mark>" :
-                        $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(i * -0.1f))}> </mark><color=#{ColorToHex(textColors[1].GetCurrentColor())}>{sortedMods[i]} </color>") + "\n";
+                    modListText += Libraries.Interface.Notifications.AdvancedArraylistLine(sortedMods[i], i, flipArraylist) + "\n";
                 else
                     modListText += sortedMods[i] + "\n";
             }

@@ -173,6 +173,18 @@ namespace iiMenu.Modules.Categories.Sound
                         }
                     }
                 }
+                else if (VoiceRecorder.enabled && BindMode > 0)
+                {
+                    // Armed sounds listen for the bind every frame, so they play with the menu closed
+                    soundButtons.Add(new Module
+                    {
+                        name = soundKey,
+                        displayName = soundName,
+                        method = () => PrepareModernBindAudio(soundPath, soundName.Hash()),
+                        disableMethod = () => StopSoundboardSound(soundName.Hash()),
+                        toolTip = $"Arms {soundName}. Press your sound binding to play it, even with the menu closed."
+                    });
+                }
                 else if (VoiceRecorder.enabled)
                 {
                     Module buttonInfo = null;
@@ -609,6 +621,35 @@ namespace iiMenu.Modules.Categories.Sound
                 }
             }
         }
+        private static readonly Dictionary<string, bool> bindHeld = new Dictionary<string, bool>();
+
+        private static bool BindPressed() => BindMode > 0 && (new[] {
+            rightPrimary, rightSecondary, leftPrimary, leftSecondary, leftGrab, rightGrab,
+            leftTrigger > 0.5f, rightTrigger > 0.5f, leftJoystickClick, rightJoystickClick
+        })[BindMode - 1];
+
+        // Runs every frame while the sound is armed. Each sound tracks its own press so several can share one binding.
+        public static void PrepareModernBindAudio(string file, string hash)
+        {
+            bool pressed = BindPressed();
+            bindHeld.TryGetValue(hash, out bool wasPressed);
+            bindHeld[hash] = pressed;
+
+            if (!pressed || wasPressed)
+                return;
+
+            // A clip that already ended is still listed as active until it is stopped, so clear it before deciding
+            if (Audio.activeSounds.TryGetValue(hash, out Audio.SoundData data) && data.Clip != null && !data.Clip.Looping && data.Clip.CurrentTime >= data.Clip.Length)
+                StopSoundboardSound(hash);
+
+            if (OverlapAudio)
+                Fun.PlayAudio(file);
+            else if (Audio.activeSounds.ContainsKey(hash))
+                StopSoundboardSound(hash);
+            else
+                PlaySoundboardSound(file, hash, LoopAudio, false);
+        }
+
         public static void PrepareBindAudio(string file)
         {
             bool[] bindings = {
@@ -639,6 +680,10 @@ namespace iiMenu.Modules.Categories.Sound
             string filePath = GetGamePath() + $"/{PluginInfo.BaseDirectory}/Sounds";
             Files.Start(filePath);
         }
-        public static void ApplySoundBindings(int index) => BindMode = index;
+        public static void ApplySoundBindings(int index)
+        {
+            BindMode = index;
+            CachedButtons.Clear(); // the sound buttons are built differently per binding mode
+        }
     }
 }
