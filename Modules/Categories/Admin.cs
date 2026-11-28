@@ -21,7 +21,6 @@
 
 using Photon.Pun;
 using Photon.Realtime;
-using iiMenu.Backend;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -36,13 +35,11 @@ using UnityEngine;
 using static iiMenu.Core.Security;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Extensions.Players;
-using static iiMenu.Extensions.Random;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
-using static iiMenu.Libraries.Networking.LocalPlayer;
 using static iiMenu.Modules.Categories.Experimental;
 using static iiMenu.Modules.Classes.GunLibrary;
 using Console = iiMenu.Backend.Console;

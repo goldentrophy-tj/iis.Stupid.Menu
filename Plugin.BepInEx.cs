@@ -21,7 +21,6 @@
 
 using BepInEx;
 using iiMenu.Core;
-using iiMenu.Libraries.Core;
 using System.ComponentModel;
 
 namespace iiMenu

@@ -59,7 +59,6 @@ using static iiMenu.Modules.Categories.Overpowered;
 using static iiMenu.Modules.Classes.GunLibrary;
 using static iiMenu.Modules.Manager;
 using Audio = iiMenu.Modules.Categories.Sound.Audio;
-using Console = iiMenu.Backend.Console;
 using Random = UnityEngine.Random;
 using Soundboard = iiMenu.Modules.Categories.Sound.Soundboard;
 

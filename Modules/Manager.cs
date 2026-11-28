@@ -85,7 +85,6 @@ using static iiMenu.Libraries.Networking.Rooms;
 using static iiMenu.Modules.Categories.Settings;
 using static iiMenu.Modules.Classes.GunLibrary;
 using Audio = iiMenu.Modules.Categories.Sound.Audio;
-using Console = iiMenu.Backend.Console;
 using Microphone = iiMenu.Modules.Categories.Sound.Microphone;
 using Random = UnityEngine.Random;
 using Room = iiMenu.Modules.Categories.Room;

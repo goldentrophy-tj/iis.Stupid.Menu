@@ -21,7 +21,6 @@
 
 using GorillaNetworking;
 using Photon.Pun;
-using Photon.Realtime;
 using PlayFab;
 using PlayFab.ClientModels;
 using iiMenu.Core;
@@ -40,7 +39,6 @@ using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
 using static iiMenu.Modules.Categories.Fun;
-using Console = iiMenu.Backend.Console;
 using Manager = iiMenu.Modules.Manager;
 using Module = iiMenu.Modules.Module;
 using Random = UnityEngine.Random;

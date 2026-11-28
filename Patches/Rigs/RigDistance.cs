@@ -20,7 +20,6 @@
  */
 
 using HarmonyLib;
-using iiMenu.Backend;
 using iiMenu.Extensions;
 using UnityEngine;
 

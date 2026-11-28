@@ -19,12 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using ExitGames.Client.Photon;
 using GorillaLocomotion;
 using GorillaTagScripts.VirtualStumpCustomMaps;
 using Photon.Pun;
-using Photon.Realtime;
-using iiMenu.Backend;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
@@ -33,15 +30,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TMPro;
 using UnityEngine;
-using static iiMenu.Extensions.Players;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Networking.LocalPlayer;
-using Console = iiMenu.Backend.Console;
-using TextMeshPro = TMPro.TextMeshPro;
 
 namespace iiMenu.Modules.Categories
 {

@@ -26,7 +26,6 @@ using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Swimming;
 using GorillaNetworking;
-using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
 using iiMenu.Core;

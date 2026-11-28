@@ -21,7 +21,6 @@
 
 using HarmonyLib;
 using iiMenu.Core;
-using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using System;
 using System.Collections.Generic;

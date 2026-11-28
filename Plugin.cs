@@ -20,7 +20,6 @@
  */
 
 using iiMenu.Core;
-using iiMenu.Libraries.Core;
 using UnityEngine;
 
 namespace iiMenu

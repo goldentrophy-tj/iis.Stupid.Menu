@@ -23,7 +23,6 @@ using Photon.Pun;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Frontend.Classes;
-using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Networking;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;

@@ -22,7 +22,6 @@
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
-using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Language;
 using iiMenu.Modules;
 using System;

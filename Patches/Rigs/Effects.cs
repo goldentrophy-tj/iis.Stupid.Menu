@@ -20,7 +20,6 @@
  */
 
 using HarmonyLib;
-using iiMenu.Backend;
 
 namespace iiMenu.Patches.Rigs
 {

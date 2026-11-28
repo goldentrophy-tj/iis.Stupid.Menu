@@ -21,7 +21,6 @@
 
 using MelonLoader;
 using iiMenu.Core;
-using iiMenu.Libraries.Core;
 
 [assembly: MelonInfo(typeof(iiMenu.PluginMelonLoader), iiMenu.PluginInfo.Name, iiMenu.PluginInfo.Version, "Goldentrophy Software")]
 [assembly: MelonOptionalDependencies("BepInEx")]
