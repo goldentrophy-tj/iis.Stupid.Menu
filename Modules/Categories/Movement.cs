@@ -1005,6 +1005,96 @@ namespace iiMenu.Modules.Categories
                 Toggle("WASD Fly");
         }
 
+        private static void WASDLook()
+        {
+            Transform parentTransform = References.Player.GetControllerTransform(false).parent;
+
+            float turnSpeed = 250f;
+            float yaw = parentTransform.eulerAngles.y;
+
+            if (UnityInput.GetKey(Key.LeftArrow))
+                yaw -= turnSpeed * Time.deltaTime;
+            if (UnityInput.GetKey(Key.RightArrow))
+                yaw += turnSpeed * Time.deltaTime;
+            if (UnityInput.GetKey(Key.UpArrow))
+                wasdPitch -= turnSpeed * Time.deltaTime;
+            if (UnityInput.GetKey(Key.DownArrow))
+                wasdPitch += turnSpeed * Time.deltaTime;
+
+            if (Mouse.current.rightButton.isPressed)
+            {
+                if (!wasdDragging)
+                {
+                    wasdDragging = true;
+                    startX = yaw;
+                    startY = wasdPitch;
+                    subThingy = Mouse.current.position.value.x / Screen.width;
+                    subThingyZ = Mouse.current.position.value.y / Screen.height;
+                }
+
+                wasdPitch = startY - (Mouse.current.position.value.y / Screen.height - subThingyZ) * 360 * 1.33f;
+                yaw = startX + (Mouse.current.position.value.x / Screen.width - subThingy) * 360 * 1.33f;
+            }
+            else
+                wasdDragging = false;
+
+            wasdPitch = Mathf.Clamp(wasdPitch, -89f, 89f);
+            parentTransform.rotation = Quaternion.Euler(wasdPitch, yaw, 0f);
+
+            References.LocalRig.head.rigTarget.transform.rotation = References.HeadCollider.transform.rotation;
+        }
+
+        private static float nextWalkJump;
+
+        public static void EnableWalkSimulator()
+        {
+            float pitch = References.Player.GetControllerTransform(false).parent.eulerAngles.x;
+            wasdPitch = pitch > 180f ? pitch - 360f : pitch;
+            wasdDragging = false;
+            if (XRSettings.isDeviceActive && Time.time < timeMenuStarted + 1f)
+                Toggle("Walk Simulator");
+        }
+
+        public static void DisableWalkSimulator()
+        {
+            References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(0, 0, 0);
+            SetRightHandHeld(false);
+        }
+
+        public static void WalkSimulator()
+        {
+            if (menu)
+                return;
+
+            WASDLook();
+
+            Transform look = References.Player.GetControllerTransform(false).parent;
+            Vector3 forward = Vector3.ProjectOnPlane(look.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.ProjectOnPlane(look.right, Vector3.up).normalized;
+
+            Vector3 direction = Vector3.zero;
+            if (UnityInput.GetKey(Key.W)) direction += forward;
+            if (UnityInput.GetKey(Key.S)) direction -= forward;
+            if (UnityInput.GetKey(Key.D)) direction += right;
+            if (UnityInput.GetKey(Key.A)) direction -= right;
+
+            if (direction != Vector3.zero)
+                BotAddVelocity(direction.normalized * BotChaseSpeed * (UnityInput.GetKey(Key.LeftShift) ? 2f : 1f));
+
+            if (UnityInput.GetKey(Key.Space) && Time.time > nextWalkJump)
+            {
+                nextWalkJump = Time.time + 0.6f;
+                BotAddVelocity(Vector3.up * 4f);
+            }
+
+            SetRightHandHeld(Mouse.current.leftButton.isPressed);
+            ApplyHeldInput();
+
+            Transform head = BotHead;
+            References.Player.RightHand.controllerTransform.position = head.position + head.forward * 0.4f + head.right * 0.2f;
+            References.Player.LeftHand.controllerTransform.position = head.position + head.forward * 0.4f - head.right * 0.2f;
+        }
+
         public static void WASDFly()
         {
             bool stationary = !Manager.GetIndex("Disable Stationary WASD Fly").enabled;
@@ -1028,40 +1118,7 @@ namespace iiMenu.Modules.Categories
 
             if (!menu)
             {
-                Transform parentTransform = References.Player.GetControllerTransform(false).parent;
-
-                float turnSpeed = 250f;
-
-                float yaw = parentTransform.eulerAngles.y;
-
-                if (LeftArrow)
-                    yaw -= turnSpeed * Time.deltaTime;
-                if (RightArrow)
-                    yaw += turnSpeed * Time.deltaTime;
-                if (UpArrow)
-                    wasdPitch -= turnSpeed * Time.deltaTime;
-                if (DownArrow)
-                    wasdPitch += turnSpeed * Time.deltaTime;
-
-                if (Mouse.current.rightButton.isPressed)
-                {
-                    if (!wasdDragging)
-                    {
-                        wasdDragging = true;
-                        startX = yaw;
-                        startY = wasdPitch;
-                        subThingy = Mouse.current.position.value.x / Screen.width;
-                        subThingyZ = Mouse.current.position.value.y / Screen.height;
-                    }
-
-                    wasdPitch = startY - (Mouse.current.position.value.y / Screen.height - subThingyZ) * 360 * 1.33f;
-                    yaw = startX + (Mouse.current.position.value.x / Screen.width - subThingy) * 360 * 1.33f;
-                }
-                else
-                    wasdDragging = false;
-
-                wasdPitch = Mathf.Clamp(wasdPitch, -89f, 89f);
-                parentTransform.rotation = Quaternion.Euler(wasdPitch, yaw, 0f);
+                WASDLook();
 
                 float speed = FlySpeed;
                 if (Shift)
@@ -1086,8 +1143,6 @@ namespace iiMenu.Modules.Categories
 
                 if (Ctrl)
                     References.Rigidbody.transform.position += new Vector3(0f, Time.deltaTime * -speed, 0f);
-
-                References.LocalRig.head.rigTarget.transform.rotation = References.HeadCollider.transform.rotation;
             }
 
             if (!W && !A && !S && !D && !Space && !Ctrl && lastPosition != Vector3.zero && stationary)
