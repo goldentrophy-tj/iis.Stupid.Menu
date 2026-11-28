@@ -3898,6 +3898,38 @@ namespace iiMenu.Modules.Categories
             RankedRooms.enabled = enabled;
             RankedRooms.targetPlatform = target;
         }
+        private static string originalPlatform;
+        private static float platformSpoofDelay;
+
+        public static void SpoofPlayerPlatform()
+        {
+            if (!Networking.InRoom)
+                return;
+
+            Player player = PhotonNetwork.LocalPlayer;
+            if (originalPlatform == null && player.CustomProperties.TryGetValue("platform", out object original))
+                originalPlatform = original as string;
+
+            if (Time.time < platformSpoofDelay)
+                return;
+
+            platformSpoofDelay = Time.time + 1f;
+
+            if (player.CustomProperties.TryGetValue("platform", out object current) && current as string == "Quest")
+                return;
+
+            player.SetCustomProperties(new Hashtable { { "platform", "Quest" } });
+        }
+
+        public static void RestorePlayerPlatform()
+        {
+            if (originalPlatform != null && Networking.InRoom)
+                PhotonNetwork.LocalPlayer.SetCustomProperties(new Hashtable { { "platform", originalPlatform } });
+
+            originalPlatform = null;
+            platformSpoofDelay = 0f;
+        }
+
         public static void SpoofBadge()
         {
             RankedProgression.enabled = true;
