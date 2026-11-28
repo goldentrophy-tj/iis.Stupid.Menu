@@ -213,7 +213,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 if (!GetGunInput(true)) return;
-                VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                 if (!gunTarget || gunTarget.IsLocal()) return;
                 if (!PhotonNetwork.IsMasterClient) return;
                 gunLocked = true;
@@ -328,7 +328,7 @@ namespace iiMenu.Modules.Categories
 
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal() && gunTarget.IsTagged())
                     {
                         if (PhotonNetwork.IsMasterClient)
@@ -412,7 +412,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         if (PhotonNetwork.IsMasterClient)
@@ -756,7 +756,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -792,7 +792,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -828,7 +828,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -864,7 +864,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1195,7 +1195,7 @@ namespace iiMenu.Modules.Categories
                     RoomControls.MutePlayer(lockTarget.GetPlayer().ActorNumber);
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal() && !gunTarget.IsTagged())
                     {
                         if (PhotonNetwork.IsMasterClient)
@@ -1351,7 +1351,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal() && !gunTarget.IsTagged())
                     {
                         if (PhotonNetwork.IsMasterClient)

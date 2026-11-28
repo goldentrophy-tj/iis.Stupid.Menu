@@ -5469,6 +5469,95 @@ exit 0";
                 lastTriggerClick = trigger;
             }
         }
+        private static GameObject menuPointerLine;
+        private static GameObject menuPointerMenu;
+        private static bool menuPointerTriggerHeld;
+        private static readonly List<iiMenu.Frontend.Classes.ButtonCollider> menuPointerButtons = new List<iiMenu.Frontend.Classes.ButtonCollider>();
+
+        public static void MenuPointer()
+        {
+            if (menu == null || menuLayout == null || reference == null || clickGUI || joystickMenu)
+            {
+                HideMenuPointer();
+                return;
+            }
+
+            bool leftHand = reference.transform.parent == References.LeftHand;
+            var (_, _, _, forward, _) = leftHand ? Controllers.GetTrueLeftHand() : Controllers.GetTrueRightHand();
+            Vector3 start = (leftHand ? References.LeftHand : References.RightHand).position;
+            float scale = scaleWithPlayer ? References.Player.scale : 1f;
+
+            if (menuPointerMenu != menu)
+            {
+                menuPointerMenu = menu;
+                menuPointerButtons.Clear();
+                menuPointerButtons.AddRange(menuLayout.GetComponentsInChildren<iiMenu.Frontend.Classes.ButtonCollider>(true));
+            }
+
+            Ray ray = new Ray(start, forward);
+            float distance = 5f * scale;
+            iiMenu.Frontend.Classes.ButtonCollider hovered = null;
+
+            foreach (iiMenu.Frontend.Classes.ButtonCollider button in menuPointerButtons)
+            {
+                if (button == null || !button.isActiveAndEnabled)
+                    continue;
+
+                Collider collider = button.GetComponent<Collider>();
+                if (collider != null && collider.Raycast(ray, out RaycastHit hit, distance))
+                {
+                    distance = hit.distance;
+                    hovered = button;
+                }
+            }
+
+            if (menuPointerLine == null)
+            {
+                menuPointerLine = new GameObject("iiMenu_MenuPointer");
+                LineRenderer created = menuPointerLine.AddComponent<LineRenderer>();
+                created.material.shader = GameObj.FindShader("GUI/Text Shader");
+                created.positionCount = 2;
+                created.useWorldSpace = true;
+            }
+
+            menuPointerLine.SetActive(true);
+
+            LineRenderer line = menuPointerLine.GetComponent<LineRenderer>();
+            Color color = (hovered != null ? buttonColors[1] : backgroundColor).GetCurrentColor();
+            line.startColor = color;
+            line.endColor = color;
+            line.startWidth = 0.0125f * scale;
+            line.endWidth = 0.0125f * scale;
+            line.numCapVertices = smoothLines ? 10 : 0;
+            line.SetPosition(0, start);
+            line.SetPosition(1, start + forward * distance);
+
+            bool trigger = (leftHand ? Controllers.leftTrigger : Controllers.rightTrigger) > 0.5f;
+            if (trigger && !menuPointerTriggerHeld && hovered != null)
+                hovered.Press(true);
+
+            menuPointerTriggerHeld = trigger;
+        }
+
+        private static void HideMenuPointer()
+        {
+            menuPointerMenu = null;
+            menuPointerTriggerHeld = false;
+
+            if (menuPointerLine != null)
+                menuPointerLine.SetActive(false);
+        }
+
+        public static void DisableMenuPointer()
+        {
+            HideMenuPointer();
+
+            if (menuPointerLine != null)
+                Object.Destroy(menuPointerLine);
+
+            menuPointerLine = null;
+        }
+
         public static void PlayerSelect()
         {
             if (XRSettings.isDeviceActive)
@@ -5510,7 +5599,7 @@ exit 0";
                     pingLine.SetPosition(0, StartPosition);
                     pingLine.SetPosition(1, EndPosition);
 
-                    VRRig rigTarget = Ray.collider != null ? Ray.collider.GetComponentInParent<VRRig>() : null;
+                    VRRig rigTarget = Ray.collider != null ? Ray.collider?.GetComponentInParent<VRRig>() : null;
                     if (rigTarget != null && !rigTarget.IsLocal())
                     {
                         if (lastTarget != null && lastTarget != rigTarget)

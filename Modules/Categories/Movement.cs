@@ -3423,7 +3423,7 @@ namespace iiMenu.Modules.Categories
                                 Vector3 dir = vrrig.transform.Find("rig/hand.R").up;
                                 Physics.SphereCast(vrrig.rightHandTransform.position + dir * 0.1f, 0.3f, dir, out var Ray, 512f, NoInvisLayerMask());
                                 {
-                                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                                     if (gunTarget && gunTarget.isLocal)
                                     {
                                         sithlord = vrrig;
@@ -3437,7 +3437,7 @@ namespace iiMenu.Modules.Categories
                                 Vector3 dir = vrrig.transform.Find("rig/hand.L").up;
                                 Physics.SphereCast(vrrig.leftHandTransform.position + dir * 0.1f, 0.3f, dir, out var Ray, 512f, NoInvisLayerMask());
                                 {
-                                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                                     if (gunTarget && gunTarget.isLocal)
                                     {
                                         sithlord = vrrig;

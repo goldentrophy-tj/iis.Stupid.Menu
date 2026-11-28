@@ -648,8 +648,10 @@ namespace iiMenu.Frontend
                             GhostRig.transform.position = Vector3.one * float.MaxValue;
                         }
 
-                        legacyGhostViewLeft.SetActive(false);
-                        legacyGhostViewRight.SetActive(false);
+                        if (legacyGhostViewLeft != null)
+                            legacyGhostViewLeft.SetActive(false);
+                        if (legacyGhostViewRight != null)
+                            legacyGhostViewRight.SetActive(false);
                     }
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
@@ -1832,7 +1834,7 @@ result = result.Where(b => b.legal || b.label);
                 crystallizeMenu, outlineMenu, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
-                horizontalGradients, scrollingGradients, legacyGradients, animatedTitle, gradientTitle, pageScrolling,
+                horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, pageScrolling,
                 incrementalButtons, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
                 homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
                 adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros

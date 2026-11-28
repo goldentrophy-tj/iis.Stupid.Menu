@@ -330,7 +330,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         if (PhotonNetwork.IsMasterClient)
@@ -457,7 +457,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                 ReloadMenu();
             }
 
-            if (ManagerRegistry.GorillaGameManager.GameType() == GameModeType.HuntDown)
+            if (ManagerRegistry.GorillaGameManager != null && ManagerRegistry.GorillaGameManager.GameType() == GameModeType.HuntDown)
             {
                 HuntTagAll();
                 return;
@@ -609,7 +609,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                 {
                     try
                     {
-                        VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                        VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                         if (gunTarget && !gunTarget.IsLocal())
                         {
                             tagGunDelay = Time.time + 0.2f;

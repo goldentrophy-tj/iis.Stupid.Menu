@@ -77,7 +77,7 @@ namespace iiMenu.Frontend.Colors
         private void ApplyGradientMaterial()
         {
             GradientColorKey[] points = colors.colors;
-            if (Frontend.Settings.legacyGradients && points.Length > 2)
+            if (!Frontend.Settings.loopGradients && points.Length > 2)
             {
                 points = points[..^1];
                 float span = points[^1].time;

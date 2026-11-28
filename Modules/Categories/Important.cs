@@ -215,6 +215,7 @@ namespace iiMenu.Modules.Categories
         private static bool wasenabled = true;
 
         public static float zoomFOV = 35f;
+        public static bool disableCameraZoom;
 
         private static bool reportMenuToggle;
 
@@ -667,7 +668,8 @@ exit";
                     return;
 
                 float FOV = 90f;
-                if (UnityEngine.InputSystem.Keyboard.current.cKey.isPressed)
+                bool zooming = !disableCameraZoom && UnityEngine.InputSystem.Keyboard.current.cKey.isPressed;
+                if (zooming)
                 {
                     Vector2 scroll = Mouse.current.scroll.ReadValue();
                     zoomFOV += -scroll.y * 5f;
@@ -680,7 +682,7 @@ exit";
                     TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, FOV, 0.1f);
                 }
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
-                TPC.gameObject.transform.position = UnityEngine.InputSystem.Keyboard.current.cKey.isPressed ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
+                TPC.gameObject.transform.position = zooming ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
                 TPC.gameObject.transform.rotation = Quaternion.Lerp(TPC.transform.rotation, References.HeadCollider.transform.rotation, 0.075f);
             }
         }

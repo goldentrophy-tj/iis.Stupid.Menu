@@ -61,8 +61,8 @@ namespace iiMenu.Libraries.Interface
                     instance.motdTitle.SetActive(true);
                     instance.motdText.SetActive(true);
 
-                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText").SetActive(false);
-                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText").SetActive(false);
+                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText")?.SetActive(false);
+                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText")?.SetActive(false);
                 }
                 else
                 {
@@ -96,7 +96,7 @@ namespace iiMenu.Libraries.Interface
                         catch (Exception swallowed) { Logs.Debug(swallowed); }
                     }
 
-                    var stumpChildren = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom").transform.Children()
+                    var stumpChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/TreeRoom")
                                    .Where(x => x.name.Contains("UnityTempFile"))
                                    .ToList();
 
@@ -107,7 +107,7 @@ namespace iiMenu.Libraries.Interface
                             stumpBoard.GetComponent<Renderer>().material = instance.stumpMaterial;
                     }
 
-                    var forestChildren = GetObject("Environment Objects/LocalObjects_Prefab/Forest").transform.Children()
+                    var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
                         .Where(x => x.name.Contains("UnityTempFile"))
                         .ToList();
 
@@ -126,8 +126,8 @@ namespace iiMenu.Libraries.Interface
                     instance.motdTitle.SetActive(false);
                     instance.motdText.SetActive(false);
 
-                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText").SetActive(true);
-                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText").SetActive(true);
+                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText")?.SetActive(true);
+                    GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText")?.SetActive(true);
                 }
             }
         }
@@ -204,6 +204,12 @@ namespace iiMenu.Libraries.Interface
         private string cachedMotdHeading;
         private string cachedMotdBody;
         private bool hasFoundAllBoards;
+        private static List<GameObject> ChildrenOf(string path)
+        {
+            GameObject parent = GetObject(path);
+            return parent == null ? new List<GameObject>() : parent.transform.Children().ToList();
+        }
+
         public void ReloadBoards() =>
             hasFoundAllBoards = false;
 
@@ -225,7 +231,7 @@ namespace iiMenu.Libraries.Interface
 
                     objectBoards.Clear();
 
-                    var stumpChildren = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom").transform.Children()
+                    var stumpChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/TreeRoom")
                        .Where(x => x.name.Contains("UnityTempFile"))
                        .ToList();
 
@@ -241,7 +247,7 @@ namespace iiMenu.Libraries.Interface
                         }
                     }
 
-                    var forestChildren = GetObject("Environment Objects/LocalObjects_Prefab/Forest").transform.Children()
+                    var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
                         .Where(x => x.name.Contains("UnityTempFile"))
                         .ToList();
 
@@ -303,14 +309,15 @@ namespace iiMenu.Libraries.Interface
                             Logs.Log("Could not find " + objectName);
                     }
 
-                    Transform forestTransform = GetObject("Environment Objects/LocalObjects_Prefab/Forest/ForestScoreboardAnchor/GorillaScoreBoard").transform;
-                    for (int i = 0; i < forestTransform.transform.childCount; i++)
+                    GameObject forestScoreboard = GetObject("Environment Objects/LocalObjects_Prefab/Forest/ForestScoreboardAnchor/GorillaScoreBoard");
+                    Transform forestTransform = forestScoreboard != null ? forestScoreboard.transform : null;
+                    for (int i = 0; forestTransform != null && i < forestTransform.childCount; i++)
                     {
                         GameObject v = forestTransform.GetChild(i).gameObject;
                         if ((!v.name.Contains("Board Text") && !v.name.Contains("Scoreboard_OfflineText")) || !v.name.Contains("Weather Controls Status") ||
                             !v.activeSelf) continue;
                         TextMeshPro text = v.GetComponent<TextMeshPro>();
-                        if (!textMeshPro.Contains(text))
+                        if (text != null && !textMeshPro.Contains(text))
                             textMeshPro.Add(text);
                     }
 
@@ -327,15 +334,22 @@ namespace iiMenu.Libraries.Interface
                 computerMonitor = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/TreeRoomInteractables/GorillaComputerObject/ComputerUI/monitor/monitorScreen");
 
             if (computerMonitor != null)
-                computerMonitor.GetComponent<Renderer>().sharedMaterial = BoardMaterial;
+            {
+                Renderer monitorRenderer = computerMonitor.GetComponent<Renderer>();
+                if (monitorRenderer != null)
+                    monitorRenderer.sharedMaterial = BoardMaterial;
+            }
 
             try
             {
+                do
+                {
                 BoardMaterial.color = CustomBoardsEnabled ? backgroundColor.GetCurrentColor() : (Color)new Color32(0, 59, 4, 255);
 
                 if (motdTitle == null)
                 {
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText");
+                    if (motdObject == null) break;
                     motdTitle = Instantiate(motdObject, motdObject.transform.parent);
                     motdObject.SetActive(false);
                 }
@@ -361,10 +375,13 @@ namespace iiMenu.Libraries.Interface
                 if (motdText == null)
                 {
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
+                    if (motdObject == null) break;
                     motdText = Instantiate(motdObject, motdObject.transform.parent);
                     motdObject.SetActive(false);
 
-                    motdText.GetComponent<PlayFabTitleDataTextDisplay>().enabled = false;
+                    PlayFabTitleDataTextDisplay display = motdText.GetComponent<PlayFabTitleDataTextDisplay>();
+                    if (display != null)
+                        display.enabled = false;
                 }
 
                 TextMeshPro motdBodyText = motdText.GetComponent<TextMeshPro>();
@@ -380,6 +397,7 @@ namespace iiMenu.Libraries.Interface
 
                 if (motdTextDirty) RebuildMotdText();
                 motdBodyText.SafeSetText(cachedMotdBody);
+                } while (false);
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
@@ -452,7 +470,14 @@ namespace iiMenu.Libraries.Interface
                 }
 
                 GameObject board = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                board.transform.parent = GetObject(gameObject).transform;
+                GameObject boardParent = GetObject(gameObject);
+                if (boardParent == null)
+                {
+                    Destroy(board);
+                    return;
+                }
+
+                board.transform.parent = boardParent.transform;
                 board.transform.localPosition = position ?? new Vector3(-22.1964f, -34.9f, 0.57f);
                 board.transform.localRotation = Quaternion.Euler(rotation ?? new Vector3(270f, 0f, 0f));
                 board.transform.localScale = scale ?? new Vector3(21.6f, 2.4f, 22f);

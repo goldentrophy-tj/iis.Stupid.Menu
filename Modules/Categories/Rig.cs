@@ -159,7 +159,7 @@ namespace iiMenu.Modules.Categories
                 {
                     if (GetGunInput(true))
                     {
-                        VRRig gunTarget = GunData.Ray.collider.GetComponentInParent<VRRig>();
+                        VRRig gunTarget = GunData.Ray.collider?.GetComponentInParent<VRRig>();
                         NetPlayer gunPlayer = gunTarget && !gunTarget.IsLocal() ? GetPlayerFromVRRig(gunTarget) : null;
                         if (gunPlayer != null && gunPlayer != weepingAngelPlayer)
                         {
@@ -1102,7 +1102,7 @@ namespace iiMenu.Modules.Categories
 
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1249,7 +1249,7 @@ namespace iiMenu.Modules.Categories
 
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1371,7 +1371,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1484,7 +1484,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1599,7 +1599,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1728,7 +1728,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
@@ -1889,7 +1889,7 @@ namespace iiMenu.Modules.Categories
                 }
                 if (GetGunInput(true))
                 {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
                     if (gunTarget && !gunTarget.IsLocal())
                     {
                         gunLocked = true;
