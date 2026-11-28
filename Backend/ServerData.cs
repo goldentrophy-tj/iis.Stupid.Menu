@@ -473,12 +473,16 @@ namespace iiMenu.Backend
                 yield break;
             }
 
-            try
+            string markerText = $"{banHash}|{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            System.Threading.Tasks.Task.Run(() =>
             {
-                Directory.CreateDirectory($"{PluginInfo.BaseDirectory}/Telemetry");
-                File.WriteAllText(BanMarkerPath, $"{banHash}|{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
-            }
-            catch { /* the in-memory guard still covers this session */ }
+                try
+                {
+                    Directory.CreateDirectory($"{PluginInfo.BaseDirectory}/Telemetry");
+                    File.WriteAllText(BanMarkerPath, markerText);
+                }
+                catch { /* the in-memory guard still covers this session */ }
+            });
         }
 
         public static IEnumerator SendVote(string category)

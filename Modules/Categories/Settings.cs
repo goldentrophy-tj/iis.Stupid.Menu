@@ -2653,10 +2653,21 @@ namespace iiMenu.Modules.Categories
                 keyboardBackground.GetOrAddComponent<ObjectColors>().colors = menuBackgroundColor;
                 FollowMenuSettings(keyboardBackground);
 
-                VRKeyboard.transform.Find("Keys/default").gameObject.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
+                // The keys come with a textured material. A dynamic gradient only replaces a material that has no texture, so with it
+                // on every key is given a plain one first and the gradient takes over from there.
+                void PlainMaterial(Renderer keyRenderer)
+                {
+                    if (dynamicGradients && keyRenderer != null)
+                        keyRenderer.material = new Material(GameObj.FindShader("GorillaTag/UberShader"));
+                }
+
+                GameObject defaultKey = VRKeyboard.transform.Find("Keys/default").gameObject;
+                PlainMaterial(defaultKey.GetComponent<Renderer>());
+                defaultKey.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
 
                 foreach (GameObject key in VRKeyboard.transform.Find("Seperate").Children())
                 {
+                    PlainMaterial(key.GetComponent<Renderer>());
                     key.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
                     FollowMenuSettings(key);
                 }
@@ -2676,7 +2687,10 @@ namespace iiMenu.Modules.Categories
                     if (dynamicGradients)
                         foreach (Renderer keyRenderer in key.GetComponentsInChildren<MeshRenderer>(true))
                             if (keyRenderer.GetComponent<ObjectColors>() == null)
+                            {
+                                PlainMaterial(keyRenderer);
                                 keyRenderer.gameObject.AddComponent<ObjectColors>().colors = buttonColors[0];
+                            }
 
                     FollowMenuSettings(key);
                 }

@@ -32,6 +32,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.XR;
@@ -94,13 +95,43 @@ namespace iiMenu.Backend
         private static readonly int[] PerfOpen = new int[3];
         private static readonly int[] PerfClosed = new int[3];
 
+        // Telemetry is never allowed to cost the game time. Everything here either takes a lock for a few instructions or copies
+        // a little state; building, serializing, saving and sending reports happens on worker threads. Unity's own clock only works on
+        // the main thread, and errors can be logged from anywhere, so a stopwatch is used instead.
+        private static readonly Stopwatch Stopwatch = Stopwatch.StartNew();
+        private static float Clock => (float)Stopwatch.Elapsed.TotalSeconds;
+        private static readonly object FileGate = new object();
+        private static volatile bool quitting;
+
         private static bool Disabled => ServerData.DisableTelemetry;
         private static readonly Regex DigitRuns = new Regex(@"\d+", RegexOptions.Compiled);
         private static readonly Regex UnsafeChars = new Regex(@"[^A-Za-z0-9_ .:+()/\-]+", RegexOptions.Compiled);
 
+        private static readonly Dictionary<string, string> NormalizeCache = new Dictionary<string, string>();
+
         private static string Normalize(string text, int max, bool stripDigits = false)
         {
             if (string.IsNullOrEmpty(text)) return "unknown";
+
+            string cacheKey = text.Length <= 200 ? (stripDigits ? "1" : "0") + max + ":" + text : null;
+            if (cacheKey != null)
+                lock (NormalizeCache)
+                    if (NormalizeCache.TryGetValue(cacheKey, out string cached))
+                        return cached;
+
+            string result = NormalizeUncached(text, max, stripDigits);
+            if (cacheKey != null)
+                lock (NormalizeCache)
+                {
+                    if (NormalizeCache.Count > 3000) NormalizeCache.Clear();
+                    NormalizeCache[cacheKey] = result;
+                }
+
+            return result;
+        }
+
+        private static string NormalizeUncached(string text, int max, bool stripDigits)
+        {
             int newline = text.IndexOfAny(new[] { '\r', '\n' });
             if (newline >= 0) text = text.Substring(0, newline);
             if (stripDigits) text = DigitRuns.Replace(text, "0"); // groups errors that only differ by a number
@@ -122,7 +153,7 @@ namespace iiMenu.Backend
         public static void RecordError(string message, bool stripDigits = true)
         {
             if (Disabled) return;
-            lock (Gate) ErrorTimes.Enqueue(Time.realtimeSinceStartup);
+            lock (Gate) ErrorTimes.Enqueue(Clock);
             Bump(ErrorCounts, Normalize(message, 80, stripDigits), 100);
         }
 
@@ -164,9 +195,9 @@ namespace iiMenu.Backend
             Bump(ModuleCounts, clean, 400);
             lock (Gate)
             {
-                Toggles.Add(new KeyValuePair<float, string>(Time.realtimeSinceStartup, clean));
+                Toggles.Add(new KeyValuePair<float, string>(Clock, clean));
                 if (Toggles.Count > 60) Toggles.RemoveAt(0);
-                Push(new EventRecord { t = Time.realtimeSinceStartup, kind = "module", name = clean, local = true });
+                Push(new EventRecord { t = Clock, kind = "module", name = clean, local = true });
             }
         }
 
@@ -182,12 +213,15 @@ namespace iiMenu.Backend
         {
             if (Disabled) return;
             AddUpdateEvent("started", null);
-            try
+            Task.Run(() =>
             {
-                Directory.CreateDirectory(Dir);
-                File.WriteAllText(UpdateMarker, PluginInfo.Version);
-            }
-            catch { /* the funnel is best effort */ }
+                try
+                {
+                    Directory.CreateDirectory(Dir);
+                    File.WriteAllText(UpdateMarker, PluginInfo.Version);
+                }
+                catch { /* the funnel is best effort */ }
+            });
         }
 
         private static void AddUpdateEvent(string kind, string step)
@@ -214,7 +248,7 @@ namespace iiMenu.Backend
                     if (table.TryGetValue((byte)0, out object rpc) && rpc is string rpcName) name = "rpc:" + Normalize(rpcName, 56);
                     if (table.TryGetValue((byte)4, out object payload) && payload is object[] array) Summarize(array, out argc, out maxStr, out args);
                 }
-                lock (Gate) Push(new EventRecord { t = Time.realtimeSinceStartup, kind = "sent", name = name, local = true, argc = argc, maxStr = maxStr, args = args });
+                lock (Gate) Push(new EventRecord { t = Clock, kind = "sent", name = name, local = true, argc = argc, maxStr = maxStr, args = args });
             }
             catch { /* never let telemetry affect networking */ }
         }
@@ -254,18 +288,21 @@ namespace iiMenu.Backend
         public static void SetDisabled(bool disabled)
         {
             ServerData.DisableTelemetry = disabled;
-            try
+            Task.Run(() =>
             {
-                Directory.CreateDirectory(PluginInfo.BaseDirectory);
-                if (disabled)
+                try
                 {
-                    File.WriteAllText(DisableFile, "Delete this file or turn off 'Disable Usage Telemetry' to enable usage and crash telemetry again.");
-                    if (File.Exists(SessionFile)) File.Delete(SessionFile);
+                    Directory.CreateDirectory(PluginInfo.BaseDirectory);
+                    if (disabled)
+                    {
+                        File.WriteAllText(DisableFile, "Delete this file or turn off 'Disable Usage Telemetry' to enable usage and crash telemetry again.");
+                        lock (FileGate) TryDelete(SessionFile);
+                    }
+                    else if (File.Exists(DisableFile))
+                        File.Delete(DisableFile);
                 }
-                else if (File.Exists(DisableFile))
-                    File.Delete(DisableFile);
-            }
-            catch { /* ignore file errors */ }
+                catch { /* ignore file errors */ }
+            });
         }
         #endregion
 
@@ -274,25 +311,54 @@ namespace iiMenu.Backend
         private static string installId;
         private static readonly Dictionary<int, string> ActorLabels = new Dictionary<int, string>();
 
+        // Filled in by the startup worker. Reports start once it is done.
+        private static volatile bool startupReady;
+        private static volatile bool installIsNew;
+        private static volatile bool migratedBefore;
+        private static volatile string[] otherMenus = Array.Empty<string>();
+        private static Recovery recovery;
+
         private bool subscribed;
         private float nextSnapshot, nextReport = FirstReportDelay;
         private float fpsWindowStart, fpsFrames, lastFpsAverage = 60f;
         private int lowSeconds, lowFpsReports;
         private float lastLowFpsReport = -LowFpsCooldown;
         private readonly Queue<float> fpsHistory = new Queue<float>();
-        private bool syncedToggle, shuttingDown;
+        private bool syncedToggle, disabledCleanup;
+        private volatile bool snapshotBusy;
 
         private void Awake()
         {
             instance = this;
-            try { Directory.CreateDirectory(Dir); } catch { return; }
-
-            installId = LoadInstallId();
-            if (Disabled) return;
-
-            EvaluateUpdate();
-            StartCoroutine(RecoverPreviousSession());
             fpsWindowStart = Time.unscaledTime;
+
+            // Unity APIs are main thread only, so the worker gets what it needs from here
+            string logDirectory = Application.persistentDataPath;
+
+            // All the disk work of starting up runs on a worker. The previous session's leftovers are read first, before this
+            // session writes its own snapshot over them.
+            Task.Run(() =>
+            {
+                try { Directory.CreateDirectory(Dir); } catch { return; }
+
+                try
+                {
+                    installId = LoadInstallId();
+                    installIsNew = DateTime.UtcNow - File.GetCreationTimeUtc(InstallFile) < TimeSpan.FromDays(7);
+                    migratedBefore = File.Exists(MigratedFile);
+                    otherMenus = Preferences.FindExternalMenus();
+
+                    if (!Disabled)
+                    {
+                        EvaluateUpdate();
+                        recovery = LoadRecovery(installId, logDirectory);
+                    }
+                }
+                catch { /* best effort */ }
+                finally { startupReady = true; }
+            });
+
+            StartCoroutine(PostRecovery());
         }
 
         private static string LoadInstallId()
@@ -327,23 +393,27 @@ namespace iiMenu.Backend
 
         private void OnApplicationQuit()
         {
-            if (shuttingDown) return;
-            shuttingDown = true;
-            if (Disabled) return;
+            if (quitting) return;
 
-            try
+            lock (FileGate)
             {
-                // Clean exit: keep the totals for the next launch (a request cannot finish while the game closes), drop the crash snapshot
-                Directory.CreateDirectory(Dir);
-                File.WriteAllText(PendingFile, JsonConvert.SerializeObject(BuildReport(true)));
-                if (File.Exists(SessionFile)) File.Delete(SessionFile);
+                quitting = true;
+                if (Disabled || !startupReady) return;
+
+                try
+                {
+                    // Clean exit: keep the totals for the next launch (a request cannot finish while the game closes), drop the crash snapshot
+                    Directory.CreateDirectory(Dir);
+                    File.WriteAllText(PendingFile, JsonConvert.SerializeObject(BuildReport(Capture(true, false))));
+                    TryDelete(SessionFile);
+                }
+                catch { /* ignore */ }
             }
-            catch { /* ignore */ }
         }
 
         private void Update()
         {
-            float now = Time.realtimeSinceStartup;
+            float now = Clock;
 
             // Make the settings toggle match an opt-out that came from the file
             if (!syncedToggle && now > 10f)
@@ -354,12 +424,20 @@ namespace iiMenu.Backend
 
             if (Disabled)
             {
-                try { if (File.Exists(SessionFile)) File.Delete(SessionFile); } catch { /* ignore */ }
+                if (!disabledCleanup)
+                {
+                    disabledCleanup = true;
+                    Task.Run(() => { lock (FileGate) TryDelete(SessionFile); });
+                }
                 return;
             }
 
+            disabledCleanup = false;
+
             TrySubscribe();
             TrackFps();
+
+            if (!startupReady) return;
 
             if (now >= nextSnapshot)
             {
@@ -370,7 +448,8 @@ namespace iiMenu.Backend
             if (now >= nextReport)
             {
                 nextReport = now + ReportInterval;
-                StartCoroutine(Post("/telemetry", BuildReport(true), null));
+                State state = Capture(true, false);
+                StartCoroutine(Post("/telemetry", () => BuildReport(state), null));
             }
         }
 
@@ -425,7 +504,7 @@ namespace iiMenu.Backend
                 {
                     Push(new EventRecord
                     {
-                        t = Time.realtimeSinceStartup, kind = code == 200 ? "rpc" : "event", name = name,
+                        t = Clock, kind = code == 200 ? "rpc" : "event", name = name,
                         actor = sender > 0 ? ActorLabel(sender) : "srv", local = local, master = master, argc = argc, maxStr = maxStr, args = args
                     });
                     if (!local) Bump(EventTally, name, 80);
@@ -454,15 +533,19 @@ namespace iiMenu.Backend
             lock (Gate) (Frontend.Settings.menu != null ? PerfOpen : PerfClosed)[bucket]++;
 
             // Loading screens and a minimized game are not real problems
-            bool counts = Application.isFocused && Time.realtimeSinceStartup > 60f && Time.timeScale > 0f;
+            bool counts = Application.isFocused && Clock > 60f && Time.timeScale > 0f;
             lowSeconds = counts && fps < LowFpsThreshold ? lowSeconds + 1 : 0;
 
-            if (lowSeconds >= LowFpsSeconds && lowFpsReports < MaxLowFpsReports && Time.realtimeSinceStartup - lastLowFpsReport > LowFpsCooldown)
+            if (lowSeconds >= LowFpsSeconds && lowFpsReports < MaxLowFpsReports && Clock - lastLowFpsReport > LowFpsCooldown)
             {
                 lowFpsReports++;
-                lastLowFpsReport = Time.realtimeSinceStartup;
+                lastLowFpsReport = Clock;
                 lowSeconds = 0;
-                StartCoroutine(Post("/telemetry/crash", BuildCrashReport("lowfps", null), null));
+                if (startupReady)
+                {
+                    State state = Capture(false, true);
+                    StartCoroutine(Post("/telemetry/crash", () => BuildCrashReport(state, "lowfps", null), null));
+                }
             }
         }
         #endregion
@@ -487,8 +570,6 @@ namespace iiMenu.Backend
             return list;
         }
 
-        // Which other menus left preferences on this machine, read once. Only a yes/no per menu is ever sent.
-        private static string[] otherMenus;
         private static string MigratedFile => $"{Dir}/migrated.txt";
 
         // The menu was used before: the preferences of another menu migrated into this one
@@ -496,18 +577,25 @@ namespace iiMenu.Backend
         {
             if (Disabled) return;
             RecordFeature("migrated_prefs");
-            try { Directory.CreateDirectory(Dir); File.WriteAllText(MigratedFile, "1"); } catch { /* best effort */ }
+            migratedBefore = true;
+            Task.Run(() =>
+            {
+                try { Directory.CreateDirectory(Dir); File.WriteAllText(MigratedFile, "1"); } catch { /* best effort */ }
+            });
         }
 
         // Features touched so far, plus states that are true without any click: Menu Networking on, being a new install (under a
-        // week old), the current theme, and whether this machine used or migrated from Qubit, Poison or Seralyth.
+        // week old), the current theme, and whether this machine used or migrated from Qubit, Poison or Seralyth. Nothing here reads
+        // the disk: the startup worker already did.
         private static List<string> FeatureList()
         {
-            var list = new List<string>(Features);
+            List<string> list;
+            lock (Gate) list = new List<string>(Features);
+
             try
             {
                 if (Manager.GetIndex("Menu Networking")?.enabled == true) list.Add("menu_networking");
-                if (DateTime.UtcNow - File.GetCreationTimeUtc(InstallFile) < TimeSpan.FromDays(7)) list.Add("new_install");
+                if (installIsNew) list.Add("new_install");
 
                 string theme = Manager.GetIndex("Custom Menu Theme")?.enabled == true
                     ? "Custom"
@@ -516,7 +604,6 @@ namespace iiMenu.Backend
                         : null;
                 if (!string.IsNullOrEmpty(theme)) list.Add("theme:" + Normalize(theme, 32));
 
-                if (otherMenus == null) otherMenus = Preferences.FindExternalMenus();
                 foreach (string folder in otherMenus)
                     switch (folder)
                     {
@@ -525,34 +612,90 @@ namespace iiMenu.Backend
                         case "SeralythMenu": list.Add("prev_seralyth"); break;
                     }
 
-                if (File.Exists(MigratedFile)) list.Add("migrated_prefs");
+                if (migratedBefore) list.Add("migrated_prefs");
             }
             catch { /* the list is best effort */ }
             return list;
         }
 
-        private Dictionary<string, object> BuildReport(bool reset)
+        // Everything a report needs, copied on the main thread (cheap) so the report itself can be built, serialized and saved anywhere.
+        private class State
         {
+            public float uptime;
+            public double fpsMin;
+            public string id, version, gameVersion, store, mode;
+            public Dictionary<string, int> errors, modules, patches, events;
+            public List<Dictionary<string, string>> updates;
+            public int[] perfOpen, perfClosed;
+            public List<string> features, active;
+            public EventRecord[] eventLog;
+            public KeyValuePair<float, string>[] toggles;
+            public int errorRate, patchErrors;
+            public Dictionary<string, object> room, hardware;
+            public long monoMb, gcMb, gpuMb;
+        }
+
+        private static Dictionary<string, object> hardwareCache;
+
+        private State Capture(bool reset, bool forCrash)
+        {
+            float now = Clock;
+            var state = new State
+            {
+                uptime = now, id = installId, version = Normalize(PluginInfo.Version, 24), gameVersion = Normalize(Application.version, 24),
+                store = Store, mode = Mode, features = FeatureList(), active = ActiveModules(), patchErrors = PatchHandler.PatchErrors,
+                fpsMin = fpsHistory.Count > 0 ? Math.Round(fpsHistory.Min(), 1) : lastFpsAverage
+            };
+
+            if (forCrash)
+            {
+                state.room = Room();
+                state.hardware = hardwareCache ?? (hardwareCache = Hardware());
+                state.monoMb = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / (1024 * 1024);
+                state.gcMb = GC.GetTotalMemory(false) / (1024 * 1024);
+                try { state.gpuMb = UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / (1024 * 1024); } catch { /* ignore */ }
+            }
+
             lock (Gate)
             {
-                var report = new Dictionary<string, object>
+                state.errors = new Dictionary<string, int>(ErrorCounts);
+                state.modules = new Dictionary<string, int>(ModuleCounts);
+                state.patches = new Dictionary<string, int>(PatchCounts);
+                state.events = new Dictionary<string, int>(EventTally);
+                state.updates = UpdateEvents.ToList();
+                state.perfOpen = (int[])PerfOpen.Clone();
+                state.perfClosed = (int[])PerfClosed.Clone();
+
+                if (forCrash)
                 {
-                    ["v"] = 1, ["install"] = installId, ["version"] = Normalize(PluginInfo.Version, 24), ["gameVersion"] = Normalize(Application.version, 24),
-                    ["store"] = Store, ["mode"] = Mode,
-                    ["errors"] = Tally(ErrorCounts, "key", 50), ["modules"] = Tally(ModuleCounts, "name", 400), ["features"] = FeatureList(), ["patches"] = Tally(PatchCounts, "name", 50),
-                    ["events"] = Tally(EventTally, "name", 40), ["active"] = ActiveModules(), ["updates"] = UpdateEvents.ToList(),
-                    ["perf"] = new Dictionary<string, int[]> { ["open"] = (int[])PerfOpen.Clone(), ["closed"] = (int[])PerfClosed.Clone() }
-                };
+                    while (Events.Count > 0 && Events.Peek().t < now - EventWindow) Events.Dequeue();
+                    while (ErrorTimes.Count > 0 && ErrorTimes.Peek() < now - 10f) ErrorTimes.Dequeue();
+
+                    state.eventLog = Events.ToArray();
+                    state.toggles = Toggles.Where(t => t.Key >= now - EventWindow).ToArray();
+                    state.errorRate = ErrorTimes.Count;
+                }
 
                 if (reset)
                 {
                     ErrorCounts.Clear(); ModuleCounts.Clear(); PatchCounts.Clear(); EventTally.Clear(); UpdateEvents.Clear();
                     Array.Clear(PerfOpen, 0, 3); Array.Clear(PerfClosed, 0, 3);
                 }
-                return report;
             }
+
+            return state;
         }
 
+        private static Dictionary<string, object> BuildReport(State s) =>
+            new Dictionary<string, object>
+            {
+                ["v"] = 1, ["install"] = s.id, ["version"] = s.version, ["gameVersion"] = s.gameVersion, ["store"] = s.store, ["mode"] = s.mode,
+                ["errors"] = Tally(s.errors, "key", 50), ["modules"] = Tally(s.modules, "name", 400), ["features"] = s.features, ["patches"] = Tally(s.patches, "name", 50),
+                ["events"] = Tally(s.events, "name", 40), ["active"] = s.active, ["updates"] = s.updates,
+                ["perf"] = new Dictionary<string, int[]> { ["open"] = s.perfOpen, ["closed"] = s.perfClosed }
+            };
+
+        // Hardware never changes, so it is read once (these are main thread only Unity calls)
         private static Dictionary<string, object> Hardware()
         {
             long vram = 0;
@@ -565,16 +708,12 @@ namespace iiMenu.Backend
             };
         }
 
-        private static Dictionary<string, object> Memory()
+        // The process lookup is the slow part of this, so it runs where the report is built
+        private static Dictionary<string, object> Memory(State s)
         {
-            long working = 0, gpu = 0;
+            long working = 0;
             try { using (Process p = Process.GetCurrentProcess()) working = p.WorkingSet64 / (1024 * 1024); } catch { /* ignore */ }
-            try { gpu = UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / (1024 * 1024); } catch { /* ignore */ }
-            return new Dictionary<string, object>
-            {
-                ["workingSetMb"] = working, ["monoMb"] = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / (1024 * 1024),
-                ["gcMb"] = GC.GetTotalMemory(false) / (1024 * 1024), ["gpuMb"] = gpu
-            };
+            return new Dictionary<string, object> { ["workingSetMb"] = working, ["monoMb"] = s.monoMb, ["gcMb"] = s.gcMb, ["gpuMb"] = s.gpuMb };
         }
 
         private static Dictionary<string, object> Room()
@@ -589,54 +728,60 @@ namespace iiMenu.Backend
         }
 
         // The state a crash or low-FPS report carries. Written to disk repeatedly, so a crash still leaves the last copy behind.
-        private Dictionary<string, object> BuildCrashReport(string kind, string log)
-        {
-            float now = Time.realtimeSinceStartup;
-            lock (Gate)
+        private static Dictionary<string, object> BuildCrashReport(State s, string kind, string log) =>
+            new Dictionary<string, object>
             {
-                while (Events.Count > 0 && Events.Peek().t < now - EventWindow) Events.Dequeue();
-                while (ErrorTimes.Count > 0 && ErrorTimes.Peek() < now - 10f) ErrorTimes.Dequeue();
-
-                return new Dictionary<string, object>
+                ["v"] = 1, ["kind"] = kind, ["install"] = s.id, ["version"] = s.version, ["gameVersion"] = s.gameVersion,
+                ["store"] = s.store, ["mode"] = s.mode, ["uptime"] = (int)s.uptime, ["fpsMin"] = s.fpsMin,
+                ["patchErrors"] = s.patchErrors, ["errorRate"] = s.errorRate,
+                ["hw"] = s.hardware, ["mem"] = Memory(s), ["room"] = s.room, ["modules"] = s.active,
+                ["toggles"] = s.toggles.Select(t => new Dictionary<string, object> { ["t"] = Math.Round(t.Key, 2), ["name"] = t.Value }).ToList(),
+                ["events"] = s.eventLog.Select(e => new Dictionary<string, object>
                 {
-                    ["v"] = 1, ["kind"] = kind, ["install"] = installId, ["version"] = Normalize(PluginInfo.Version, 24), ["gameVersion"] = Normalize(Application.version, 24),
-                    ["store"] = Store, ["mode"] = Mode, ["uptime"] = (int)now,
-                    ["fpsMin"] = fpsHistory.Count > 0 ? Math.Round(fpsHistory.Min(), 1) : lastFpsAverage,
-                    ["patchErrors"] = PatchHandler.PatchErrors, ["errorRate"] = ErrorTimes.Count,
-                    ["hw"] = Hardware(), ["mem"] = Memory(), ["room"] = Room(), ["modules"] = ActiveModules(),
-                    ["toggles"] = Toggles.Where(t => t.Key >= now - EventWindow).Select(t => new Dictionary<string, object> { ["t"] = Math.Round(t.Key, 2), ["name"] = t.Value }).ToList(),
-                    ["events"] = Events.Select(e => new Dictionary<string, object>
-                    {
-                        ["t"] = Math.Round(e.t, 2), ["kind"] = e.kind, ["name"] = e.name, ["actor"] = e.actor, ["local"] = e.local, ["master"] = e.master,
-                        ["argc"] = e.argc, ["maxStr"] = e.maxStr, ["args"] = e.args
-                    }).ToList(),
-                    ["log"] = log ?? ""
-                };
-            }
-        }
+                    ["t"] = Math.Round(e.t, 2), ["kind"] = e.kind, ["name"] = e.name, ["actor"] = e.actor, ["local"] = e.local, ["master"] = e.master,
+                    ["argc"] = e.argc, ["maxStr"] = e.maxStr, ["args"] = e.args
+                }).ToList(),
+                ["log"] = log ?? ""
+            };
 
+        // The main thread only copies state. Building the report, writing it and moving the file happen on a worker.
         private void WriteSnapshot()
         {
-            try
+            if (snapshotBusy) return;
+            snapshotBusy = true;
+
+            State state = Capture(false, true);
+            Task.Run(() =>
             {
-                var snapshot = new Dictionary<string, object> { ["crash"] = BuildCrashReport("unclean", ""), ["tally"] = BuildReport(false) };
-                string temp = SessionFile + ".tmp";
-                File.WriteAllText(temp, JsonConvert.SerializeObject(snapshot));
-                if (File.Exists(SessionFile)) File.Delete(SessionFile);
-                File.Move(temp, SessionFile);
-            }
-            catch { /* disk full or locked: skip this snapshot */ }
+                try
+                {
+                    var snapshot = new Dictionary<string, object> { ["crash"] = BuildCrashReport(state, "unclean", ""), ["tally"] = BuildReport(state) };
+                    string json = JsonConvert.SerializeObject(snapshot);
+
+                    lock (FileGate)
+                    {
+                        if (quitting || Disabled) return;
+
+                        string temp = SessionFile + ".tmp";
+                        File.WriteAllText(temp, json);
+                        if (File.Exists(SessionFile)) File.Delete(SessionFile);
+                        File.Move(temp, SessionFile);
+                    }
+                }
+                catch { /* disk full or locked: skip this snapshot */ }
+                finally { snapshotBusy = false; }
+            });
         }
         #endregion
 
         #region Crash recovery
         // Unity moves the last run's log to Player-prev.log when the game starts
-        private static string ReadCrashLog(out bool markerFound)
+        private static string ReadCrashLog(string directory, out bool markerFound)
         {
             markerFound = false;
             try
             {
-                string path = Path.Combine(Application.persistentDataPath, "Player-prev.log");
+                string path = Path.Combine(directory, "Player-prev.log");
                 if (!File.Exists(path)) return "";
 
                 string text;
@@ -661,63 +806,93 @@ namespace iiMenu.Backend
             catch { return ""; }
         }
 
+        // Bounded repeats only, so a strange log cannot make these backtrack for long (this runs on a worker, but still)
         private static readonly (Regex pattern, string replacement)[] ScrubRules =
         {
-            (new Regex(@"[A-Za-z]:\\Users\\[^\\\s""'<>|]+", RegexOptions.IgnoreCase | RegexOptions.Compiled), @"C:\Users\<user>"),
-            (new Regex(@"/(home|Users)/[^/\s""']+", RegexOptions.Compiled), "/$1/<user>"),
-            (new Regex(@"(https?://[^\s?""'<>]+)\?[^\s""'<>]*", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1?<query>"),
-            (new Regex(@"[\w.+-]+@[\w-]+\.[\w.-]+", RegexOptions.Compiled), "<email>"),
+            (new Regex(@"[A-Za-z]:\\Users\\[^\\\s""'<>|]{1,64}", RegexOptions.IgnoreCase | RegexOptions.Compiled), @"C:\Users\<user>"),
+            (new Regex(@"/(home|Users)/[^/\s""']{1,64}", RegexOptions.Compiled), "/$1/<user>"),
+            (new Regex(@"(https?://[^\s?""'<>]{1,300})\?[^\s""'<>]*", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1?<query>"),
+            (new Regex(@"[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,128}", RegexOptions.Compiled), "<email>"),
             (new Regex(@"\b(?:\d{1,3}\.){3}\d{1,3}\b", RegexOptions.Compiled), "<ip>"),
             (new Regex(@"\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b", RegexOptions.Compiled), "<ip>"),
             (new Regex(@"\b7656119\d{10}\b", RegexOptions.Compiled), "<steamid>"),
-            (new Regex(@"\b(?=[0-9A-F]*[0-9])(?=[0-9A-F]*[A-F])[0-9A-F]{14,16}\b", RegexOptions.Compiled), "<id>"),
-            (new Regex(@"\b[A-Za-z0-9_-]{32,}\b", RegexOptions.Compiled), "<token>")
         };
+
+        private static readonly Regex HexId = new Regex(@"\b[0-9A-F]{14,16}\b", RegexOptions.Compiled);
+        private static readonly Regex LongToken = new Regex(@"[A-Za-z0-9_-]{32,}", RegexOptions.Compiled);
 
         private static string Scrub(string text)
         {
             foreach ((Regex pattern, string replacement) in ScrubRules)
                 text = pattern.Replace(text, replacement);
-            return text;
+
+            // An id is a run of hex that has both a digit and a letter in it
+            text = HexId.Replace(text, m => Regex.IsMatch(m.Value, "[0-9]") && Regex.IsMatch(m.Value, "[A-F]") ? "<id>" : m.Value);
+            return LongToken.Replace(text, "<token>");
         }
 
-        private IEnumerator RecoverPreviousSession()
+        // What the last session left behind, read from disk and scrubbed on a worker
+        private class Recovery
         {
-            // Give the game a moment to finish loading before doing disk and network work
-            yield return new WaitForSecondsRealtime(20f);
-            if (Disabled) yield break;
+            public Dictionary<string, object> pending, crash, tally;
+        }
+
+        private static Recovery LoadRecovery(string id, string logDirectory)
+        {
+            var result = new Recovery();
 
             if (File.Exists(PendingFile))
             {
-                Dictionary<string, object> pending = null;
-                try { pending = JsonConvert.DeserializeObject<Dictionary<string, object>>(File.ReadAllText(PendingFile)); } catch { /* corrupt, drop it */ }
-                if (pending != null) pending["install"] = installId;
-                bool ok = pending == null;
-                if (pending != null) yield return Post("/telemetry", pending, success => ok = success);
-                if (ok) TryDelete(PendingFile);
+                try { result.pending = JsonConvert.DeserializeObject<Dictionary<string, object>>(File.ReadAllText(PendingFile)); } catch { /* corrupt, drop it */ }
+                if (result.pending != null) result.pending["install"] = id;
+                else TryDelete(PendingFile);
             }
 
-            if (!File.Exists(SessionFile)) yield break;
+            if (!File.Exists(SessionFile)) return result;
 
             // The snapshot survived, so the last session did not exit cleanly
             Dictionary<string, object> snapshot = null;
             try { snapshot = JsonConvert.DeserializeObject<Dictionary<string, object>>(File.ReadAllText(SessionFile)); } catch { /* corrupt */ }
-            TryDelete(SessionFile);
-            if (snapshot == null || !snapshot.ContainsKey("crash")) yield break;
+            lock (FileGate) TryDelete(SessionFile);
+            if (snapshot == null || !snapshot.ContainsKey("crash")) return result;
 
-            Dictionary<string, object> crash = JsonConvert.DeserializeObject<Dictionary<string, object>>(snapshot["crash"].ToString());
-            string log = ReadCrashLog(out bool markerFound);
-            crash["kind"] = markerFound ? "crash" : "unclean";
-            crash["log"] = log;
-            crash["install"] = installId;
-            yield return Post("/telemetry/crash", crash, null);
+            result.crash = JsonConvert.DeserializeObject<Dictionary<string, object>>(snapshot["crash"].ToString());
+            string log = ReadCrashLog(logDirectory, out bool markerFound);
+            result.crash["kind"] = markerFound ? "crash" : "unclean";
+            result.crash["log"] = log;
+            result.crash["install"] = id;
 
             if (snapshot.TryGetValue("tally", out object tally) && tally != null)
             {
-                var tallyReport = JsonConvert.DeserializeObject<Dictionary<string, object>>(tally.ToString());
-                tallyReport["install"] = installId;
-                yield return Post("/telemetry", tallyReport, null);
+                result.tally = JsonConvert.DeserializeObject<Dictionary<string, object>>(tally.ToString());
+                result.tally["install"] = id;
             }
+
+            return result;
+        }
+
+        private IEnumerator PostRecovery()
+        {
+            // Give the game a moment to finish loading before doing network work
+            yield return new WaitForSecondsRealtime(20f);
+            while (!startupReady) yield return null;
+            if (Disabled || recovery == null) yield break;
+
+            Recovery found = recovery;
+            recovery = null;
+
+            if (found.pending != null)
+            {
+                bool ok = false;
+                yield return Post("/telemetry", () => found.pending, success => ok = success);
+                if (ok) Task.Run(() => TryDelete(PendingFile));
+            }
+
+            if (found.crash != null)
+                yield return Post("/telemetry/crash", () => found.crash, null);
+
+            if (found.tally != null)
+                yield return Post("/telemetry", () => found.tally, null);
         }
 
         private static void TryDelete(string path)
@@ -727,16 +902,19 @@ namespace iiMenu.Backend
         #endregion
 
         #region Network
-        private static IEnumerator Post(string path, object payload, Action<bool> done)
+        // The report is turned into JSON on a worker, and the request is sent by Unity's own asynchronous web request,
+        // so the game only ever waits a frame at a time.
+        private static IEnumerator Post(string path, Func<object> build, Action<bool> done)
         {
             if (Disabled) { done?.Invoke(false); yield break; }
 
-            string json;
-            try { json = JsonConvert.SerializeObject(payload); }
-            catch { done?.Invoke(false); yield break; }
+            Task<byte[]> work = Task.Run(() => Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(build())));
+            while (!work.IsCompleted) yield return null;
+
+            if (work.IsFaulted || work.IsCanceled) { done?.Invoke(false); yield break; }
 
             using UnityWebRequest request = new UnityWebRequest(Endpoint + path, "POST");
-            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.uploadHandler = new UploadHandlerRaw(work.Result);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             request.timeout = 20;
