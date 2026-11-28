@@ -5278,6 +5278,72 @@ namespace iiMenu.Modules.Categories
 
             boxESP.Clear();
         }
+        public static class StarOfDavidESP
+        {
+            private static readonly Dictionary<VRRig, GameObject> stars = new Dictionary<VRRig, GameObject>();
+            private static Material material;
+
+            public static void Update()
+            {
+                PruneRigObjects(stars);
+                Camera camera = References.MainCamera;
+                if (camera == null) return;
+                bool hiddenOnCamera = Manager.GetIndex("Hidden on Camera").enabled;
+                if (material == null)
+                    material = new Material(GameObj.FindShader("GUI/Text Shader"));
+
+                foreach (VRRig rig in Players.ActiveRigs)
+                {
+                    if (rig == null || rig.isLocal) continue;
+                    if (!stars.TryGetValue(rig, out GameObject star) || star == null)
+                    {
+                        star = new GameObject("Star of David ESP");
+                        stars[rig] = star;
+                        for (int triangle = 0; triangle < 2; triangle++)
+                        {
+                            var child = new GameObject(triangle == 0 ? "Upper Triangle" : "Lower Triangle");
+                            child.transform.SetParent(star.transform, false);
+                            var line = child.AddComponent<LineRenderer>();
+                            line.sharedMaterial = material;
+                            line.useWorldSpace = false;
+                            line.loop = true;
+                            line.positionCount = 3;
+                            line.widthMultiplier = 0.018f;
+                            line.numCornerVertices = 3;
+                            line.shadowCastingMode = ShadowCastingMode.Off;
+                            line.receiveShadows = false;
+                            for (int vertex = 0; vertex < 3; vertex++)
+                            {
+                                float angle = (90f + triangle * 180f + vertex * 120f) * Mathf.Deg2Rad;
+                                line.SetPosition(vertex, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.6f);
+                            }
+                        }
+                    }
+
+                    star.transform.SetPositionAndRotation(rig.transform.position, camera.transform.rotation);
+                    star.transform.localScale = Vector3.one * rig.scaleFactor;
+                    star.layer = hiddenOnCamera ? 19 : 0;
+                    Color color = ThemedColor(rig.playerColor);
+                    for (int i = 0; i < star.transform.childCount; i++)
+                    {
+                        Transform triangle = star.transform.GetChild(i);
+                        triangle.gameObject.layer = star.layer;
+                        var line = triangle.GetComponent<LineRenderer>();
+                        line.startColor = line.endColor = color;
+                    }
+                }
+            }
+
+            public static void Disable()
+            {
+                foreach (GameObject star in stars.Values)
+                    if (star != null) Object.Destroy(star);
+                stars.Clear();
+                Object.Destroy(material);
+                material = null;
+            }
+        }
+
         public static void CasualHollowBoxESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
