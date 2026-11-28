@@ -776,9 +776,13 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
             },
 
+            [FortniteEmotes.Category] = FortniteEmotes.BuildModules(),
+
             ["Movement Mods"] = new[]
             {
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+
+                new Module { name = "Fortnite Emotes", method = FortniteEmotes.Open, isTogglable = false, toolTip = "Opens the Fortnite emotes. The first time it offers to download the emote assets." },
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},

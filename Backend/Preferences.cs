@@ -358,6 +358,7 @@ namespace iiMenu.Backend
                 }
 
                 Save();
+                Telemetry.RecordMigration();
                 Notifications.SendFormat("green", "SUCCESS", $"Imported {enabledMods} mods from {string.Join(", ", imported.Distinct())}.");
             }
             catch (Exception exception)

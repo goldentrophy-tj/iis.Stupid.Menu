@@ -103,7 +103,14 @@ namespace iiMenu.Core
 
         private void CreateDirectories()
         {
-            Bootstrapper.FirstLaunch = !Directory.Exists(PluginInfo.BaseDirectory);
+            // The menu folder alone is not proof of a first launch: it is relative to the game's working directory, and it is lost
+            // when that changes or something cleans it up. A marker in Unity's own data folder survives that.
+            string launchMarker = null;
+            try { launchMarker = Path.Combine(Application.persistentDataPath, "iiMenu_FirstLaunchDone.txt"); }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
+            Bootstrapper.FirstLaunch = !Directory.Exists(PluginInfo.BaseDirectory) && (launchMarker == null || !File.Exists(launchMarker));
+            try { if (launchMarker != null && !File.Exists(launchMarker)) File.WriteAllText(launchMarker, "1"); }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
             string[] existingDirectories =
             {
                 "",

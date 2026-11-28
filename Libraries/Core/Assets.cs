@@ -133,7 +133,7 @@ namespace iiMenu.Libraries.Core
         }
 
         // Saves a download to disk through a .part file. Falls back to a buffered download when Unity cannot open the file itself (seen on Linux).
-        private static IEnumerator DownloadToFile(string url, string filePath, string fileName, int timeoutSeconds = 60)
+        public static IEnumerator DownloadToFile(string url, string filePath, string fileName, int timeoutSeconds = 60)
         {
             string tempPath = Path.GetFullPath(filePath + ".part");
 

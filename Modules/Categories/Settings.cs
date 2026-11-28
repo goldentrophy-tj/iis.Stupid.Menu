@@ -2797,6 +2797,7 @@ namespace iiMenu.Modules.Categories
 
         public static void OpenSettingsFor(string modName)
         {
+            Backend.Telemetry.RecordFeature("settings_gear_used");
             if (!TryGetSettingsFor(Manager.GetIndex(modName), out string category, out string setting))
                 return;
 

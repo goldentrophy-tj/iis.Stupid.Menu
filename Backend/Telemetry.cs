@@ -157,6 +157,7 @@ namespace iiMenu.Backend
                 case "Achievements": RecordFeature("achievements_opened"); break;
                 case "Legacy Mods": RecordFeature("legacy_opened"); break;
                 case "Detected Mods": RecordFeature("detected_opened"); break;
+                case "Settings": RecordFeature("settings_opened"); break;
             }
 
             string clean = Normalize(name, 64);
@@ -486,7 +487,20 @@ namespace iiMenu.Backend
             return list;
         }
 
-        // Features touched so far, plus two states that are true without any click: Menu Networking on, and being a new install (under a week old)
+        // Which other menus left preferences on this machine, read once. Only a yes/no per menu is ever sent.
+        private static string[] otherMenus;
+        private static string MigratedFile => $"{Dir}/migrated.txt";
+
+        // The menu was used before: the preferences of another menu migrated into this one
+        public static void RecordMigration()
+        {
+            if (Disabled) return;
+            RecordFeature("migrated_prefs");
+            try { Directory.CreateDirectory(Dir); File.WriteAllText(MigratedFile, "1"); } catch { /* best effort */ }
+        }
+
+        // Features touched so far, plus states that are true without any click: Menu Networking on, being a new install (under a
+        // week old), the current theme, and whether this machine used or migrated from Qubit, Poison or Seralyth.
         private static List<string> FeatureList()
         {
             var list = new List<string>(Features);
@@ -494,6 +508,24 @@ namespace iiMenu.Backend
             {
                 if (Manager.GetIndex("Menu Networking")?.enabled == true) list.Add("menu_networking");
                 if (DateTime.UtcNow - File.GetCreationTimeUtc(InstallFile) < TimeSpan.FromDays(7)) list.Add("new_install");
+
+                string theme = Manager.GetIndex("Custom Menu Theme")?.enabled == true
+                    ? "Custom"
+                    : Frontend.Settings.themeType >= 0 && Frontend.Settings.themeType < Modules.Categories.Settings.Themes.Count
+                        ? Modules.Categories.Settings.Themes[Frontend.Settings.themeType].Name
+                        : null;
+                if (!string.IsNullOrEmpty(theme)) list.Add("theme:" + Normalize(theme, 32));
+
+                if (otherMenus == null) otherMenus = Preferences.FindExternalMenus();
+                foreach (string folder in otherMenus)
+                    switch (folder)
+                    {
+                        case "Qubit": list.Add("prev_qubit"); break;
+                        case "Poison": list.Add("prev_poison"); break;
+                        case "SeralythMenu": list.Add("prev_seralyth"); break;
+                    }
+
+                if (File.Exists(MigratedFile)) list.Add("migrated_prefs");
             }
             catch { /* the list is best effort */ }
             return list;
