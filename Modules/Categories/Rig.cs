@@ -2204,10 +2204,7 @@ namespace iiMenu.Modules.Categories
         private static bool ragdollWasEnabled, ragdollPressed, ragdollPrompting, ragdollDownloading;
         private static int ragdollRequest;
         private static Coroutine ragdollUICoroutine;
-        private static Photon.Voice.Unity.Recorder ragdollRecorder;
-        private static Photon.Voice.Unity.Recorder.InputSourceType ragdollRecorderSource;
-        private static AudioClip ragdollRecorderClip;
-        private static bool ragdollRecorderWasRecording;
+        private static iiMenu.Libraries.Audio.Voices.Clip ragdollVoiceClip;
         private static float ragdollSoundEnd;
         private static readonly List<(Transform item, Transform parent, Vector3 position, Quaternion rotation)> ragdollCosmetics = new List<(Transform item, Transform parent, Vector3 position, Quaternion rotation)>();
         private static readonly List<(GameObject item, bool active)> ragdollShoulders = new List<(GameObject item, bool active)>();
@@ -2335,7 +2332,7 @@ namespace iiMenu.Modules.Categories
             }
             if (ragdollSoundEnd > 0 && Time.time >= ragdollSoundEnd)
             {
-                RestoreRagdollRecorder();
+                StopRagdollVoice();
                 ragdollSoundEnd = 0;
             }
             FollowRagdoll();
@@ -2406,16 +2403,8 @@ namespace iiMenu.Modules.Categories
                 source.clip = sound;
                 source.volume = 0.5f;
                 source.Play();
-                ragdollRecorder = References.Tagger.myRecorder;
-                if (ragdollRecorder != null)
-                {
-                    ragdollRecorderSource = ragdollRecorder.SourceType;
-                    ragdollRecorderClip = ragdollRecorder.AudioClip;
-                    ragdollRecorderWasRecording = ragdollRecorder.IsRecording;
-                    ragdollRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.AudioClip;
-                    ragdollRecorder.AudioClip = sound;
-                    ragdollRecorder.RestartRecording(true);
-                }
+                StopRagdollVoice();
+                ragdollVoiceClip = iiMenu.Libraries.Audio.Voices.Get().AudioClip(sound, true);
                 ragdollSoundEnd = Time.time + sound.length;
             }
         }
@@ -2476,16 +2465,11 @@ namespace iiMenu.Modules.Categories
             private static void Postfix() => FollowRagdoll();
         }
 
-        private static void RestoreRagdollRecorder()
+        private static void StopRagdollVoice()
         {
-            if (ragdollRecorder == null) return;
-            var recorder = ragdollRecorder;
-            ragdollRecorder = null;
-            recorder.SourceType = ragdollRecorderSource;
-            recorder.AudioClip = ragdollRecorderClip;
-            recorder.RestartRecording(true);
-            recorder.IsRecording = ragdollRecorderWasRecording;
-            ragdollRecorderClip = null;
+            if (ragdollVoiceClip == null) return;
+            iiMenu.Libraries.Audio.Voices.Get().StopAudioClip(ragdollVoiceClip);
+            ragdollVoiceClip = null;
         }
 
         private static void StopRagdoll()
@@ -2519,7 +2503,7 @@ namespace iiMenu.Modules.Categories
             ragdollRoot = null;
             ragdollBody = ragdollHead = ragdollLeftHand = ragdollRightHand = null;
             ragdollSoundEnd = 0;
-            RestoreRagdollRecorder();
+            StopRagdollVoice();
         }
 
         public static void DisableRagdollRig()

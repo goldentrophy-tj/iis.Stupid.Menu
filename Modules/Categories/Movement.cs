@@ -5235,17 +5235,28 @@ namespace iiMenu.Modules.Categories
                         source.PlayOneShot(sound);
                 }
 
-                Recorder recorder = GorillaTagger.Instance.myRecorder;
-                if (recorder != null && sound != null)
+                StopVoice();
+                if (sound != null)
                 {
-                    recorder.SourceType = Recorder.InputSourceType.AudioClip;
-                    recorder.AudioClip = sound;
-                    recorder.RestartRecording(true);
+                    voiceClip = Voices.Get().AudioClip(sound, true);
+                    if (voiceClip != null)
+                        voiceClip.Looping = emote.loop;
                 }
 
                 emoteLooping = emote.loop;
                 emoteEnd = Time.time + animation.length;
                 return true;
+            }
+
+            private static Voices.Clip voiceClip;
+
+            private static void StopVoice()
+            {
+                if (voiceClip == null)
+                    return;
+
+                Voices.Get().StopAudioClip(voiceClip);
+                voiceClip = null;
             }
 
             private static void StopEmote()
@@ -5264,13 +5275,7 @@ namespace iiMenu.Modules.Categories
                     EnableCosmetics();
                 }
 
-                Recorder recorder = GorillaTagger.Instance.myRecorder;
-                if (recorder != null)
-                {
-                    recorder.SourceType = Recorder.InputSourceType.Microphone;
-                    recorder.AudioClip = null;
-                    recorder.RestartRecording(true);
-                }
+                StopVoice();
 
                 GorillaTagger.Instance.transform.position = archivePosition;
                 GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
