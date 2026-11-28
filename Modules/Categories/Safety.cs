@@ -280,6 +280,60 @@ namespace iiMenu.Modules.Categories
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
+        public static void EnableEventLogger() =>
+            ManagerRegistry.NetworkingClient.EventReceived += EventReceived_EventLogger;
+
+        public static void DisableEventLogger() =>
+            ManagerRegistry.NetworkingClient.EventReceived -= EventReceived_EventLogger;
+
+        private static void EventReceived_EventLogger(ExitGames.Client.Photon.EventData data)
+        {
+            // Serialization and housekeeping events fire constantly and would bury everything else
+            if (data.Code == 201 || data.Code == 205 || data.Code == 206 || data.Code == 208)
+                return;
+
+            string sender = "Unknown player";
+            try
+            {
+                Photon.Realtime.Player player = ManagerRegistry.NetworkingClient.CurrentRoom?.GetPlayer(data.Sender, false);
+                if (player != null)
+                    sender = player.NickName;
+                else if (data.Sender <= 0)
+                    sender = "Server";
+            }
+            catch { /* the room can disappear mid-event */ }
+
+            string what = $"Event {data.Code}";
+            string args = "";
+            try
+            {
+                if (data.CustomData is ExitGames.Client.Photon.Hashtable table)
+                {
+                    if (data.Code == 200)
+                    {
+                        if (table.TryGetValue((byte)0, out object rpcName) && rpcName is string name)
+                            what = "RPC " + name;
+                        else if (table.TryGetValue((byte)5, out object rpcIndex) && int.TryParse(rpcIndex?.ToString(), out int index) &&
+                                 index >= 0 && index < Photon.Pun.PhotonNetwork.PhotonServerSettings.RpcList.Count)
+                            what = "RPC " + Photon.Pun.PhotonNetwork.PhotonServerSettings.RpcList[index];
+                    }
+
+                    if (table.TryGetValue((byte)4, out object payload) && payload is object[] array)
+                        args = string.Join(", ", array.Select(element => element?.ToString() ?? "null"));
+                }
+                else if (data.CustomData is object[] plain)
+                    args = string.Join(", ", plain.Select(element => element?.ToString() ?? "null"));
+                else if (data.CustomData != null)
+                    args = data.CustomData.ToString();
+            }
+            catch { args = "[Could not read arguments]"; }
+
+            if (args.Length > 400)
+                args = args.Substring(0, 400) + "...";
+
+            Logs.Log(args.Length > 0 ? $"{what} by {sender} // {args}" : $"{what} by {sender}");
+        }
+
         public static void EnableSmartAntiReport()
         {
             ManagerRegistry.NetworkingClient.EventReceived += EventReceived_SmartAntiReport;

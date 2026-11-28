@@ -193,6 +193,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Click GUI", method = Modules.Categories.Settings.ClickGUI, enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
 
+                ButtonHelper.Create("Change Menu Shape", () => Modules.Categories.Settings.MenuShapeNames, menuShape, Modules.Categories.Settings.ApplyMenuShape, "Changes the shape of the menu background, just for fun. Round Menu overrides it.", true),
                 new Module { name = "Round Menu", enableMethod =() => roundMenu = true, disableMethod =() => roundMenu = false, toolTip = "Makes the menu objects round.", legal = true},
                 new Module { name = "Outline Menu", settings = "Change Outline Color", enableMethod =() => outlineMenu = true, disableMethod =() => outlineMenu = false, toolTip = "Gives the menu objects an outline.", legal = true},
                 ButtonHelper.Create("Change Outline Color", () => Modules.Categories.Settings.OutlineColorNames, Modules.Categories.Settings.outlineMenuColorInt, Modules.Categories.Settings.ApplyOutlineMenuColor, "Changes the color of the menu outline. Default follows the theme.", legal: true),
@@ -214,6 +215,7 @@ namespace iiMenu.Modules
                 new Module { name = "Player Scale Menu", enableMethod =() => scaleWithPlayer = true, disableMethod =() => scaleWithPlayer = false, toolTip = "Scales the menu with your player scale.", legal = true},
                 new Module { name = "Alphabetize Menu", toolTip = "Alphabetizes the entire menu.", legal = true},
                 new Module { name = "Custom Menu Name", aliases = new[] { "Change Menu Name", "Custom Menu Title" }, enableMethod = Modules.Categories.Settings.CustomMenuName, disableMethod =() => doCustomName = false, toolTip = $"Changes the name of the menu to whatever. You can change the text inside of your Gorilla Tag files ({PluginInfo.BaseDirectory}/iiMenu_CustomMenuName.txt). The name can include {{page}}, {{pages}}, {{fps}}, {{category}}, {{time}}, {{ping}}, {{players}}, {{room}}, {{mods}}, {{enabled}}, {{version}} and {{name}}, which are replaced live.", legal = true},
+                new Module { name = "Menu Satellite", aliases = new[] { "Orbitting Orb", "Menu Orb" }, method = OrbittingOrb, disableMethod = DisableOrbittingOrb, toolTip = "A small orb in the menu's background color circles the menu, leaving a fading trail.", legal = true},
                 new Module { name = "Menu Trail", enableMethod =() => menuTrail = true, disableMethod =() => menuTrail = false, toolTip = "Gives the menu a trail when you drop.", legal = true},
 
                 new Module { name = "Dynamic Animations", enableMethod =() => dynamicAnimations = true, disableMethod =() => dynamicAnimations = false, toolTip = "Adds more animations to the menu, giving you a better sense of control.", legal = true},
@@ -680,6 +682,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Safety Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
+                new Module { name = "Event Logger", enableMethod = Safety.EnableEventLogger, disableMethod = Safety.DisableEventLogger, toolTip = "Logs every network event and RPC other players send to the console, with who sent it and its arguments.", legal = true},
                 new Module { name = "Anti Break Audio", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabled = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabled = false, toolTip = "Makes it so your audio wont break from modders."},
                 new Module { name = "Anti Break Movement", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledBreakMovement = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledBreakMovement = false, toolTip = "Makes it so your movement wont get broken from modders."},
                 new Module { name = "Anti Zone Kick", enableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledKick = true, disableMethod =() => iiMenu.Patches.Safety.AntiBreakAudio.enabledKick = false, toolTip = "Makes it so you cant get kicked from modders using kick mods."},

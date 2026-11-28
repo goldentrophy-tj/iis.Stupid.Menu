@@ -2834,7 +2834,83 @@ namespace iiMenu.Modules.Categories
             ReloadMenu();
         }
 
-        // The return button is a home button unless a settings button sent the user here, then they need a way back
+        public static readonly string[] MenuShapeNames = { "Cube", "Sphere", "Cylinder", "Capsule" };
+        public static void ApplyMenuShape(int index) => menuShape = index;
+
+        private static GameObject orbObject;
+        private static TrailRenderer orbTrail;
+        private static float orbAngle;
+
+        public static void OrbittingOrb()
+        {
+            Transform layout = menuLayout;
+            GameObject background = menuBackground;
+
+            if (menu == null || layout == null || background == null)
+            {
+                if (orbObject != null && orbObject.activeSelf)
+                {
+                    orbObject.SetActive(false);
+                    orbTrail.Clear();
+                }
+                return;
+            }
+
+            if (orbObject == null)
+            {
+                orbObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                orbObject.name = "iiMenu_OrbittingOrb";
+                Object.Destroy(orbObject.GetComponent<Collider>());
+
+                Shader sprite = GameObj.FindShader("Sprites/Default");
+                orbObject.GetComponent<Renderer>().material.shader = sprite;
+
+                orbTrail = orbObject.AddComponent<TrailRenderer>();
+                orbTrail.material = new Material(sprite);
+                orbTrail.time = 0.9f;
+                orbTrail.minVertexDistance = 0.01f;
+                orbTrail.numCapVertices = 6;
+                orbTrail.numCornerVertices = 4;
+                orbTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            bool reappeared = !orbObject.activeSelf;
+            orbObject.SetActive(true);
+
+            Vector3 size = background.transform.lossyScale;
+            float margin = layout.lossyScale.z * 0.22f;
+            float radiusY = size.y * 0.5f + margin;
+            float radiusZ = size.z * 0.5f + margin;
+
+            orbAngle += Time.deltaTime * 1.6f;
+
+                + layout.up * (Mathf.Sin(orbAngle) * radiusY)
+                + layout.forward * (Mathf.Cos(orbAngle) * radiusZ)
+                + layout.right * (Mathf.Cos(orbAngle) * margin * 1.5f);
+
+            orbObject.transform.position = position;
+            if (reappeared) orbTrail.Clear();
+
+            float orbSize = layout.lossyScale.z * 0.1f;
+            orbObject.transform.localScale = Vector3.one * orbSize;
+            orbTrail.widthMultiplier = orbSize;
+
+            Color color = menuBackgroundColor.GetCurrentColor();
+            color.a = 1f;
+            orbObject.GetComponent<Renderer>().material.color = color;
+            orbTrail.startColor = color;
+            orbTrail.endColor = new Color(color.r, color.g, color.b, 0f);
+        }
+
+        public static void DisableOrbittingOrb()
+        {
+            if (orbObject != null)
+                Object.Destroy(orbObject);
+
+            orbObject = null;
+            orbTrail = null;
+        }
+
         public static bool ShowHomeButton =>
             homeButton && !(settingsReturn != null && settingsReturn.Target == Manager.CurrentCategoryName);
 

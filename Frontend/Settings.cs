@@ -118,6 +118,7 @@ namespace iiMenu.Frontend
         public static bool innerOutline;
         public static bool smoothLines;
         public static bool roundMenu;
+        public static int menuShape;
         public static bool noPageNumber;
         public static bool disablePageButtons;
         public static bool swapButtonColors;

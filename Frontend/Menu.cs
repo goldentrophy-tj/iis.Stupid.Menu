@@ -107,6 +107,8 @@ namespace iiMenu.Frontend
             */
             menuBackground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(menuBackground.GetComponent<BoxCollider>());
+            if (menuShape > 0)
+                menuBackground.GetComponent<MeshFilter>().sharedMesh = GetMenuShapeMesh(menuShape);
 
             menuBackground.transform.parent = menuLayout;
             menuBackground.transform.localPosition = new Vector3(0.50f, 0f, 0f);
@@ -1097,6 +1099,40 @@ namespace iiMenu.Frontend
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(updateImage);
+        }
+
+        // Swapping only the mesh keeps the transform, outline segments and collision children working as they do for the cube.
+        // Every shape fits the cube's -0.5..0.5 bounds, so the existing menu scale still sizes it.
+        private static readonly Mesh[] menuShapeMeshes = new Mesh[4];
+        private static readonly PrimitiveType[] menuShapeTypes = { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Cylinder, PrimitiveType.Capsule };
+
+        private static Mesh GetMenuShapeMesh(int shape)
+        {
+            shape = Mathf.Clamp(shape, 0, menuShapeTypes.Length - 1);
+            if (menuShapeMeshes[shape] != null)
+                return menuShapeMeshes[shape];
+
+            GameObject temp = GameObject.CreatePrimitive(menuShapeTypes[shape]);
+            Mesh source = temp.GetComponent<MeshFilter>().sharedMesh;
+            UnityEngine.Object.Destroy(temp);
+
+            Mesh mesh = new Mesh { name = "MenuShape" + shape, vertices = source.vertices, normals = source.normals, uv = source.uv, triangles = source.triangles };
+
+            // Cylinders and capsules stand along Y; turn them to run through the menu's thin axis (X) so the face is round
+            if (menuShapeTypes[shape] == PrimitiveType.Cylinder || menuShapeTypes[shape] == PrimitiveType.Capsule)
+            {
+                Vector3[] vertices = mesh.vertices, normals = mesh.normals;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    vertices[i] = new Vector3(-vertices[i].y * 0.5f, vertices[i].x, vertices[i].z);
+                    normals[i] = new Vector3(-normals[i].y, normals[i].x, normals[i].z);
+                }
+                mesh.vertices = vertices;
+                mesh.normals = normals;
+            }
+
+            mesh.RecalculateBounds();
+            return menuShapeMeshes[shape] = mesh;
         }
 
         public static void AddReturnButton(bool offcenteredPosition)
