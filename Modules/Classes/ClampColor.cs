@@ -46,6 +46,10 @@ namespace iiMenu.Modules.Classes
             if (targetRenderer.sharedMaterial.mainTexture != null && gameObjectRenderer.sharedMaterial.mainTexture != targetRenderer.sharedMaterial.mainTexture)
                 gameObjectRenderer.material.mainTexture = targetRenderer.sharedMaterial.mainTexture;
 
+            // Scrolling gradients move the texture offset on the source, so the copy has to follow it
+            gameObjectRenderer.material.mainTextureOffset = targetRenderer.sharedMaterial.mainTextureOffset;
+            gameObjectRenderer.material.mainTextureScale = targetRenderer.sharedMaterial.mainTextureScale;
+
             gameObjectRenderer.material.color = targetRenderer.sharedMaterial.color;
         }
 

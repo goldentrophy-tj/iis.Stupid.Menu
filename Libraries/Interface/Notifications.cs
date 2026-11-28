@@ -301,13 +301,16 @@ namespace iiMenu.Libraries.Interface
             catch (Exception e) { Logs.Log(e); }
         }
 
-        // One advanced arraylist row: a gradient bar, a clear gap, then the text on its own translucent backing.
-        // The bar colors step down the list so the rows read as one continuous gradient line.
+        // One advanced arraylist row: a thin gradient bar, a clear gap, then the text on its own translucent backing with
+        // the same breathing room on both sides. The bar colors step down the list so the rows read as one continuous line.
         public static string AdvancedArraylistLine(string text, int index, bool flip)
         {
-            string bar = $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(index * -0.1f))}>   </mark>";
+            string bar = $"<mark=#{ColorToHex(buttonColors[1].GetCurrentColor(index * -0.1f))}>  </mark>";
             string gap = "<space=0.5em>";
-            string body = $"<mark=#000000B3> <color=#{ColorToHex(textColors[1].GetCurrentColor())}>{text}</color>   </mark>";
+
+            // TMP will not highlight trailing spaces at the end of a line, so an invisible glyph on each side keeps both paddings drawn
+            const string hidden = "<color=#00000000>.</color>";
+            string body = $"<mark=#000000B3>{hidden}  <color=#{ColorToHex(textColors[1].GetCurrentColor())}>{text}</color>  {hidden}</mark>";
 
             return flip ? body + gap + bar : bar + gap + body;
         }

@@ -742,7 +742,7 @@ namespace iiMenu.Frontend
         private static Vector3 ringMeshSize;
 
         // Rounded-rectangle corner points (y, z) in layout space. The radii match the corners RoundMenuObject gives the menu.
-        private static List<Vector2> RoundedLoop(float halfY, float halfZ, float radiusY, float radiusZ)
+        public static List<Vector2> RoundedLoop(float halfY, float halfZ, float radiusY, float radiusZ)
         {
             const int steps = 6;
             radiusY = Mathf.Clamp(radiusY, 0.0001f, halfY);

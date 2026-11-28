@@ -1297,84 +1297,138 @@ result = result.Where(b => b.legal || b.label);
             }
 
             Renderer ToRoundRenderer = toRound.GetComponent<Renderer>();
-            GameObject BaseA = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            BaseA.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(BaseA.GetComponent<Collider>());
 
-            BaseA.transform.parent = menuLayout;
-            BaseA.transform.localRotation = Quaternion.identity;
-            BaseA.transform.localPosition = toRound.transform.localPosition;
-            BaseA.transform.localScale = toRound.transform.localScale + new Vector3(0f, Bevel * -2.55f, 0f);
+            // One mesh for the whole rounded shape. The old six overlapping pieces each stretched the full texture over
+            // themselves and fought over the same pixels, which broke textures, video and gradient themes.
+            GameObject rounded = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rounded.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
+            Destroy(rounded.GetComponent<Collider>());
 
-            GameObject BaseB = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            BaseB.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(BaseB.GetComponent<Collider>());
+            rounded.transform.parent = menuLayout;
+            rounded.transform.localRotation = Quaternion.identity;
+            rounded.transform.localPosition = toRound.transform.localPosition;
+            rounded.transform.localScale = Vector3.one;
 
-            BaseB.transform.parent = menuLayout;
-            BaseB.transform.localRotation = Quaternion.identity;
-            BaseB.transform.localPosition = toRound.transform.localPosition;
-            BaseB.transform.localScale = toRound.transform.localScale + new Vector3(0f, 0f, -Bevel * 2f);
+            Vector3 size = toRound.transform.localScale;
+            rounded.GetComponent<MeshFilter>().sharedMesh = GetRoundedMenuMesh(size.x / 2f, size.y / 2f, size.z / 2f, Bevel * 1.275f, Bevel);
 
-            GameObject RoundCornerA = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            RoundCornerA.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(RoundCornerA.GetComponent<Collider>());
-
-            RoundCornerA.transform.parent = menuLayout;
-            RoundCornerA.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
-
-            RoundCornerA.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, toRound.transform.localScale.y / 2f - Bevel * 1.275f, toRound.transform.localScale.z / 2f - Bevel);
-            RoundCornerA.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
-
-            GameObject RoundCornerB = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            RoundCornerB.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(RoundCornerB.GetComponent<Collider>());
-
-            RoundCornerB.transform.parent = menuLayout;
-            RoundCornerB.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
-
-            RoundCornerB.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, -(toRound.transform.localScale.y / 2f) + Bevel * 1.275f, toRound.transform.localScale.z / 2f - Bevel);
-            RoundCornerB.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
-
-            GameObject RoundCornerC = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            RoundCornerC.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(RoundCornerC.GetComponent<Collider>());
-
-            RoundCornerC.transform.parent = menuLayout;
-            RoundCornerC.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
-
-            RoundCornerC.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, toRound.transform.localScale.y / 2f - Bevel * 1.275f, -(toRound.transform.localScale.z / 2f) + Bevel);
-            RoundCornerC.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
-
-            GameObject RoundCornerD = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            RoundCornerD.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
-            Destroy(RoundCornerD.GetComponent<Collider>());
-
-            RoundCornerD.transform.parent = menuLayout;
-            RoundCornerD.transform.localRotation = Quaternion.identity * Quaternion.Euler(0f, 0f, 90f);
-
-            RoundCornerD.transform.localPosition = toRound.transform.localPosition + new Vector3(0f, -(toRound.transform.localScale.y / 2f) + Bevel * 1.275f, -(toRound.transform.localScale.z / 2f) + Bevel);
-            RoundCornerD.transform.localScale = new Vector3(Bevel * 2.55f, toRound.transform.localScale.x / 2f, Bevel * 2f);
-
-            GameObject[] ToChange = {
-                BaseA,
-                BaseB,
-                RoundCornerA,
-                RoundCornerB,
-                RoundCornerC,
-                RoundCornerD
-            };
-
-            foreach (GameObject Changed in ToChange)
-            {
-                ClampColor TargetChanger = Changed.AddComponent<ClampColor>();
-                TargetChanger.targetRenderer = ToRoundRenderer;
-            }
+            ClampColor TargetChanger = rounded.AddComponent<ClampColor>();
+            TargetChanger.targetRenderer = ToRoundRenderer;
 
             ToRoundRenderer.enabled = false;
 
             ObjectColors colorChanger = ToRoundRenderer.GetComponent<ObjectColors>();
             if (colorChanger)
                 colorChanger.overrideTransparency = false;
+        }
+
+        private static readonly Dictionary<string, Mesh> roundedMenuMeshes = new Dictionary<string, Mesh>();
+        private static Vector2[] cubeFaceUV; // per X face (0 = +X, 1 = -X): uv at (y-, z-), then the uv step along y and along z
+
+        // Reads how Unity's own cube maps its two menu-facing faces, so the rounded mesh shows textures the same way up
+        private static void LoadCubeFaceUV()
+        {
+            if (cubeFaceUV != null) return;
+
+            GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Mesh cube = probe.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vertices = cube.vertices;
+            Vector2[] uvs = cube.uv;
+            Destroy(probe);
+
+            Vector2 Find(float sign, float y, float z)
+            {
+                for (int i = 0; i < vertices.Length; i++)
+                    if (Mathf.Abs(vertices[i].x - sign * 0.5f) < 0.01f && Mathf.Abs(vertices[i].y - y) < 0.01f && Mathf.Abs(vertices[i].z - z) < 0.01f)
+                        return uvs[i];
+                return Vector2.zero;
+            }
+
+            cubeFaceUV = new Vector2[6];
+            for (int face = 0; face < 2; face++)
+            {
+                float sign = face == 0 ? 1f : -1f;
+                Vector2 origin = Find(sign, -0.5f, -0.5f);
+                cubeFaceUV[face * 3] = origin;
+                cubeFaceUV[face * 3 + 1] = Find(sign, 0.5f, -0.5f) - origin;
+                cubeFaceUV[face * 3 + 2] = Find(sign, -0.5f, 0.5f) - origin;
+            }
+        }
+
+        // A rounded-rectangle prism along X in layout space, with the texture laid across the whole face like on the plain cube.
+        private static Mesh GetRoundedMenuMesh(float halfX, float halfY, float halfZ, float radiusY, float radiusZ)
+        {
+            string key = $"{halfX:F4}|{halfY:F4}|{halfZ:F4}|{radiusY:F4}|{radiusZ:F4}";
+            if (roundedMenuMeshes.TryGetValue(key, out Mesh cached) && cached != null)
+                return cached;
+
+            LoadCubeFaceUV();
+
+            List<Vector2> loop = Menu.RoundedLoop(halfY, halfZ, radiusY, radiusZ);
+            List<Vector3> vertices = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> triangles = new List<int>();
+
+            Vector2 UV(int face, float y, float z)
+            {
+                float ty = Mathf.Clamp01(y / (2f * halfY) + 0.5f);
+                float tz = Mathf.Clamp01(z / (2f * halfZ) + 0.5f);
+                return cubeFaceUV[face * 3] + cubeFaceUV[face * 3 + 1] * ty + cubeFaceUV[face * 3 + 2] * tz;
+            }
+
+            int Add(float x, float y, float z, int face)
+            {
+                vertices.Add(new Vector3(x, y, z));
+                uvs.Add(UV(face, y, z));
+                return vertices.Count - 1;
+            }
+
+            // Drawn from both sides, so the winding never has to be right
+            void Quad(int a, int b, int c, int d) => triangles.AddRange(new[] { a, b, c, a, c, d, a, c, b, a, d, c });
+
+            for (int face = 0; face < 2; face++)
+            {
+                float x = face == 0 ? halfX : -halfX;
+                int center = Add(x, 0f, 0f, face);
+                int first = vertices.Count;
+                foreach (Vector2 point in loop)
+                    Add(x, point.x, point.y, face);
+
+                for (int i = 0; i < loop.Count; i++)
+                {
+                    int a = first + i, b = first + (i + 1) % loop.Count;
+                    triangles.AddRange(new[] { center, a, b, center, b, a });
+                }
+            }
+
+            int wall = vertices.Count;
+            foreach (Vector2 point in loop)
+            {
+                Add(halfX, point.x, point.y, 0);
+                Add(-halfX, point.x, point.y, 1);
+            }
+
+            for (int i = 0; i < loop.Count; i++)
+            {
+                int j = (i + 1) % loop.Count;
+                Quad(wall + i * 2, wall + j * 2, wall + j * 2 + 1, wall + i * 2 + 1);
+            }
+
+            Mesh mesh = new Mesh { name = "RoundedMenuPiece" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            if (roundedMenuMeshes.Count > 200)
+            {
+                foreach (Mesh old in roundedMenuMeshes.Values)
+                    if (old != null) Destroy(old);
+                roundedMenuMeshes.Clear();
+            }
+
+            return roundedMenuMeshes[key] = mesh;
         }
 
         public static void RoundObject(GameObject toRound, float bevel = 0.02f)
