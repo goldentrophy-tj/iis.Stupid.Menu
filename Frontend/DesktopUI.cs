@@ -209,6 +209,28 @@ namespace iiMenu.Frontend
             text.alignment = mirror ? TextAlignmentOptions.BottomRight : layout.alignment;
         }
 
+        private static void ApplyPanelOutline(Graphic graphic, Color color)
+        {
+            if (graphic == null) return;
+
+            UnityEngine.UI.Outline outline = graphic.GetComponent<UnityEngine.UI.Outline>();
+            if (!outlineMenu)
+            {
+                if (outline != null) outline.enabled = false;
+                return;
+            }
+
+            if (outline == null)
+            {
+                outline = graphic.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                outline.effectDistance = new Vector2(2f, -2f);
+                outline.useGraphicAlpha = false;
+            }
+
+            outline.enabled = true;
+            outline.effectColor = color;
+        }
+
         public void ToggleDebug()
         {
             if (debugUI == null) return;
@@ -290,6 +312,12 @@ namespace iiMenu.Frontend
 
             foreach (var imageObject in imageObjects)
                 if (imageObject != null) imageObject.color = buttonColors[0].GetCurrentColor();
+
+            // Outline Menu also outlines the control panel (the box in the top right) and the fields and buttons in it
+            Color panelOutline = outlineMenuGradient?.GetCurrentColor() ?? buttonColors[1].GetCurrentColor();
+            ApplyPanelOutline(controlBackground, panelOutline);
+            foreach (var imageObject in imageObjects)
+                ApplyPanelOutline(imageObject, panelOutline);
 
             if (watermark != null)
                 watermark.transform.rotation = Quaternion.Euler(0f, 0f, rockWatermark ? Mathf.Sin(Time.time * 2f) * 10f : 0f);
