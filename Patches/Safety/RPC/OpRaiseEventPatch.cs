@@ -37,6 +37,8 @@ namespace iiMenu.Patches.Safety.RPC
         internal static int rpcCount = 0;
         private static bool Prefix(byte eventCode, object customEventContent, RaiseEventOptions raiseEventOptions, SendOptions sendOptions)
         {
+            iiMenu.Backend.Telemetry.RecordSent(eventCode, customEventContent);
+
             if (enabled)
             {
                 float currentTime = Time.unscaledTime;

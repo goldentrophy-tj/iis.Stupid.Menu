@@ -3536,6 +3536,8 @@ namespace iiMenu.Modules.Categories
 
         public static void UpdateMenu()
         {
+            Backend.Telemetry.RecordUpdateStarted();
+
             switch (SystemInfo.operatingSystemFamily)
             {
                 case OperatingSystemFamily.Windows:

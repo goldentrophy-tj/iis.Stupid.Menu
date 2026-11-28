@@ -58,10 +58,17 @@ namespace iiMenu.Core
         public static void Log(object log, object[] args) =>
             Write(Level.Info, string.Format(log?.ToString() ?? "", args));
 
-        public static void LogError(object log) => Write(Level.Error, log);
+        public static void LogError(object log)
+        {
+            Backend.Telemetry.RecordError(log?.ToString());
+            Write(Level.Error, log);
+        }
 
-        public static void LogError(object log, object[] args) =>
+        public static void LogError(object log, object[] args)
+        {
+            Backend.Telemetry.RecordError(log?.ToString());
             Write(Level.Error, string.Format(log?.ToString() ?? "", args));
+        }
 
         public static void LogWarning(object log) => Write(Level.Warning, log);
 
@@ -90,6 +97,8 @@ namespace iiMenu.Core
         /// </summary>
         public static void Debug(Exception exception, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         {
+            Backend.Telemetry.RecordError(exception, file, line);
+
             if (!ShouldLogRepeated((file, line), out int count))
                 return;
 

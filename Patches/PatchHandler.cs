@@ -94,6 +94,7 @@ namespace iiMenu.Patches
                 catch (Exception ex)
                 {
                     PatchErrors++;
+                    Backend.Telemetry.RecordPatchFailure(type.Name);
 
                     if (type.GetCustomAttribute<SecurityPatch>() != null)
                         CriticalPatchFailed = true;

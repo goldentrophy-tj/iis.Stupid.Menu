@@ -254,6 +254,7 @@ namespace iiMenu.Modules
                 new Module { name = "Annoying Mode", enableMethod =() => annoyingMode = true, disableMethod = Modules.Categories.Settings.AnnoyingModeOff, toolTip = "Turns on the April Fools 2024 settings.", legal = true},
                 new Module { name = "Lowercase Mode", enableMethod =() => lowercaseMode = true, disableMethod =() => lowercaseMode = false, toolTip = "Makes the entire menu's text lowercase.", legal = true},
                 new Module { name = "Uppercase Mode", enableMethod =() => uppercaseMode = true, disableMethod =() => uppercaseMode = false, toolTip = "Makes the entire menu's text uppercase.", legal = true},
+                new Module { name = "Disable Usage Telemetry", enableMethod =() => Backend.Telemetry.SetDisabled(true), disableMethod =() => Backend.Telemetry.SetDisabled(false), toolTip = "Stops the menu from sending anonymous usage statistics and crash reports. See iidk.online/policy for exactly what is sent.", legal = true},
                 new Module { name = "Overflow Mode", enableMethod =() => noAutoSizeText = true, disableMethod =() => noAutoSizeText = false, toolTip = "Makes the entire menu's text overflow.", legal = true},
                 ButtonHelper.CreateNumeric("Change Overflow Text Scale", 1, 30, 10, Modules.Categories.Settings.ApplyOverflowTextScale, v => (v / 10f).ToString("0.0") + "x", "Changes the text scale used by Overflow Mode. 1.0x is the default.", legal: true),
 
@@ -3792,6 +3793,9 @@ namespace iiMenu.Modules
 
                             if (target.label)
                                 return;
+
+                            if (fromMenu)
+                                Backend.Telemetry.RecordModule(target.name);
 
                             switch (fromMenu)
                             {
