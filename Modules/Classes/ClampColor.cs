@@ -37,21 +37,33 @@ namespace iiMenu.Modules.Classes
 
         public void Update()
         {
-            if (gameObjectRenderer.sharedMaterial.shader != targetRenderer.sharedMaterial.shader)
+            if (!readTransparency)
             {
-                Logs.Log("Creating new material");
-                gameObjectRenderer.material = new Material(targetRenderer.sharedMaterial.shader);
+                ObjectColors source = targetRenderer.GetComponent<ObjectColors>();
+                if (source != null && source.colors != null)
+                {
+                    themeTransparent = source.colors.transparent;
+                    readTransparency = true;
+                }
             }
+
+            if (gameObjectRenderer.enabled == themeTransparent)
+                gameObjectRenderer.enabled = !themeTransparent;
+
+            Material sourceMaterial = targetRenderer.sharedMaterial;
+            if (gameObjectRenderer.sharedMaterial.shader != sourceMaterial.shader || gameObjectRenderer.sharedMaterial.renderQueue != sourceMaterial.renderQueue)
+                gameObjectRenderer.material = new Material(sourceMaterial);
 
             if (targetRenderer.sharedMaterial.mainTexture != null && gameObjectRenderer.sharedMaterial.mainTexture != targetRenderer.sharedMaterial.mainTexture)
                 gameObjectRenderer.material.mainTexture = targetRenderer.sharedMaterial.mainTexture;
 
-            // Scrolling gradients move the texture offset on the source, so the copy has to follow it
             gameObjectRenderer.material.mainTextureOffset = targetRenderer.sharedMaterial.mainTextureOffset;
             gameObjectRenderer.material.mainTextureScale = targetRenderer.sharedMaterial.mainTextureScale;
 
             gameObjectRenderer.material.color = targetRenderer.sharedMaterial.color;
         }
+
+        private bool readTransparency, themeTransparent;
 
         public Renderer gameObjectRenderer;
         public Renderer targetRenderer;

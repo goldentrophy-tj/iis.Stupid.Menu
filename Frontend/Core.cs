@@ -1334,12 +1334,14 @@ result = result.Where(b => b.legal || b.label);
             Mesh cube = probe.GetComponent<MeshFilter>().sharedMesh;
             Vector3[] vertices = cube.vertices;
             Vector2[] uvs = cube.uv;
+            Vector3[] normals = cube.normals;
             Destroy(probe);
 
             Vector2 Find(float sign, float y, float z)
             {
                 for (int i = 0; i < vertices.Length; i++)
-                    if (Mathf.Abs(vertices[i].x - sign * 0.5f) < 0.01f && Mathf.Abs(vertices[i].y - y) < 0.01f && Mathf.Abs(vertices[i].z - z) < 0.01f)
+                    // Every corner exists once per face it touches, so the normal picks the copy that belongs to the X face
+                    if (normals[i].x * sign > 0.9f && Mathf.Abs(vertices[i].y - y) < 0.01f && Mathf.Abs(vertices[i].z - z) < 0.01f)
                         return uvs[i];
                 return Vector2.zero;
             }
@@ -1383,8 +1385,7 @@ result = result.Where(b => b.legal || b.label);
                 return vertices.Count - 1;
             }
 
-            // Drawn from both sides, so the winding never has to be right
-            void Quad(int a, int b, int c, int d) => triangles.AddRange(new[] { a, b, c, a, c, d, a, c, b, a, d, c });
+            // Single sided like the cube it replaces: a semi-transparent theme would show a second layer through a double sided slab
 
             for (int face = 0; face < 2; face++)
             {
@@ -1397,7 +1398,8 @@ result = result.Where(b => b.legal || b.label);
                 for (int i = 0; i < loop.Count; i++)
                 {
                     int a = first + i, b = first + (i + 1) % loop.Count;
-                    triangles.AddRange(new[] { center, a, b, center, b, a });
+                    // The loop runs counter-clockwise in (y, z): that faces +X as written and -X when reversed
+                    triangles.AddRange(face == 0 ? new[] { center, a, b } : new[] { center, b, a });
                 }
             }
 
@@ -1411,7 +1413,8 @@ result = result.Where(b => b.legal || b.label);
             for (int i = 0; i < loop.Count; i++)
             {
                 int j = (i + 1) % loop.Count;
-                Quad(wall + i * 2, wall + j * 2, wall + j * 2 + 1, wall + i * 2 + 1);
+                int a = wall + i * 2, b = wall + j * 2, c = wall + j * 2 + 1, d = wall + i * 2 + 1;
+                triangles.AddRange(new[] { a, d, c, a, c, b }); // outward facing
             }
 
             Mesh mesh = new Mesh { name = "RoundedMenuPiece" };
