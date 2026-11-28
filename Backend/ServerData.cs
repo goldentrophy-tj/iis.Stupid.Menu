@@ -400,6 +400,32 @@ namespace iiMenu.Backend
         #endregion
 
         #region Menu Specific
+        // A ban message shows on every launch while the ban lasts, so the same ban is only reported once.
+        // Digits are dropped before hashing because the message carries a countdown that changes each time.
+        private const int BanReportWindowDays = 14;
+        private static string reportedBanHash;
+        private static string BanMarkerPath => $"{PluginInfo.BaseDirectory}/Telemetry/last-ban.txt";
+
+        private static string BanHash(string error)
+        {
+            string normalized = System.Text.RegularExpressions.Regex.Replace((error ?? "").ToLowerInvariant(), @"\d+|\s+", " ").Trim();
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(normalized))).Replace("-", "");
+        }
+
+        private static bool BanAlreadyReported(string hash)
+        {
+            if (reportedBanHash == hash) return true;
+            try
+            {
+                if (!File.Exists(BanMarkerPath)) return false;
+                string[] parts = File.ReadAllText(BanMarkerPath).Trim().Split('|');
+                return parts.Length == 2 && parts[0] == hash && long.TryParse(parts[1], out long when) &&
+                       DateTimeOffset.UtcNow.ToUnixTimeSeconds() - when < BanReportWindowDays * 86400L;
+            }
+            catch { return false; }
+        }
+
         public static IEnumerator ReportFailureMessage(string error)
         {
             if (DisableTelemetry)
@@ -420,6 +446,11 @@ namespace iiMenu.Backend
                 icon = "Images/Achievements/banned.png"
             });
 
+            string banHash = BanHash(error);
+            if (BanAlreadyReported(banHash))
+                yield break;
+            reportedBanHash = banHash; // set now so a second message in the same frame cannot slip through
+
             UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/reportban", "POST");
 
             string json = JsonConvert.SerializeObject(new
@@ -436,6 +467,19 @@ namespace iiMenu.Backend
 
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                reportedBanHash = null; // let the next launch retry
+                yield break;
+            }
+
+            try
+            {
+                Directory.CreateDirectory($"{PluginInfo.BaseDirectory}/Telemetry");
+                File.WriteAllText(BanMarkerPath, $"{banHash}|{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
+            }
+            catch { /* the in-memory guard still covers this session */ }
         }
 
         public static IEnumerator SendVote(string category)
