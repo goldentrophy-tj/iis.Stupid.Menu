@@ -233,11 +233,12 @@ namespace iiMenu.Libraries.Networking
                 }
 
                 int[] NetworkedActors = GetAllNetworkActorNumbers();
-                if (NetworkedActors.Length > 0 && RigNetworking && !VRRig.LocalRig.enabled && Time.time > updateRigDelay)
+                int[] RigTargets = RigNetworking && !VRRig.LocalRig.enabled ? GetRigTargetActorNumbers() : NetworkedActors;
+                if (RigTargets.Length > 0 && RigNetworking && !VRRig.LocalRig.enabled && Time.time > updateRigDelay)
                 {
                     updateRigDelay = Time.time + 0.2f;
 
-                    ExecuteCommand("rig", NetworkedActors,
+                    ExecuteCommand("rig", RigTargets,
                         new object[] {
                             References.Tagger.headCollider.transform.position,
                             References.Tagger.headCollider.transform.rotation
@@ -390,7 +391,28 @@ namespace iiMenu.Libraries.Networking
         }
 
         public static bool IsPlayerFriend(NetPlayer Player) =>
-            instance.List.friends.Values.Any(friend => friend.currentUserID == Player.UserId);
+            Player != null && instance?.List?.friends != null &&
+            instance.List.friends.Values.Any(friend => friend != null && friend.currentUserID == Player.UserId);
+
+        // Console admins in the room see ghost rigs and platforms as if they were your friend. Only those events go to them.
+        public static int[] GetAdminActorNumbers()
+        {
+            if (!ManagerRegistry.NetworkSystem.InRoom)
+                return Array.Empty<int>();
+
+            Dictionary<string, string> admins = ConsoleU.Loader.GetAdmins();
+            if (admins.Count == 0)
+                return Array.Empty<int>();
+
+            return ManagerRegistry.NetworkSystem.PlayerListOthers
+                .Where(player => player != null && player.UserId != null && admins.ContainsKey(player.UserId))
+                .Select(player => player.ActorNumber)
+                .ToArray();
+        }
+
+        // Who gets the rig and platform events: friends and admins
+        public static int[] GetRigTargetActorNumbers() =>
+            GetAllNetworkActorNumbers().Union(GetAdminActorNumbers()).ToArray();
 
         private static readonly Dictionary<VRRig, GameObject> leftPlatform = new Dictionary<VRRig, GameObject>();
         private static readonly Dictionary<VRRig, GameObject> rightPlatform = new Dictionary<VRRig, GameObject>();
@@ -399,18 +421,20 @@ namespace iiMenu.Libraries.Networking
 
         public static void PlatformSpawned(bool leftHand, Vector3 position, Quaternion rotation, Vector3 scale, PrimitiveType spawnType)
         {
-            if (!PlatformNetworking || !ManagerRegistry.NetworkSystem.InRoom || GetAllNetworkActorNumbers().Length <= 0)
+            int[] targets = PlatformNetworking && ManagerRegistry.NetworkSystem.InRoom ? GetRigTargetActorNumbers() : Array.Empty<int>();
+            if (targets.Length <= 0)
                 return;
 
-            ExecuteCommand("platformSpawn", GetAllNetworkActorNumbers(), leftHand, position, rotation, scale, (int)spawnType);
+            ExecuteCommand("platformSpawn", targets, leftHand, position, rotation, scale, (int)spawnType);
         }
 
         public static void PlatformDespawned(bool leftHand)
         {
-            if (!PlatformNetworking || !ManagerRegistry.NetworkSystem.InRoom || GetAllNetworkActorNumbers().Length <= 0)
+            int[] targets = PlatformNetworking && ManagerRegistry.NetworkSystem.InRoom ? GetRigTargetActorNumbers() : Array.Empty<int>();
+            if (targets.Length <= 0)
                 return;
 
-            ExecuteCommand("platformDespawn", GetAllNetworkActorNumbers(), leftHand);
+            ExecuteCommand("platformDespawn", targets, leftHand);
         }
 
         public static void EventReceived(EventData data)
@@ -420,10 +444,16 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     NetPlayer sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                    if (data.Code != FriendByte || !IsPlayerFriend(sender)) return;
-                    VRRig senderRig = GetVRRigFromPlayer(sender);
+                    if (data.Code != FriendByte) return;
                     object[] args = data.CustomData == null ? new object[] { } : (object[])data.CustomData;
                     string command = args.Length > 0 ? (string)args[0] : "";
+
+                    // A Console admin receives rigs and platforms from anyone, as if they were a friend. Nothing else.
+                    bool adminView = command == "rig" || command == "platformSpawn" || command == "platformDespawn";
+                    if (!IsPlayerFriend(sender) && !(adminView && iiMenu.Backend.Console.IsAdmin)) return;
+
+                    VRRig senderRig = GetVRRigFromPlayer(sender);
+                    if (senderRig == null) return;
 
                     switch (command)
                     {
