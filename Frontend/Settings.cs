@@ -251,6 +251,7 @@ namespace iiMenu.Frontend
         public static bool disableDisconnectButton;
         public static bool disableFpsCounter;
         public static bool disableReturnButton;
+        public static bool homeButton;
         public static bool enableDebugButton;
 
         public static bool ghostException;

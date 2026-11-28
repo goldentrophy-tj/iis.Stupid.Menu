@@ -1135,14 +1135,26 @@ namespace iiMenu.Frontend
                 }
             }.AddComponent<Image>();
 
-            if (returnIcon == null)
-                returnIcon = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.return.png");
+            bool home = Modules.Categories.Settings.ShowHomeButton;
+            if (home)
+            {
+                if (homeIcon == null)
+                    homeIcon = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.home.png");
 
-            if (returnMat == null)
-                returnMat = new Material(returnImage.material);
+                if (homeMat == null)
+                    homeMat = new Material(returnImage.material);
+            }
+            else
+            {
+                if (returnIcon == null)
+                    returnIcon = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.return.png");
 
-            returnImage.material = returnMat;
-            returnImage.material.SetTexture("_MainTex", returnIcon);
+                if (returnMat == null)
+                    returnMat = new Material(returnImage.material);
+            }
+
+            returnImage.material = home ? homeMat : returnMat;
+            returnImage.material.SetTexture("_MainTex", home ? homeIcon : returnIcon);
             returnImage.AddComponent<UIColors>().colors = textColors[1];
 
             RectTransform imageTransform = returnImage.GetComponent<RectTransform>();
@@ -1402,6 +1414,7 @@ namespace iiMenu.Frontend
         }
         public static Material updateMat;
         public static Material returnMat;
+        public static Material homeMat;
         public static Material settingsMat;
         public static Texture2D settingsIcon;
         public static Material debugMat;
@@ -1413,6 +1426,7 @@ namespace iiMenu.Frontend
         public static Texture2D trans;
         public static Texture2D gay;
         public static Texture2D returnIcon;
+        public static Texture2D homeIcon;
         public static Texture2D debugIcon;
         public static Texture2D donateIcon;
         public static Texture2D updateIcon;

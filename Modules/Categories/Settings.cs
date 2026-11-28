@@ -2834,6 +2834,10 @@ namespace iiMenu.Modules.Categories
             ReloadMenu();
         }
 
+        // The return button is a home button unless a settings button sent the user here, then they need a way back
+        public static bool ShowHomeButton =>
+            homeButton && !(settingsReturn != null && settingsReturn.Target == Manager.CurrentCategoryName);
+
         public static void GlobalReturn()
         {
             Notifications.Clear();
@@ -2859,6 +2863,15 @@ namespace iiMenu.Modules.Categories
                 pageNumber = point.Page;
                 pageOffset = point.Offset;
 
+                ReloadMenu();
+            }
+            else if (homeButton && Manager.CurrentCategoryName != "Main")
+            {
+                settingsReturn = null;
+                pingedSetting = null;
+                Manager.CurrentCategoryName = "Main";
+                pageNumber = 0;
+                pageOffset = 0;
                 ReloadMenu();
             }
             else if (Manager.CurrentCategoryName != "Main")
