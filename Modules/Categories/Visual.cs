@@ -66,7 +66,7 @@ namespace iiMenu.Modules.Categories
 {
     public class Visual
     {
-        private static Module followThemeModule, transparentThemeModule;
+        private static Module followThemeModule;
 
         private static GameObject urpGlass;
         public static void CrystalBallVision()
