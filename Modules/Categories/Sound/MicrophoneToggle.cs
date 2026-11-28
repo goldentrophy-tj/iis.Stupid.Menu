@@ -53,17 +53,17 @@ namespace iiMenu.Modules.Categories.Sound
                 icon = imageObject.GetComponent<RawImage>();
                 icon.rectTransform.sizeDelta = new Vector2(65f, 65f);
                 icon.raycastTarget = false;
-                icon.texture = iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.microphone-toggle.png");
+                icon.texture = iiMenu.Libraries.Core.Assets.LoadTextureFromResource(
+                    "iiMenu.Resources.Server.Images.Mods.Sound.microphone-toggle.png");
             }
-            // Match Notifications' world-space anchor and player scaling. Its text
-            // sits at (-1, -1, -0.5) in a canvas rotated 90 degrees around Y;
-            // mirroring the last coordinate puts this icon on the right instead.
-            float hudScale = iiMenu.Frontend.Settings.scaleWithPlayer ? References.Player.scale : 1f;
-            Quaternion notificationRotation = camera.transform.rotation * Quaternion.Euler(0f, 90f, 0f);
-            indicator.transform.position = camera.transform.TransformPoint(0f, 0f, 1.6f)
-                + notificationRotation * (new Vector3(-1f, -1f, 0.5f) * hudScale);
-            indicator.transform.rotation = camera.transform.rotation;
-            indicator.transform.localScale = Vector3.one * (0.00333333333f * hudScale);
+
+            if (indicator.transform.parent != camera.transform)
+            {
+                indicator.transform.SetParent(camera.transform, false);
+                indicator.transform.localPosition = new Vector3(0.5f, -1f, 2.6f);
+                indicator.transform.localRotation = Quaternion.identity;
+                indicator.transform.localScale = Vector3.one * 0.00333333333f;
+            }
             indicator.GetComponent<Canvas>().worldCamera = camera;
             icon.uvRect = new Rect(mute.enabled ? 0.5f : 0f, 0f, 0.5f, 1f);
         }
