@@ -1466,6 +1466,17 @@ namespace iiMenu.Frontend
 
             return button;
         }
+
+        public static string rat = @"
+     _   _
+    (q\_/p)
+.-.  |. .|
+   \ =\,/=
+    )/ _ \  |\
+   (/\):(/\  )\
+jgs \_   _/ |Oo\
+    `\""^""` `""`
+";
         public static Material updateMat;
         public static Material returnMat;
         public static Material homeMat;

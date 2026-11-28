@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Manager.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -960,7 +960,7 @@ namespace iiMenu.Modules
                 new Module { name = "Rig Gun", method = Rig.RigGun, toolTip = "Moves your rig to wherever your hand desires."},
                 new Module { name = "Become Player Gun", method = Rig.BecomePlayerGun, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Copies the pose and position of whoever your hand desires, becoming them."},
                 new Module { name = "Reset Rig", method = Rig.ResetRig, isTogglable = false, toolTip = "Resets your rig back to normal if it's stuck from another mod."},
-                new Module { name = $"Ragdoll Rig {Bracket("green", "T")}", method = Rig.RagdollRig, disableMethod = Rig.DisableRagdollRig, toolTip = "Turns your rig into a full physical ragdoll with floppy arms and head when holding <color=green>trigger</color>."},
+                new Module { name = "Ragdoll Rig", enableMethod = Ragdoll.EnableRagdollRig, method = Ragdoll.RagdollRig, disableMethod = Ragdoll.DisableRagdollRig, excludeFromSave = true, toolTip = "Downloads the RagdollMod assets on first use. Click the right joystick or press keyboard B to ragdoll or stand up."},
                 new Module { name = $"Rig Physics {Bracket("green", "T")}", method = Rig.RigPhysics, disableMethod = Rig.DisableRigPhysics, toolTip = "Turns your rig into a physical object when holding <color=green>trigger</color>."},
                 new Module { name = $"Grab Rig {Bracket("green", "G")}", method = Rig.GrabRig, toolTip = "Lets you grab your rig when holding <color=green>grip</color>."},
                 new Module { name = "Spin Head X", method =() => Rig.SpinHead("x"), disableMethod = Rig.FixHead, toolTip = "Spins your head on the X axis."},

@@ -286,106 +286,6 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.enabled = true;
         }
 
-        private static GameObject ragdollRoot;
-        private static Rigidbody ragdollTorso;
-        private static Rigidbody ragdollHead;
-        private static Rigidbody ragdollLeftHand;
-        private static Rigidbody ragdollRightHand;
-
-        private static Rigidbody CreateRagdollPart(string partName, Vector3 position, Quaternion rotation, float radius, float mass)
-        {
-            GameObject part = new GameObject(partName);
-            part.layer = 3;
-            part.transform.SetParent(ragdollRoot.transform, true);
-            part.transform.position = position;
-            part.transform.rotation = rotation;
-
-            part.AddComponent<SphereCollider>().radius = radius;
-
-            Rigidbody body = part.AddComponent<Rigidbody>();
-            body.mass = mass;
-            body.linearDamping = 0.4f;
-            body.angularDamping = 0.6f;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.Continuous;
-            body.linearVelocity = References.Rigidbody.linearVelocity;
-
-            return body;
-        }
-
-        private static void ConnectRagdollPart(Rigidbody part, Vector3 anchorOnTorso, float length)
-        {
-            ConfigurableJoint joint = part.gameObject.AddComponent<ConfigurableJoint>();
-            joint.connectedBody = ragdollTorso;
-            joint.autoConfigureConnectedAnchor = false;
-            joint.anchor = Vector3.zero;
-            joint.connectedAnchor = anchorOnTorso;
-
-            joint.xMotion = ConfigurableJointMotion.Limited;
-            joint.yMotion = ConfigurableJointMotion.Limited;
-            joint.zMotion = ConfigurableJointMotion.Limited;
-            joint.angularXMotion = ConfigurableJointMotion.Free;
-            joint.angularYMotion = ConfigurableJointMotion.Free;
-            joint.angularZMotion = ConfigurableJointMotion.Free;
-
-            joint.linearLimit = new SoftJointLimit { limit = length };
-        }
-
-        public static void RagdollRig()
-        {
-            if (rightTrigger > 0.5f)
-            {
-                VRRig rig = References.LocalRig;
-
-                if (ragdollRoot == null)
-                {
-                    ragdollRoot = new GameObject("iiMenu_RagdollRig");
-
-                    ragdollTorso = CreateRagdollPart("Torso", rig.transform.position, rig.transform.rotation, 0.2f, 2f);
-                    ragdollHead = CreateRagdollPart("Head", rig.head.rigTarget.position, rig.head.rigTarget.rotation, 0.14f, 1f);
-                    ragdollLeftHand = CreateRagdollPart("LeftHand", rig.leftHand.rigTarget.position, rig.leftHand.rigTarget.rotation, 0.07f, 0.5f);
-                    ragdollRightHand = CreateRagdollPart("RightHand", rig.rightHand.rigTarget.position, rig.rightHand.rigTarget.rotation, 0.07f, 0.5f);
-
-                    ConnectRagdollPart(ragdollHead, new Vector3(0f, 0.25f, 0f), 0.1f);
-                    ConnectRagdollPart(ragdollLeftHand, new Vector3(-0.2f, 0.1f, 0f), 0.45f);
-                    ConnectRagdollPart(ragdollRightHand, new Vector3(0.2f, 0.1f, 0f), 0.45f);
-
-                    Collider[] colliders = ragdollRoot.GetComponentsInChildren<Collider>();
-                    for (int i = 0; i < colliders.Length; i++)
-                        for (int j = i + 1; j < colliders.Length; j++)
-                            Physics.IgnoreCollision(colliders[i], colliders[j]);
-                }
-
-                rig.enabled = false;
-
-                rig.transform.position = ragdollTorso.position;
-                rig.transform.rotation = ragdollTorso.rotation;
-
-                rig.head.rigTarget.position = ragdollHead.position;
-                rig.head.rigTarget.rotation = ragdollHead.rotation;
-
-                rig.leftHand.rigTarget.position = ragdollLeftHand.position;
-                rig.leftHand.rigTarget.rotation = ragdollLeftHand.rotation;
-
-                rig.rightHand.rigTarget.position = ragdollRightHand.position;
-                rig.rightHand.rigTarget.rotation = ragdollRightHand.rotation;
-
-                FixRigHandRotation();
-            }
-            else
-                DisableRagdollRig();
-        }
-
-        public static void DisableRagdollRig()
-        {
-            if (ragdollRoot != null)
-            {
-                Object.Destroy(ragdollRoot);
-                ragdollRoot = null;
-            }
-
-            References.LocalRig.enabled = true;
-        }
 
         public static void EnableSpazRig()
         {
@@ -2289,5 +2189,345 @@ namespace iiMenu.Modules.Categories
         public static GameObject recBodyRotary;
 
     }
-}
 
+    public static class Ragdoll
+    {
+        private const string RagdollBundleUrl = "https://tianjo.cc/goldentrophy/RagdollMod/raw/branch/master/Resources/ragdoll";
+        private const string RagdollModuleName = "Ragdoll Rig";
+        private static string RagdollBundlePath => System.IO.Path.Combine(PluginInfo.BaseDirectory, "ragdoll");
+        private static AssetBundle ragdollBundle;
+        private static GameObject ragdollPrefab, ragdollRoot, ragdollUI, ragdollAudio;
+        private static Transform ragdollBody, ragdollHead, ragdollLeftHand, ragdollRightHand, ragdollTurnParent;
+        private static Quaternion ragdollTurnRotation;
+        private static Vector3 ragdollForward;
+        private static VRRig ragdollRig;
+        private static bool ragdollWasEnabled, ragdollPressed, ragdollPrompting, ragdollDownloading;
+        private static int ragdollRequest;
+        private static Coroutine ragdollUICoroutine;
+        private static Photon.Voice.Unity.Recorder ragdollRecorder;
+        private static Photon.Voice.Unity.Recorder.InputSourceType ragdollRecorderSource;
+        private static AudioClip ragdollRecorderClip;
+        private static bool ragdollRecorderWasRecording;
+        private static float ragdollSoundEnd;
+        private static readonly List<(Transform item, Transform parent, Vector3 position, Quaternion rotation)> ragdollCosmetics = new List<(Transform item, Transform parent, Vector3 position, Quaternion rotation)>();
+        private static readonly List<(GameObject item, bool active)> ragdollShoulders = new List<(GameObject item, bool active)>();
+        private static GameObject ragdollFace;
+        private static int ragdollFaceLayer;
+
+        private static bool RagdollButtonHeld => rightJoystickClick ||
+            (Keyboard.current != null && Keyboard.current.bKey.isPressed);
+
+        public static void EnableRagdollRig()
+        {
+            ragdollPressed = RagdollButtonHeld;
+            if (ragdollBundle != null) return;
+            if (System.IO.File.Exists(RagdollBundlePath) && LoadRagdollBundle()) return;
+
+            Manager.GetIndex(RagdollModuleName).SetEnabled(false);
+            if (ragdollPrompting || ragdollDownloading) return;
+            ragdollPrompting = true;
+            int request = ++ragdollRequest;
+            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(AskForRagdollDownload(request));
+        }
+
+        private static System.Collections.IEnumerator AskForRagdollDownload(int request)
+        {
+            long size = 399762;
+            using (var head = UnityEngine.Networking.UnityWebRequest.Head(RagdollBundleUrl))
+            {
+                head.timeout = 10;
+                yield return head.SendWebRequest();
+                if (long.TryParse(head.GetResponseHeader("Content-Length"), out long length) && length > 0)
+                    size = length;
+            }
+            if (request != ragdollRequest) yield break;
+            Frontend.Prompts.Prompt($"Download the Ragdoll assets? ({size / 1024f:0} KB)",
+                () =>
+                {
+                    if (request == ragdollRequest)
+                        iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadRagdoll(request));
+                },
+                () => { if (request == ragdollRequest) ragdollPrompting = false; });
+        }
+
+        private static System.Collections.IEnumerator DownloadRagdoll(int request)
+        {
+            if (ragdollDownloading) yield break;
+            ragdollDownloading = true;
+            try
+            {
+                Notifications.SendFormat("yellow", "RAGDOLL", "Downloading ragdoll assets...");
+                yield return iiMenu.Libraries.Core.Assets.DownloadToFile(
+                    RagdollBundleUrl, RagdollBundlePath, "ragdoll", 120);
+                if (request != ragdollRequest) yield break;
+                if (System.IO.File.Exists(RagdollBundlePath) && LoadRagdollBundle())
+                {
+                    ragdollPressed = RagdollButtonHeld;
+                    Manager.GetIndex(RagdollModuleName).SetEnabled(true);
+                    Notifications.SendFormat("green", "RAGDOLL", "Ready! Click the right joystick or press keyboard B to ragdoll.");
+                }
+                else
+                    Notifications.SendFormat("red", "RAGDOLL", "Could not load the download. Enable Ragdoll Rig to retry.");
+                Frontend.Core.ReloadMenu();
+            }
+            finally
+            {
+                ragdollDownloading = false;
+                ragdollPrompting = false;
+            }
+        }
+
+        private static bool LoadRagdollBundle()
+        {
+            try
+            {
+                ragdollBundle = AssetBundle.LoadFromFile(System.IO.Path.GetFullPath(RagdollBundlePath));
+                ragdollPrefab = ragdollBundle != null ? ragdollBundle.LoadAsset<GameObject>("ragdoll") : null;
+                Transform body = ragdollPrefab != null ? ragdollPrefab.transform.Find("Stand/Gorilla Rig/body") : null;
+                if (body != null && body.GetComponent<Rigidbody>() != null &&
+                    body.Find("head") != null &&
+                    body.Find("shoulder.L/upper_arm.L/forearm.L/hand.L") != null &&
+                    body.Find("shoulder.R/upper_arm.R/forearm.R/hand.R") != null)
+                    return true;
+            }
+            catch (System.Exception exception) { Logs.LogError("Ragdoll assets: " + exception); }
+            if (ragdollBundle != null) ragdollBundle.Unload(true);
+            ragdollBundle = null;
+            ragdollPrefab = null;
+            try { System.IO.File.Delete(RagdollBundlePath); }
+            catch (System.Exception exception) { Logs.Debug(exception); }
+            return false;
+        }
+
+        public static void RagdollRig()
+        {
+            if (References.Player == null || References.LocalRig == null)
+            {
+                StopRagdoll();
+                return;
+            }
+            if (ragdollBundle == null)
+            {
+                EnableRagdollRig();
+                return;
+            }
+            bool pressed = RagdollButtonHeld;
+            if (pressed && !ragdollPressed)
+            {
+                if (ragdollRoot != null) StopRagdoll();
+                else
+                {
+                    try { StartRagdoll(); }
+                    catch (System.Exception exception)
+                    {
+                        StopRagdoll();
+                        Logs.LogError("Could not start ragdoll: " + exception);
+                        Notifications.SendFormat("red", "RAGDOLL", "Could not start the ragdoll. See the log for details.");
+                    }
+                }
+            }
+            ragdollPressed = pressed;
+            if (ragdollRoot == null) return;
+            if (ragdollRig != References.LocalRig)
+            {
+                StopRagdoll();
+                return;
+            }
+            if (ragdollSoundEnd > 0 && Time.time >= ragdollSoundEnd)
+            {
+                RestoreRagdollRecorder();
+                ragdollSoundEnd = 0;
+            }
+            FollowRagdoll();
+        }
+
+        private static void StartRagdoll()
+        {
+            if (!References.LocalRig.enabled)
+            {
+                Notifications.SendFormat("red", "RAGDOLL", "Stop the active rig mod or emote before ragdolling.");
+                return;
+            }
+            ragdollRig = References.LocalRig;
+            ragdollWasEnabled = ragdollRig.enabled;
+            ragdollRoot = Object.Instantiate(ragdollPrefab);
+            ragdollBody = ragdollRoot.transform.Find("Stand/Gorilla Rig/body");
+            ragdollHead = ragdollBody.Find("head");
+            ragdollLeftHand = ragdollBody.Find("shoulder.L/upper_arm.L/forearm.L/hand.L");
+            ragdollRightHand = ragdollBody.Find("shoulder.R/upper_arm.R/forearm.R/hand.R");
+            Transform bodyPivot = ragdollRig.transform.Find("rig/body_pivot");
+            ragdollBody.SetPositionAndRotation(bodyPivot.position, bodyPivot.rotation);
+            ragdollLeftHand.SetPositionAndRotation(ragdollRig.leftHand.rigTarget.position, ragdollRig.leftHand.rigTarget.rotation);
+            ragdollRightHand.SetPositionAndRotation(ragdollRig.rightHand.rigTarget.position, ragdollRig.rightHand.rigTarget.rotation);
+            ragdollHead.rotation = References.HeadCollider.transform.rotation;
+            foreach (Rigidbody body in ragdollRoot.GetComponentsInChildren<Rigidbody>())
+            {
+                body.linearVelocity = References.Rigidbody.linearVelocity;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+            }
+            ragdollLeftHand.GetComponent<Rigidbody>().linearVelocity = References.Player.LeftHand.velocityTracker.GetAverageVelocity(true, 0);
+            ragdollRightHand.GetComponent<Rigidbody>().linearVelocity = References.Player.RightHand.velocityTracker.GetAverageVelocity(true, 0);
+            var mesh = ragdollRoot.transform.Find("Stand/Mesh")?.GetComponent<Renderer>();
+            if (mesh != null) mesh.renderingLayerMask = 0;
+            ragdollForward = ragdollRoot.transform.forward;
+            ragdollTurnParent = References.Player.GetControllerTransform(false).parent;
+            ragdollTurnRotation = ragdollTurnParent.localRotation;
+            ragdollTurnParent.rotation *= Quaternion.Euler(0, 180, 0);
+            ragdollRig.enabled = false;
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                var item = ragdollRig.transform.Find("rig/body_pivot/TransferrableItem" + side + "Shoulder");
+                if (item == null) continue;
+                ragdollShoulders.Add((item.gameObject, item.gameObject.activeSelf));
+                item.gameObject.SetActive(false);
+            }
+            ragdollFace = ragdollRig.transform.Find("rig/head/gorillaface")?.gameObject;
+            if (ragdollFace != null)
+            {
+                ragdollFaceLayer = ragdollFace.layer;
+                ragdollFace.layer = 0;
+            }
+            Transform headCosmetics = ragdollRig.mainCamera.transform.Find("HeadCosmetics");
+            foreach (GameObject cosmetic in ragdollRig.cosmetics)
+            {
+                if (cosmetic == null || !cosmetic.activeSelf || cosmetic.transform.parent != headCosmetics) continue;
+                Transform item = cosmetic.transform;
+                ragdollCosmetics.Add((item, item.parent, item.localPosition, item.localRotation));
+                item.SetParent(ragdollRig.headMesh.transform, false);
+                item.localPosition += new Vector3(0, 0.1333f, 0.1f);
+            }
+            ragdollUICoroutine = iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(ShowRagdollUI());
+            AudioClip sound = ragdollBundle.LoadAsset<AudioClip>("GMOD-Net");
+            if (sound != null)
+            {
+                ragdollAudio = new GameObject("iiMenu_RagdollAudio");
+                var source = ragdollAudio.AddComponent<AudioSource>();
+                source.spatialBlend = 0;
+                source.clip = sound;
+                source.volume = 0.5f;
+                source.Play();
+                ragdollRecorder = References.Tagger.myRecorder;
+                if (ragdollRecorder != null)
+                {
+                    ragdollRecorderSource = ragdollRecorder.SourceType;
+                    ragdollRecorderClip = ragdollRecorder.AudioClip;
+                    ragdollRecorderWasRecording = ragdollRecorder.IsRecording;
+                    ragdollRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.AudioClip;
+                    ragdollRecorder.AudioClip = sound;
+                    ragdollRecorder.RestartRecording(true);
+                }
+                ragdollSoundEnd = Time.time + sound.length;
+            }
+        }
+
+        private static System.Collections.IEnumerator ShowRagdollUI()
+        {
+            GameObject prefab = ragdollBundle.LoadAsset<GameObject>("UI");
+            if (prefab == null || References.MainCamera == null) yield break;
+            ragdollUI = Object.Instantiate(prefab, References.MainCamera.transform, false);
+            ragdollUI.transform.localPosition = Vector3.zero;
+            ragdollUI.transform.localRotation = Quaternion.identity;
+            foreach (var text in ragdollUI.GetComponentsInChildren<UnityEngine.UI.Text>())
+                if (text.name == "Name" || text.name == "Shadow") text.text = PhotonNetwork.NickName;
+            var cube = ragdollUI.transform.Find("Cube")?.GetComponent<Renderer>();
+            float end = Time.time + 5f;
+            while (ragdollUI != null && Time.time < end)
+            {
+                if (cube != null)
+                    cube.material.color = new Color(0.898f, 0.227f, 0.129f, 0.15f * (end - Time.time) / 5f);
+                yield return null;
+            }
+            if (cube != null) cube.material.color = Color.clear;
+            yield return new WaitForSeconds(5);
+            Object.Destroy(ragdollUI);
+            ragdollUI = null;
+            ragdollUICoroutine = null;
+        }
+
+        private static Vector3 RagdollWorldToPlayer(Vector3 world) =>
+            world - References.BodyCollider.transform.position + References.Tagger.transform.position;
+
+        private static void FollowRagdoll()
+        {
+            if (ragdollRoot == null || ragdollRig == null || References.Player == null) return;
+            References.Player.TeleportTo(RagdollWorldToPlayer(ragdollBody.position + ragdollForward * 2f + Vector3.up * 2f),
+                References.Player.transform.rotation);
+            References.Rigidbody.linearVelocity = Vector3.zero;
+            References.LeftHand.position = References.BodyCollider.transform.position;
+            References.RightHand.position = References.BodyCollider.transform.position;
+            ragdollRig.enabled = false;
+            ragdollRig.transform.SetPositionAndRotation(ragdollBody.position, ragdollBody.rotation);
+            ragdollRig.leftHand.rigTarget.SetPositionAndRotation(ragdollLeftHand.position, ragdollLeftHand.rotation);
+            ragdollRig.rightHand.rigTarget.SetPositionAndRotation(ragdollRightHand.position, ragdollRightHand.rotation);
+            ragdollRig.head.rigTarget.rotation = ragdollHead.rotation;
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(PhotonNetwork), nameof(PhotonNetwork.RunViewUpdate))]
+        private static class RagdollSerialization
+        {
+            private static void Prefix()
+            {
+                if (ragdollRoot == null || ragdollRig == null) return;
+                ragdollRig.transform.SetPositionAndRotation(ragdollBody.position + ragdollBody.up * 0.375f,
+                    Quaternion.Euler(0, ragdollBody.eulerAngles.y, 0));
+                ragdollRig.leftHand.rigTarget.SetPositionAndRotation(ragdollLeftHand.position, ragdollLeftHand.rotation * Quaternion.Euler(0, 0, 75));
+                ragdollRig.rightHand.rigTarget.SetPositionAndRotation(ragdollRightHand.position, ragdollRightHand.rotation * Quaternion.Euler(180, 0, -75));
+            }
+            private static void Postfix() => FollowRagdoll();
+        }
+
+        private static void RestoreRagdollRecorder()
+        {
+            if (ragdollRecorder == null) return;
+            var recorder = ragdollRecorder;
+            ragdollRecorder = null;
+            recorder.SourceType = ragdollRecorderSource;
+            recorder.AudioClip = ragdollRecorderClip;
+            recorder.RestartRecording(true);
+            recorder.IsRecording = ragdollRecorderWasRecording;
+            ragdollRecorderClip = null;
+        }
+
+        private static void StopRagdoll()
+        {
+            if (ragdollUICoroutine != null)
+                iiMenu.Libraries.Core.Coroutines.instance.StopCoroutine(ragdollUICoroutine);
+            ragdollUICoroutine = null;
+            Object.Destroy(ragdollUI);
+            Object.Destroy(ragdollAudio);
+            ragdollUI = ragdollAudio = null;
+            if (ragdollTurnParent != null) ragdollTurnParent.localRotation = ragdollTurnRotation;
+            ragdollTurnParent = null;
+            if (ragdollRoot != null && References.Player != null && ragdollBody != null)
+                References.Player.TeleportTo(RagdollWorldToPlayer(ragdollBody.position), References.Player.transform.rotation);
+            foreach (var saved in ragdollCosmetics)
+            {
+                if (saved.item == null) continue;
+                saved.item.SetParent(saved.parent, false);
+                saved.item.localPosition = saved.position;
+                saved.item.localRotation = saved.rotation;
+            }
+            ragdollCosmetics.Clear();
+            foreach (var saved in ragdollShoulders)
+                if (saved.item != null) saved.item.SetActive(saved.active);
+            ragdollShoulders.Clear();
+            if (ragdollFace != null) ragdollFace.layer = ragdollFaceLayer;
+            ragdollFace = null;
+            if (ragdollRig != null) ragdollRig.enabled = ragdollWasEnabled;
+            ragdollRig = null;
+            Object.Destroy(ragdollRoot);
+            ragdollRoot = null;
+            ragdollBody = ragdollHead = ragdollLeftHand = ragdollRightHand = null;
+            ragdollSoundEnd = 0;
+            RestoreRagdollRecorder();
+        }
+
+        public static void DisableRagdollRig()
+        {
+            ++ragdollRequest;
+            ragdollPrompting = false;
+            ragdollPressed = false;
+            StopRagdoll();
+        }
+    }
+}
