@@ -2670,6 +2670,14 @@ namespace iiMenu.Modules.Categories
                 {
                     key.AddComponent<KeyboardKey>().key = key.name;
                     key.layer = 2;
+
+                    // Dynamic gradients swap the material of the object they sit on. The keys shared one material with the default
+                    // key, so each key needs its own gradient or it keeps the material it came with.
+                    if (dynamicGradients)
+                        foreach (Renderer keyRenderer in key.GetComponentsInChildren<MeshRenderer>(true))
+                            if (keyRenderer.GetComponent<ObjectColors>() == null)
+                                keyRenderer.gameObject.AddComponent<ObjectColors>().colors = buttonColors[0];
+
                     FollowMenuSettings(key);
                 }
             }
