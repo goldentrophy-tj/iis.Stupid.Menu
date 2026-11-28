@@ -1490,11 +1490,11 @@ namespace iiMenu.Modules
 
                 new Module { name = "No Limb Mode", enableMethod = Visual.StartNoLimb, method = Visual.NoLimbMode, disableMethod = Visual.EndNoLimb, toolTip = "Makes your regular rig invisible, and puts balls on your hands."},
 
-                new Module { name = "Casual Tracers", method = Visual.CasualTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows everyone.", settings = "Thin Tracers"},
-                new Module { name = "Infection Tracers", method = Visual.InfectionTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows untagged when tagged, vice versa.", settings = "Thin Tracers"},
-                new Module { name = "Hunt Tracers", method = Visual.HuntTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows your target and who is hunting you.", settings = "Thin Tracers"},
-                new Module { name = "Automatic Tracers", method =() => Visual.AutomaticESP(Visual.InfectionTracers, Visual.HuntTracers, Visual.CasualTracers), disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows targets for the current gamemode.", settings = "Thin Tracers"},
-                new Module { name = "Nearest Tracer", method = Visual.NearestTracer, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows the nearest player.", settings = "Thin Tracers"},
+                new Module { name = "Casual Tracers", method = Visual.CasualTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows everyone.", settings = "Change Tracer Thickness"},
+                new Module { name = "Infection Tracers", method = Visual.InfectionTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows untagged when tagged, vice versa.", settings = "Change Tracer Thickness"},
+                new Module { name = "Hunt Tracers", method = Visual.HuntTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows your target and who is hunting you.", settings = "Change Tracer Thickness"},
+                new Module { name = "Automatic Tracers", method =() => Visual.AutomaticESP(Visual.InfectionTracers, Visual.HuntTracers, Visual.CasualTracers), disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows targets for the current gamemode.", settings = "Change Tracer Thickness"},
+                new Module { name = "Nearest Tracer", method = Visual.NearestTracer, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows the nearest player.", settings = "Change Tracer Thickness"},
 
                 new Module { name = "Casual Box ESP", method = Visual.CasualBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows everyone."},
                 new Module { name = "Infection Box ESP", method = Visual.InfectionBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows untagged when tagged, vice versa."},
@@ -2969,13 +2969,13 @@ namespace iiMenu.Modules
                 new Module { name = "Short Breadcrumbs", toolTip = "Shortens the length of the breadcrumbs.", legal = true},
                 new Module { name = "Follow Menu Theme", toolTip = "Makes visual mods match the theme of the menu, rather than the color of the player.", legal = true},
                 new Module { name = "Follow Player Colors", toolTip = "Makes the infection tracers appear their normal color instead of orange for tagged players.", legal = true},
-                new Module { name = "Transparent Theme", displayName = "Transparent Visual", toolTip = "Makes visual mods transparent.", legal = true},
+                ButtonHelper.CreateNumeric("Change Visual Transparency", 1, 10, 10, Visual.ApplyVisualTransparency, v => (v * 10) + "%", "Changes how opaque visual mods are. 100% is fully solid.", legal: true),
                 new Module { name = "Nametag Chams", enableMethod =() => Visual.nameTagChams = true, disableMethod =() => Visual.nameTagChams = false, toolTip = "Make name tags show through objects."},
                 new Module { name = "Anchor Name Tags", enableMethod =() => Visual.anchorNameTag = true, disableMethod =() => Visual.anchorNameTag = false, toolTip = "Anchors nametags to the player's rig instead of the head.", legal = true},
                 new Module { name = "Show Self Nametag", enableMethod =() => Visual.selfNameTag = true, disableMethod =() => Visual.selfNameTag = false, toolTip = "Makes all the name tag mods render for you as well.", legal = true},
                 new Module { name = "Hidden on Camera", displayName = "Streamer Mode Visual", toolTip = "Makes visual mods only render on VR."},
                 new Module { name = "Hidden Labels", displayName = "Streamer Mode Labels", toolTip = "Makes label mods only render on VR."},
-                new Module { name = "Thin Tracers", toolTip = "Makes the tracers thinner.", legal = true},
+                ButtonHelper.CreateNumeric("Change Tracer Thickness", 1, 40, 10, Visual.ApplyTracerThickness, v => (v / 10f).ToString("0.0") + "x", "Changes how thick tracers and other line visuals are. 1.0x is the default.", legal: true),
                 new Module { name = "Smooth Lines", enableMethod =() => smoothLines = true, disableMethod =() => smoothLines = false, toolTip = "Makes every line generated by the menu have smooth ends.", legal = true},
                 new Module { name = "Show Cosmetics", displayName = "Show Cosmetics on Chams", toolTip = "If enabled, the cosmetics will also show through walls."}
             },

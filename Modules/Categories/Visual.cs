@@ -94,8 +94,8 @@ namespace iiMenu.Modules.Categories
             if ((followThemeModule ??= Manager.GetIndex("Follow Menu Theme")).enabled)
                 color = backgroundColor.GetCurrentColor();
 
-            if ((transparentThemeModule ??= Manager.GetIndex("Transparent Theme")).enabled)
-                color.a = 0.5f;
+            if (TransparentVisuals)
+                color.a = visualAlpha;
 
             return color;
         }
@@ -247,9 +247,17 @@ namespace iiMenu.Modules.Categories
             return line;
         }
 
-        private static void StyleTracer(LineRenderer line, Color color, bool thin)
+        // Set by the Change Tracer Thickness and Change Visual Transparency settings
+        public static float tracerWidth = 0.025f;
+        public static float visualAlpha = 1f;
+        public static bool TransparentVisuals => visualAlpha < 0.999f;
+
+        public static void ApplyTracerThickness(int steps) => tracerWidth = steps * 0.0025f;
+        public static void ApplyVisualTransparency(int tenths) => visualAlpha = tenths / 10f;
+
+        private static void StyleTracer(LineRenderer line, Color color)
         {
-            float width = thin ? 0.0075f : 0.025f;
+            float width = tracerWidth;
             line.startWidth = width;
             line.endWidth = width;
 
@@ -308,7 +316,7 @@ namespace iiMenu.Modules.Categories
             return box;
         }
 
-        private static GameObject CreateHollowBox(VRRig vrrig, bool thin)
+        private static GameObject CreateHollowBox(VRRig vrrig)
         {
             GameObject box = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
             box.transform.position = vrrig.transform.position;
@@ -320,8 +328,8 @@ namespace iiMenu.Modules.Categories
             boxRenderer.enabled = false;
             boxRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
 
-            float thickness = thin ? 0.025f : 0.1f;
-            float length = thin ? 1.025f : 1.1f;
+            float thickness = 0.1f * tracerWidth / 0.025f;
+            float length = 1f + thickness;
 
             AddBoxEdge(box, boxRenderer, new Vector3(0f, 0.5f, 0f), new Vector3(1f, thickness, 1f));
             AddBoxEdge(box, boxRenderer, new Vector3(0f, -0.5f, 0f), new Vector3(length, thickness, 1f));
@@ -1402,7 +1410,7 @@ namespace iiMenu.Modules.Categories
 
             bool fmt = Manager.GetIndex("Follow Menu Theme").enabled;
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool tt = Manager.GetIndex("Transparent Theme").enabled;
+            bool tt = TransparentVisuals;
 
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.Destroy(cube.GetComponent<Collider>());
@@ -1429,7 +1437,7 @@ namespace iiMenu.Modules.Categories
 
             Color targetColor = rig.GetColor();
             if (fmt) targetColor = backgroundColor.GetCurrentColor();
-            if (tt) targetColor = new Color(targetColor.r, targetColor.g, targetColor.b, 0.5f);
+            if (tt) targetColor = new Color(targetColor.r, targetColor.g, targetColor.b, visualAlpha);
             renderer.material.color = targetColor;
 
             handTaps.Add(new object[] { rig, position, Time.time, cube, targetColor });
@@ -1905,7 +1913,6 @@ namespace iiMenu.Modules.Categories
                 predictions.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
             {
@@ -1922,7 +1929,7 @@ namespace iiMenu.Modules.Categories
 
                 color = ThemedColor(color);
 
-                StyleTracer(Line, color, thinTracers);
+                StyleTracer(Line, color);
 
                 Vector3 position = rig.syncPos;
                 Vector3 velocity = rig.LatestVelocity();
@@ -1985,7 +1992,6 @@ namespace iiMenu.Modules.Categories
         public static void PaintbrawlTrajectories()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             List<SlingshotProjectile> toRemoveTrajectories = new List<SlingshotProjectile>();
             foreach (KeyValuePair<SlingshotProjectile, LineRenderer> key in trajectoryPool)
@@ -2027,7 +2033,7 @@ namespace iiMenu.Modules.Categories
 
                     color = ThemedColor(color);
 
-                    StyleTracer(Line, color, thinTracers);
+                    StyleTracer(Line, color);
 
                     Vector3 position = projectileInstance.transform.position;
                     Vector3 velocity = projectileInstance.projectileRigidbody.linearVelocity;
@@ -2070,7 +2076,7 @@ namespace iiMenu.Modules.Categories
 
                         color = ThemedColor(color);
 
-                        StyleTracer(Line, color, thinTracers);
+                        StyleTracer(Line, color);
 
                         Vector3 position = playerSlingshot.GetTrueLaunchPosition();
                         Vector3 velocity = playerSlingshot.GetNetworkedLaunchVelocity();
@@ -2122,7 +2128,7 @@ namespace iiMenu.Modules.Categories
 
             localColor = ThemedColor(localColor);
 
-            float localWidth = thinTracers ? 0.0075f : 0.025f;
+            float localWidth = tracerWidth;
             localTrajectoryLine.startWidth = localWidth;
             localTrajectoryLine.endWidth = localWidth;
 
@@ -4176,7 +4182,6 @@ namespace iiMenu.Modules.Categories
         public static void CasualBoneESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             List<VRRig> toRemove = new List<VRRig>();
 
@@ -4228,8 +4233,8 @@ namespace iiMenu.Modules.Categories
                 if (hoc)
                     liner.gameObject.layer = 19;
 
-                liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                liner.startWidth = tracerWidth;
+                liner.endWidth = tracerWidth;
 
                 liner.startColor = color;
                 liner.endColor = color;
@@ -4244,8 +4249,8 @@ namespace iiMenu.Modules.Categories
                     if (hoc)
                         liner.gameObject.layer = 19;
 
-                    liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                    liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                    liner.startWidth = tracerWidth;
+                    liner.endWidth = tracerWidth;
 
                     liner.startColor = color;
                     liner.endColor = color;
@@ -4261,7 +4266,6 @@ namespace iiMenu.Modules.Categories
         public static void InfectionBoneESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
             List<VRRig> toRemove = new List<VRRig>();
@@ -4316,8 +4320,8 @@ namespace iiMenu.Modules.Categories
                 if (hoc)
                     liner.gameObject.layer = 19;
 
-                liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                liner.startWidth = tracerWidth;
+                liner.endWidth = tracerWidth;
 
                 liner.startColor = color;
                 liner.endColor = color;
@@ -4334,8 +4338,8 @@ namespace iiMenu.Modules.Categories
                     if (hoc)
                         liner.gameObject.layer = 19;
 
-                    liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                    liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                    liner.startWidth = tracerWidth;
+                    liner.endWidth = tracerWidth;
 
                     liner.startColor = color;
                     liner.endColor = color;
@@ -4356,7 +4360,6 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             List<VRRig> toRemove = new List<VRRig>();
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
@@ -4413,8 +4416,8 @@ namespace iiMenu.Modules.Categories
                 if (hoc)
                     liner.gameObject.layer = 19;
 
-                liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                liner.startWidth = tracerWidth;
+                liner.endWidth = tracerWidth;
 
                 liner.startColor = color;
                 liner.endColor = color;
@@ -4431,8 +4434,8 @@ namespace iiMenu.Modules.Categories
                     if (hoc)
                         liner.gameObject.layer = 19;
 
-                    liner.startWidth = thinTracers ? 0.0075f : 0.025f;
-                    liner.endWidth = thinTracers ? 0.0075f : 0.025f;
+                    liner.startWidth = tracerWidth;
+                    liner.endWidth = tracerWidth;
 
                     liner.startColor = color;
                     liner.endColor = color;
@@ -4463,7 +4466,7 @@ namespace iiMenu.Modules.Categories
                 vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                 vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                 if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, 0.5f); }
+                if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, visualAlpha); }
             }
         }
 
@@ -4490,7 +4493,7 @@ namespace iiMenu.Modules.Categories
                             vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                             vrrig.skeleton.renderer.material.color = vrrig.GetColor();
                             if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                            if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, 0.5f); }
+                            if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, visualAlpha); }
                         }
                         else
                         {
@@ -4509,7 +4512,7 @@ namespace iiMenu.Modules.Categories
                         vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                         if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                        if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
+                        if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
                     }
                 }
             }
@@ -4541,7 +4544,7 @@ namespace iiMenu.Modules.Categories
                     vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                     vrrig.skeleton.renderer.material.color = vrrig.playerColor;
                     if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                    if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
+                    if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
                 }
                 else
                 {
@@ -4550,7 +4553,7 @@ namespace iiMenu.Modules.Categories
                         vrrig.skeleton.renderer.enabled = true;
                         vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.skeleton.renderer.material.color = Color.red;
-                        if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, 0.5f); }
+                        if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
                     }
                     else
                     {
@@ -4975,7 +4978,7 @@ namespace iiMenu.Modules.Categories
                 vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                 vrrig.mainSkin.material.color = vrrig.playerColor;
                 if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
+                if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
             }
         }
 
@@ -5003,7 +5006,7 @@ namespace iiMenu.Modules.Categories
                             vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                             vrrig.mainSkin.material.color = vrrig.GetColor();
                             if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                            if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
+                            if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
                         }
                         else
                         {
@@ -5022,7 +5025,7 @@ namespace iiMenu.Modules.Categories
                         vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.mainSkin.material.color = vrrig.playerColor;
                         if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                        if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
+                        if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
                     }
                 }
             }
@@ -5056,7 +5059,7 @@ namespace iiMenu.Modules.Categories
                     vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                     vrrig.mainSkin.material.color = vrrig.playerColor;
                     if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                    if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
+                    if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
                 }
                 else
                 {
@@ -5064,7 +5067,7 @@ namespace iiMenu.Modules.Categories
                     {
                         vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.mainSkin.material.color = Color.red;
-                        if (Manager.GetIndex("Transparent Theme").enabled) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, 0.5f); }
+                        if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
                     }
                     else
                     {
@@ -5192,7 +5195,6 @@ namespace iiMenu.Modules.Categories
         public static void CasualHollowBoxESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             PruneRigObjects(hollowBoxESP);
 
@@ -5200,7 +5202,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
-                    box = CreateHollowBox(vrrig, thinTracers);
+                    box = CreateHollowBox(vrrig);
 
                     hollowBoxESP.Add(vrrig, box);
                 }
@@ -5220,7 +5222,6 @@ namespace iiMenu.Modules.Categories
         public static void HollowInfectionBoxESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
             PruneRigObjects(hollowBoxESP);
@@ -5229,7 +5230,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
-                    box = CreateHollowBox(vrrig, thinTracers);
+                    box = CreateHollowBox(vrrig);
 
                     hollowBoxESP.Add(vrrig, box);
                 }
@@ -5255,7 +5256,6 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer target = hunt.GetTargetOf(Networking.LocalPlayer);
@@ -5266,7 +5266,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
-                    box = CreateHollowBox(vrrig, thinTracers);
+                    box = CreateHollowBox(vrrig);
 
                     hollowBoxESP.Add(vrrig, box);
                 }
@@ -5308,7 +5308,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
             bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
@@ -5331,8 +5330,8 @@ namespace iiMenu.Modules.Categories
                     breadcrumbs.Add(rig, trail);
                 }
 
-                trail.startWidth = thinTracers ? 0.0075f : 0.025f;
-                trail.endWidth = thinTracers ? 0.0075f : 0.025f;
+                trail.startWidth = tracerWidth;
+                trail.endWidth = tracerWidth;
 
                 if (hoc)
                     trail.gameObject.layer = 19;
@@ -5360,7 +5359,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
             bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
@@ -5384,8 +5382,8 @@ namespace iiMenu.Modules.Categories
                     breadcrumbs.Add(rig, trail);
                 }
 
-                trail.startWidth = thinTracers ? 0.0075f : 0.025f;
-                trail.endWidth = thinTracers ? 0.0075f : 0.025f;
+                trail.startWidth = tracerWidth;
+                trail.endWidth = tracerWidth;
 
                 bool playerTagged = rig.IsTagged();
                 Color color = selfTagged ? rig.playerColor : rig.GetColor();
@@ -5418,7 +5416,6 @@ namespace iiMenu.Modules.Categories
                 breadcrumbs.Remove(rig);
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
             bool shortBreadcrumbs = Manager.GetIndex("Short Breadcrumbs").enabled;
 
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
@@ -5444,8 +5441,8 @@ namespace iiMenu.Modules.Categories
                     breadcrumbs.Add(rig, trail);
                 }
 
-                trail.startWidth = thinTracers ? 0.0075f : 0.025f;
-                trail.endWidth = thinTracers ? 0.0075f : 0.025f;
+                trail.startWidth = tracerWidth;
+                trail.endWidth = tracerWidth;
 
                 NetPlayer owner = rig.GetPlayer();
                 NetPlayer theirTarget = hunt.GetTargetOf(owner);
@@ -5562,7 +5559,7 @@ namespace iiMenu.Modules.Categories
             if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
-            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
 
             foreach (VRRig playerRig in Players.ActiveRigs)
             {
@@ -5592,7 +5589,7 @@ namespace iiMenu.Modules.Categories
             if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
-            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
 
             float distance = float.MaxValue;
             VRRig playerRig = References.LocalRig;
@@ -5627,8 +5624,8 @@ namespace iiMenu.Modules.Categories
             if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
-            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            bool transparentTheme = TransparentVisuals;
+            float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
 
             bool LocalTagged = References.LocalRig.IsTagged();
             bool NoInfected = InfectedList().Count == 0;
@@ -5659,7 +5656,7 @@ namespace iiMenu.Modules.Categories
                 LineRenderer line = GetLineRender();
 
                 if (transparentTheme)
-                    lineColor.a = 0.5f;
+                    lineColor.a = visualAlpha;
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
@@ -5686,8 +5683,8 @@ namespace iiMenu.Modules.Categories
             if (sillyComputer == null)
                 return;
 
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
-            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            bool transparentTheme = TransparentVisuals;
+            float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
 
             NetPlayer currentTarget = sillyComputer.GetTargetOf(PhotonNetwork.LocalPlayer);
 
@@ -5700,7 +5697,7 @@ namespace iiMenu.Modules.Categories
                     LineRenderer line = GetLineRender();
 
                     if (transparentTheme)
-                        lineColor.a = 0.5f;
+                        lineColor.a = visualAlpha;
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
@@ -5716,7 +5713,7 @@ namespace iiMenu.Modules.Categories
                     LineRenderer line = GetLineRender();
 
                     if (transparentTheme)
-                        lineColor.a = 0.5f;
+                        lineColor.a = visualAlpha;
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
@@ -5737,7 +5734,6 @@ namespace iiMenu.Modules.Categories
                 return;
 
             _ = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             foreach (VRRig playerRig in Players.ActiveRigs)
             {
@@ -5752,7 +5748,7 @@ namespace iiMenu.Modules.Categories
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
-                float width = thinTracers ? 0.0075f : 0.025f;
+                float width = tracerWidth;
                 line.startWidth = width;
                 line.endWidth = width;
                 line.SetPosition(0, playerRig.transform.position + new Vector3(0f, 9999f, 0f));
@@ -5769,7 +5765,6 @@ namespace iiMenu.Modules.Categories
                 return;
 
             _ = Manager.GetIndex("Hidden on Camera").enabled;
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             bool LocalTagged = References.LocalRig.IsTagged();
             bool NoInfected = InfectedList().Count == 0;
@@ -5803,7 +5798,7 @@ namespace iiMenu.Modules.Categories
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
-                float width = thinTracers ? 0.0075f : 0.025f;
+                float width = tracerWidth;
                 line.startWidth = width;
                 line.endWidth = width;
                 line.SetPosition(0, playerRig.transform.position + new Vector3(0f, 9999f, 0f));
@@ -5827,7 +5822,6 @@ namespace iiMenu.Modules.Categories
             if (sillyComputer == null)
                 return;
 
-            bool thinTracers = Manager.GetIndex("Thin Tracers").enabled;
 
             NetPlayer currentTarget = sillyComputer.GetTargetOf(PhotonNetwork.LocalPlayer);
 
@@ -5842,7 +5836,7 @@ namespace iiMenu.Modules.Categories
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
-                    float width = thinTracers ? 0.0075f : 0.025f;
+                    float width = tracerWidth;
                     line.startWidth = width;
                     line.endWidth = width;
                     line.SetPosition(0, playerRig.transform.position + new Vector3(0f, 9999f, 0f));
@@ -5858,7 +5852,7 @@ namespace iiMenu.Modules.Categories
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
-                    float width = thinTracers ? 0.0075f : 0.025f;
+                    float width = tracerWidth;
                     line.startWidth = width;
                     line.endWidth = width;
                     line.SetPosition(0, playerRig.transform.position + new Vector3(0f, 9999f, 0f));
@@ -5876,7 +5870,7 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
+            bool transparentTheme = TransparentVisuals;
             bool hiddenOnCamera = Manager.GetIndex("Hidden on Camera").enabled;
 
             Color menuColor = backgroundColor.GetCurrentColor();
@@ -5894,8 +5888,8 @@ namespace iiMenu.Modules.Categories
 
                 if (transparentTheme)
                 {
-                    backgroundColor.a = 0.5f;
-                    tagColor.a = 0.5f;
+                    backgroundColor.a = visualAlpha;
+                    tagColor.a = visualAlpha;
                 }
 
                 TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
@@ -5925,7 +5919,7 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
+            bool transparentTheme = TransparentVisuals;
             bool hiddenOnCamera = Manager.GetIndex("Hidden on Camera").enabled;
 
             bool LocalTagged = References.LocalRig.IsTagged();
@@ -5962,8 +5956,8 @@ namespace iiMenu.Modules.Categories
 
                 if (transparentTheme)
                 {
-                    backgroundColor.a = 0.5f;
-                    tagColor.a = 0.5f;
+                    backgroundColor.a = visualAlpha;
+                    tagColor.a = visualAlpha;
                 }
 
                 TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
@@ -6001,7 +5995,7 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
+            bool transparentTheme = TransparentVisuals;
             bool hiddenOnCamera = Manager.GetIndex("Hidden on Camera").enabled;
 
             Color menuColor = backgroundColor.GetCurrentColor();
@@ -6020,8 +6014,8 @@ namespace iiMenu.Modules.Categories
 
                     if (transparentTheme)
                     {
-                        backgroundColor.a = 0.5f;
-                        tagColor.a = 0.5f;
+                        backgroundColor.a = visualAlpha;
+                        tagColor.a = visualAlpha;
                     }
 
                     TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
@@ -6050,8 +6044,8 @@ namespace iiMenu.Modules.Categories
 
                     if (transparentTheme)
                     {
-                        backgroundColor.a = 0.5f;
-                        tagColor.a = 0.5f;
+                        backgroundColor.a = visualAlpha;
+                        tagColor.a = visualAlpha;
                     }
 
                     TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);

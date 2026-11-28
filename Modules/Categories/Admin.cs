@@ -177,8 +177,8 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
-            bool transparentTheme = Manager.GetIndex("Transparent Theme").enabled;
-            float lineWidth = (Manager.GetIndex("Thin Tracers").enabled ? 0.0075f : 0.025f) * (scaleWithPlayer ? References.Player.scale : 1f);
+            bool transparentTheme = Visual.TransparentVisuals;
+            float lineWidth = Visual.tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
             Color menuColor = backgroundColor.GetCurrentColor();
 
             foreach (VRRig rig in Players.ActiveRigs)
@@ -192,7 +192,7 @@ namespace iiMenu.Modules.Categories
                     lineColor = menuColor;
 
                 if (transparentTheme)
-                    lineColor.a = 0.5f;
+                    lineColor.a = Visual.visualAlpha;
 
                 LineRenderer line = Visual.GetLineRender();
                 line.startColor = lineColor;
