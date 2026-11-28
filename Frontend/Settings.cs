@@ -134,6 +134,8 @@ namespace iiMenu.Frontend
         public static bool hidePCArraylist;
         public static bool noAutoSizeText;
         public static float overflowTextScale = 1f;
+        public static float menuThickness = 1f;
+        public static float roundingAmount = 1f;
         public static bool customMenuBackground;
         public static bool menuTrail;
         public static bool adaptiveButtons = true;

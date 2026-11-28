@@ -114,8 +114,11 @@ namespace iiMenu.Frontend
             menuBackground.transform.localPosition = new Vector3(0.50f, 0f, 0f);
             menuBackground.transform.localRotation = Quaternion.identity;
 
-            // Size is calculated in depth, width, height
             menuBackground.transform.localScale = thinMenu ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
+
+            float thickness = 0.1f * menuThickness;
+            menuBackground.transform.localScale = new Vector3(thickness, menuBackground.transform.localScale.y, menuBackground.transform.localScale.z);
+            menuBackground.transform.localPosition = new Vector3(0.55f - thickness / 2f, 0f, 0f);
 
             if (stretchMenuSize)
             {
@@ -770,8 +773,9 @@ namespace iiMenu.Frontend
         // A closed ring with rounded corners, both faces and both walls, drawn from both sides.
         private static Mesh BuildRingMesh(float halfX, float halfY, float halfZ, float thickY, float thickZ)
         {
-            List<Vector2> outer = RoundedLoop(halfY, halfZ, 0.0255f, 0.02f);
-            List<Vector2> inner = RoundedLoop(halfY - thickY, halfZ - thickZ, 0.0255f - thickY, 0.02f - thickZ);
+            float round = Settings.roundingAmount;
+            List<Vector2> outer = RoundedLoop(halfY, halfZ, 0.0255f * round, 0.02f * round);
+            List<Vector2> inner = RoundedLoop(halfY - thickY, halfZ - thickZ, 0.0255f * round - thickY, 0.02f * round - thickZ);
 
             List<Vector3> vertices = new List<Vector3>();
             foreach (List<Vector2> loop in new[] { outer, inner })

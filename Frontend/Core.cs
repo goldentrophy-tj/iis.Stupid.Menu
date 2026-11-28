@@ -1296,10 +1296,10 @@ result = result.Where(b => b.legal || b.label);
                 return;
             }
 
+            Bevel *= roundingAmount;
+
             Renderer ToRoundRenderer = toRound.GetComponent<Renderer>();
 
-            // One mesh for the whole rounded shape. The old six overlapping pieces each stretched the full texture over
-            // themselves and fought over the same pixels, which broke textures, video and gradient themes.
             GameObject rounded = GameObject.CreatePrimitive(PrimitiveType.Cube);
             rounded.GetComponent<Renderer>().enabled = ToRoundRenderer.enabled;
             Destroy(rounded.GetComponent<Collider>());
@@ -1451,6 +1451,8 @@ result = result.Where(b => b.legal || b.label);
 
             Renderer renderer = toRound.GetComponent<Renderer>();
             if (renderer == null) return;
+
+            bevel *= roundingAmount;
 
             Transform parent = toRound.transform;
             Vector3 scale = parent.localScale;
@@ -1615,18 +1617,30 @@ result = result.Where(b => b.legal || b.label);
             lastClickedName = "";
             float elapsedTime = 0f;
             float duration = AnimationTime(0.1f);
+
+            int from = buttonIndex < 0 && swapButtonColors ? 0 : 1;
+            int to = 1 - from;
+
+            // A fully transparent theme has nothing to fade between. Drawing the lerp would show the button as an opaque
+            // (white) block until the click ends, so hand it straight to the normal colors, which keep it hidden.
+            if (render != null && buttonColors[from].transparent && buttonColors[to].transparent)
+                duration = 0f;
+
             while (elapsedTime < duration)
             {
                 if (render == null) yield break;
 
-                int from = buttonIndex < 0 && swapButtonColors ? 0 : 1;
-                int to = 1 - from;
-
-                render.material.color = Color.Lerp(
+                Color clickColor = Color.Lerp(
                     buttonColors[from].GetCurrentColor(),
                     buttonColors[to].GetCurrentColor(),
                     elapsedTime / duration
                 );
+
+                // Same half transparency ObjectColors gives the buttons, so the click does not flash fully opaque
+                if (transparentMenu)
+                    clickColor.a = 0.5f;
+
+                render.material.color = clickColor;
 
                 elapsedTime += Time.deltaTime;
                 yield return null;

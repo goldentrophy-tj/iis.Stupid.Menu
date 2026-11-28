@@ -39,6 +39,7 @@ namespace iiMenu.Modules.Classes
         {
             if (!readTransparency)
             {
+                // Missing while a button is mid-click, so it is looked up again next frame until the colors are attached
                 ObjectColors source = targetRenderer.GetComponent<ObjectColors>();
                 if (source != null && source.colors != null)
                 {

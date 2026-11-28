@@ -4248,6 +4248,8 @@ exit 0";
         public static void ApplyNotificationTime(int index) => notificationDecayTime = index * 1000;
         public static void ApplyAnimationSpeed(int tenths) => animationSpeed = tenths / 10f;
         public static void ApplyOverflowTextScale(int tenths) => overflowTextScale = tenths / 10f;
+        public static void ApplyMenuThickness(int tenths) => menuThickness = tenths / 10f;
+        public static void ApplyRoundingAmount(int tenths) => roundingAmount = tenths / 10f;
         public static void ApplyAnimationType(int index) => animationType = index;
 
         public static void ApplyNotificationSound(string soundName)
