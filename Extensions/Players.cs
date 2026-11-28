@@ -476,7 +476,83 @@ namespace iiMenu.Extensions
         public static string Cosmetics(this VRRig rig) =>
             rig._playerOwnedCosmetics.Concat();
 
-        // A player has no entry until their subscription data arrives, so a plain indexer throws KeyNotFoundException
+        private struct CosmeticPrice
+        {
+            public int cost;
+            public string[] bundled;
+        }
+
+        private static Dictionary<string, CosmeticPrice> cosmeticPrices;
+        private static int cosmeticPriceVersion;
+        private static float nextCosmeticPriceRetry;
+
+        private class ShinyRockEntry
+        {
+            public int ownedCount = -1;
+            public int version = -1;
+            public int rocks;
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VRRig, ShinyRockEntry> shinyRockCache =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<VRRig, ShinyRockEntry>();
+
+        private static bool EnsureCosmeticPrices()
+        {
+            if (cosmeticPrices != null && (cosmeticPrices.Count > 0 && cosmeticPriceVersion > 0 || Time.time < nextCosmeticPriceRetry))
+                return cosmeticPrices.Count > 0;
+
+            nextCosmeticPriceRetry = Time.time + 5f;
+
+            var table = new Dictionary<string, CosmeticPrice>();
+            bool priced = false;
+            foreach (var item in ManagerRegistry.CosmeticsController.allCosmetics)
+            {
+                if (string.IsNullOrEmpty(item.itemName))
+                    continue;
+
+                table[item.itemName] = new CosmeticPrice { cost = item.cost, bundled = item.bundledItems };
+                priced |= item.cost > 0;
+            }
+
+            cosmeticPrices = table;
+            if (priced)
+                cosmeticPriceVersion++;
+
+            return table.Count > 0;
+        }
+
+        public static int GetShinyRocks(this VRRig rig)
+        {
+            if (rig == null || !EnsureCosmeticPrices())
+                return 0;
+
+            var owned = rig._playerOwnedCosmetics;
+            ShinyRockEntry entry = shinyRockCache.GetOrCreateValue(rig);
+            if (entry.ownedCount == owned.Count && entry.version == cosmeticPriceVersion)
+                return entry.rocks;
+
+            HashSet<string> covered = null;
+            foreach (string id in owned)
+                if (cosmeticPrices.TryGetValue(id, out CosmeticPrice price) && price.bundled != null)
+                    foreach (string bundledItem in price.bundled)
+                        (covered ??= new HashSet<string>()).Add(bundledItem);
+
+            long total = 0;
+            foreach (string id in owned)
+            {
+                if (covered != null && covered.Contains(id))
+                    continue;
+
+                if (cosmeticPrices.TryGetValue(id, out CosmeticPrice price))
+                    total += price.cost;
+            }
+
+            entry.ownedCount = owned.Count;
+            entry.version = cosmeticPriceVersion;
+            entry.rocks = (int)Math.Min(total, int.MaxValue);
+            return entry.rocks;
+        }
+
         public static bool IsVIMSubscriber(this VRRig rig)
         {
             NetPlayer player = rig.GetPlayer();

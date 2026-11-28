@@ -2587,6 +2587,49 @@ namespace iiMenu.Modules.Categories
 
             idNameTags.Clear();
         }
+        private static readonly Dictionary<VRRig, GameObject> shinyRockTags = new Dictionary<VRRig, GameObject>();
+
+        public static void ShinyRockTags()
+        {
+            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = shinyRockTags.ToList();
+            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
+            {
+                Object.Destroy(nametag.Value);
+                shinyRockTags.Remove(nametag.Key);
+            }
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                try
+                {
+                    if (!vrrig.isLocal || selfNameTag)
+                    {
+                        if (!shinyRockTags.ContainsKey(vrrig))
+                            shinyRockTags.Add(vrrig, CreateNameTag("iiMenu_ShinyRockTag"));
+
+                        GameObject nameTag = shinyRockTags[vrrig];
+                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+
+                        if (NameTagOptimize())
+                        {
+                            tmp.SafeSetText($"{vrrig.GetShinyRocks()}SR");
+                            StyleNameTag(tmp, vrrig);
+                        }
+                        PlaceNameTag(nameTag, tmp, vrrig);
+                    }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        public static void DisableShinyRockTags()
+        {
+            foreach (KeyValuePair<VRRig, GameObject> nametag in shinyRockTags)
+                Object.Destroy(nametag.Value);
+
+            shinyRockTags.Clear();
+        }
+
         public static void PlatformTags()
         {
             List<KeyValuePair<VRRig, GameObject>> nametagsCopy = platformTags.ToList();
