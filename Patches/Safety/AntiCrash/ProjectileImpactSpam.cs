@@ -37,7 +37,11 @@ namespace iiMenu.Patches.Safety.AntiCrash
         {
             string[] names = { "OnCollisionEnter", "OnCollisionStay", "OnTriggerEnter", "SpawnImpactEffect" };
             foreach (string name in names)
-                yield return AccessTools.Method(typeof(SlingshotProjectile), name);
+            {
+                MethodBase method = AccessTools.Method(typeof(SlingshotProjectile), name);
+                if (method != null)
+                    yield return method;
+            }
         }
 
         public static bool Prefix(SlingshotProjectile __instance, MethodBase __originalMethod)
