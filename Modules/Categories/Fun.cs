@@ -4662,24 +4662,6 @@ $@"{largeNewLine}
         static List<GameObject> DroppedPlatforms = new List<GameObject>();
         static float LastPlatformTime;
         static float LastLaunchTime;
-        static float LastJaronaTime;
-
-        public static void Jarona()
-        {
-            try
-            {
-                if (!rightPrimary || Time.time - LastJaronaTime < 0.5f) return;
-                LastJaronaTime = Time.time;
-                GunLibrary.Target(t =>
-                {
-                    if (t == null) return;
-                    var dir = (t.transform.position - References.LocalRig.transform.position).normalized;
-                    t.GetComponent<Rigidbody>()?.AddForce(dir * JaronaForceIndex, ForceMode.VelocityChange);
-                    Notifications.Send("Jarona!", 2);
-                });
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-        }
 
         public static void Backwards()
         {
