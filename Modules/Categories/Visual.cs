@@ -3515,8 +3515,7 @@ namespace iiMenu.Modules.Categories
                             $"{(compactCreationDate != "Error" ? $"[<color=#00FFFF>{compactCreationDate}</color>] | " : "")}" +
                             $"[{GetPrettyPlatform(vrrig)}] | " +
                             $"[Ping: {GetPrettyPing(vrrig)}] | " +
-                            $"[FPS: {GetPrettyFPS(vrrig)}] | " +
-                            $"[Target FPS: {GetPrettyFPS(vrrig, true)}]" +
+                            $"[FPS: {GetPrettyFPS(vrrig)}/{GetPrettyFPS(vrrig, true)}] | " +
                             $"{(vrrig.IsVIMSubscriber() ? " | [<color=yellow>VIM Subscriber</color>]" : "")}" +
                             $"{(vrrig.GetPlayer().IsMasterClient ? " | [<color=#00FFFF>Master</color>]" : "")}";
 
