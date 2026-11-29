@@ -322,6 +322,7 @@ namespace iiMenu.Modules
                 new Module { name = "Triggerless Guns", enableMethod =() => TriggerlessGuns = true, disableMethod =() => TriggerlessGuns = false, toolTip = "Forces your trigger to be held for guns.", legal = true},
                 new Module { name = "Hard Gun Lock", enableMethod =() => HardGunLocks = true, disableMethod =() => HardGunLocks = false, toolTip = "Locks the guns even when letting go of grip until you press <color=green>B</color>.", legal = true},
                 ButtonHelper.CreateNumeric("Change Gun Pointer Size", 2, 50, 10, ApplyGunPointerSize, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the ball at the end of every gun mod. 1.0x is the default.", legal: true),
+                new Module { name = "Disable Gun Warning", enableMethod =() => disableGunWarning = true, disableMethod =() => disableGunWarning = false, toolTip = "Stops the warning that shows when more than one gun mod is enabled at once.", legal = true},
                 ButtonHelper.Create("Change Gun Pointer Shape", () => GunPointerShapeNames, gunPointerShape, ApplyGunPointerShape, "Changes the shape of the pointer at the end of every gun mod. Anything but the sphere slowly tumbles in place.", true),
                 ButtonHelper.CreateNumeric("Change Gun Line Width", 1, 40, 10, ApplyGunLineWidth, v => (v / 10f).ToString("0.0") + "x", "Changes how thick the line from your hand to the gun pointer is. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change Gun Transparency", 1, 10, 10, ApplyGunTransparency, v => (v * 10) + "%", "Changes how opaque the gun pointer and line are. 100% is fully solid.", legal: true),
@@ -4370,7 +4371,9 @@ namespace iiMenu.Modules
                     {
                         if (button.detected && !allowDetected) return;
                         if (button.legacy && !allowLegacy) return;
+                        Classes.GunLibrary.RunningModule = button;
                         InvokeModule(button, button.method.Invoke);
+                        Classes.GunLibrary.RunningModule = null;
                     }
 
                     // A mod toggled something: rebuild and resume after this module, like a live walk of every module would.

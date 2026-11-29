@@ -47,10 +47,51 @@ namespace iiMenu.Modules.Classes
             public int? layerMask;
         }
 
+        public static Module RunningModule;
+        public static bool disableGunWarning;
+
+        private static int gunModFrame = -1;
+        private static readonly List<string> gunModsThisFrame = new List<string>();
+        private static string lastGunWarning;
+        private static float lastGunAimTime;
+
+        private static void TrackGunMod()
+        {
+            if (gunModFrame != Time.frameCount)
+            {
+                gunModFrame = Time.frameCount;
+                gunModsThisFrame.Clear();
+            }
+
+            string name = RunningModule?.name;
+            if (name == null || gunModsThisFrame.Contains(name))
+                return;
+
+            gunModsThisFrame.Add(name);
+
+            if (Time.time - lastGunAimTime > 2f)
+                lastGunWarning = null;
+
+            lastGunAimTime = Time.time;
+
+            if (gunModsThisFrame.Count < 2 || disableGunWarning)
+                return;
+
+            string list = string.Join(", ", gunModsThisFrame);
+            if (list == lastGunWarning)
+                return;
+
+            lastGunWarning = list;
+            iiMenu.Libraries.Interface.Notifications.SendFormat("yellow", "WARNING", $"You have {gunModsThisFrame.Count} gun mods enabled: {list}. These mods may collide.");
+        }
+
         public static void Aim(Action<(RaycastHit Ray, GameObject NewPointer)> action, GunSettings settings = null)
         {
             if (GetGunInput(false))
+            {
+                TrackGunMod();
                 action(RenderGun(settings?.layerMask));
+            }
             else
                 settings?.onIdle?.Invoke();
         }
@@ -112,7 +153,22 @@ namespace iiMenu.Modules.Classes
         public static GameObject GunPointer;
         public static LineRenderer GunLine;
 
+        private static int renderedFrame = -1;
+        private static int? renderedMask;
+        private static (RaycastHit Ray, GameObject NewPointer) renderedGun;
+
         public static (RaycastHit Ray, GameObject NewPointer) RenderGun(int? overrideLayerMask = null)
+        {
+            if (renderedFrame == Time.frameCount && renderedMask == overrideLayerMask && renderedGun.NewPointer != null)
+                return renderedGun;
+
+            renderedGun = RenderGunOnce(overrideLayerMask);
+            renderedFrame = Time.frameCount;
+            renderedMask = overrideLayerMask;
+            return renderedGun;
+        }
+
+        private static (RaycastHit Ray, GameObject NewPointer) RenderGunOnce(int? overrideLayerMask)
         {
             GunSpawned = true;
             Transform GunTransform = SwapGunHand ? References.LeftHand : References.RightHand;
