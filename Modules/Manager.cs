@@ -108,7 +108,7 @@ namespace iiMenu.Modules
                 new Module { name = "Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Opens the settings tab.", legal = true},
                 new Module { name = "Friends", method =() => CurrentCategoryName = "Friends", isTogglable = false, toolTip = "Opens the friends tab.", legal = true},
                 new Module { name = "Players", method = Modules.Categories.Settings.PlayersTab, isTogglable = false, toolTip = "Opens the players tab.", legal = true},
-                new Module { name = "Favorite Mods", method =() => CurrentCategoryName = "Favorite Mods", isTogglable = false, toolTip = "Opens your favorite mods. Favorite mods with right grip.", legal = true},
+                new Module { name = "Favorite Mods", method =() => CurrentCategoryName = "Favorite Mods", isTogglable = false, toolTip = "Opens your favorite mods. Favorite mods with left grip.", legal = true},
                 new Module { name = "Enabled Mods", method =() => CurrentCategoryName = "Enabled Mods", isTogglable = false, toolTip = "Shows all mods you have enabled.", legal = true},
                 new Module { name = "Room Mods", method =() => CurrentCategoryName = "Room Mods", isTogglable = false, toolTip = "Opens the room mods.", legal = true},
                 new Module { name = "Important Mods", method =() => CurrentCategoryName = "Important Mods", isTogglable = false, toolTip = "Opens the important mods.", legal = true},
@@ -3153,6 +3153,19 @@ namespace iiMenu.Modules
                 new Module { name = "Bots Auto Join My Room", enableMethod =() => PhotonBots.AutoJoinRoom = true, disableMethod =() => PhotonBots.AutoJoinRoom = false, toolTip = "The bots join whatever room you are in.", legal = true, enabled = true},
                 new Module { name = "Bots Join My Room", method = PhotonBots.JoinMyRoom, isTogglable = false, toolTip = "Sends the bots to your current room once.", legal = true},
                 new Module { name = "Bots Sync Join My Room", method = PhotonBots.SyncJoinMyRoom, isTogglable = false, toolTip = "Every bot leaves its room right away, then they all join your room at the same moment.", legal = true},
+                ButtonHelper.Create("Bot Emote", () => Movement.FortniteEmotes.EmoteNames, 0, i => PhotonBots.Emote = i, "Which Fortnite emote the bots play. The bots need the emote assets downloaded and always use traversal mode, so they keep moving while they emote.", true),
+                new Module { name = "Bots Play Emote", method = PhotonBots.PlayEmote, isTogglable = false, toolTip = "Makes every bot play the selected emote.", legal = true},
+                new Module { name = "Bots Stop Emote", method = PhotonBots.StopEmote, isTogglable = false, toolTip = "Makes every bot stop emoting.", legal = true},
+                ButtonHelper.CreateNumeric("Bot Emote Volume", 0, 20, PhotonBots.EmoteVolume, v => PhotonBots.EmoteVolume = v, v => $"{v * 5}%", "How loud the emote audio of the bots is.", true),
+                ButtonHelper.CreateNumeric("Bot Microphone Volume", 0, 20, PhotonBots.MicVolume, v => PhotonBots.MicVolume = v, v => $"{v * 10}%", "How loud your microphone is when the bots repeat it.", true),
+
+                new Module { name = "Bots Spaz Arms", enableMethod =() => PhotonBots.SpazArms = true, disableMethod =() => PhotonBots.SpazArms = false, toolTip = "The arms of the bots spaz out everywhere.", legal = true},
+                new Module { name = "Bots Spaz Rig", enableMethod =() => PhotonBots.SpazRig = true, disableMethod =() => PhotonBots.SpazRig = false, toolTip = "The whole rigs of the bots spaz out.", legal = true},
+                new Module { name = "Bots Jumpscare Me", enableMethod =() => PhotonBots.JumpscareMe = true, disableMethod =() => PhotonBots.JumpscareMe = false, toolTip = "The bots put their faces right up in yours.", legal = true},
+                new Module { name = "Bots Teleport To Me", method = PhotonBots.TeleportBotsToMe, isTogglable = false, toolTip = "Teleports every bot to you.", legal = true},
+
+                new Module { name = "Bot Low Power Mode", enableMethod =() => PhotonBots.LowPowerBots = true, disableMethod =() => PhotonBots.LowPowerBots = false, toolTip = "On the bot clients: lowest graphics quality, nothing rendered to the screen and no game audio, so many bots can run on one machine.", legal = true, enabled = true},
+                new Module { name = "Bot 30 FPS Limit", enableMethod =() => PhotonBots.LimitBotFps = true, disableMethod =() => PhotonBots.LimitBotFps = false, toolTip = "On the bot clients: locks the game to 30 FPS.", legal = true, enabled = true},
                 new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
             },
 

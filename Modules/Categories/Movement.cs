@@ -4948,6 +4948,30 @@ namespace iiMenu.Modules.Categories
 
             private static float emoteVolume = 0.25f;
 
+            public static bool Traversal;
+            private static bool sessionTraversal;
+
+            public static bool IsPlaying => kyle != null;
+
+            private static string[] emoteNames;
+            public static string[] EmoteNames => emoteNames ??= AllEmotes.ConvertAll(emote => DisplayTitle(emote.title)).ToArray();
+
+            public static void SetVolume(int value) => ApplyEmoteVolume(value);
+
+            public static void PlayRemote(int index)
+            {
+                if (index < 0 || index >= AllEmotes.Count || !IsDownloaded)
+                    return;
+
+                Traversal = true;
+
+                string name = EmoteModuleName(index);
+                if (Manager.GetIndex(name).enabled)
+                    Manager.Toggle(name);
+
+                Manager.Toggle(name);
+            }
+
             private static void ApplyEmoteVolume(int value)
             {
                 emoteVolume = Mathf.Clamp(value, 0, 20) / 20f;
@@ -4964,7 +4988,8 @@ namespace iiMenu.Modules.Categories
                     new Module { name = "Exit Fortnite Emotes", method = () => Manager.CurrentCategoryName = "Rig Mods", isTogglable = false, toolTip = "Returns you back to the rig mods." },
                     new Module { name = "Stop Emote", method = StopCurrent, isTogglable = false, toolTip = "Stops the current emote." },
                     Frontend.Classes.ButtonHelper.CreateNumeric("Emote Volume", 0, 20, 5, ApplyEmoteVolume,
-                        value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately.")
+                        value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately."),
+                    new Module { name = "Traversal Emotes", enableMethod = () => Traversal = true, disableMethod = () => Traversal = false, toolTip = "The emote rig follows you around instead of you leaving your body for the third person view." }
                 };
 
                 for (int i = 0; i < AllEmotes.Count; i++)
@@ -5222,8 +5247,13 @@ namespace iiMenu.Modules.Categories
                 if (!alreadyEmoting)
                 {
                     DisableCosmetics();
-                    archivePosition = GorillaTagger.Instance.transform.position;
-                    GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
+                    sessionTraversal = Traversal;
+
+                    if (!sessionTraversal)
+                    {
+                        archivePosition = GorillaTagger.Instance.transform.position;
+                        GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
+                    }
                 }
 
                 PlayUI(LoadSound("play"), emoteVolume);
@@ -5299,6 +5329,9 @@ namespace iiMenu.Modules.Categories
 
                 StopVoice();
 
+                if (sessionTraversal)
+                    return;
+
                 GorillaTagger.Instance.transform.position = archivePosition;
                 GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
             }
@@ -5315,10 +5348,15 @@ namespace iiMenu.Modules.Categories
                 Transform leftHand = spine.Find("LeftShoulder/LeftUpperArm/LeftArm/LeftHand");
                 Transform rightHand = spine.Find("RightShoulder/RightUpperArm/RightArm/RightHand");
 
-                GorillaTagger.Instance.transform.position = World2Player(kyle.transform.position + kyle.transform.forward * 1.5f + new Vector3(0f, 1.15f, 0f)) + new Vector3(0f, 0.5f, 0f);
-                GorillaTagger.Instance.leftHandTransform.position = GorillaTagger.Instance.bodyCollider.transform.position;
-                GorillaTagger.Instance.rightHandTransform.position = GorillaTagger.Instance.bodyCollider.transform.position;
-                GorillaTagger.Instance.rigidbody.linearVelocity = Vector3.zero;
+                if (sessionTraversal)
+                    kyle.transform.position = GorillaTagger.Instance.bodyCollider.transform.position - new Vector3(0f, 1.15f, 0f);
+                else
+                {
+                    GorillaTagger.Instance.transform.position = World2Player(kyle.transform.position + kyle.transform.forward * 1.5f + new Vector3(0f, 1.15f, 0f)) + new Vector3(0f, 0.5f, 0f);
+                    GorillaTagger.Instance.leftHandTransform.position = GorillaTagger.Instance.bodyCollider.transform.position;
+                    GorillaTagger.Instance.rightHandTransform.position = GorillaTagger.Instance.bodyCollider.transform.position;
+                    GorillaTagger.Instance.rigidbody.linearVelocity = Vector3.zero;
+                }
 
                 rig.transform.position = spine.position - spine.right / 2.5f;
                 rig.transform.rotation = Quaternion.Euler(0f, spine.rotation.eulerAngles.y, 0f);

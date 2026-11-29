@@ -24,6 +24,7 @@ using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Entities;
 using iiMenu.Modules.Categories;
+using iiMenu.Patches.Rigs;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -37,6 +38,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.XR;
+using static iiMenu.Extensions.Random;
+using FortniteEmotes = iiMenu.Modules.Categories.Movement.FortniteEmotes;
 using Logs = iiMenu.Core.Logs;
 using Manager = iiMenu.Modules.Manager;
 using Module = iiMenu.Modules.Module;
@@ -58,6 +61,15 @@ namespace iiMenu.Libraries.Networking
         public static bool CopyMicrophone;
         public static bool LaunchProjectiles;
         public static bool AutoJoinRoom = true;
+        public static bool LowPowerBots = true;
+        public static bool LimitBotFps = true;
+        public static int Emote;
+        public static int EmoteVolume = 5;
+        public static int MicVolume = 10;
+        public static bool SpazArms;
+        public static bool SpazRig;
+        public static bool JumpscareMe;
+        private static int emoteIndex = -1, emoteSeq, tpSeq;
 
         public static bool Enabled { get; private set; }
         public static bool IsMain => XRSettings.isDeviceActive;
@@ -69,8 +81,11 @@ namespace iiMenu.Libraries.Networking
             public Vector3 forward;
             public Vector3 aimPos;
             public Vector3 aim;
+            public Vector3 head;
+            public Vector3 headForward;
             public int mode, radius, orbitSpeed, walkSpeed, fireDelay, projectile;
-            public bool fire, mic;
+            public int emote, emoteSeq, tpSeq, emoteVolume, micVolume;
+            public bool fire, mic, spazArms, spazRig, jumpscare;
             public string room;
         }
 
@@ -131,6 +146,20 @@ namespace iiMenu.Libraries.Networking
 
             Host.Broadcast("{\"t\":\"sync\",\"d\":" + JsonUtility.ToJson(new SyncJoin { room = PhotonNetwork.CurrentRoom.Name, at = DateTime.UtcNow.AddSeconds(3).Ticks }) + "}");
         }
+
+        public static void PlayEmote()
+        {
+            emoteIndex = Emote;
+            emoteSeq++;
+        }
+
+        public static void StopEmote()
+        {
+            emoteIndex = -1;
+            emoteSeq++;
+        }
+
+        public static void TeleportBotsToMe() => tpSeq++;
 
         public static void DisconnectBots() => Host.Broadcast("{\"t\":\"leave\"}");
 
@@ -462,6 +491,11 @@ namespace iiMenu.Libraries.Networking
                 {
                     pos = References.BodyCollider.transform.position,
                     forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward,
+                    head = References.HeadCollider.transform.position,
+                    headForward = References.HeadCollider.transform.forward,
+                    emote = emoteIndex, emoteSeq = emoteSeq, tpSeq = tpSeq,
+                    emoteVolume = EmoteVolume, micVolume = MicVolume,
+                    spazArms = SpazArms, spazRig = SpazRig, jumpscare = JumpscareMe,
                     aimPos = hand.position,
                     aim = hand.forward,
                     mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed, fireDelay = FireDelay,
@@ -488,6 +522,18 @@ namespace iiMenu.Libraries.Networking
             private static Slot slot = new Slot { i = 0, n = 1 };
             private static float nextFire;
             private static float nextJoin;
+            private static float nextOptimize;
+            private static bool optimized, lowApplied, fpsApplied;
+            private static int savedQuality, savedVSync, savedFps;
+            private static float savedVolume;
+            private static bool savedBackground;
+            private static readonly Dictionary<Camera, int> cameraMasks = new Dictionary<Camera, int>();
+            private static Camera[] cameraBuffer = new Camera[8];
+            private static volatile float micGain = 1f;
+            private static bool optionsSynced;
+            private static int lastEmoteSeq, lastTpSeq;
+            private static bool spazRigApplied;
+            private static int rigOverride;
             private static SyncJoin pendingSync;
 
             private static readonly List<float> micQueue = new List<float>();
@@ -508,6 +554,7 @@ namespace iiMenu.Libraries.Networking
                 socket = null;
                 connected = false;
                 state = null;
+                Restore();
                 lock (micQueue) micQueue.Clear();
             }
 
@@ -592,6 +639,7 @@ namespace iiMenu.Libraries.Networking
                             readPos += ratio;
                         }
 
+                        sample *= micGain;
                         for (int c = 0; c < channels; c++) buffer[i + c] = sample;
                     }
 
@@ -632,8 +680,102 @@ namespace iiMenu.Libraries.Networking
                 catch (Exception e) { Logs.Debug(e); }
             }
 
+            private static void Optimize()
+            {
+                if (!optimized)
+                {
+                    optimized = true;
+                    savedQuality = QualitySettings.GetQualityLevel();
+                    savedVSync = QualitySettings.vSyncCount;
+                    savedFps = Application.targetFrameRate;
+                    savedVolume = AudioListener.volume;
+                    savedBackground = Application.runInBackground;
+                    Application.runInBackground = true;
+                }
+
+                if (LimitBotFps)
+                {
+                    fpsApplied = true;
+                    QualitySettings.vSyncCount = 0;
+                    Application.targetFrameRate = 30;
+                }
+                else if (fpsApplied)
+                {
+                    fpsApplied = false;
+                    QualitySettings.vSyncCount = savedVSync;
+                    Application.targetFrameRate = savedFps;
+                }
+
+                if (LowPowerBots)
+                {
+                    if (!lowApplied)
+                    {
+                        lowApplied = true;
+                        QualitySettings.SetQualityLevel(0, false);
+                    }
+
+                    QualitySettings.shadows = ShadowQuality.Disable;
+                    QualitySettings.lodBias = 0.25f;
+                    QualitySettings.pixelLightCount = 0;
+                    QualitySettings.globalTextureMipmapLimit = 3;
+                    AudioListener.volume = 0f;
+
+                    if (cameraBuffer.Length < Camera.allCamerasCount)
+                        cameraBuffer = new Camera[Camera.allCamerasCount];
+
+                    int count = Camera.GetAllCameras(cameraBuffer);
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (!cameraMasks.ContainsKey(cameraBuffer[i]))
+                            cameraMasks[cameraBuffer[i]] = cameraBuffer[i].cullingMask;
+
+                        cameraBuffer[i].cullingMask = 0;
+                    }
+                }
+                else if (lowApplied)
+                    RestoreRendering();
+            }
+
+            private static void RestoreRendering()
+            {
+                lowApplied = false;
+                QualitySettings.SetQualityLevel(savedQuality, false);
+                AudioListener.volume = savedVolume;
+
+                foreach (KeyValuePair<Camera, int> camera in cameraMasks)
+                    if (camera.Key != null)
+                        camera.Key.cullingMask = camera.Value;
+
+                cameraMasks.Clear();
+            }
+
+            private static void Restore()
+            {
+                if (!optimized)
+                    return;
+
+                optimized = false;
+                if (lowApplied)
+                    RestoreRendering();
+
+                if (fpsApplied)
+                {
+                    fpsApplied = false;
+                    QualitySettings.vSyncCount = savedVSync;
+                    Application.targetFrameRate = savedFps;
+                }
+
+                Application.runInBackground = savedBackground;
+            }
+
             public static void Tick()
             {
+                if (Time.unscaledTime >= nextOptimize)
+                {
+                    nextOptimize = Time.unscaledTime + 2f;
+                    Optimize();
+                }
+
                 while (incoming.TryDequeue(out string text))
                     Handle(text);
 
@@ -667,8 +809,10 @@ namespace iiMenu.Libraries.Networking
                 if (!PhotonNetwork.InRoom || References.LocalRig == null || References.Player == null)
                     return;
 
+                ApplyOptions(s);
                 Move(s);
                 Fire(s);
+                OverrideRig(s);
             }
 
             private static void JoinRoom(State s)
@@ -685,6 +829,89 @@ namespace iiMenu.Libraries.Networking
 
                 nextJoin = Time.unscaledTime + 8f;
                 Rooms.JoinRoom(s.room);
+            }
+
+            private static void ApplyOptions(State s)
+            {
+                micGain = Mathf.Clamp(s.micVolume, 0, 20) / 10f;
+                FortniteEmotes.SetVolume(s.emoteVolume);
+
+                if (!optionsSynced)
+                {
+                    optionsSynced = true;
+                    lastEmoteSeq = s.emoteSeq;
+                    lastTpSeq = s.tpSeq;
+                }
+
+                if (s.emoteSeq != lastEmoteSeq)
+                {
+                    lastEmoteSeq = s.emoteSeq;
+                    if (s.emote >= 0)
+                        FortniteEmotes.PlayRemote(s.emote);
+                    else
+                        FortniteEmotes.StopCurrent();
+                }
+
+                if (s.tpSeq != lastTpSeq)
+                {
+                    lastTpSeq = s.tpSeq;
+                    int n = Mathf.Max(1, slot.n);
+                    Vector3 right = Vector3.Cross(Vector3.up, s.forward);
+                    LocalPlayer.TeleportPlayer(s.pos + right * ((slot.i - (n - 1) / 2f) * 0.8f));
+                }
+
+                if (s.spazRig != spazRigApplied)
+                {
+                    spazRigApplied = s.spazRig;
+                    Rig.SetBodyPatch(s.spazRig, Torso.PoseMode.SpazRig);
+                }
+            }
+
+            private static void OverrideRig(State s)
+            {
+                VRRig rig = References.LocalRig;
+                if (FortniteEmotes.IsPlaying)
+                    return;
+
+                int want = s.jumpscare ? 2 : s.spazArms ? 1 : 0;
+                if (want == 0)
+                {
+                    if (rigOverride != 0)
+                        rig.enabled = true;
+
+                    rigOverride = 0;
+                    return;
+                }
+
+                rigOverride = want;
+                rig.enabled = false;
+
+                if (want == 1)
+                {
+                    rig.transform.position = References.BodyCollider.transform.position + new Vector3(0f, 0.15f, 0f);
+                    rig.transform.rotation = References.BodyCollider.transform.rotation;
+                    rig.head.rigTarget.transform.rotation = References.HeadCollider.transform.rotation;
+
+                    rig.leftHand.rigTarget.transform.rotation = RandomQuaternion();
+                    rig.rightHand.rigTarget.transform.rotation = RandomQuaternion();
+
+                    rig.leftHand.rigTarget.transform.position = References.LeftHand.position + rig.leftHand.rigTarget.transform.forward * 3f;
+                    rig.rightHand.rigTarget.transform.position = References.RightHand.position + rig.rightHand.rigTarget.transform.forward * 3f;
+                    return;
+                }
+
+                Vector3 spot = s.head + s.headForward * UnityEngine.Random.Range(0.1f, 0.5f);
+                Quaternion look = Quaternion.LookRotation((s.head - spot).normalized, Vector3.up);
+                Vector3 side = Vector3.Cross(Vector3.up, s.headForward).normalized;
+
+                rig.transform.position = spot;
+                rig.transform.rotation = look;
+                rig.head.rigTarget.transform.rotation = look;
+
+                rig.leftHand.rigTarget.transform.position = s.head + side * -0.2f;
+                rig.rightHand.rigTarget.transform.position = s.head + side * 0.2f;
+                rig.leftHand.rigTarget.transform.rotation = look * Quaternion.Euler(0f, 180f, 0f);
+                rig.rightHand.rigTarget.transform.rotation = look * Quaternion.Euler(0f, 180f, 0f);
             }
 
             private static void Move(State s)
