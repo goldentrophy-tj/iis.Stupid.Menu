@@ -278,12 +278,22 @@ namespace iiMenu.Frontend
                     break;
             }
             if (KeyboardKey.keyLookupDictionary.TryGetValue("CapsLock", out var caps) && caps != null)
-                caps.gameObject.GetOrAddComponent<ObjectColors>().colors = buttonColors[lockShift ? 1 : 0];
+                SetKeyColor(caps, buttonColors[lockShift ? 1 : 0]);
             if (KeyboardKey.keyLookupDictionary.TryGetValue("Shift", out var shiftKey) && shiftKey != null)
-                shiftKey.gameObject.GetOrAddComponent<ObjectColors>().colors = buttonColors[shift ? 1 : 0];
+                SetKeyColor(shiftKey, buttonColors[shift ? 1 : 0]);
             pageNumber = 0;
             if (!clickGUI)
                 ReloadMenu();
+        }
+
+        // A key that already has its colors is rebound, so a dynamic gradient is applied again instead of being skipped
+        private static void SetKeyColor(KeyboardKey key, ExtGradient gradient)
+        {
+            ObjectColors colors = key.gameObject.GetOrAddComponent<ObjectColors>();
+            if (colors.targetRenderer != null)
+                colors.Rebind(gradient);
+            else
+                colors.colors = gradient;
         }
 
         public static void AddSearchButton()

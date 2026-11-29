@@ -81,11 +81,14 @@ namespace iiMenu.Frontend
             menuLayout = new GameObject("Layout").transform;
             menuLayout.SetParent(menu.transform, false);
             menuLayout.localRotation = MenuLayoutRotation;
-            menuLayout.localScale = new Vector3(0.1f, 0.3f, 0.3825f);
+            menuLayout.localScale = new Vector3(0.1f * menuThickness, 0.3f, 0.3825f);
+
+            // Thickness scales the whole layout (background, buttons, outlines) about the front of the background, so the front stays put
+            menuLayout.localPosition = MenuLayoutRotation * new Vector3(0.055f * (1f - menuThickness), 0f, 0f);
 
             if (annoyingMode)
             {
-                menuLayout.localScale = new Vector3(0.1f, Random.Range(10f, 40f) / 100f, 0.3825f);
+                menuLayout.localScale = new Vector3(0.1f * menuThickness, Random.Range(10f, 40f) / 100f, 0.3825f);
                 backgroundColor = new ExtGradient { colors = ExtGradient.GetSimpleGradient(RandomColor(), RandomColor()) };
 
                 buttonColors[0] = new ExtGradient { colors = ExtGradient.GetSimpleGradient(RandomColor(), RandomColor()) };
@@ -118,10 +121,6 @@ namespace iiMenu.Frontend
             menuBackground.transform.localRotation = Quaternion.identity;
 
             menuBackground.transform.localScale = thinMenu ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
-
-            float thickness = 0.1f * menuThickness;
-            menuBackground.transform.localScale = new Vector3(thickness, menuBackground.transform.localScale.y, menuBackground.transform.localScale.z);
-            menuBackground.transform.localPosition = new Vector3(0.55f - thickness / 2f, 0f, 0f);
 
             if (stretchMenuSize)
             {
@@ -276,6 +275,9 @@ namespace iiMenu.Frontend
 
             canvasObj.transform.localRotation = Quaternion.identity;
             canvasObj.transform.localScale = new Vector3(1f / menuLayout.localScale.x, 1f / menuLayout.localScale.y, 1f / menuLayout.localScale.z);
+
+            // The text sits just in front of the buttons, which move with the thickness
+            canvasObj.transform.localPosition = new Vector3(0.605f * (menuThickness - 1f) / menuThickness, 0f, 0f);
 
             Canvas canvas = canvasObj.AddComponent<Canvas>();
             if (hideTextOnCamera)

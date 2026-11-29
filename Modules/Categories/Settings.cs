@@ -2650,30 +2650,30 @@ namespace iiMenu.Modules.Categories
                 menuSpawnPosition.transform.localScale *= scaleWithPlayer ? References.Player.scale * menuScale : menuScale;
 
                 GameObject keyboardBackground = VRKeyboard.transform.Find("Background").gameObject;
+                Renderer backgroundRenderer = keyboardBackground.GetComponent<Renderer>();
+                backgroundRenderer.material = new Material(backgroundRenderer.sharedMaterial);
                 keyboardBackground.GetOrAddComponent<ObjectColors>().colors = menuBackgroundColor;
-                FollowMenuSettings(keyboardBackground);
+                FollowMenuSettings(keyboardBackground, false);
 
-                // The keys come with a textured material. A dynamic gradient only replaces a material that has no texture, so with it
-                // on every key is given a plain one first and the gradient takes over from there.
-                void PlainMaterial(Renderer keyRenderer)
-                {
-                    if (dynamicGradients && keyRenderer != null)
-                        keyRenderer.material = new Material(GameObj.FindShader("GorillaTag/UberShader"));
-                }
+                // The keys ship with a textured material, which a dynamic gradient does not replace
+                Material PlainMaterial() => new Material(GameObj.FindShader("GorillaTag/UberShader"));
 
-                GameObject defaultKey = VRKeyboard.transform.Find("Keys/default").gameObject;
-                PlainMaterial(defaultKey.GetComponent<Renderer>());
-                defaultKey.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
+                // One Keys object draws every key, and the keys themselves have no renderer showing
+                Renderer defaultRenderer = VRKeyboard.transform.Find("Keys/default").GetComponent<Renderer>();
+                if (dynamicGradients)
+                    defaultRenderer.material = PlainMaterial();
+                defaultRenderer.gameObject.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
 
+                // Shift and caps are drawn on their own and change color, so each needs a material of its own
                 foreach (GameObject key in VRKeyboard.transform.Find("Seperate").Children())
                 {
-                    PlainMaterial(key.GetComponent<Renderer>());
+                    Renderer keyRenderer = key.GetComponent<Renderer>();
+                    keyRenderer.material = dynamicGradients ? PlainMaterial() : new Material(keyRenderer.sharedMaterial);
                     key.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
                 }
 
-                // The outline and round copies are added to the same group as the keys, so the keys are collected first.
-                // Styling them in the first pass above made the second pass treat the copies as keys and outline them again.
-                IEnumerable<GameObject> keys = new[] { "Numbers", "Letters", "Special", "Seperate" }
+                // The outline copies are added next to the keys, so the keys are collected first
+                List<GameObject> keys = new[] { "Numbers", "Letters", "Special", "Seperate" }
                     .Select(name => VRKeyboard.transform.Find(name))
                     .Where(t => t != null)
                     .SelectMany(t => t.Children())
@@ -2684,17 +2684,9 @@ namespace iiMenu.Modules.Categories
                     key.AddComponent<KeyboardKey>().key = key.name;
                     key.layer = 2;
 
-                    // Dynamic gradients swap the material of the object they sit on. The keys shared one material with the default
-                    // key, so each key needs its own gradient or it keeps the material it came with.
-                    if (dynamicGradients)
-                        foreach (Renderer keyRenderer in key.GetComponentsInChildren<MeshRenderer>(true))
-                            if (keyRenderer.GetComponent<ObjectColors>() == null)
-                            {
-                                PlainMaterial(keyRenderer);
-                                keyRenderer.gameObject.AddComponent<ObjectColors>().colors = buttonColors[0];
-                            }
-
-                    FollowMenuSettings(key);
+                    // Round Menu builds six child shapes under a key and hides the key behind them, which broke shift and caps
+                    if (outlineMenu)
+                        OutlineMenuObject(key, true);
                 }
             }
 
