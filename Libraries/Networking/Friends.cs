@@ -744,6 +744,39 @@ namespace iiMenu.Libraries.Networking
             Destroy(line);
         }
 
+        // A random secret kept on this install. The server hashes it to tell installs apart, so friends do not depend on the
+        // IP address (VPNs share one). Anyone holding this file is this install, so it is never sent anywhere but the server.
+        private static string friendKey;
+        public static string FriendKey
+        {
+            get
+            {
+                if (friendKey != null) return friendKey;
+
+                string path = $"{PluginInfo.BaseDirectory}/friends.key";
+                try
+                {
+                    if (File.Exists(path))
+                    {
+                        string saved = File.ReadAllText(path).Trim();
+                        if (Regex.IsMatch(saved, "^[A-Za-z0-9]{32,64}$"))
+                            return friendKey = saved;
+                    }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+                byte[] bytes = new byte[24];
+                using (var random = System.Security.Cryptography.RandomNumberGenerator.Create())
+                    random.GetBytes(bytes);
+
+                friendKey = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+                try { File.WriteAllText(path, friendKey); }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+                return friendKey;
+            }
+        }
+
         public IEnumerator UpdateFriendsList()
         {
             using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/getfriends", "GET");
@@ -751,12 +784,13 @@ namespace iiMenu.Libraries.Networking
             request.uploadHandler = new UploadHandlerRaw(bodyRaw);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("X-Iis-Key", FriendKey);
 
             yield return request.SendWebRequest();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                Logs.Log("Friend data could not be loaded");
+                Logs.Log($"Friend data could not be loaded ({request.responseCode} {request.error})");
                 yield break;
             }
 
@@ -950,6 +984,7 @@ namespace iiMenu.Libraries.Networking
 
             request.uploadHandler = new UploadHandlerRaw(raw);
             request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("X-Iis-Key", FriendKey);
 
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
@@ -1478,6 +1513,7 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     ws = new ClientWebSocket();
+                    ws.Options.SetRequestHeader("X-Iis-Key", FriendKey);
                     await ws.ConnectAsync(new Uri(FriendWebsocket), cts.Token);
 
                     if (ws.State == WebSocketState.Open)
