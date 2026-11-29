@@ -3458,7 +3458,7 @@ namespace iiMenu.Modules
                 new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Asks Console who in your room is using the menu. Menu user name tags use the answer.", legal = true},
                 new Module { name = "Menu User Tracers", method = Admin.MenuUserTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand to menu users.", legal = true},
                 new Module { name = "Menu User Name Tags", method = Admin.MenuUserNameTags, disableMethod = Admin.DisableMenuUserNameTags, toolTip = "Puts name tags above everyone in your room who is using the menu.", legal = true},
-                new Module { name = "Console On Conduct", method = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Shows your name and menu users on the Code of Conduct board. ConsoleU requires admin access to list other users.", legal = true},
+                new Module { name = "Conduct Menu Users", method = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Shows your name and menu users on the Code of Conduct board. ConsoleU requires admin access to list other users.", legal = true},
 
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
 
