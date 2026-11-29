@@ -403,17 +403,37 @@ namespace iiMenu.Libraries.Entities
         public static int[] oldCosmetics;
         public static void AdminSpoofCosmetics(bool forceRun = false)
         {
-            if (iiMenu.Core.Networking.InRoom)
-            {
-                if (oldCosmetics != ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray() || forceRun)
-                {
-                    oldCosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray();
-                    string[] cosmetics = ManagerRegistry.CosmeticsController.currentWornSet.ToDisplayNameArray().Where(c => !string.Equals(c, "NOTHING", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (!iiMenu.Core.Networking.InRoom)
+                return;
 
-                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
-                }
+            var controller = ManagerRegistry.CosmeticsController;
+            if (controller == null || controller.currentWornSet == null || controller.tryOnSet == null || References.MyRigView == null)
+                return;
+
+            int[] worn;
+            int[] tryOn;
+
+            try
+            {
+                worn = controller.currentWornSet.ToPackedIDArray();
+                tryOn = controller.tryOnSet.ToPackedIDArray();
             }
+            catch (NullReferenceException)
+            {
+                return;
+            }
+
+            if (worn == null || tryOn == null)
+                return;
+
+            if (!forceRun && oldCosmetics != null && oldCosmetics.SequenceEqual(worn))
+                return;
+
+            oldCosmetics = worn;
+            References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, worn, tryOn, false);
         }
+
+
 
         private static void SendConsoleCosmetics(string[] cosmetics, string target)
         {
