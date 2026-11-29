@@ -209,10 +209,11 @@ namespace iiMenu.Frontend
             text.alignment = mirror ? TextAlignmentOptions.BottomRight : layout.alignment;
         }
 
-        // Outline Text also outlines the PC UI text. Only the outline is touched, not the spacing the VR menu text gets.
         private static void ApplyTextOutline(TMP_Text text)
         {
             if (text == null) return;
+
+            text.SafeSetCharacterSpacing(-8f + characterDistance - (redactText ? 3f : 0f));
 
             Material material = text.fontSharedMaterial;
             if (material == null || !material.HasProperty(ShaderUtilities.ID_OutlineWidth) || !material.HasProperty(ShaderUtilities.ID_OutlineColor)) return;
