@@ -2524,7 +2524,7 @@ namespace iiMenu.Modules.Categories
         public static readonly string[] AnimationTypeNames = { "Linear", "Cubic", "Elastic", "Bounce", "Back", "Swirl", "Sine", "Expo" };
 
         // Titles for Change Page Type so the grip and trigger types are not a surprise.
-        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked" };
+        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides" };
 
         public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
         public static int outlineColorInt;
