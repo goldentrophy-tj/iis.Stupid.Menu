@@ -148,6 +148,13 @@ namespace iiMenu.Frontend
                         DebugPrint($"Telemetry is now {(ServerData.DisableTelemetry ? "disabled" : "enabled")}");
                         break;
                     }
+                case "lookup":
+                    {
+                        var id = args[1];
+                        DebugPrint($"Getting user {id}");
+                        Extensions.Players.GetCreationDate(id, (date) => DebugPrint($"User {id} with creationdate {date}"));
+                        break;
+                    }
                 case "prompt":
                     {
                         MatchCollection matches = Regex.Matches(args.Skip(1).Join(" "), @"\[(.*?)\]");
