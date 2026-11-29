@@ -91,7 +91,6 @@ namespace iiMenu.Modules.Categories
 
         private static bool ThemeFollowed => (followThemeModule ??= Manager.GetIndex("Follow Menu Theme")).enabled;
 
-        // With dynamic gradients on, the theme gradient also runs up through the world (bottom to top) instead of being one colour everywhere
         private static Color ThemedColor(Color color, float worldHeight)
         {
             if (ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat())
@@ -416,7 +415,6 @@ namespace iiMenu.Modules.Categories
             private bool edgesBuilt;
             private int nextBake;
 
-            // Set by the ESP each frame: a gradient to flow bottom to top, or null for the plain material colour
             public iiMenu.Frontend.Colors.ExtGradient gradient;
             public float alpha = 1f;
             private float minY, heightRange = 1f;
@@ -454,7 +452,6 @@ namespace iiMenu.Modules.Categories
                 hadColors = true;
             }
 
-            // Every shared edge once (the old code drew each twice), built a single time since the topology never changes
             private void BuildEdges()
             {
                 int[] triangles = bakedMesh.triangles;
@@ -493,7 +490,6 @@ namespace iiMenu.Modules.Categories
                 edgesBuilt = true;
             }
 
-            // LateUpdate so the lines follow the pose of this frame. Close players bake every frame, far ones less often
             void LateUpdate()
             {
                 if (Time.frameCount < nextBake)

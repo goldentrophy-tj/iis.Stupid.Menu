@@ -69,7 +69,7 @@ namespace iiMenu.Patches.Rigs
         {
             if (__instance.isLocal)
             {
-                if (enabled)
+                if (enabled && __instance.enabled)
                 {
                     Quaternion rotation;
                     bool remap = true;

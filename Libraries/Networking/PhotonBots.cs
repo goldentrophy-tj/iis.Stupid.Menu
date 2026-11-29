@@ -43,11 +43,6 @@ using Module = iiMenu.Modules.Module;
 
 namespace iiMenu.Libraries.Networking
 {
-    /// <summary>
-    /// Extra game clients controlled by one main client. The main client (the one in VR) hosts a websocket on 127.0.0.1,
-    /// every other client with the menu (PC) connects to it as a bot. The main client streams its position, aim, settings and
-    /// microphone, and the bots follow, orbit, walk, launch projectiles or repeat the microphone from that.
-    /// </summary>
     public static class PhotonBots
     {
         public const int Port = 17321;
@@ -55,12 +50,11 @@ namespace iiMenu.Libraries.Networking
 
         public static readonly string[] ModeNames = { "Idle", "Follow", "Orbit", "Walk Towards" };
 
-        // Settings, on the main client. They ride along with every state message, so bots never keep their own
         public static int Mode;
         public static int Radius = 3;
         public static int OrbitSpeed = 3;
         public static int WalkSpeed = 4;
-        public static int FireDelay = 5; // tenths of a second
+        public static int FireDelay = 5;
         public static bool CopyMicrophone;
         public static bool LaunchProjectiles;
         public static bool AutoJoinRoom = true;
@@ -84,7 +78,7 @@ namespace iiMenu.Libraries.Networking
         private class SyncJoin
         {
             public string room;
-            public long at; // UTC ticks, every client reads the same clock on this machine
+            public long at;
         }
 
         [Serializable]
@@ -93,7 +87,6 @@ namespace iiMenu.Libraries.Networking
             public int i, n;
         }
 
-        // Anything that touches Unity or the game is handled on the main thread, so the socket threads only queue text
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
         #region Lifecycle
@@ -131,9 +124,7 @@ namespace iiMenu.Libraries.Networking
                 Bot.Tick();
         }
 
-        // Sent once with the next state, so the bots go to this room and then stay free to move on
         public static void JoinMyRoom() => Host.Room = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : null;
-        // Every bot leaves its room now, then all of them join at the same instant
         public static void SyncJoinMyRoom()
         {
             if (!PhotonNetwork.InRoom) return;
@@ -158,7 +149,6 @@ namespace iiMenu.Libraries.Networking
         #endregion
 
         #region Frames
-        // Minimal RFC 6455 framing: the host only needs to send frames and read (masked) frames from a bot
         private static byte[] Frame(byte opcode, byte[] payload, int length)
         {
             byte[] header;
@@ -204,7 +194,6 @@ namespace iiMenu.Libraries.Networking
             private static readonly List<Connection> connections = new List<Connection>();
             private static float nextSend;
             private static int lastCount = -1;
-            // Audio the microphone tap collected (16 kHz mono, 16 bit) waiting to be sent from the main thread
             private static readonly List<byte> pendingAudio = new List<byte>();
             private static float micPhase;
 
@@ -229,14 +218,14 @@ namespace iiMenu.Libraries.Networking
 
             public static void Stop()
             {
-                try { cts?.Cancel(); } catch { /* already stopped */ }
-                try { listener?.Stop(); } catch { /* already stopped */ }
+                try { cts?.Cancel(); } catch { }
+                try { listener?.Stop(); } catch { }
                 listener = null;
 
                 lock (connections)
                 {
                     foreach (Connection connection in connections)
-                        try { connection.client.Close(); } catch { /* already closed */ }
+                        try { connection.client.Close(); } catch { }
                     connections.Clear();
                 }
 
@@ -254,7 +243,7 @@ namespace iiMenu.Libraries.Networking
                         _ = Handle(client, token);
                     }
                 }
-                catch (Exception) { /* listener stopped */ }
+                catch (Exception) { }
             }
 
             private static async Task Handle(TcpClient client, CancellationToken token)
@@ -281,7 +270,7 @@ namespace iiMenu.Libraries.Networking
                         connections.Add(connection);
                     }
 
-                    lastCount = -1; // everyone gets their slot again
+                    lastCount = -1;
 
                     byte[] header = new byte[8];
                     byte[] mask = new byte[4];
@@ -304,7 +293,7 @@ namespace iiMenu.Libraries.Networking
                             for (int i = 0; i < 8; i++) length = (length << 8) | header[i];
                         }
 
-                        if (length > 65536) break; // bots only ever send tiny messages
+                        if (length > 65536) break;
 
                         if (masked && !await ReadExact(connection.stream, mask, 4, token)) break;
 
@@ -315,12 +304,12 @@ namespace iiMenu.Libraries.Networking
                         if (opcode == 0x9) _ = Send(connection, Frame(0xA, payload, payload.Length), true);
                     }
                 }
-                catch (Exception) { /* connection dropped */ }
+                catch (Exception) { }
                 finally
                 {
                     lock (connections) connections.Remove(connection);
                     lastCount = -1;
-                    try { client.Close(); } catch { /* already closed */ }
+                    try { client.Close(); } catch { }
                 }
             }
 
@@ -347,7 +336,6 @@ namespace iiMenu.Libraries.Networking
                     else if (name == "origin") hasOrigin = true;
                 }
 
-                // A web page can open sockets to localhost too, and browsers always send an Origin. The bots never do
                 if (key == null || hasOrigin)
                 {
                     byte[] refuse = Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
@@ -364,12 +352,11 @@ namespace iiMenu.Libraries.Networking
                 return true;
             }
 
-            // A bot that cannot keep up simply misses a frame: only the newest state matters
             private static async Task Send(Connection connection, byte[] frame, bool wait = false)
             {
                 if (!await connection.writeLock.WaitAsync(wait ? 200 : 0)) return;
                 try { await connection.stream.WriteAsync(frame, 0, frame.Length); }
-                catch (Exception) { try { connection.client.Close(); } catch { /* already closed */ } }
+                catch (Exception) { try { connection.client.Close(); } catch { } }
                 finally { connection.writeLock.Release(); }
             }
 
@@ -399,7 +386,6 @@ namespace iiMenu.Libraries.Networking
                 }
             }
 
-            // The microphone as it leaves this client, on the audio thread
             private static void TapMicrophone(float[] buffer)
             {
                 Voices voices = Voices.Get();
@@ -408,7 +394,7 @@ namespace iiMenu.Libraries.Networking
 
                 lock (pendingAudio)
                 {
-                    if (pendingAudio.Count > 16000 * 2) // a second of backlog means nobody is listening
+                    if (pendingAudio.Count > 16000 * 2)
                         pendingAudio.Clear();
 
                     for (int i = 0; i + channels <= buffer.Length; i += channels)
@@ -504,7 +490,6 @@ namespace iiMenu.Libraries.Networking
             private static float nextJoin;
             private static SyncJoin pendingSync;
 
-            // Microphone from the main client, 16 kHz mono, waiting for the audio thread
             private static readonly List<float> micQueue = new List<float>();
             private static float readPos;
             private static bool micPlaying;
@@ -517,8 +502,8 @@ namespace iiMenu.Libraries.Networking
 
             public static void Stop()
             {
-                try { cts?.Cancel(); } catch { /* already stopped */ }
-                try { socket?.Abort(); } catch { /* already closed */ }
+                try { cts?.Cancel(); } catch { }
+                try { socket?.Abort(); } catch { }
 
                 socket = null;
                 connected = false;
@@ -537,10 +522,10 @@ namespace iiMenu.Libraries.Networking
                         connected = true;
                         await Receive(socket, token);
                     }
-                    catch (Exception) { /* the main client is not up yet */ }
+                    catch (Exception) { }
 
                     connected = false;
-                    try { socket?.Abort(); } catch { /* already closed */ }
+                    try { socket?.Abort(); } catch { }
 
                     try { await Task.Delay(2000, token); }
                     catch (Exception) { return; }
@@ -578,7 +563,7 @@ namespace iiMenu.Libraries.Networking
                     for (int i = 0; i + 1 < pcm.Count; i += 2)
                         micQueue.Add((short)(pcm[i] | (pcm[i + 1] << 8)) / 32768f);
 
-                    if (micQueue.Count > 16000 * 0.4f) // behind by now, skip ahead instead of lagging forever
+                    if (micQueue.Count > 16000 * 0.4f)
                     {
                         micQueue.RemoveRange(0, micQueue.Count - (int)(16000 * 0.15f));
                         readPos = 0f;
@@ -586,7 +571,6 @@ namespace iiMenu.Libraries.Networking
                 }
             }
 
-            // Replaces what this client's microphone would send with the main client's, on the audio thread
             private static void PlayMicrophone(float[] buffer)
             {
                 Voices voices = Voices.Get();
@@ -624,7 +608,6 @@ namespace iiMenu.Libraries.Networking
             {
                 try
                 {
-                    // {"t":"kind","d":{...}} or {"t":"leave"}
                     int kindStart = text.IndexOf("\"t\":\"", StringComparison.Ordinal) + 5;
                     if (kindStart < 5) return;
                     string kind = text.Substring(kindStart, text.IndexOf('"', kindStart) - kindStart);
@@ -713,15 +696,15 @@ namespace iiMenu.Libraries.Networking
 
                 switch (s.mode)
                 {
-                    case 1: // Follow: a row behind the main client, one arm's reach apart
+                    case 1:
                         target = s.pos - s.forward * Mathf.Max(1, s.radius) + right * ((slot.i - (n - 1) / 2f) * 1f);
                         break;
-                    case 2: // Orbit: spread evenly around, turning with the speed setting
+                    case 2:
                         float angle = Time.time * s.orbitSpeed * 0.5f + Mathf.PI * 2f * slot.i / n;
                         target = s.pos + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * Mathf.Max(1, s.radius);
                         target.y = s.pos.y;
                         break;
-                    case 3: // Walk Towards: straight at them at walking speed, stopping a step away
+                    case 3:
                         Vector3 flat = s.pos - current;
                         flat.y = 0f;
                         if (flat.magnitude > 1.2f)
@@ -732,7 +715,7 @@ namespace iiMenu.Libraries.Networking
                 }
 
                 if (s.mode == 3)
-                    target.y = current.y; // gravity stays in charge
+                    target.y = current.y;
                 else
                     target = Vector3.Lerp(current, target, 1f - Mathf.Exp(-8f * Time.deltaTime));
 
