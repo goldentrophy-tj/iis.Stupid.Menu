@@ -28,7 +28,6 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Safety.AntiBan;
 using iiMenu.Patches.Safety.AntiCheat;
-using iiMenu.Patches.Safety.AntiBan;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice.Unity;
