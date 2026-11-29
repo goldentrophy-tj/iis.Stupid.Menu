@@ -364,6 +364,7 @@ namespace iiMenu.Frontend
 
         public static readonly List<string> favorites = new List<string> { "Exit Favorite Mods" };
         public static readonly List<string> skipButtons = new List<string> { };
+        public static readonly List<string> warnedButtons = new List<string> { };
         public static bool translate;
 
         public static Vector3 closePosition;

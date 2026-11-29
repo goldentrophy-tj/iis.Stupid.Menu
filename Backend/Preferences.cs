@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Backend/Preferences.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -105,6 +105,7 @@ namespace iiMenu.Backend
             public List<string> favorites = new List<string>();
             public List<string> quickActions = new List<string>();
             public List<string> skipButtons = new List<string>();
+            public List<string> warnedButtons = new List<string>();
             public Dictionary<string, List<string>> modBindings = new Dictionary<string, List<string>>();
             public Dictionary<string, string> sounds = new Dictionary<string, string>();
             public bool? disableLocalSoundboard;
@@ -154,6 +155,7 @@ namespace iiMenu.Backend
             data.favorites = favorites.ToList();
             data.quickActions = quickActions.ToList();
             data.skipButtons = skipButtons.ToList();
+            data.warnedButtons = warnedButtons.ToList();
             data.modBindings = ModBindings.ToDictionary(kv => kv.Key, kv => kv.Value);
 
             data.disableLocalSoundboard = Soundboard.disableLocalSoundboard;
@@ -522,6 +524,8 @@ namespace iiMenu.Backend
                     quickActions.AddRange(data.quickActions ?? new List<string>());
 
                     skipButtons.Clear();
+                    warnedButtons.Clear();
+                    warnedButtons.AddRange(data.warnedButtons ?? new List<string>());
                     skipButtons.AddRange(data.skipButtons ?? new List<string>());
                 }
                 catch (Exception e) { Logs.Log("Error restoring favorites/quickActions/skipButtons: " + e.Message); }
@@ -591,6 +595,7 @@ namespace iiMenu.Backend
 
                 merged.favorites = liveSnapshot.favorites;
                 merged.quickActions = liveSnapshot.quickActions;
+                merged.warnedButtons = liveSnapshot.warnedButtons;
                 merged.skipButtons = liveSnapshot.skipButtons;
                 merged.modBindings = liveSnapshot.modBindings;
                 merged.sounds = liveSnapshot.sounds;

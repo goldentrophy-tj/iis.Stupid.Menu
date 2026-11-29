@@ -73,6 +73,7 @@ namespace iiMenu.Modules
         public bool hideFromArraylist;
         public bool incremental;
         public bool detected;
+        public bool warning;
         public bool legacy;
         public bool legal;
         public bool master;

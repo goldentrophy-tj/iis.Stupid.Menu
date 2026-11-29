@@ -1073,7 +1073,7 @@ namespace iiMenu.Modules.Categories
         public static void ProjectileBlindPlayer(NetPlayer player)
         {
             VRRig rig = GetVRRigFromPlayer(player);
-            SendProjectile(FindProjectile("Egg"), rig.headMesh.transform.position + new Vector3(0f, 0.1f, 0f), new Vector3(0f, -15f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
+            SendProjectile(FindProjectile("Egg"), rig.headMesh.transform.position + new Vector3(0f, 0.1f, 0f), new Vector3(0f, -15f, 0f), Color.white, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
         }
 
         public static void ProjectileBlindPlayer(VRRig player) => ProjectileBlindPlayer(GetPlayerFromVRRig(player));
@@ -1094,7 +1094,7 @@ namespace iiMenu.Modules.Categories
                 : new RaiseEventOptions { Receivers = (ReceiverGroup)target };
 
             foreach (string projectile in projectiles)
-                SendProjectile(FindProjectile(projectile), MagicPosition, MagicDirection, Color.black, -1, options);
+                SendProjectile(FindProjectile(projectile), MagicPosition, MagicDirection, Color.white, -1, options);
         }
 
         public static void ProjectileLagTarget(NetPlayer player) => SendProjectileTarget(player, lagProjectiles);

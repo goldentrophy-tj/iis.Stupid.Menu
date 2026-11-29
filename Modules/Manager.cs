@@ -579,6 +579,7 @@ namespace iiMenu.Modules
                 new Module { name = "Auto Join Room \"PBBV\"", method =() => Room.QueueRoom("PBBV"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"PBBV\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"BOT\"", method =() => Room.QueueRoom("BOT"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"BOT\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"LUCIO\"", method =() => Room.QueueRoom("LUCIO"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"LUCIO\" every couple of seconds until connected." },
+                new Module { name = "Auto Join Room \"MBEACHY\"", method =() => Room.QueueRoom("MBEACHY"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"MBEACHY\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"VEN1\"", method =() => Room.QueueRoom("VEN1"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"VEN1\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"SREN16\"", method =() => Room.QueueRoom("SREN16"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"SREN16\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"SREN17\"", method =() => Room.QueueRoom("SREN17"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"SREN17\" every couple of seconds until connected." },
@@ -2775,8 +2776,6 @@ namespace iiMenu.Modules
                 new Module { name = "Open All Elevators", method = Fun.OpenAllElevators, isTogglable = false, toolTip = "Opens every elevator door on the map."},
                 new Module { name = "Close All Elevators", method = Fun.CloseAllElevators, isTogglable = false, toolTip = "Closes every elevator door on the map."},
 
-                
-
                 new Module { name = "Barrel Crash Gun", method = Overpowered.BarrelCrashGun, toolTip = "Crashes whoever your hand desires with a barrel." },
                 new Module { name = "Barrel Crash All", method = Overpowered.BarrelCrashAll, isTogglable = false, toolTip = "Crashes everyone in the room with a barrel." },
                 new Module { name = "Barrel Kick Gun", method = Overpowered.BarrelKickGun, toolTip = "Kicks whoever your hand desires with a barrel." },
@@ -4048,6 +4047,15 @@ namespace iiMenu.Modules
                                                 }
                                         }
 
+                                        if (target.warning && !warnedButtons.Contains(target.name))
+                                        {
+                                            warnedButtons.Add(target.name);
+                                            Preferences.Save();
+
+                                            Prompt($"<color=yellow>{target.name}</color> could get your account banned. This is not guaranteed. Do you still want to use it?", null,
+                                                () => { if (target.isTogglable && target.enabled) Toggle(target.name); }, "Yes", "No");
+                                        }
+
                                         break;
                                     }
                             }
@@ -4655,6 +4663,9 @@ public class UpdateButtonText : MonoBehaviour
 
         targetButtonText = FixTMProTags(targetButtonText);
         targetButtonText = FollowMenuSettings(targetButtonText, true);
+
+        if (button.warning)
+            targetButtonText = $"<color=yellow>{targetButtonText}</color>";
 
         if (favorites.Contains(button.name))
             targetButtonText = $"    {targetButtonText}    <sprite name=\"Favorite\">";

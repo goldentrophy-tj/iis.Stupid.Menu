@@ -62,6 +62,7 @@ namespace iiMenu.Backend
 
         private static readonly List<string> DisabledModsLabelled = new List<string>();
         private static readonly List<string> DetectedModsLabelled = new List<string>();
+        private static readonly List<string> WarningModsLabelled = new List<string>();
 
         private static float DataLoadTime = -1f;
         private static float ReloadTime = -1f;
@@ -350,6 +351,17 @@ namespace iiMenu.Backend
                         button.detected = true;
                     }
                     DetectedModsLabelled.Add(detectedModName);
+                }
+
+                JArray warningMods = data["warning-mods"] as JArray;
+                foreach (var warningMod in warningMods ?? new JArray())
+                {
+                    string warningModName = warningMod.ToString();
+                    if (WarningModsLabelled.Contains(warningModName)) continue;
+                    Module button = Manager.GetIndex(warningModName);
+                    if (button != null)
+                        button.warning = true;
+                    WarningModsLabelled.Add(warningModName);
                 }
 
                 JObject aprilFools = data["april_fools"] as JObject;
