@@ -2932,30 +2932,54 @@ namespace iiMenu.Modules.Categories
 
         public static void CrittersFreeze()
         {
-            if (!Networking.InRoom || crittersRepeatActive) return;
+            if (!Networking.InRoom)
+            {
+                Notifications.SendFormat("red", "ERROR", "You are not in a room.", 4000);
+                return;
+            }
+            if (crittersRepeatActive) return;
+
+            CrittersManager instance = ManagerRegistry.CrittersManager;
+            if (instance == null || instance.guard == null)
+            {
+                Notifications.SendFormat("yellow", "CRITTERS", "This map has no critters.", 4000);
+                return;
+            }
+            if (instance.guard.currentOwner == null || instance.guard.currentOwner.IsLocal)
+            {
+                Notifications.SendFormat("yellow", "CRITTERS", "You already own the critters.", 4000);
+                return;
+            }
+
             crittersRepeatActive = true;
+            Notifications.SendFormat("green", "CRITTERS", "Freezing " + instance.guard.currentOwner.NickName + "...", 3000);
             Coroutines.instance.StartCoroutine(CrittersFreezeRoutine());
         }
 
         private static IEnumerator CrittersFreezeRoutine()
         {
-            int lastFrozenActor = -1;
-            for (int attempt = 0; attempt < 40 && crittersRepeatActive; attempt++)
+            int hits = 0;
+            float end = Time.time + 30f;
+            while (crittersRepeatActive && PhotonNetwork.InRoom && Time.time < end)
             {
-                if (!PhotonNetwork.InRoom) break;
                 CrittersManager instance = ManagerRegistry.CrittersManager;
-                if (instance != null && instance.guard != null && instance.guard.currentOwner != null && !instance.LocalAuthority() && !instance.guard.currentOwner.IsLocal && instance.guard.currentOwner.ActorNumber != lastFrozenActor)
+                if (instance == null || instance.guard == null) break;
+
+                NetPlayer owner = instance.guard.currentOwner;
+                if (owner != null && !owner.IsLocal)
                 {
-                    if (TryFreezeCrittersAuthority(false))
-                    {
-                        lastFrozenActor = instance.guard.currentOwner.ActorNumber;
-                        yield return new WaitForSeconds(2.5f);
-                        continue;
-                    }
+                    if (TryFreezeCrittersAuthority(false)) hits++;
                 }
-                yield return new WaitForSeconds(0.5f);
+                else if (owner != null && owner.IsLocal)
+                    break;
+
+                yield return new WaitForSeconds(0.15f);
             }
             crittersRepeatActive = false;
+            if (hits > 0)
+                Notifications.SendFormat("green", "CRITTERS", "Froze the critters owner " + hits + " times.", 3000);
+            else
+                Notifications.SendFormat("yellow", "CRITTERS", "Freeze stopped: no remote critters owner.", 4000);
         }
 
         public static void CrashLobby()
@@ -3080,15 +3104,20 @@ namespace iiMenu.Modules.Categories
         private static bool TryFreezeCrittersAuthority(bool notify)
         {
             CrittersManager instance = ManagerRegistry.CrittersManager;
-            if (instance == null || instance.guard == null || instance.guard.currentOwner == null) return false;
-            if (instance.LocalAuthority() || instance.guard.currentOwner.IsLocal) return false;
+            if (instance == null || instance.guard == null) return false;
+            NetPlayer currentOwner = instance.guard.currentOwner;
+            if (currentOwner == null || currentOwner.IsLocal) return false;
+
+            CrittersActor[] allType = GetAllType<CrittersActor>();
             CrittersActor critter = null;
             CrittersActor other = null;
+            int otherId = 0;
+            CrittersActor fallback = null;
             float closestDistance = float.MaxValue;
-            CrittersActor[] allType = GetAllType<CrittersActor>();
             foreach (CrittersActor first in allType)
             {
                 if (!first || first.crittersActorType == CrittersActor.CrittersActorType.Grabber || first.parentActorId != -1) continue;
+                fallback ??= first;
                 foreach (CrittersActor second in allType)
                 {
                     if (second != first && second && second.crittersActorType != CrittersActor.CrittersActorType.Grabber && second.parentActorId == -1)
@@ -3099,15 +3128,27 @@ namespace iiMenu.Modules.Categories
                             closestDistance = distance;
                             critter = first;
                             other = second;
+                            otherId = second.actorId;
                         }
                     }
                 }
             }
-            if (critter == null || other == null || closestDistance > instance.maxGrabDistance) return false;
-            NetPlayer currentOwner = instance.guard.currentOwner;
-            instance.SendRPC("RemoteCrittersActorGrabbedby", currentOwner, critter.actorId, other.actorId, Quaternion.identity, Vector3.zero, false);
-            instance.SendRPC("RemoteCrittersActorGrabbedby", currentOwner, other.actorId, critter.actorId, Quaternion.identity, Vector3.zero, false);
+
+            if (critter == null)
+            {
+                if (fallback == null || allType == null) return false;
+                CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().FirstOrDefault(grabber => grabber != null && grabber.isLeft && grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber);
+                if (localGrabber == null) return false;
+                critter = fallback;
+                otherId = localGrabber.actorId;
+            }
+
+            instance.SendRPC("RemoteCrittersActorGrabbedby", currentOwner, critter.actorId, otherId, Quaternion.identity, Vector3.zero, false);
+            if (other != null)
+                instance.SendRPC("RemoteCrittersActorGrabbedby", currentOwner, other.actorId, critter.actorId, Quaternion.identity, Vector3.zero, false);
             instance.SendRPC("RemoteCritterActorReleased", currentOwner, critter.actorId, false, Quaternion.identity, Vector3.zero, Vector3.zero, Vector3.zero);
+            if (other != null)
+                instance.SendRPC("RemoteCritterActorReleased", currentOwner, other.actorId, false, Quaternion.identity, Vector3.zero, Vector3.zero, Vector3.zero);
             RPCProtection();
             return true;
         }

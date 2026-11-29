@@ -89,9 +89,26 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(urpGlass);
         }
 
+        private static bool ThemeFollowed => (followThemeModule ??= Manager.GetIndex("Follow Menu Theme")).enabled;
+
+        // With dynamic gradients on, the theme gradient also runs up through the world (bottom to top) instead of being one colour everywhere
+        private static Color ThemedColor(Color color, float worldHeight)
+        {
+            if (ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat())
+            {
+                color = backgroundColor.GetCurrentColor(1f - Mathf.Repeat(worldHeight * 0.25f, 1f));
+                if (TransparentVisuals)
+                    color.a = visualAlpha;
+
+                return color;
+            }
+
+            return ThemedColor(color);
+        }
+
         private static Color ThemedColor(Color color)
         {
-            if ((followThemeModule ??= Manager.GetIndex("Follow Menu Theme")).enabled)
+            if (ThemeFollowed)
                 color = backgroundColor.GetCurrentColor();
 
             if (TransparentVisuals)
@@ -394,47 +411,116 @@ namespace iiMenu.Modules.Categories
                 meshFilter.mesh = lineMesh;
             }
 
-            void Update()
+            private Mesh bakedMesh;
+            private readonly List<Vector3> vertexBuffer = new List<Vector3>();
+            private bool edgesBuilt;
+            private int nextBake;
+
+            // Set by the ESP each frame: a gradient to flow bottom to top, or null for the plain material colour
+            public iiMenu.Frontend.Colors.ExtGradient gradient;
+            public float alpha = 1f;
+            private float minY, heightRange = 1f;
+            private readonly List<Color32> colorBuffer = new List<Color32>();
+            private readonly Color32[] lookup = new Color32[32];
+            private bool hadColors;
+
+            private void ApplyGradient()
             {
-                if (Time.frameCount % 3 > 0)
+                if (gradient == null)
+                {
+                    if (hadColors)
+                    {
+                        colorBuffer.Clear();
+                        for (int i = 0; i < vertexBuffer.Count; i++)
+                            colorBuffer.Add(new Color32(255, 255, 255, 255));
+                        lineMesh.SetColors(colorBuffer);
+                        hadColors = false;
+                    }
                     return;
+                }
 
-                Mesh bakedMesh = new Mesh();
-                skinnedMeshRenderer.BakeMesh(bakedMesh);
+                for (int i = 0; i < lookup.Length; i++)
+                {
+                    Color c = gradient.GetCurrentColor(1f - i / (float)(lookup.Length - 1));
+                    c.a = alpha;
+                    lookup[i] = c;
+                }
 
-                Vector3[] vertices = bakedMesh.vertices;
+                colorBuffer.Clear();
+                for (int i = 0; i < vertexBuffer.Count; i++)
+                    colorBuffer.Add(lookup[Mathf.Clamp((int)((vertexBuffer[i].y - minY) / heightRange * (lookup.Length - 1)), 0, lookup.Length - 1)]);
+
+                lineMesh.SetColors(colorBuffer);
+                hadColors = true;
+            }
+
+            // Every shared edge once (the old code drew each twice), built a single time since the topology never changes
+            private void BuildEdges()
+            {
                 int[] triangles = bakedMesh.triangles;
-
-                List<Vector3> lineVertices = new List<Vector3>();
-                List<int> lineIndices = new List<int>();
+                HashSet<long> seen = new HashSet<long>();
+                List<int> edges = new List<int>(triangles.Length * 2);
 
                 for (int i = 0; i < triangles.Length; i += 3)
                 {
-                    int i0 = triangles[i];
-                    int i1 = triangles[i + 1];
-                    int i2 = triangles[i + 2];
+                    for (int j = 0; j < 3; j++)
+                    {
+                        int a = triangles[i + j];
+                        int b = triangles[i + (j + 1) % 3];
+                        if (a > b) { int t = a; a = b; b = t; }
 
-                    lineVertices.Add(vertices[i0]);
-                    lineVertices.Add(vertices[i1]);
-
-                    lineVertices.Add(vertices[i1]);
-                    lineVertices.Add(vertices[i2]);
-
-                    lineVertices.Add(vertices[i2]);
-                    lineVertices.Add(vertices[i0]);
-
-                    int baseIndex = lineVertices.Count - 6;
-                    for (int j = 0; j < 6; j++)
-                        lineIndices.Add(baseIndex + j);
+                        if (seen.Add(((long)a << 32) | (uint)b))
+                        {
+                            edges.Add(a);
+                            edges.Add(b);
+                        }
+                    }
                 }
 
+                minY = float.MaxValue;
+                float maxY = float.MinValue;
+                foreach (Vector3 v in vertexBuffer)
+                {
+                    if (v.y < minY) minY = v.y;
+                    if (v.y > maxY) maxY = v.y;
+                }
+                heightRange = Mathf.Max(maxY - minY, 0.001f);
+
                 lineMesh.Clear();
-                lineMesh.SetVertices(lineVertices);
-                lineMesh.SetIndices(lineIndices.ToArray(), MeshTopology.Lines, 0);
+                lineMesh.indexFormat = bakedMesh.vertexCount > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+                lineMesh.SetVertices(vertexBuffer);
+                lineMesh.SetIndices(edges, MeshTopology.Lines, 0);
+                edgesBuilt = true;
+            }
+
+            // LateUpdate so the lines follow the pose of this frame. Close players bake every frame, far ones less often
+            void LateUpdate()
+            {
+                if (Time.frameCount < nextBake)
+                    return;
+
+                float distance = References.HeadCollider != null ? Vector3.Distance(transform.position, References.HeadCollider.transform.position) : 0f;
+                nextBake = Time.frameCount + (distance < 12f ? 1 : distance < 25f ? 2 : 3);
+
+                if (bakedMesh == null)
+                    bakedMesh = new Mesh();
+
+                skinnedMeshRenderer.BakeMesh(bakedMesh);
+                bakedMesh.GetVertices(vertexBuffer);
+
+                if (!edgesBuilt)
+                    BuildEdges();
+                else
+                    lineMesh.SetVertices(vertexBuffer);
+
+                ApplyGradient();
             }
 
             void OnDestroy()
             {
+                if (bakedMesh != null)
+                    Destroy(bakedMesh);
+
                 if (lineMesh != null)
                 {
                     Destroy(lineMesh);
@@ -2021,7 +2107,7 @@ namespace iiMenu.Modules.Categories
 
                 Color color = rig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
 
                 StyleTracer(Line, color);
 
@@ -2065,7 +2151,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Color color = vrrig.playerColor;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -2171,7 +2257,7 @@ namespace iiMenu.Modules.Categories
 
                         Color color = rig.GetColor();
 
-                        color = ThemedColor(color);
+                        color = ThemedColor(color, rig.transform.position.y);
 
                         StyleTracer(Line, color);
 
@@ -4290,7 +4376,7 @@ namespace iiMenu.Modules.Categories
                 LineRenderer liner = Lines[0];
 
                 Color color = vrrig.playerColor;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     liner.gameObject.layer = 19;
 
@@ -4380,7 +4466,7 @@ namespace iiMenu.Modules.Categories
                 bool playerTagged = vrrig.IsTagged();
                 Color color = selfTagged ? vrrig.playerColor : vrrig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     liner.gameObject.layer = 19;
 
@@ -4479,7 +4565,7 @@ namespace iiMenu.Modules.Categories
                 NetPlayer theirTarget = hunt.GetTargetOf(owner);
                 Color color = owner == target ? vrrig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     liner.gameObject.layer = 19;
 
@@ -4686,9 +4772,11 @@ namespace iiMenu.Modules.Categories
 
                 Color color = rig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
 
                 wireframe.meshRenderer.material.color = color;
+                wireframe.gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat() ? backgroundColor : null;
+                wireframe.alpha = color.a;
 
                 Vector3 toTarget = rig.transform.position - References.HeadCollider.transform.position;
                 float angle = Vector3.Angle(References.HeadCollider.transform.forward, toTarget);
@@ -4745,11 +4833,13 @@ namespace iiMenu.Modules.Categories
                 bool playerTagged = rig.IsTagged();
                 Color color = selfTagged ? rig.playerColor : rig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
                 if (hoc)
                     wireframe.wireframeObj.layer = 19;
 
                 wireframe.meshRenderer.material.color = color;
+                wireframe.gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat() ? backgroundColor : null;
+                wireframe.alpha = color.a;
 
                 bool enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
 
@@ -4815,11 +4905,13 @@ namespace iiMenu.Modules.Categories
 
                 Color color = owner == target ? rig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
                 if (hoc)
                     wireframe.wireframeObj.layer = 19;
 
                 wireframe.meshRenderer.material.color = color;
+                wireframe.gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat() ? backgroundColor : null;
+                wireframe.alpha = color.a;
 
                 bool enabled = owner == target || theirTarget == Networking.LocalPlayer;
 
@@ -5217,7 +5309,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Color color = vrrig.playerColor;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5248,7 +5340,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Color color = selfTagged ? vrrig.playerColor : vrrig.GetColor();
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5290,7 +5382,7 @@ namespace iiMenu.Modules.Categories
                 NetPlayer theirTarget = hunt.GetTargetOf(owner);
 
                 Color color = owner == target ? vrrig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5395,7 +5487,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Color color = vrrig.playerColor;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5426,7 +5518,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Color color = selfTagged ? vrrig.playerColor : vrrig.GetColor();
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5468,7 +5560,7 @@ namespace iiMenu.Modules.Categories
                 NetPlayer theirTarget = hunt.GetTargetOf(owner);
 
                 Color color = owner == target ? vrrig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
-                color = ThemedColor(color);
+                color = ThemedColor(color, vrrig.transform.position.y);
                 if (hoc)
                     box.layer = 19;
 
@@ -5533,7 +5625,7 @@ namespace iiMenu.Modules.Categories
 
                 Color color = rig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
 
                 trail.startColor = color;
                 trail.endColor = color;
@@ -5585,7 +5677,7 @@ namespace iiMenu.Modules.Categories
                 bool playerTagged = rig.IsTagged();
                 Color color = selfTagged ? rig.playerColor : rig.GetColor();
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
                 if (hoc)
                     trail.gameObject.layer = 19;
 
@@ -5648,7 +5740,7 @@ namespace iiMenu.Modules.Categories
 
                 Color color = owner == target ? rig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
 
-                color = ThemedColor(color);
+                color = ThemedColor(color, rig.transform.position.y);
                 if (hoc)
                     trail.gameObject.layer = 19;
 
@@ -5769,7 +5861,7 @@ namespace iiMenu.Modules.Categories
 
                 LineRenderer line = GetLineRender();
 
-                lineColor = ThemedColor(lineColor);
+                lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
@@ -5807,7 +5899,7 @@ namespace iiMenu.Modules.Categories
 
                 LineRenderer line = GetLineRender();
 
-                lineColor = ThemedColor(lineColor);
+                lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
@@ -5949,7 +6041,7 @@ namespace iiMenu.Modules.Categories
 
                 LineRenderer line = GetLineRender();
 
-                lineColor = ThemedColor(lineColor);
+                lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
@@ -5999,7 +6091,7 @@ namespace iiMenu.Modules.Categories
 
                 LineRenderer line = GetLineRender();
 
-                lineColor = ThemedColor(lineColor);
+                lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                 line.startColor = lineColor;
                 line.endColor = lineColor;
@@ -6040,7 +6132,7 @@ namespace iiMenu.Modules.Categories
                     Color lineColor = playerRig.playerColor;
                     LineRenderer line = GetLineRender();
 
-                    lineColor = ThemedColor(lineColor);
+                    lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
@@ -6056,7 +6148,7 @@ namespace iiMenu.Modules.Categories
 
                     LineRenderer line = GetLineRender();
 
-                    lineColor = ThemedColor(lineColor);
+                    lineColor = ThemedColor(lineColor, playerRig.transform.position.y);
 
                     line.startColor = lineColor;
                     line.endColor = lineColor;
