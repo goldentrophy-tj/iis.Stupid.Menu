@@ -404,7 +404,9 @@ namespace iiMenu.Frontend
                 RectTransform component = buildLabel.GetComponent<RectTransform>();
                 component.localPosition = Vector3.zero;
                 component.sizeDelta = new Vector2(0.28f, 0.02f);
-                component.localPosition = thinMenu ? new Vector3(0.04f, 0f, -0.17f - StretchLength / 2.6f) : new Vector3(0.04f, 0.07f, -0.17f - StretchLength / 2.6f);
+                // The build label and watermark face backwards, so they follow the back of the menu as it gets thicker
+                float backShift = 0.1055f * (menuThickness - 1f);
+                component.localPosition = thinMenu ? new Vector3(0.04f - backShift, 0f, -0.17f - StretchLength / 2.6f) : new Vector3(0.04f - backShift, 0.07f, -0.17f - StretchLength / 2.6f);
                 component.localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f));
 
                 FollowMenuSettings(buildLabel);
@@ -429,7 +431,7 @@ namespace iiMenu.Frontend
                     imageTransform.localPosition = Vector3.zero;
                     imageTransform.sizeDelta = new Vector2(.15f, .15f);
 
-                    imageTransform.localPosition = new Vector3(0.04f, 0f, 0f);
+                    imageTransform.localPosition = new Vector3(0.04f - backShift, 0f, 0f);
 
                     FollowMenuSettings(watermarkImage);
 

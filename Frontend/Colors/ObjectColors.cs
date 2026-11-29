@@ -103,6 +103,10 @@ namespace iiMenu.Frontend.Colors
 
             if (Frontend.Settings.dynamicGradients && !colors.transparent && !colors.IsFlat())
                 ApplyGradientMaterial();
+            else if (Frontend.Settings.dynamicGradients && colors.IsFlat() && targetRenderer.sharedMaterial.mainTexture != null
+                     && targetRenderer.sharedMaterial.shader.name == "Universal Render Pipeline/Unlit")
+                // Coming back from a gradient: its texture would tint the flat color darker
+                targetRenderer.sharedMaterial.mainTexture = null;
 
             Update();
         }
