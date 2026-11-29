@@ -460,58 +460,123 @@ namespace iiMenu.Libraries.Entities
     // https://tianjo.cc/goldentrophy/ConeHoldable
     public static class ConeHoldable
     {
+        private const string BundleUrl = "https://tianjo.cc/goldentrophy/ConeHoldable/raw/branch/master/Resources/conehold";
+        private static string BundlePath => Path.Combine(PluginInfo.BaseDirectory, "conehold");
         private static AssetBundle bundle;
         private static GameObject prefab;
         private static GameObject cone;
+        private static bool prompting, downloading;
+        private static int requestVersion;
 
-        public static void Enable() => Update();
+        public static void Enable()
+        {
+            if (prefab != null) return;
+            if (prompting || downloading) return;
+            if (File.Exists(BundlePath) && LoadBundle()) return;
+            prompting = true;
+            Coroutines.instance.StartCoroutine(AskToDownload(++requestVersion));
+        }
+
+        private static System.Collections.IEnumerator AskToDownload(int request)
+        {
+            long size = 109262;
+            using (var head = UnityEngine.Networking.UnityWebRequest.Head(BundleUrl))
+            {
+                head.timeout = 10;
+                yield return head.SendWebRequest();
+                if (head.result == UnityEngine.Networking.UnityWebRequest.Result.Success &&
+                    long.TryParse(head.GetResponseHeader("Content-Length"), out long length) && length > 0)
+                    size = length;
+            }
+            if (request != requestVersion) yield break;
+            Frontend.Prompts.Prompt($"Download the Cone Holdable assets? ({size / 1024f:0} KB) Saved to {BundlePath}.",
+                () =>
+                {
+                    if (request == requestVersion)
+                        Coroutines.instance.StartCoroutine(Download(request));
+                },
+                () =>
+                {
+                    if (request != requestVersion) return;
+                    Manager.GetIndex("Cone Holdable")?.SetEnabled(false);
+                    Disable();
+                });
+        }
+
+        private static System.Collections.IEnumerator Download(int request)
+        {
+            if (downloading) yield break;
+            downloading = true;
+            try
+            {
+                Notifications.SendFormat("yellow", "CONE HOLDABLE", "Downloading the cone assets...");
+                yield return iiMenu.Libraries.Core.Assets.DownloadToFile(BundleUrl, BundlePath, "conehold", 120);
+                if (request != requestVersion) yield break;
+                if (File.Exists(BundlePath) && LoadBundle())
+                {
+                    Notifications.SendFormat("green", "CONE HOLDABLE", "Download finished. Cone ready.");
+                }
+                else
+                {
+                    Manager.GetIndex("Cone Holdable")?.SetEnabled(false);
+                    Disable();
+                    Notifications.SendFormat("red", "CONE HOLDABLE", "Could not load the download. Enable Cone Holdable to retry.");
+                }
+                Frontend.Core.ReloadMenu();
+            }
+            finally
+            {
+                downloading = false;
+                if (request == requestVersion) prompting = false;
+            }
+        }
+
+        private static bool LoadBundle()
+        {
+            try
+            {
+                if (bundle == null) bundle = AssetBundle.LoadFromFile(Path.GetFullPath(BundlePath));
+                if (bundle != null) prefab = bundle.LoadAsset<GameObject>("ConeHold");
+                if (prefab != null) return true;
+            }
+            catch (Exception exception) { Logs.LogError("Cone Holdable: " + exception); }
+            if (bundle != null) bundle.Unload(true);
+            bundle = null;
+            prefab = null;
+            try { File.Delete(BundlePath); }
+            catch (Exception exception) { Logs.Debug(exception); }
+            return false;
+        }
 
         public static void Update()
         {
+            if (prefab == null)
+            {
+                Enable();
+                return;
+            }
             var rig = References.LocalRig;
             if (rig == null) return;
             Transform hand = rig.transform.Find("rig/hand.R");
             if (hand == null) return;
-
             try
             {
-                if (cone == null)
-                {
-                    if (prefab == null)
-                    {
-                        if (bundle == null)
-                        {
-                            using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(
-                                $"{PluginInfo.ClientResourcePath}.conehold"))
-                            {
-                                if (stream == null) throw new InvalidOperationException("Cone holdable resource is missing.");
-                                using (var bytes = new MemoryStream())
-                                {
-                                    stream.CopyTo(bytes);
-                                    bundle = AssetBundle.LoadFromMemory(bytes.ToArray());
-                                }
-                            }
-                        }
-                        if (bundle == null) throw new InvalidOperationException("Could not load the cone holdable bundle.");
-                        prefab = bundle.LoadAsset<GameObject>("ConeHold");
-                        if (prefab == null) throw new InvalidOperationException("ConeHold prefab is missing.");
-                    }
-                    cone = UnityEngine.Object.Instantiate(prefab, hand, false);
-                }
-                else if (cone.transform.parent != hand)
-                    cone.transform.SetParent(hand, false);
+                if (cone == null) cone = UnityEngine.Object.Instantiate(prefab, hand, false);
+                else if (cone.transform.parent != hand) cone.transform.SetParent(hand, false);
             }
             catch (Exception exception)
             {
                 Disable();
                 Manager.GetIndex("Cone Holdable")?.SetEnabled(false);
                 Logs.LogError("Cone Holdable: " + exception);
-                Notifications.SendFormat("red", "CONE HOLDABLE", "Could not load the cone. See the log for details.");
+                Notifications.SendFormat("red", "CONE HOLDABLE", "Could not equip the cone. See the log for details.");
             }
         }
 
         public static void Disable()
         {
+            ++requestVersion;
+            prompting = false;
             if (cone != null)
             {
                 cone.SetActive(false);
