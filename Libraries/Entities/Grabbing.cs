@@ -120,13 +120,15 @@ namespace iiMenu.Libraries.Entities
 
         public static void FlingOnGrab()
         {
-            if (References.LocalRig.IsBeingHeld())
-            {
-                Transform transform = References.LocalRig.leftHandLink.IsLinkActive() ? References.LocalRig.leftHandTransform : References.LocalRig.rightHandTransform;
-                VRRig rig = References.LocalRig.leftHandLink.grabbedPlayer.VRRig() ?? References.LocalRig.rightHandLink.grabbedPlayer.VRRig();
-                Vector3 velocity = rig.transform.up * 3f;
-                rig.GetNetView().SendRPC("DroppedByPlayer", rig.GetPlayer(), velocity);
-            }
+            VRRig localRig = References.LocalRig;
+            if (localRig == null || !localRig.IsBeingHeld())
+                return;
+
+            VRRig rig = localRig.leftHandLink?.grabbedPlayer?.VRRig() ?? localRig.rightHandLink?.grabbedPlayer?.VRRig();
+            if (rig == null)
+                return;
+
+            rig.GetNetView().SendRPC("DroppedByPlayer", rig.GetPlayer(), rig.transform.up * 3f);
         }
 
         public static void ForceGrabGun()

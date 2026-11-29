@@ -144,11 +144,10 @@ namespace iiMenu.Libraries.Entities
                 blocks = new Dictionary<int, string>();
                 foreach (var piece in ManagerRegistry.BuilderTable.builderPool.piecePools.SelectMany(list => list))
                 {
-                    try
-                    {
-                        blocks.Add(piece.name.Replace("(Clone)", "").GetStaticHash(), piece.displayName ?? piece.displayName);
-                    }
-                    catch (Exception swallowed) { Logs.Debug(swallowed); }
+                    if (piece == null)
+                        continue;
+
+                    blocks[piece.name.Replace("(Clone)", "").GetStaticHash()] = piece.displayName ?? piece.name;
                 }
             }
 
