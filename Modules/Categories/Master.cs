@@ -165,8 +165,11 @@ namespace iiMenu.Modules.Categories
             if (!(Time.time > Tag.spamTagDelay)) return;
             Tag.spamTagDelay = Time.time + 0.1f;
 
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal && Vector3.Distance(rig.transform.position, References.LocalRig.transform.position) < 3f))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal && Vector3.Distance(rig.transform.position, References.LocalRig.transform.position) < 3f))
+                    continue;
+
                 NetPlayer target = GetPlayerFromVRRig(rig);
                 if (InfectedList().Contains(target))
                     RemoveInfected(target);
@@ -2048,8 +2051,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void BreakMovementTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal && InGhostReactor(rig)))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal && InGhostReactor(rig)))
+                    continue;
+
                 if (Vector3.Distance(References.LocalRig.rightHandTransform.position, rig.transform.position) < 0.35f ||
                     Vector3.Distance(References.LocalRig.leftHandTransform.position, rig.transform.position) < 0.35f)
                     BreakMovementPlayer(rig);
@@ -2061,8 +2067,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void BreakMovementOnTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal && InGhostReactor(rig)))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal && InGhostReactor(rig)))
+                    continue;
+
                 if (Vector3.Distance(rig.rightHandTransform.position, References.LocalRig.transform.position) < 0.35f ||
                     Vector3.Distance(rig.leftHandTransform.position, References.LocalRig.transform.position) < 0.35f)
                     BreakMovementPlayer(rig);
@@ -2112,8 +2121,11 @@ namespace iiMenu.Modules.Categories
         {
             GunLibrary.Target(gunTarget =>
             {
-                foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal && rig != gunTarget && InGhostReactor(rig)))
+                foreach (VRRig rig in Players.ActiveRigs)
                 {
+                    if (!(!rig.isLocal && rig != gunTarget && InGhostReactor(rig)))
+                        continue;
+
                     bool touching = onTouch
                         ? Vector3.Distance(rig.rightHandTransform.position, gunTarget.transform.position) < 0.31f || Vector3.Distance(rig.leftHandTransform.position, gunTarget.transform.position) < 0.31f
                         : Vector3.Distance(gunTarget.rightHandTransform.position, rig.transform.position) < 0.31f || Vector3.Distance(gunTarget.leftHandTransform.position, rig.transform.position) < 0.31f;
@@ -3019,8 +3031,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void ZoneKickTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(r => r != null && !r.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(rig != null && !rig.IsLocal()))
+                    continue;
+
                 if (Vector3.Distance(References.RightHand.position, rig.transform.position) < 0.35f || Vector3.Distance(References.LeftHand.position, rig.transform.position) < 0.35f)
                     ZoneKick(rig);
             }
@@ -3031,8 +3046,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void ZoneKickOnTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(r => r != null && !r.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(rig != null && !rig.IsLocal()))
+                    continue;
+
                 if (Vector3.Distance(rig.rightHandTransform.position, References.LocalRig.transform.position) < 0.35f || Vector3.Distance(rig.leftHandTransform.position, References.LocalRig.transform.position) < 0.35f)
                     ZoneKick(rig);
             }
@@ -3107,8 +3125,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void ZoneAppQuitTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(r => r != null && !r.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(rig != null && !rig.IsLocal()))
+                    continue;
+
                 if (Vector3.Distance(References.RightHand.position, rig.transform.position) < 0.35f || Vector3.Distance(References.LeftHand.position, rig.transform.position) < 0.35f)
                     ZoneAppQuit(rig);
             }
@@ -3119,8 +3140,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void ZoneAppQuitOnTouch()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(r => r != null && !r.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(rig != null && !rig.IsLocal()))
+                    continue;
+
                 if (Vector3.Distance(rig.rightHandTransform.position, References.LocalRig.transform.position) < 0.35f || Vector3.Distance(rig.leftHandTransform.position, References.LocalRig.transform.position) < 0.35f)
                     ZoneAppQuit(rig);
             }

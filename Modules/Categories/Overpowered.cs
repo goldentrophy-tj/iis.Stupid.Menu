@@ -581,8 +581,11 @@ namespace iiMenu.Modules.Categories
                 foreach (TappableGuardianIdol tgi in GetAllType<TappableGuardianIdol>())
                 {
                     if (!tgi.manager || !tgi.manager.photonView) continue;
-                    foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal && Vector3.Distance(rig.transform.position, tgi.transform.position) < 2f && Time.time > guardianProtectorDelay))
+                    foreach (var rig in Players.ActiveRigs)
                     {
+                        if (!(!rig.isLocal && Vector3.Distance(rig.transform.position, tgi.transform.position) < 2f && Time.time > guardianProtectorDelay))
+                            continue;
+
                         SetVelocityPlayer(rig.GetPlayer(), (rig.transform.position - tgi.transform.position).normalized * 50f);
                         guardianProtectorDelay = Time.time + 0.1f;
                     }
@@ -618,8 +621,11 @@ namespace iiMenu.Modules.Categories
             if (rightTrigger > 0.5f && Time.time > crashAllDelay)
             {
                 crashAllDelay = Time.time + 0.1f;
-                foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+                foreach (var rig in Players.ActiveRigs)
                 {
+                    if (!(!rig.isLocal))
+                        continue;
+
                     SetVelocityPlayer(rig.GetPlayer(), rig.transform.position.z < -28.5f ? (new Vector3(-47.82025f, 6.460508f, -29.04836f) - rig.transform.position).normalized * 50f : rig.transform.position.z < -23f ? new Vector3(-50f, 0f, 50f) : Vector3.left * 50f);
                     RPCProtection();
                 }
@@ -668,8 +674,11 @@ namespace iiMenu.Modules.Categories
             if (rightTrigger > 0.5f && Time.time > crashAllDelay)
             {
                 crashAllDelay = Time.time + 0.1f;
-                foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal && rig.transform.position.x < -5))
+                foreach (var rig in Players.ActiveRigs)
                 {
+                    if (!(!rig.isLocal && rig.transform.position.x < -5))
+                        continue;
+
                     SetVelocityPlayer(rig.GetPlayer(), (rig.transform.position.y > 55f ? Vector3.right : Vector3.up) * 50f);
                     RPCProtection();
                 }
@@ -880,8 +889,11 @@ namespace iiMenu.Modules.Categories
         /// </summary>
         public static void GuardianSpazAll()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 SetVelocityPlayer(rig.GetPlayer(), Random.insideUnitSphere.normalized * 20f);
                 RPCProtection();
             }
@@ -906,8 +918,11 @@ namespace iiMenu.Modules.Categories
         {
             GunLibrary.Point(pointer =>
             {
-                foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+                foreach (VRRig rig in Players.ActiveRigs)
                 {
+                    if (!(!rig.isLocal))
+                        continue;
+
                     Vector3 direction = pointer.transform.position - rig.transform.position;
                     SetVelocityPlayer(rig.GetPlayer(), direction.normalized * 20f);
                     RPCProtection();
@@ -956,8 +971,11 @@ namespace iiMenu.Modules.Categories
                         }
                     case RpcTarget.Others:
                         {
-                            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+                            foreach (var rig in Players.ActiveRigs)
                             {
+                                if (!(!rig.isLocal))
+                                    continue;
+
                                 GetNetworkViewFromVRRig(rig).SendRPC("GrabbedByPlayer", rig.GetPlayer(), true, false, false);
                                 GetNetworkViewFromVRRig(rig).SendRPC("DroppedByPlayer", rig.GetPlayer(), velocity);
                             }
@@ -997,8 +1015,11 @@ namespace iiMenu.Modules.Categories
                 Grabbing.grabDelay = Time.time + 0.1f;
                 if (IsGuardian(Networking.LocalPlayer))
                 {
-                    foreach (var plr in Players.ActiveRigs.Where(plr => !plr.isLocal))
+                    foreach (var plr in Players.ActiveRigs)
                     {
+                        if (!(!plr.isLocal))
+                            continue;
+
                         GetNetworkViewFromVRRig(plr).SendRPC("GrabbedByPlayer", RpcTarget.Others, true, false, false);
                         RPCProtection();
                     }
@@ -1030,8 +1051,11 @@ namespace iiMenu.Modules.Categories
                 releaseDelay = Time.time + 0.1f;
                 if (IsGuardian(Networking.LocalPlayer))
                 {
-                    foreach (var plr in Players.ActiveRigs.Where(plr => !plr.isLocal))
+                    foreach (var plr in Players.ActiveRigs)
                     {
+                        if (!(!plr.isLocal))
+                            continue;
+
                         GetNetworkViewFromVRRig(plr).SendRPC("DroppedByPlayer", RpcTarget.Others, new Vector3(0f, 0f, 0f));
                         RPCProtection();
                     }
@@ -1160,8 +1184,11 @@ namespace iiMenu.Modules.Categories
             if (rightTrigger > 0.5f && Time.time > flingDelay)
             {
                 flingDelay = Time.time + 0.2f;
-                foreach (var plr in Players.ActiveRigs.Where(plr => !plr.isLocal))
+                foreach (var plr in Players.ActiveRigs)
                 {
+                    if (!(!plr.isLocal))
+                        continue;
+
                     SetVelocityPlayer(GetPlayerFromVRRig(plr), (References.BodyCollider.transform.position - plr.transform.position).normalized * 20f);
                     RPCProtection();
                 }
@@ -1186,8 +1213,11 @@ namespace iiMenu.Modules.Categories
             if (rightTrigger > 0.5f && Time.time > flingDelay)
             {
                 flingDelay = Time.time + 0.2f;
-                foreach (var plr in Players.ActiveRigs.Where(plr => !plr.isLocal))
+                foreach (var plr in Players.ActiveRigs)
                 {
+                    if (!(!plr.isLocal))
+                        continue;
+
                     SetVelocityPlayer(GetPlayerFromVRRig(plr), (plr.transform.position - References.BodyCollider.transform.position).normalized * 20f);
                     RPCProtection();
                 }
@@ -1646,8 +1676,11 @@ namespace iiMenu.Modules.Categories
 
             List<int> touchedPlayers = new List<int>();
 
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.IsLocal()))
+                    continue;
+
                 if (rig.IsBeingTouched())
                     touchedPlayers.Add(rig.GetPlayer().ActorNumber);
             }

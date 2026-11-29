@@ -462,8 +462,11 @@ namespace iiMenu.Modules.Categories
             if (Time.time > muteDelay)
             {
                 muteDelay = Time.time + 0.15f;
-                foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.IsLocal() && rig.muted))
+                foreach (VRRig rig in Players.ActiveRigs)
                 {
+                    if (!(!rig.IsLocal() && rig.muted))
+                        continue;
+
                     try
                     {
                         Destroy(rig);

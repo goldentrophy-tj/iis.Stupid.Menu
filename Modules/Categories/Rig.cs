@@ -831,8 +831,11 @@ namespace iiMenu.Modules.Categories
         }
         public static void EyeContact()
         {
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.IsLocal()))
+                    continue;
+
                 if (Physics.SphereCast(rig.headMesh.transform.position + (rig.headMesh.transform.forward * 0.25f), 0.25f, rig.headMesh.transform.forward, out _, 512f, NoInvisLayerMask()))
                 {
                     References.LocalRig.head.rigTarget.LookAt(rig.headMesh.transform.position);

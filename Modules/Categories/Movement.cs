@@ -3376,8 +3376,11 @@ namespace iiMenu.Modules.Categories
         public static void PunchMod()
         {
             int index = -1;
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 index++;
                 Vector3 localBodyPos = References.LocalRig.bodyTransform.position;
 
@@ -3499,8 +3502,11 @@ namespace iiMenu.Modules.Categories
 
             toRemove.Clear();
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!RigColliders.TryGetValue(vrrig, out List<GameObject> colliders))
                 {
                     colliders = new List<GameObject>();

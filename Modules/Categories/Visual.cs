@@ -298,12 +298,22 @@ namespace iiMenu.Modules.Categories
             nameTag.transform.Rotate(0f, 180f, 0f);
         }
 
+        private static readonly List<VRRig> staleRigBuffer = new List<VRRig>();
+
         public static void PruneRigObjects(Dictionary<VRRig, GameObject> pool)
         {
-            List<VRRig> stale = pool.Keys.Where(rig => !Players.ActiveRigs.Contains(rig)).ToList();
-            foreach (VRRig rig in stale)
+            if (pool.Count == 0) return;
+
+            staleRigBuffer.Clear();
+            foreach (VRRig rig in pool.Keys)
+                if (!Players.IsActiveRig(rig))
+                    staleRigBuffer.Add(rig);
+
+            foreach (VRRig rig in staleRigBuffer)
             {
-                Object.Destroy(pool[rig]);
+                if (pool.TryGetValue(rig, out GameObject tag))
+                    Object.Destroy(tag);
+
                 pool.Remove(rig);
             }
         }
@@ -1130,6 +1140,19 @@ namespace iiMenu.Modules.Categories
             Notifications.information["Lightning"] = $"{timeUntilStrike:F1}s";
         }
 
+        // One buffer reused by the entity ESP mods, so they do not allocate a new list every frame
+        private static readonly List<GameEntity> entityBuffer = new List<GameEntity>();
+
+        private static List<GameEntity> FilterEntities(IEnumerable<GameEntity> source, Func<GameEntity, bool> match)
+        {
+            entityBuffer.Clear();
+            foreach (GameEntity entity in source)
+                if (entity != null && match(entity))
+                    entityBuffer.Add(entity);
+
+            return entityBuffer;
+        }
+
         public static void CoreESP()
         {
             if (!Networking.InRoom)
@@ -1137,7 +1160,8 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(new Color(0.41f, 0.05f, 0.70f));
 
-            List<GameEntity> cores = ManagerRegistry.GhostReactor.GameEntityManager.entities.Where(entity => entity != null && entity.typeId == Fun.ObjectByName["GhostReactorCollectibleCore"]).ToList();
+            int coreType = Fun.ObjectByName["GhostReactorCollectibleCore"];
+            List<GameEntity> cores = FilterEntities(ManagerRegistry.GhostReactor.GameEntityManager.entities, entity => entity.typeId == coreType);
             if (cores.Count <= 0)
                 return;
 
@@ -1205,7 +1229,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(new Color(0.41f, 0.05f, 0.70f));
 
-            List<GameEntity> enemies = ManagerRegistry.GhostReactor.GameEntityManager.entities.Where(entity => entity != null && entity.gameObject.name.ToLower().Contains("enemy")).ToList();
+            List<GameEntity> enemies = FilterEntities(ManagerRegistry.GhostReactor.GameEntityManager.entities, entity => entity.gameObject.name.IndexOf("enemy", StringComparison.OrdinalIgnoreCase) >= 0);
             if (enemies.Count <= 0)
                 return;
 
@@ -1261,7 +1285,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(Color.green);
 
-            List<GameEntity> resources = ManagerRegistry.SuperInfection.GameEntityManager.entities.Where(entity => entity != null && entity.gameObject.name.Contains("Resource")).ToList();
+            List<GameEntity> resources = FilterEntities(ManagerRegistry.SuperInfection.GameEntityManager.entities, entity => entity.gameObject.name.Contains("Resource"));
             if (resources.Count <= 0)
                 return;
 
@@ -1981,8 +2005,11 @@ namespace iiMenu.Modules.Categories
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!predictions.TryGetValue(rig, out LineRenderer Line))
                 {
                     Line = CreateTracerLine();
@@ -2021,8 +2048,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(hitboxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!hitboxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Capsule));
@@ -2386,15 +2416,13 @@ namespace iiMenu.Modules.Categories
 
         public static void NameTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = nametags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                nametags.Remove(nametag.Key);
-            }
+            PruneRigObjects(nametags);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal || selfNameTag))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal || selfNameTag))
+                    continue;
+
                 if (!nametags.ContainsKey(vrrig))
                 {
                     nametags.Add(vrrig, CreateNameTag("iiMenu_Nametag"));
@@ -2422,12 +2450,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void VelocityTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = velnametags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                velnametags.Remove(nametag.Key);
-            }
+            PruneRigObjects(velnametags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2464,12 +2487,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void FPSTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = fpsNametags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                fpsNametags.Remove(nametag.Key);
-            }
+            PruneRigObjects(fpsNametags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2505,12 +2523,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void TargetFPSTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = targetFPSNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                targetFPSNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(targetFPSNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2547,12 +2560,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void IDTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = idNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                idNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(idNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2591,12 +2599,7 @@ namespace iiMenu.Modules.Categories
 
         public static void ShinyRockTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = shinyRockTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                shinyRockTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(shinyRockTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2632,12 +2635,7 @@ namespace iiMenu.Modules.Categories
 
         public static void PlatformTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = platformTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                platformTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(platformTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2801,12 +2799,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void CreationDateTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = creationDateTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                creationDateTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(creationDateTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2837,12 +2830,7 @@ namespace iiMenu.Modules.Categories
 
         public static void CosmeticCreationDateTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = cosmeticCreationDateTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                cosmeticCreationDateTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(cosmeticCreationDateTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2888,12 +2876,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void PingTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = pingNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                pingNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(pingNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2930,12 +2913,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void TurnTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = turnNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                turnNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(turnNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -2975,12 +2953,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void TaggedTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = taggedNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                taggedNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(taggedNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -3027,12 +3000,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void ModTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = modNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                modNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(modNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -3140,12 +3108,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void CosmeticTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = cosmeticNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                cosmeticNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(cosmeticNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -3196,12 +3159,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void VerifiedTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = verifiedNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                verifiedNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(verifiedNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -3251,23 +3209,17 @@ namespace iiMenu.Modules.Categories
         }
         public static void CrashedTags()
         {
-            List<KeyValuePair<VRRig, GameObject>> crashedNameTagsCopy = crashedNameTags.ToList();
-            foreach (KeyValuePair<VRRig, GameObject> nametag in crashedNameTagsCopy)
+            PruneRigObjects(crashedNameTags);
+
+            staleRigBuffer.Clear();
+            foreach (VRRig tagged in crashedNameTags.Keys)
+                if (tagged.GetTruePing() <= 500)
+                    staleRigBuffer.Add(tagged);
+
+            foreach (VRRig recovered in staleRigBuffer)
             {
-                if (!Players.ActiveRigs.Contains(nametag.Key))
-                {
-                    Object.Destroy(nametag.Value);
-                    crashedNameTags.Remove(nametag.Key);
-                }
-                else
-                {
-                    bool crashed = nametag.Key.GetTruePing() > 500;
-                    if (!crashed)
-                    {
-                        Object.Destroy(nametag.Value);
-                        crashedNameTags.Remove(nametag.Key);
-                    }
-                }
+                Object.Destroy(crashedNameTags[recovered]);
+                crashedNameTags.Remove(recovered);
             }
 
             foreach (VRRig vrrig in Players.ActiveRigs)
@@ -3654,12 +3606,7 @@ namespace iiMenu.Modules.Categories
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = castingNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                castingNameTags.Remove(nametag.Key);
-            }
+            PruneRigObjects(castingNameTags);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -3856,8 +3803,11 @@ namespace iiMenu.Modules.Categories
 
         public static void NoSmoothRigs()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 vrrig.lerpValueBody = 2f;
                 vrrig.lerpValueFingers = 1f;
             }
@@ -3865,8 +3815,11 @@ namespace iiMenu.Modules.Categories
 
         public static void ReSmoothRigs()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 vrrig.lerpValueBody = References.LocalRig.lerpValueBody;
                 vrrig.lerpValueFingers = References.LocalRig.lerpValueFingers;
             }
@@ -3917,12 +3870,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void CosmeticIndicators()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = cosmeticIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                cosmeticIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(cosmeticIndicators);
 
             List<(string codename, string name)> cosmetics = new List<(string codename, string name)>
             {
@@ -4001,15 +3949,13 @@ namespace iiMenu.Modules.Categories
 
         public static void PlatformIndicators()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = platformIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                platformIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(platformIndicators);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal || selfNameTag))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal || selfNameTag))
+                    continue;
+
                 if (!platformIndicators.TryGetValue(vrrig, out GameObject indicator))
                 {
                     indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
@@ -4043,15 +3989,13 @@ namespace iiMenu.Modules.Categories
 
         public static void PlatformESP()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = platformIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                platformIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(platformIndicators);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal || selfNameTag))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal || selfNameTag))
+                    continue;
+
                 if (!platformIndicators.TryGetValue(vrrig, out GameObject indicator))
                 {
                     indicator = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Quad));
@@ -4085,12 +4029,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void VoiceIndicators()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = voiceIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                voiceIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(voiceIndicators);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -4148,12 +4087,7 @@ namespace iiMenu.Modules.Categories
 
         public static void VoiceESP()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = voiceIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                voiceIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(voiceIndicators);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -4205,12 +4139,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void GripESP()
         {
-            List<KeyValuePair<VRRig, GameObject>> indicatorCopy = gripIndicators.ToList();
-            foreach (var nametag in indicatorCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                gripIndicators.Remove(nametag.Key);
-            }
+            PruneRigObjects(gripIndicators);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -4325,8 +4254,11 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in toRemove)
                 boneESP.Remove(rig);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
                 {
                     Lines = new List<LineRenderer>();
@@ -4410,8 +4342,11 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in toRemove)
                 boneESP.Remove(rig);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
                 {
                     Lines = new List<LineRenderer>();
@@ -4505,8 +4440,11 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in toRemove)
                 boneESP.Remove(rig);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
                 {
                     Lines = new List<LineRenderer>();
@@ -4589,8 +4527,11 @@ namespace iiMenu.Modules.Categories
 
         public static void CasualSkeletonESP()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 vrrig.skeleton.renderer.enabled = true;
                 vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                 vrrig.skeleton.renderer.material.color = vrrig.playerColor;
@@ -4635,8 +4576,11 @@ namespace iiMenu.Modules.Categories
                 }
                 else
                 {
-                    foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.IsTagged() && !vrrig.isLocal))
+                    foreach (var vrrig in Players.ActiveRigs)
                     {
+                        if (!(!vrrig.IsTagged() && !vrrig.isLocal))
+                            continue;
+
                         vrrig.skeleton.renderer.enabled = true;
                         vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                         vrrig.skeleton.renderer.material.color = vrrig.playerColor;
@@ -4647,8 +4591,11 @@ namespace iiMenu.Modules.Categories
             }
             else
             {
-                foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+                foreach (var vrrig in Players.ActiveRigs)
                 {
+                    if (!(!vrrig.isLocal))
+                        continue;
+
                     vrrig.skeleton.renderer.enabled = true;
                     vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
                     if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
@@ -4697,8 +4644,11 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableSkeletonESP()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 vrrig.skeleton.renderer.enabled = false;
                 vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
                 if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
@@ -4720,8 +4670,11 @@ namespace iiMenu.Modules.Categories
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!wireframes.TryGetValue(rig, out SkinnedWireframeRenderer wireframe))
                 {
                     wireframe = rig.mainSkin.AddComponent<SkinnedWireframeRenderer>();
@@ -4778,8 +4731,11 @@ namespace iiMenu.Modules.Categories
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!wireframes.TryGetValue(rig, out SkinnedWireframeRenderer wireframe))
                 {
                     wireframe = rig.mainSkin.AddComponent<SkinnedWireframeRenderer>();
@@ -4843,8 +4799,11 @@ namespace iiMenu.Modules.Categories
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer target = hunt.GetTargetOf(Networking.LocalPlayer);
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!wireframes.TryGetValue(rig, out SkinnedWireframeRenderer wireframe))
                 {
                     wireframe = rig.mainSkin.AddComponent<SkinnedWireframeRenderer>();
@@ -4958,8 +4917,11 @@ namespace iiMenu.Modules.Categories
 
         private static void ApplyCosmeticChams(string[] itemIds)
         {
-            foreach (VRRig vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal && vrrig.initializedCosmetics))
+            foreach (VRRig vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal && vrrig.initializedCosmetics))
+                    continue;
+
                 foreach (GameObject cosmetic in vrrig.cosmetics)
                 {
                     if (cosmetic == null || !cosmetic.activeInHierarchy)
@@ -4988,8 +4950,11 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableCosmeticChams()
         {
-            foreach (VRRig vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (VRRig vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 foreach (GameObject cosmetic in vrrig.cosmetics)
                 {
                     if (cosmetic == null)
@@ -5009,8 +4974,11 @@ namespace iiMenu.Modules.Categories
 
         public static void Chams()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal && vrrig.colorInitialized && vrrig.initializedCosmetics && vrrig.mainSkin.material.shader.name != "Custom/UberChams"))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal && vrrig.colorInitialized && vrrig.initializedCosmetics && vrrig.mainSkin.material.shader.name != "Custom/UberChams"))
+                    continue;
+
                 if (!uberChams)
                     uberChams = LoadAsset<Shader>("UberChams");
 
@@ -5100,8 +5068,11 @@ namespace iiMenu.Modules.Categories
 
         public static void CasualChams()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 FixRigMaterialESPColors(vrrig);
 
                 vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
@@ -5147,8 +5118,11 @@ namespace iiMenu.Modules.Categories
                 }
                 else
                 {
-                    foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.IsTagged() && !vrrig.isLocal))
+                    foreach (var vrrig in Players.ActiveRigs)
                     {
+                        if (!(!vrrig.IsTagged() && !vrrig.isLocal))
+                            continue;
+
                         FixRigMaterialESPColors(vrrig);
 
                         vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
@@ -5160,8 +5134,11 @@ namespace iiMenu.Modules.Categories
             }
             else
             {
-                foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+                foreach (var vrrig in Players.ActiveRigs)
                 {
+                    if (!(!vrrig.isLocal))
+                        continue;
+
                     FixRigMaterialESPColors(vrrig);
 
                     vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
@@ -5210,8 +5187,11 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableChams()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 foreach (Material mat in vrrig.mainSkin.sharedMaterials)
                     mat.shader = GameObj.FindShader("GorillaTag/UberShader");
                 if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
@@ -5224,8 +5204,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(boxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateBox();
@@ -5252,8 +5235,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(boxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateBox();
@@ -5288,8 +5274,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(boxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!boxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateBox();
@@ -5393,8 +5382,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(hollowBoxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateHollowBox(vrrig);
@@ -5421,8 +5413,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(hollowBoxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateHollowBox(vrrig);
@@ -5457,8 +5452,11 @@ namespace iiMenu.Modules.Categories
 
             PruneRigObjects(hollowBoxESP);
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 if (!hollowBoxESP.TryGetValue(vrrig, out GameObject box))
                 {
                     box = CreateHollowBox(vrrig);
@@ -5504,8 +5502,11 @@ namespace iiMenu.Modules.Categories
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!breadcrumbs.TryGetValue(rig, out TrailRenderer trail))
                 {
                     trail = rig.head.rigTarget.gameObject.GetOrAddComponent<TrailRenderer>();
@@ -5555,8 +5556,11 @@ namespace iiMenu.Modules.Categories
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!breadcrumbs.TryGetValue(rig, out TrailRenderer trail))
                 {
                     trail = rig.head.rigTarget.gameObject.GetOrAddComponent<TrailRenderer>();
@@ -5613,8 +5617,11 @@ namespace iiMenu.Modules.Categories
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer target = hunt.GetTargetOf(Networking.LocalPlayer);
 
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(!rig.isLocal))
+                    continue;
+
                 if (!breadcrumbs.TryGetValue(rig, out TrailRenderer trail))
                 {
                     trail = rig.head.rigTarget.gameObject.GetOrAddComponent<TrailRenderer>();
@@ -5785,8 +5792,11 @@ namespace iiMenu.Modules.Categories
 
             float distance = float.MaxValue;
             VRRig playerRig = References.LocalRig;
-            foreach (var rig in Players.ActiveRigs.Where(rig => distance > Vector3.Distance(rig.transform.position, References.LocalRig.transform.position) && !rig.isLocal))
+            foreach (var rig in Players.ActiveRigs)
             {
+                if (!(distance > Vector3.Distance(rig.transform.position, References.LocalRig.transform.position) && !rig.isLocal))
+                    continue;
+
                 distance = Vector3.Distance(rig.transform.position, References.LocalRig.transform.position);
                 playerRig = rig;
             }
@@ -5880,8 +5890,11 @@ namespace iiMenu.Modules.Categories
 
             NetPlayer currentTarget = sillyComputer.GetTargetOf(PhotonNetwork.LocalPlayer);
 
-            foreach (var playerRig in Players.ActiveRigs.Where(playerRig => !playerRig.isLocal))
+            foreach (var playerRig in Players.ActiveRigs)
             {
+                if (!(!playerRig.isLocal))
+                    continue;
+
                 if (GetPlayerFromVRRig(playerRig) == currentTarget)
                 {
                     Color lineColor = playerRig.playerColor;
@@ -6017,8 +6030,11 @@ namespace iiMenu.Modules.Categories
 
             NetPlayer currentTarget = sillyComputer.GetTargetOf(PhotonNetwork.LocalPlayer);
 
-            foreach (var playerRig in Players.ActiveRigs.Where(playerRig => !playerRig.isLocal))
+            foreach (var playerRig in Players.ActiveRigs)
             {
+                if (!(!playerRig.isLocal))
+                    continue;
+
                 if (GetPlayerFromVRRig(playerRig) == currentTarget)
                 {
                     Color lineColor = playerRig.playerColor;
@@ -6194,8 +6210,11 @@ namespace iiMenu.Modules.Categories
 
             NetPlayer currentTarget = sillyComputer.GetTargetOf(PhotonNetwork.LocalPlayer);
 
-            foreach (var playerRig in Players.ActiveRigs.Where(playerRig => !playerRig.isLocal))
+            foreach (var playerRig in Players.ActiveRigs)
             {
+                if (!(!playerRig.isLocal))
+                    continue;
+
                 if (GetPlayerFromVRRig(playerRig) == currentTarget)
                 {
                     Color tagColor = followMenuTheme ? textColors[0].GetCurrentColor() : Color.white;

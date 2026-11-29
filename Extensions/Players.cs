@@ -351,7 +351,14 @@ namespace iiMenu.Extensions
         }
 
         public static bool Active(this VRRig rig) =>
-            rig != null && ActiveRigs.Contains(rig);
+            IsActiveRig(rig);
+
+        public static bool IsActiveRig(VRRig rig)
+        {
+            if (rig == null) return false;
+            _ = ActiveRigs;
+            return _rigSet.Contains(rig);
+        }
 
         public static float Distance(this VRRig rig, Vector3 position) =>
             Vector3.Distance(rig.transform.position, position);
@@ -560,6 +567,7 @@ namespace iiMenu.Extensions
         }
 
         private static readonly List<VRRig> _rigs = new List<VRRig>();
+        private static readonly HashSet<VRRig> _rigSet = new HashSet<VRRig>();
         private static int _lastFrame = -1;
         private static readonly object _lock = new object();
         public static List<VRRig> ActiveRigs
@@ -577,10 +585,11 @@ namespace iiMenu.Extensions
 
                     _lastFrame = frame;
                     _rigs.Clear();
+                    _rigSet.Clear();
 
                     foreach (var rig in VRRigCache.ActiveRigs)
                     {
-                        if (rig != null && !Modules.Categories.Settings.Blocked.Contains(rig))
+                        if (rig != null && !Modules.Categories.Settings.Blocked.Contains(rig) && _rigSet.Add(rig))
                             _rigs.Add(rig);
                     }
                 }

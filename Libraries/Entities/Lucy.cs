@@ -430,8 +430,11 @@ namespace iiMenu.Libraries.Entities
         /// </summary>
         public static void FloatOnTouch()
         {
-            foreach (VRRig rig in ActiveRigs.Where(rig => !rig.IsLocal()))
+            foreach (VRRig rig in ActiveRigs)
             {
+                if (!(!rig.IsLocal()))
+                    continue;
+
                 if (Vector3.Distance(rig.transform.position, References.LocalRig.transform.position) < 1.2f && Time.time > nextGrabTime)
                 {
                     nextGrabTime = Time.time + 1f;

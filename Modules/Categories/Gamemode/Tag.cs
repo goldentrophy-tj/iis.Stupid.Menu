@@ -194,8 +194,11 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void TagAura()
         {
             Color color = Color.red;
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => References.LocalRig.IsTagged() && !vrrig.IsTagged() && !References.Player.disableMovement && vrrig.Distance(References.LocalRig) < tagAuraDistance))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(References.LocalRig.IsTagged() && !vrrig.IsTagged() && !References.Player.disableMovement && vrrig.Distance(References.LocalRig) < tagAuraDistance))
+                    continue;
+
                 color = Color.green;
                 ReportTag(vrrig);
             }
@@ -491,8 +494,11 @@ namespace iiMenu.Modules.Categories.Gamemode
                     bool isInfectedPlayers = Players.ActiveRigs.Any(vrrig => !vrrig.IsTagged());
                     if (isInfectedPlayers)
                     {
-                        foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.IsTagged()))
+                        foreach (var vrrig in Players.ActiveRigs)
                         {
+                            if (!(!vrrig.IsTagged()))
+                                continue;
+
                             References.LocalRig.enabled = false;
 
                             if (!Manager.GetIndex("Obnoxious Tag").enabled)
@@ -631,8 +637,11 @@ namespace iiMenu.Modules.Categories.Gamemode
 
             Vector3 archiveRigPosition = References.LocalRig.transform.position;
 
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.IsTagged()))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.IsTagged()))
+                    continue;
+
                 References.LocalRig.transform.position = vrrig.transform.position;
                 SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
                 GameMode.ReportTag(GetPlayerFromVRRig(vrrig));

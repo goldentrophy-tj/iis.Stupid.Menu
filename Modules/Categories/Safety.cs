@@ -560,8 +560,11 @@ namespace iiMenu.Modules.Categories
 
         public static void AntiModerator()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isOfflineVRRig && vrrig.Cosmetics().Contains("LBAAK") || vrrig.Cosmetics().Contains("LBAAD") || vrrig.Cosmetics().Contains("LMAPY")))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isOfflineVRRig && vrrig.Cosmetics().Contains("LBAAK") || vrrig.Cosmetics().Contains("LBAAD") || vrrig.Cosmetics().Contains("LMAPY")))
+                    continue;
+
                 try
                 {
                     VRRig plr = vrrig;
@@ -602,8 +605,11 @@ namespace iiMenu.Modules.Categories
 
         public static void AntiContentCreator()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isOfflineVRRig && Visual.specialCosmetics.Keys.Any(x => vrrig.Cosmetics().Contains(x))))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isOfflineVRRig && Visual.specialCosmetics.Keys.Any(x => vrrig.Cosmetics().Contains(x))))
+                    continue;
+
                 try
                 {
                     VRRig plr = vrrig;
@@ -646,8 +652,11 @@ namespace iiMenu.Modules.Categories
             VRRig specialRig = null;
             string specialCosmetic = null;
 
-            foreach (VRRig rig in Players.ActiveRigs.Where(rig => !rig.IsLocal()))
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (!(!rig.IsLocal()))
+                    continue;
+
                 foreach (var cosmetic in Visual.specialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
                 {
                     specialRig = rig;

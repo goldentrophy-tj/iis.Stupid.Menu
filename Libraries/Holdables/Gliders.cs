@@ -285,8 +285,11 @@ namespace iiMenu.Libraries.Holdables
         {
             GliderHoldable[] those = GetAllType<GliderHoldable>();
             int index = 0;
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 try
                 {
                     GliderHoldable glider = those[index];

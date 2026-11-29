@@ -3127,8 +3127,11 @@ namespace iiMenu.Modules.Categories
 
         public static void DisablePitchScaling()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => !vrrig.isLocal))
+            foreach (var vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 vrrig.voicePitchForRelativeScale = new AnimationCurve(
                     new Keyframe(0f, 1f, 0f, 0f),
                     new Keyframe(1f, 1f, 0f, 0f)

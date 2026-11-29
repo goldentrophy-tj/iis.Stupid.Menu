@@ -103,8 +103,11 @@ namespace iiMenu.Modules.Categories.Gamemode
             NetPlayer myTarget = hunt.GetTargetOf(Networking.LocalPlayer);
 
             var relevant = new Dictionary<VRRig, string>();
-            foreach (VRRig vrrig in Players.ActiveRigs.Where(rig => !rig.isLocal))
+            foreach (VRRig vrrig in Players.ActiveRigs)
             {
+                if (!(!vrrig.isLocal))
+                    continue;
+
                 NetPlayer owner = GetPlayerFromVRRig(vrrig);
 
                 if (owner == myTarget)
