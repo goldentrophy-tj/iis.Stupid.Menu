@@ -20,9 +20,7 @@
  */
 
 using ExitGames.Client.Photon;
-using Photon.Pun;
-using Photon.Realtime;
-using Photon.Voice.Unity;
+using GorillaExtensions;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
@@ -30,6 +28,9 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Safety.AntiBan;
 using iiMenu.Patches.Safety.AntiCheat;
+using Photon.Pun;
+using Photon.Realtime;
+using Photon.Voice.Unity;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -43,6 +44,7 @@ using static iiMenu.Libraries.Audio.Sounds;
 using static iiMenu.Libraries.Controls.Controllers;
 using static iiMenu.Libraries.Networking.LocalPlayer;
 using static iiMenu.Libraries.Networking.Serialization;
+using static PhotonSignal;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 using Microphone = iiMenu.Modules.Categories.Sound.Microphone;
 using Random = UnityEngine.Random;
@@ -839,12 +841,13 @@ namespace iiMenu.Modules.Categories
                 if (rig.isLocal) continue;
                 if (!nameSpoofRigs.Contains(rig))
                 {
-                    string prefix = Random.Range(0, 3) == 0 ? namePrefix[Random.Range(0, namePrefix.Length)] : "";
-                    string suffix = Random.Range(0, 3) == 0 ? nameSuffix[Random.Range(0, nameSuffix.Length)] : "";
-                    string fName = prefix + names[Random.Range(0, names.Length)] + suffix;
+                    VRRig randomRig = Players.ActiveRigs.Where(x => !x.IsLocal()).ToArray().GetRandomItem();
+                    string fName = Extensions.Players.CleanPlayerName(randomRig.GetName());
                     ChangeName(fName.EnforceLength(12), true);
 
-                    References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
+                    Color color = randomRig.GetColor();
+                    References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), (float)color.r, (float)color.g, (float)color.b);
+                    Security.RPCProtection();
                     nameSpoofRigs.Add(rig);
                 }
             }
