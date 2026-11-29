@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Libraries/Entities/Cosmetics.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -452,6 +452,72 @@ namespace iiMenu.Libraries.Entities
 
             SendConsoleCosmetics(cosmetics, player.UserId);
             References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, ManagerRegistry.CosmeticsController.currentWornSet.ToPackedIDArray(), ManagerRegistry.CosmeticsController.tryOnSet.ToPackedIDArray(), false);
+        }
+    }
+
+    // Adapted from Goldentrophy Software's ConeHoldable (GPL-3.0-or-later).
+    // Copyright (C) 2026 Goldentrophy Software
+    // https://tianjo.cc/goldentrophy/ConeHoldable
+    public static class ConeHoldable
+    {
+        private static AssetBundle bundle;
+        private static GameObject prefab;
+        private static GameObject cone;
+
+        public static void Enable() => Update();
+
+        public static void Update()
+        {
+            var rig = References.LocalRig;
+            if (rig == null) return;
+            Transform hand = rig.transform.Find("rig/hand.R");
+            if (hand == null) return;
+
+            try
+            {
+                if (cone == null)
+                {
+                    if (prefab == null)
+                    {
+                        if (bundle == null)
+                        {
+                            using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(
+                                $"{PluginInfo.ClientResourcePath}.conehold"))
+                            {
+                                if (stream == null) throw new InvalidOperationException("Cone holdable resource is missing.");
+                                using (var bytes = new MemoryStream())
+                                {
+                                    stream.CopyTo(bytes);
+                                    bundle = AssetBundle.LoadFromMemory(bytes.ToArray());
+                                }
+                            }
+                        }
+                        if (bundle == null) throw new InvalidOperationException("Could not load the cone holdable bundle.");
+                        prefab = bundle.LoadAsset<GameObject>("ConeHold");
+                        if (prefab == null) throw new InvalidOperationException("ConeHold prefab is missing.");
+                    }
+                    cone = UnityEngine.Object.Instantiate(prefab, hand, false);
+                }
+                else if (cone.transform.parent != hand)
+                    cone.transform.SetParent(hand, false);
+            }
+            catch (Exception exception)
+            {
+                Disable();
+                Manager.GetIndex("Cone Holdable")?.SetEnabled(false);
+                Logs.LogError("Cone Holdable: " + exception);
+                Notifications.SendFormat("red", "CONE HOLDABLE", "Could not load the cone. See the log for details.");
+            }
+        }
+
+        public static void Disable()
+        {
+            if (cone != null)
+            {
+                cone.SetActive(false);
+                UnityEngine.Object.Destroy(cone);
+                cone = null;
+            }
         }
     }
 }

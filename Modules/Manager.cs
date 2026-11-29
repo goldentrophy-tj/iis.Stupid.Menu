@@ -2481,6 +2481,7 @@ namespace iiMenu.Modules
             ["Identity & Cosmetic Mods"] = new[]
             {
                 new Module { name = "Exit Identity & Cosmetic Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
+                new Module { name = "Cone Holdable", enableMethod = ConeHoldable.Enable, method = ConeHoldable.Update, disableMethod = ConeHoldable.Disable, toolTip = "Equips a local-only cone holdable in your right hand. Disable to remove it.", legal = true},
 
                 new Module { name = "Golden Name Tag", method =() => Fun.GoldenNameTag(true), disableMethod =() => Fun.GoldenNameTag(false), toolTip = "Changes your name tag to a golden color. This mod only works if you are subscribed to the fan club.", subscription = true },
                 new Module { name = "Flash Name Tag", method = Fun.FlashNameTag, toolTip = "Flashes your name tag to between golden and white. This mod only works if you are subscribed to the fan club.", subscription = true },
