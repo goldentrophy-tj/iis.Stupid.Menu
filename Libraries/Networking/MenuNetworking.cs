@@ -130,6 +130,8 @@ namespace iiMenu.Libraries.Networking
             Flag(20, horizontalGradients);
             Flag(21, loopGradients);
             Flag(22, slowFadeColors);
+            Flag(23, outlineText);
+            Flag(24, redactText);
 
             return string.Join(";",
                 flags.ToString(CultureInfo.InvariantCulture),
@@ -151,7 +153,13 @@ namespace iiMenu.Libraries.Networking
                 EncodeGradient(buttonColors[1]),
                 EncodeGradient(textColors[0]),
                 EncodeGradient(textColors[1]),
-                EncodeGradient(textColors[2]));
+                EncodeGradient(textColors[2]),
+                menuThickness.ToString("0.##", CultureInfo.InvariantCulture),
+                textOutlineAmount.ToString("0.##", CultureInfo.InvariantCulture),
+                menuShape.ToString(CultureInfo.InvariantCulture),
+                (transparentMenu ? menuAlpha : 1f).ToString("0.##", CultureInfo.InvariantCulture),
+                Frontend.Keyboard.characterDistance.ToString(CultureInfo.InvariantCulture),
+                ColorUtility.ToHtmlStringRGBA(outlineColor));
         }
 
         // "n", "r" (rainbow) or "p" (pastel rainbow), then the colors of the gradient.
@@ -258,6 +266,10 @@ namespace iiMenu.Libraries.Networking
             public readonly List<Material> scrollingMaterials = new List<Material>();
             public readonly List<Texture2D> textures = new List<Texture2D>();
             public float rounding = 1f;
+            public float alpha = 1f;
+            public float textOutlineAmount = 1f;
+            public float spacing = -8f;
+            public Color textOutlineColor = Color.black;
             public float outlineAmount = 1f;
             public int animatedTitleLength = -1;
             public VRRig rig;
@@ -524,7 +536,8 @@ namespace iiMenu.Libraries.Networking
             texture.Apply();
             remote.textures.Add(texture);
 
-            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, transparent ? 0.5f : 1f))) { color = Color.white, mainTexture = texture };
+            transparent |= remote.alpha < 0.99f;
+            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, transparent ? Mathf.Min(0.5f, remote.alpha) : 1f))) { color = new Color(1f, 1f, 1f, remote.alpha), mainTexture = texture };
             remote.materials[key] = material;
 
             if (remote.Has(19))
@@ -560,15 +573,15 @@ namespace iiMenu.Libraries.Networking
         }
 
         // With Outline Menu a slightly bigger cube sits behind, and with Round Menu both use the rounded mesh. Same as the real menu.
-        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color, ExtGradient gradient = null, Color? outlineColor = null, ExtGradient outlineGradient = null)
+        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color, ExtGradient gradient = null, Color? outlineColor = null, ExtGradient outlineGradient = null, Mesh shape = null)
         {
             if (remote.Has(13))
-                CreateCube(remote, position, scale + new Vector3(-0.01f, 0.01f, 0.0075f) * remote.outlineAmount, 0.024f, outlineColor ?? color, outlineGradient);
+                CreateCube(remote, position, scale + new Vector3(-0.01f, 0.01f, 0.0075f) * remote.outlineAmount, 0.024f, outlineColor ?? color, outlineGradient, shape);
 
-            CreateCube(remote, position, scale, 0.02f, color, gradient);
+            CreateCube(remote, position, scale, 0.02f, color, gradient, shape);
         }
 
-        private static void CreateCube(RemoteMenu remote, Vector3 position, Vector3 scale, float bevel, Color color, ExtGradient gradient)
+        private static void CreateCube(RemoteMenu remote, Vector3 position, Vector3 scale, float bevel, Color color, ExtGradient gradient, Mesh shape = null)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(cube.GetComponent<BoxCollider>());
@@ -583,7 +596,11 @@ namespace iiMenu.Libraries.Networking
                 cube.GetComponent<MeshFilter>().sharedMesh = Frontend.Core.GetRoundedMenuMesh(scale.x / 2f, scale.y / 2f, scale.z / 2f, bevel * 1.275f, bevel);
             }
             else
+            {
                 cube.transform.localScale = scale;
+                if (shape != null)
+                    cube.GetComponent<MeshFilter>().sharedMesh = shape;
+            }
 
             Renderer renderer = cube.GetComponent<Renderer>();
             bool moving = gradient != null && !gradient.IsFlat();
@@ -592,7 +609,9 @@ namespace iiMenu.Libraries.Networking
                 renderer.sharedMaterial = GetGradientMaterial(remote, gradient);
             else
             {
-                renderer.sharedMaterial = GetMaterial(remote, Sample(gradient, color));
+                Color flat = Sample(gradient, color);
+                flat.a = Mathf.Min(flat.a, remote.alpha);
+                renderer.sharedMaterial = GetMaterial(remote, flat);
                 if (moving)
                     remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(renderer, gradient));
             }
@@ -612,6 +631,18 @@ namespace iiMenu.Libraries.Networking
             label.alignment = TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
             label.fontSizeMin = 0;
+
+            if (remote != null)
+            {
+                label.characterSpacing = remote.spacing;
+
+                Material fontMaterial = label.fontSharedMaterial;
+                if (remote.Has(23) && fontMaterial != null && fontMaterial.HasProperty(ShaderUtilities.ID_OutlineWidth) && fontMaterial.HasProperty(ShaderUtilities.ID_OutlineColor))
+                {
+                    label.outlineWidth = 0.2f * remote.textOutlineAmount;
+                    label.outlineColor = remote.textOutlineColor;
+                }
+            }
 
             RectTransform rect = label.GetComponent<RectTransform>();
             rect.sizeDelta = size;
@@ -648,6 +679,15 @@ namespace iiMenu.Libraries.Networking
             float rounding = prefs.Length > 11 && float.TryParse(prefs[11], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedRounding) ? Mathf.Clamp(parsedRounding, 0f, 5f) : 1f;
             float outlineAmount = prefs.Length > 12 && float.TryParse(prefs[12], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedOutline) ? Mathf.Clamp(parsedOutline, 0f, 5f) : 1f;
 
+            float Number(int index, float min, float max, float fallback) =>
+                prefs.Length > index && float.TryParse(prefs[index], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedNumber) ? Mathf.Clamp(parsedNumber, min, max) : fallback;
+
+            float thickness = Number(20, 0.1f, 10f, 1f);
+            float textOutlineAmount = Number(21, 0f, 5f, 1f);
+            int shapeIndex = (int)Number(22, 0f, 20f, 0f);
+            float alpha = Number(23, 0f, 1f, 1f);
+            float characterDistance = Number(24, -20f, 20f, 0f);
+
             bool dynamic = true;
             ExtGradient outlineGradient = dynamic ? ParseGradient(prefs, 13) : null;
             ExtGradient backgroundGradient = dynamic ? ParseGradient(prefs, 14) : null;
@@ -667,7 +707,11 @@ namespace iiMenu.Libraries.Networking
                 page = ReadInt(table, "page", 0, 999, 0),
                 pages = ReadInt(table, "pages", 1, 999, 1),
                 rounding = rounding,
-                outlineAmount = outlineAmount
+                outlineAmount = outlineAmount,
+                alpha = alpha,
+                textOutlineAmount = textOutlineAmount,
+                spacing = -8f + characterDistance - (((flagsValue >> 24) & 1) != 0 ? 3f : 0f),
+                textOutlineColor = ParseColor(prefs, 25, Color.black)
             };
 
             bool swapColors = remote.Has(18);
@@ -682,15 +726,18 @@ namespace iiMenu.Libraries.Networking
             remote.layout = new GameObject("Layout").transform;
             remote.layout.SetParent(remote.root.transform, false);
             remote.layout.localRotation = MenuLayoutRotation;
-            remote.layout.localScale = new Vector3(0.1f, 0.3f, 0.3825f);
+            remote.layout.localScale = new Vector3(0.1f * thickness, 0.3f, 0.3825f);
+            remote.layout.localPosition = MenuLayoutRotation * new Vector3(0.055f * (1f - thickness), 0f, 0f);
 
             Vector3 backgroundScale = thin ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
             backgroundScale.z += stretchLength;
-            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background, backgroundGradient, buttonOff, outlineGradient ?? buttonOffGradient);
+            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background, backgroundGradient, buttonOff, outlineGradient ?? buttonOffGradient,
+                shapeIndex > 0 ? Frontend.Menu.GetMenuShapeMesh(shapeIndex) : null);
 
             Transform canvas = new GameObject("Canvas").transform;
             canvas.SetParent(remote.layout, false);
-            canvas.localScale = new Vector3(1f / 0.1f, 1f / 0.3f, 1f / 0.3825f);
+            canvas.localScale = new Vector3(1f / (0.1f * thickness), 1f / 0.3f, 1f / 0.3825f);
+            canvas.localPosition = new Vector3(0.605f * (thickness - 1f) / thickness, 0f, 0f);
 
             if (!remote.Has(6))
                 remote.title = AddText(canvas, "", new Vector3(0.06f, 0f, 0.165f), new Vector2(0.28f, 0.05f), titleText, remote, titleGradient);
@@ -884,6 +931,7 @@ namespace iiMenu.Libraries.Networking
                     if (cube.Key == null) continue;
 
                     Color color = cube.Value.GetCurrentColor();
+                    color.a = Mathf.Min(color.a, remote.alpha);
                     cubeBlock.SetColor("_BaseColor", color);
                     cubeBlock.SetColor("_Color", color);
                     cube.Key.SetPropertyBlock(cubeBlock);

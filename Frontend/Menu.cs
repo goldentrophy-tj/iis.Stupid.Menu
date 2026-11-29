@@ -1128,7 +1128,7 @@ namespace iiMenu.Frontend
         private static readonly Mesh[] menuShapeMeshes = new Mesh[4];
         private static readonly PrimitiveType[] menuShapeTypes = { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Cylinder, PrimitiveType.Capsule };
 
-        private static Mesh GetMenuShapeMesh(int shape)
+        internal static Mesh GetMenuShapeMesh(int shape)
         {
             shape = Mathf.Clamp(shape, 0, menuShapeTypes.Length - 1);
             if (menuShapeMeshes[shape] != null)
