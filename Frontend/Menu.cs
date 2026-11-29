@@ -1395,6 +1395,21 @@ namespace iiMenu.Frontend
                     );
                     break;
 
+                case 7:
+                    float fullHeight = menuBackground.transform.localScale.z;
+                    float fullCenter = menuBackground.transform.localPosition.z;
+
+                    CreatePageButtonPair(
+                        "PreviousPage", "NextPage",
+                        new Vector3(0.09f, 0.2f, fullHeight),
+                        new Vector3(0.56f, thinMenu ? 0.65f : 0.9f, fullCenter),
+                        new Vector3(0.56f, thinMenu ? -0.65f : -0.9f, fullCenter),
+                        new Vector3(0.064f, thinMenu ? 0.195f : 0.267f, fullCenter / 2.6f),
+                        new Vector3(0.064f, thinMenu ? -0.195f : -0.267f, fullCenter / 2.6f),
+                        Gradient
+                    );
+                    break;
+
                 case 6:
                     CreatePageButtonPair(
                         "PreviousPage", "NextPage",

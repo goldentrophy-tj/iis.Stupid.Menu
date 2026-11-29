@@ -175,12 +175,24 @@ namespace iiMenu.Modules.Classes
                 EndPosition = GunPositionSmoothed;
             }
 
+            if (GunPointer != null && gunPointerShape != builtPointerShape)
+            {
+                UnityEngine.Object.Destroy(GunPointer);
+                GunPointer = null;
+            }
+
             if (GunPointer == null)
-                GunPointer = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            {
+                GunPointer = GameObject.CreatePrimitive(GunPointerShapes[gunPointerShape]);
+                builtPointerShape = gunPointerShape;
+            }
 
             GunPointer.SetActive(true);
-            GunPointer.transform.localScale = Vector3.one * gunPointerSize * (scaleWithPlayer ? References.Player.scale : 1f);
+            GunPointer.transform.localScale = (gunPointerShape >= 2 ? new Vector3(1f, 0.5f, 1f) : Vector3.one) * gunPointerSize * (scaleWithPlayer ? References.Player.scale : 1f);
             GunPointer.transform.position = EndPosition;
+            GunPointer.transform.rotation = gunPointerShape == 0
+                ? Quaternion.identity
+                : Quaternion.AngleAxis(Time.time * 38f, new Vector3(0.3f, 1f, 0.2f)) * Quaternion.AngleAxis(Time.time * 21f, new Vector3(1f, 0.1f, 0.6f)) * Quaternion.AngleAxis(Mathf.Sin(Time.time * 0.8f) * 25f, Vector3.right);
 
             Renderer PointerRenderer = GunPointer.GetComponent<Renderer>();
 
@@ -472,6 +484,11 @@ namespace iiMenu.Modules.Classes
         public static float gunPointerSize = 0.1f;
         public static float gunLineWidth = 0.025f;
         public static float gunAlpha = 1f;
+        public static readonly string[] GunPointerShapeNames = { "Sphere", "Cube", "Capsule", "Cylinder" };
+        private static readonly PrimitiveType[] GunPointerShapes = { PrimitiveType.Sphere, PrimitiveType.Cube, PrimitiveType.Capsule, PrimitiveType.Cylinder };
+        public static int gunPointerShape;
+        private static int builtPointerShape;
+        public static void ApplyGunPointerShape(int index) => gunPointerShape = Mathf.Clamp(index, 0, GunPointerShapes.Length - 1);
         public static void ApplyGunPointerSize(int hundredths) => gunPointerSize = hundredths / 100f;
         public static void ApplyGunLineWidth(int steps) => gunLineWidth = steps * 0.0025f;
         public static void ApplyGunTransparency(int tenths) => gunAlpha = tenths / 10f;
