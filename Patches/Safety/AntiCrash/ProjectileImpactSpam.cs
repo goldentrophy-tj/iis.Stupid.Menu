@@ -29,7 +29,7 @@ namespace iiMenu.Patches.Safety.AntiCrash
     [HarmonyPatch]
     public class ProjectileImpactSpam
     {
-        private const int MaxImpactsPerFrame = 24;
+        private const int MaxImpactsPerFrame = 2;
         private static int impactFrame;
         private static int impactsThisFrame;
 
