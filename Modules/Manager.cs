@@ -544,6 +544,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Room Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
+                new Module { name = "Photon Bots", method =() => CurrentCategoryName = "Photon Bots", isTogglable = false, toolTip = "Opens the Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
+
                 new Module { name = "Room Creator", method = Room.RoomCreator, isTogglable = false, toolTip = "Create your own custom room!"},
 
                 new Module { name = "Disconnect", method =() => { if (Manager.GetIndex("Confirm Disconnect").enabled && ManagerRegistry.NetworkSystem.InRoom) Prompt("Are you sure you want to disconnect from the room?", () => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(), null, "Disconnect", "Cancel"); else ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(); }, isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
@@ -774,6 +776,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Name Spoof", method = Safety.NameSpoof, toolTip = "Changes your name on the leaderboard to something random, but not on your rig."},
                 new Module { name = "Color Spoof", method = Safety.ColorSpoof, toolTip = "Makes your color appear different to every player."},
+                new Module { name = $"Invert Color {Bracket("green", "T")}", method = Safety.InvertColor, toolTip = "Press <color=green>trigger</color> to invert your player color. Only works once per room, and not inside the stump."},
 
                 new Module { name = "Unload Menu", method = () => Prompt("Are you sure you want to unload the menu?", UnloadMenu), isTogglable = false, toolTip = "Unloads the menu from your game."},
                 new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
@@ -3091,6 +3094,7 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("Master Visualization Type", () => Overpowered.VisualizationTypeNames, Overpowered.masterVisualizationType, Overpowered.ApplyMasterVisualizationType, "Changes the indicator placed on the master client for mods that show one."),
 
+
                 new Module { name = "Unlock on Crash", toolTip = "Unlocks the room when crashing someone. This makes the mod more powerful." },
                 new Module { name = "Kick to Public", enableMethod =() => Overpowered.kickToPublic = true, disableMethod =() => Overpowered.kickToPublic = false, toolTip = "Makes the kick mods send the user to a public lobby. This allows for chaining of commands." },
                 new Module { name = "Kick to Modded", enableMethod =() => Overpowered.kickToModded = true, disableMethod =() => Overpowered.kickToModded = false, toolTip = "Makes the kick mods send the user to a modded lobby. This allows for detected mods to be ran." },
@@ -3125,6 +3129,27 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Plugin Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
                 new Module { name = "Reload Plugins", method = Plugins.ReloadPlugins, isTogglable = false, toolTip = "Reloads all of your plugins.", legal = true}
+            },
+
+            ["Photon Bots"] = new[]
+            {
+                new Module { name = "Exit Photon Bots", method =() => CurrentCategoryName = "Room Mods", isTogglable = false, toolTip = "Returns you back to the room mods.", legal = true},
+
+                new Module { name = "Enable Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
+                new Module { name = "Photon Bots Status", label = true, displayName = "Photon Bots are off", legal = true},
+
+                ButtonHelper.Create("Bot Mode", () => PhotonBots.ModeNames, PhotonBots.Mode, i => PhotonBots.Mode = i, "What the bots do around you: stay put, follow behind you, orbit you or walk towards you.", true),
+                ButtonHelper.CreateNumeric("Bot Distance", 1, 20, PhotonBots.Radius, v => PhotonBots.Radius = v, v => v + "m", "How far from you the bots follow or orbit.", true),
+                ButtonHelper.CreateNumeric("Bot Orbit Speed", 1, 20, PhotonBots.OrbitSpeed, v => PhotonBots.OrbitSpeed = v, null, "How fast the bots orbit you.", true),
+                ButtonHelper.CreateNumeric("Bot Walk Speed", 1, 10, PhotonBots.WalkSpeed, v => PhotonBots.WalkSpeed = v, v => v + "m/s", "How fast the bots walk towards you.", true),
+
+                new Module { name = "Bots Copy Microphone", enableMethod =() => PhotonBots.CopyMicrophone = true, disableMethod =() => PhotonBots.CopyMicrophone = false, toolTip = "The bots repeat what your microphone picks up.", legal = true},
+                new Module { name = "Bots Launch Projectiles", enableMethod =() => PhotonBots.LaunchProjectiles = true, disableMethod =() => PhotonBots.LaunchProjectiles = false, toolTip = "The bots launch your selected projectile in the direction your right hand points.", legal = true},
+                ButtonHelper.CreateNumeric("Bot Projectile Delay", 1, 30, PhotonBots.FireDelay, v => PhotonBots.FireDelay = v, v => (v / 10f) + "s", "How long the bots wait between projectiles.", true),
+
+                new Module { name = "Bots Auto Join My Room", enableMethod =() => PhotonBots.AutoJoinRoom = true, disableMethod =() => PhotonBots.AutoJoinRoom = false, toolTip = "The bots join whatever room you are in.", legal = true, enabled = true},
+                new Module { name = "Bots Join My Room", method = PhotonBots.JoinMyRoom, isTogglable = false, toolTip = "Sends the bots to your current room once.", legal = true},
+                new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
             },
 
             ["Friends"] = new[]

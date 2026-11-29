@@ -1081,58 +1081,40 @@ namespace iiMenu.Modules.Categories
         public static Vector3 MagicPosition = new Vector3(-25.85061f, 3.780007f, -52.97449f);
         public static Vector3 MagicDirection = new Vector3(0.96758100f, 0.04693102f, -0.24816223f) * 30f;
 
+        private static readonly string[] lagProjectiles = { "Popcorn Ball" };
+        private static readonly string[] crashProjectiles = { "Popcorn Ball", "Mashed Potato" };
+
+        private static void SendProjectileTarget(object target, params string[] projectiles)
+        {
+            if (!Networking.InRoom)
+                return;
+
+            RaiseEventOptions options = target is NetPlayer player
+                ? new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } }
+                : new RaiseEventOptions { Receivers = (ReceiverGroup)target };
+
+            foreach (string projectile in projectiles)
+                SendProjectile(FindProjectile(projectile), MagicPosition, MagicDirection, Color.black, -1, options);
+        }
+
+        public static void ProjectileLagTarget(NetPlayer player) => SendProjectileTarget(player, lagProjectiles);
+        public static void ProjectileLagTarget(ReceiverGroup group) => SendProjectileTarget(group, lagProjectiles);
+        public static void ProjectileCrashTarget(NetPlayer player) => SendProjectileTarget(player, crashProjectiles);
+        public static void ProjectileCrashTarget(ReceiverGroup group) => SendProjectileTarget(group, crashProjectiles);
+
         public static void ProjectileLagGun()
         {
-            GunLibrary.Target(lockTarget =>
-            {
-                ProjectileLagPlayer(lockTarget.GetPlayer());
-            }, new GunLibrary.GunSettings { locks = true });
+            GunLibrary.Target(lockTarget => ProjectileLagTarget(lockTarget.GetPlayer()), new GunLibrary.GunSettings { locks = true });
         }
 
-        public static void ProjectileLagAll()
-        {
-            if (!Networking.InRoom)
-                return;
-
-            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
-        }
-
-        public static void ProjectileLagPlayer(NetPlayer player)
-        {
-            if (!Networking.InRoom)
-                return;
-
-            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
-        }
+        public static void ProjectileLagAll() => ProjectileLagTarget(ReceiverGroup.Others);
 
         public static void ProjectileCrashGun()
         {
-            if (!Networking.InRoom)
-                return;
-
-            GunLibrary.Target(lockTarget =>
-            {
-                ProjectileCrashPlayer(lockTarget);
-            }, new GunLibrary.GunSettings { locks = true });
+            GunLibrary.Target(lockTarget => ProjectileCrashTarget(lockTarget.GetPlayer()), new GunLibrary.GunSettings { locks = true });
         }
 
-        public static void ProjectileCrashAll()
-        {
-            if (!Networking.InRoom)
-                return;
-
-            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
-            SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
-        }
-
-        public static void ProjectileCrashPlayer(VRRig rig)
-        {
-            if (!Networking.InRoom)
-                return;
-
-            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
-            SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
-        }
+        public static void ProjectileCrashAll() => ProjectileCrashTarget(ReceiverGroup.Others);
 
         public static void ProjectileNukeGun()
         {

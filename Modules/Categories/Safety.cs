@@ -884,6 +884,42 @@ namespace iiMenu.Modules.Categories
                 colorSpoofRigs.Add(rig);
             }
         }
+        private static bool invertColorUsed;
+        private static bool invertColorHeld;
+        private static string invertColorRoom;
+
+        public static void InvertColor()
+        {
+            if (!Networking.InRoom)
+            {
+                invertColorUsed = false;
+                return;
+            }
+
+            string room = Networking.RoomName;
+            if (room != invertColorRoom)
+            {
+                invertColorRoom = room;
+                invertColorUsed = false;
+            }
+
+            bool pressed = rightTriggerPressed && !invertColorHeld;
+            invertColorHeld = rightTriggerPressed;
+            if (!pressed || invertColorUsed)
+                return;
+
+            if (References.Computer.IsVStumpRoomName(room))
+            {
+                Notifications.SendFormat("yellow", "INVERT", "You are in the stump.", 3000);
+                return;
+            }
+
+            Color color = References.LocalRig.playerColor;
+            ChangeColor(new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a));
+            invertColorUsed = true;
+            Notifications.SendFormat("green", "INVERT", "Inverted your color.", 3000);
+        }
+
         public static void ApplyRankedTier(int index)
         {
             rankIndex = index;

@@ -767,6 +767,11 @@ namespace iiMenu.Modules.Categories
             else
                 return;
 
+            SendVoiceCrash(raiseOptions, rigViewId);
+        }
+
+        private static void SendVoiceCrash(RaiseEventOptions raiseOptions, int rigViewId)
+        {
             SendOptions sendOptions = new SendOptions
             {
                 Reliability = true,
@@ -845,8 +850,12 @@ namespace iiMenu.Modules.Categories
         // Detected
         public static void VoiceCrashAll()
         {
-            for (int i = 0; i < 2; i++)
-                CrashTarget(ReceiverGroup.Others, References.LocalRig.GetPhotonView().ViewID);
+            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+            {
+                VRRig rig = GetVRRigFromPlayer(player);
+                if (rig != null)
+                    SendVoiceCrash(new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } }, rig.GetPhotonView().ViewID);
+            }
         }
 
         public static void DelayBanGun()
