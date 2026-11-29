@@ -22,6 +22,7 @@
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Modules;
+using iiMenu.Frontend.Colors;
 using Photon.Pun;
 using System;
 using System.Collections.Generic;
@@ -118,6 +119,13 @@ namespace iiMenu.Libraries.Networking
             Flag(9, scaleWithPlayer);
             Flag(10, wristMenu);
             Flag(11, oneHand || joystickMenu || barkMenu);
+            Flag(12, dynamicGradients);
+            Flag(13, outlineMenu);
+            Flag(14, roundMenu);
+            Flag(15, animatedTitle);
+            Flag(16, disableDisconnectButton);
+            Flag(17, disablePageButtons || pageScrolling);
+            Flag(18, swapButtonColors);
 
             return string.Join(";",
                 flags.ToString(CultureInfo.InvariantCulture),
@@ -129,7 +137,42 @@ namespace iiMenu.Libraries.Networking
                 HexColor(buttonColors[1]),
                 HexColor(textColors[0]),
                 HexColor(textColors[1]),
-                HexColor(textColors[2]));
+                HexColor(textColors[2]),
+                pageButtonType.ToString(CultureInfo.InvariantCulture),
+                roundingAmount.ToString("0.##", CultureInfo.InvariantCulture),
+                menuOutlineAmount.ToString("0.##", CultureInfo.InvariantCulture),
+                EncodeGradient(outlineMenuGradient),
+                EncodeGradient(menuBackgroundColor),
+                EncodeGradient(buttonColors[0]),
+                EncodeGradient(buttonColors[1]),
+                EncodeGradient(textColors[0]),
+                EncodeGradient(textColors[1]),
+                EncodeGradient(textColors[2]));
+        }
+
+        // "n", "r" (rainbow) or "p" (pastel rainbow), then the colors of the gradient.
+        private static string EncodeGradient(ExtGradient gradient)
+        {
+            if (gradient == null) return "";
+
+            char mode = gradient.rainbow ? 'r' : gradient.pastelRainbow ? 'p' : 'n';
+            List<string> colors = new List<string>();
+
+            if (mode == 'n' && (gradient.epileptic || gradient.copyRigColor || gradient.customColor != null))
+            {
+                string flat = HexColor(gradient);
+                colors.Add(flat);
+                colors.Add(flat);
+            }
+            else
+                for (int i = 0; i < gradient.colors.Length && i < 8; i++)
+                {
+                    Color color = gradient.colors[i].color;
+                    if (gradient.transparent) color.a = 0f;
+                    colors.Add(ColorUtility.ToHtmlStringRGBA(color));
+                }
+
+            return mode + ":" + string.Join("|", colors);
         }
 
         private static void SetShared(Hashtable value)
@@ -206,6 +249,12 @@ namespace iiMenu.Libraries.Networking
             public TextMeshPro fps;
             public Hashtable source;
             public readonly Dictionary<int, Material> materials = new Dictionary<int, Material>();
+            public readonly List<KeyValuePair<Renderer, ExtGradient>> animatedCubes = new List<KeyValuePair<Renderer, ExtGradient>>();
+            public readonly List<KeyValuePair<TextMeshPro, ExtGradient>> animatedTexts = new List<KeyValuePair<TextMeshPro, ExtGradient>>();
+            public float rounding = 1f;
+            public float outlineAmount = 1f;
+            public int animatedTitleLength = -1;
+            public VRRig rig;
 
             public string template;
             public string category;
@@ -335,7 +384,9 @@ namespace iiMenu.Libraries.Networking
 
                 try
                 {
-                    remoteMenus[rig] = Build(table);
+                    RemoteMenu built = Build(table);
+                    built.rig = rig;
+                    remoteMenus[rig] = built;
                 }
                 catch (Exception swallowed)
                 {
@@ -392,6 +443,36 @@ namespace iiMenu.Libraries.Networking
         private static Color ParseColor(string[] fields, int index, Color fallback) =>
             index < fields.Length && ColorUtility.TryParseHtmlString("#" + fields[index], out Color color) ? color : fallback;
 
+        private static ExtGradient ParseGradient(string[] fields, int index)
+        {
+            if (index >= fields.Length) return null;
+
+            string field = fields[index];
+            if (field.Length < 3 || field[1] != ':') return null;
+
+            List<GradientColorKey> keys = new List<GradientColorKey>();
+            string[] hexes = field.Substring(2).Split('|');
+            for (int i = 0; i < hexes.Length && i < 8; i++)
+                if (ColorUtility.TryParseHtmlString("#" + hexes[i], out Color color))
+                    keys.Add(new GradientColorKey(color, 0f));
+
+            if (keys.Count == 0) return null;
+            if (keys.Count == 1) keys.Add(keys[0]);
+
+            for (int i = 0; i < keys.Count; i++)
+                keys[i] = new GradientColorKey(keys[i].color, (float)i / (keys.Count - 1));
+
+            return new ExtGradient
+            {
+                rainbow = field[0] == 'r',
+                pastelRainbow = field[0] == 'p',
+                colors = keys.ToArray()
+            };
+        }
+
+        private static Color Sample(ExtGradient gradient, Color fallback) =>
+            gradient == null ? fallback : gradient.GetCurrentColor();
+
         private static Material GetMaterial(RemoteMenu remote, Color color)
         {
             int key = ((Color32)color).r | ((Color32)color).g << 8 | ((Color32)color).b << 16 | ((Color32)color).a << 24;
@@ -415,18 +496,40 @@ namespace iiMenu.Libraries.Networking
             return material;
         }
 
-        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color)
+        // With Outline Menu a slightly bigger cube sits behind, and with Round Menu both use the rounded mesh. Same as the real menu.
+        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color, ExtGradient gradient = null, Color? outlineColor = null, ExtGradient outlineGradient = null)
+        {
+            if (remote.Has(13))
+                CreateCube(remote, position, scale + new Vector3(-0.01f, 0.01f, 0.0075f) * remote.outlineAmount, 0.024f, outlineColor ?? color, outlineGradient);
+
+            CreateCube(remote, position, scale, 0.02f, color, gradient);
+        }
+
+        private static void CreateCube(RemoteMenu remote, Vector3 position, Vector3 scale, float bevel, Color color, ExtGradient gradient)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(cube.GetComponent<BoxCollider>());
 
             cube.transform.SetParent(remote.layout, false);
             cube.transform.localPosition = position;
-            cube.transform.localScale = scale;
-            cube.GetComponent<Renderer>().sharedMaterial = GetMaterial(remote, color);
+
+            if (remote.Has(14))
+            {
+                bevel *= remote.rounding;
+                cube.transform.localScale = Vector3.one;
+                cube.GetComponent<MeshFilter>().sharedMesh = Frontend.Core.GetRoundedMenuMesh(scale.x / 2f, scale.y / 2f, scale.z / 2f, bevel * 1.275f, bevel);
+            }
+            else
+                cube.transform.localScale = scale;
+
+            Renderer renderer = cube.GetComponent<Renderer>();
+            renderer.sharedMaterial = GetMaterial(remote, Sample(gradient, color));
+
+            if (gradient != null && !gradient.IsFlat())
+                remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(renderer, gradient));
         }
 
-        private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color)
+        private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color, RemoteMenu remote = null, ExtGradient gradient = null)
         {
             TextMeshPro label = new GameObject("Text").AddComponent<TextMeshPro>();
             label.transform.SetParent(canvas, false);
@@ -446,13 +549,20 @@ namespace iiMenu.Libraries.Networking
             rect.localPosition = position;
             rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
+            if (gradient != null && remote != null)
+            {
+                label.color = Sample(gradient, color);
+                if (!gradient.IsFlat())
+                    remote.animatedTexts.Add(new KeyValuePair<TextMeshPro, ExtGradient>(label, gradient));
+            }
+
             return label;
         }
 
         // Mirrors Menu.CreateMenu: same layout object, same sizes, same positions, so it matches the real menu.
         private static RemoteMenu Build(Hashtable table)
         {
-            string[] prefs = ReadString(table, "prefs", 160).Split(';');
+            string[] prefs = ReadString(table, "prefs", 900).Split(';');
             int flagsValue = prefs.Length > 0 && int.TryParse(prefs[0], out int parsedFlags) ? parsedFlags : 0;
             int pageSize = prefs.Length > 1 && int.TryParse(prefs[1], out int parsedSize) ? Mathf.Clamp(parsedSize, 1, 30) : 8;
             int offsetRows = prefs.Length > 2 && int.TryParse(prefs[2], out int parsedOffset) ? Mathf.Clamp(parsedOffset, 0, 8) : 0;
@@ -465,6 +575,19 @@ namespace iiMenu.Libraries.Networking
             Color textOff = ParseColor(prefs, 8, titleText);
             Color textOn = ParseColor(prefs, 9, titleText);
 
+            int pageButtons = prefs.Length > 10 && int.TryParse(prefs[10], out int parsedPageButtons) ? parsedPageButtons : 1;
+            float rounding = prefs.Length > 11 && float.TryParse(prefs[11], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedRounding) ? Mathf.Clamp(parsedRounding, 0f, 5f) : 1f;
+            float outlineAmount = prefs.Length > 12 && float.TryParse(prefs[12], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedOutline) ? Mathf.Clamp(parsedOutline, 0f, 5f) : 1f;
+
+            bool dynamic = true;
+            ExtGradient outlineGradient = dynamic ? ParseGradient(prefs, 13) : null;
+            ExtGradient backgroundGradient = dynamic ? ParseGradient(prefs, 14) : null;
+            ExtGradient buttonOffGradient = dynamic ? ParseGradient(prefs, 15) : null;
+            ExtGradient buttonOnGradient = dynamic ? ParseGradient(prefs, 16) : null;
+            ExtGradient titleGradient = dynamic ? ParseGradient(prefs, 17) : null;
+            ExtGradient textOffGradient = dynamic ? ParseGradient(prefs, 18) : null;
+            ExtGradient textOnGradient = dynamic ? ParseGradient(prefs, 19) : null;
+
             RemoteMenu remote = new RemoteMenu
             {
                 source = table,
@@ -473,8 +596,12 @@ namespace iiMenu.Libraries.Networking
                 template = ReadString(table, "name", MaxNameLength),
                 category = ReadString(table, "cat", MaxNameLength),
                 page = ReadInt(table, "page", 0, 999, 0),
-                pages = ReadInt(table, "pages", 1, 999, 1)
+                pages = ReadInt(table, "pages", 1, 999, 1),
+                rounding = rounding,
+                outlineAmount = outlineAmount
             };
+
+            bool swapColors = remote.Has(18);
 
             bool thin = remote.Has(2);
             bool stretch = remote.Has(3);
@@ -490,17 +617,17 @@ namespace iiMenu.Libraries.Networking
 
             Vector3 backgroundScale = thin ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
             backgroundScale.z += stretchLength;
-            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background);
+            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background, backgroundGradient, buttonOff, outlineGradient ?? buttonOffGradient);
 
             Transform canvas = new GameObject("Canvas").transform;
             canvas.SetParent(remote.layout, false);
             canvas.localScale = new Vector3(1f / 0.1f, 1f / 0.3f, 1f / 0.3825f);
 
             if (!remote.Has(6))
-                remote.title = AddText(canvas, "", new Vector3(0.06f, 0f, 0.165f), new Vector2(0.28f, 0.05f), titleText);
+                remote.title = AddText(canvas, "", new Vector3(0.06f, 0f, 0.165f), new Vector2(0.28f, 0.05f), titleText, remote, titleGradient);
 
             if (!remote.Has(8))
-                remote.fps = AddText(canvas, "", new Vector3(0.06f, 0f, remote.Has(6) ? 0.175f : 0.135f), new Vector2(0.28f, 0.02f), titleText);
+                remote.fps = AddText(canvas, "", new Vector3(0.06f, 0f, remote.Has(6) ? 0.175f : 0.135f), new Vector2(0.28f, 0.02f), titleText, remote, titleGradient);
 
             string[] names = ReadLines(table, "btn", MaxButtons * (MaxButtonLength + 1));
             int enabledMask = ReadInt(table, "on", 0, int.MaxValue, 0);
@@ -518,12 +645,63 @@ namespace iiMenu.Libraries.Networking
                     AddCube(remote,
                         new Vector3(0.56f, 0f, 0.28f - offset),
                         thin ? new Vector3(0.09f, 0.9f, buttonSize * 0.8f) : new Vector3(0.09f, 1.3f, buttonSize * 0.8f),
-                        isEnabled ? buttonOn : buttonOff);
+                        isEnabled ? buttonOn : buttonOff,
+                        isEnabled ? buttonOnGradient : buttonOffGradient,
+                        isEnabled ? buttonOff : buttonOn,
+                        outlineGradient ?? (isEnabled ? buttonOffGradient : buttonOnGradient));
 
                 AddText(canvas, names[i],
                     new Vector3(0.064f, 0f, 0.111f - offset / 2.6f),
                     new Vector2(0.2f, 0.03f * (buttonSize / 0.1f)),
-                    isEnabled ? textOn : textOff);
+                    isEnabled ? textOn : textOff, remote, isEnabled ? textOnGradient : textOffGradient);
+            }
+
+            // Disconnect sits above the first row, and the page buttons follow the layout the user picked.
+            Color pageFill = swapColors ? buttonOn : buttonOff;
+            Color pageOutline = swapColors ? buttonOff : buttonOn;
+            ExtGradient pageFillGradient = swapColors ? buttonOnGradient : buttonOffGradient;
+            ExtGradient pageOutlineGradient = outlineGradient ?? (swapColors ? buttonOffGradient : buttonOnGradient);
+
+            void SpecialButton(string label, Vector3 scale, Vector3 position, Vector3 textPosition, Vector2? textSize = null)
+            {
+                AddCube(remote, position, scale, pageFill, pageFillGradient, pageOutline, pageOutlineGradient);
+                AddText(canvas, label, textPosition, textSize ?? new Vector2(0.2f, 0.03f), textOff, remote, textOffGradient);
+            }
+
+            Vector3 rowScale = thin ? new Vector3(0.09f, 0.9f, buttonSize * 0.8f) : new Vector3(0.09f, 1.3f, buttonSize * 0.8f);
+
+            if (!remote.Has(16))
+                SpecialButton("Disconnect", rowScale, new Vector3(0.56f, 0f, 0.28f + 0.3f), new Vector3(0.064f, 0f, 0.111f + 0.3f / 2.6f), new Vector2(0.2f, 0.03f * (buttonSize / 0.1f)));
+
+            if (!remote.Has(17))
+            {
+                bool hideTitle = remote.Has(6);
+                switch (pageButtons)
+                {
+                    case 1:
+                        SpecialButton("<", new Vector3(0.09f, 0.2f, 0.9f + stretchLength), new Vector3(0.56f, thin ? 0.65f : 0.9f, -stretchLength / 2f), new Vector3(0.064f, thin ? 0.195f : 0.267f, -stretchLength / 2f / 2.6f));
+                        SpecialButton(">", new Vector3(0.09f, 0.2f, 0.9f + stretchLength), new Vector3(0.56f, thin ? -0.65f : -0.9f, -stretchLength / 2f), new Vector3(0.064f, thin ? -0.195f : -0.267f, -stretchLength / 2f / 2.6f));
+                        break;
+
+                    case 2:
+                        SpecialButton("<", rowScale, new Vector3(0.56f, 0f, 0.28f - distance * (offsetRows - 2)), new Vector3(0.064f, 0f, 0.109f - distance * (offsetRows - 2) / 2.55f));
+                        SpecialButton(">", rowScale, new Vector3(0.56f, 0f, 0.28f - distance * (offsetRows - 1)), new Vector3(0.064f, 0f, 0.109f - distance * (offsetRows - 1) / 2.55f));
+                        break;
+
+                    case 5:
+                        SpecialButton("<", new Vector3(0.09f, hideTitle ? 0.1f : 0.3f, 0.05f), new Vector3(0.56f, (thin ? 0.299f : 0.499f) + (hideTitle ? 0.1f : 0f), 0.355f + (hideTitle ? 0.1f : 0f)), new Vector3(0.064f, (thin ? 0.09f : 0.15f) + (hideTitle ? 0.035f : 0f), 0.135f + (hideTitle ? 0.0375f : 0f)));
+                        SpecialButton(">", new Vector3(0.09f, hideTitle ? 0.1f : 0.3f, 0.05f), new Vector3(0.56f, (thin ? -0.299f : -0.499f) - (hideTitle ? 0.1f : 0f), 0.355f + (hideTitle ? 0.1f : 0f)), new Vector3(0.064f, (thin ? -0.09f : -0.15f) - (hideTitle ? 0.035f : 0f), 0.135f + (hideTitle ? 0.0375f : 0f)));
+                        break;
+
+                    case 6:
+                        {
+                            Vector3 previousPosition = new Vector3(0.56f, thin ? 0.450f : 0.7f, -0.58f - stretchLength);
+                            Vector3 previousText = new Vector3(0.064f, thin ? 0.35f / 2.6f : 0.54444444444f / 2.6f, (-0.58f - stretchLength) / 2.7f);
+                            SpecialButton("<", new Vector3(0.09f, 0.102f, 0.08f), previousPosition, previousText, new Vector2(0.03f, 0.03f));
+                            SpecialButton(">", new Vector3(0.09f, 0.102f, 0.08f), previousPosition - new Vector3(0f, 0.16f, 0f), previousText - new Vector3(0f, 0.0475f, 0f), new Vector2(0.03f, 0.03f));
+                            break;
+                        }
+                }
             }
 
             RefreshLabels(remote, null);
@@ -547,7 +725,7 @@ namespace iiMenu.Libraries.Networking
 
         private static void RefreshLabels(RemoteMenu remote, VRRig rig)
         {
-            if (remote.title != null)
+            if (remote.title != null && !remote.Has(15))
                 remote.title.text = FormatName(remote, rig) + (remote.Has(7) ? "" : $" {remote.page + 1}");
 
             if (remote.fps != null)
@@ -619,9 +797,52 @@ namespace iiMenu.Libraries.Networking
         }
 
         // After the rigs have moved this frame, so the menu does not trail behind the hand.
+        private static readonly MaterialPropertyBlock cubeBlock = new MaterialPropertyBlock();
+        private float nextAnimate;
+
+        private void Animate()
+        {
+            if (Time.time < nextAnimate) return;
+            nextAnimate = Time.time + 0.05f;
+
+            foreach (KeyValuePair<VRRig, RemoteMenu> pair in remoteMenus)
+            {
+                RemoteMenu remote = pair.Value;
+                if (remote.root == null) continue;
+
+                foreach (KeyValuePair<Renderer, ExtGradient> cube in remote.animatedCubes)
+                {
+                    if (cube.Key == null) continue;
+
+                    Color color = cube.Value.GetCurrentColor();
+                    cubeBlock.SetColor("_BaseColor", color);
+                    cubeBlock.SetColor("_Color", color);
+                    cube.Key.SetPropertyBlock(cubeBlock);
+                }
+
+                foreach (KeyValuePair<TextMeshPro, ExtGradient> label in remote.animatedTexts)
+                    if (label.Key != null)
+                        label.Key.color = label.Value.GetCurrentColor();
+
+                if (remote.title != null && remote.Has(15))
+                {
+                    string target = Strings.NoRichtextTags(FormatName(remote, pair.Key));
+                    int length = (int)Mathf.PingPong(Time.time / 0.25f, target.Length);
+                    if (length != remote.animatedTitleLength)
+                    {
+                        remote.animatedTitleLength = length;
+                        remote.title.text = length > 0 ? target.Substring(0, length) : "";
+                    }
+                }
+            }
+        }
+
         private void LateUpdate()
         {
             try { UpdateIcons(); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            try { Animate(); }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             foreach (KeyValuePair<VRRig, RemoteMenu> pair in remoteMenus)

@@ -1364,7 +1364,7 @@ result = result.Where(b => b.legal || b.label);
         }
 
         // A rounded-rectangle prism along X in layout space, with the texture laid across the whole face like on the plain cube.
-        private static Mesh GetRoundedMenuMesh(float halfX, float halfY, float halfZ, float radiusY, float radiusZ)
+        internal static Mesh GetRoundedMenuMesh(float halfX, float halfY, float halfZ, float radiusY, float radiusZ)
         {
             string key = $"{halfX:F4}|{halfY:F4}|{halfZ:F4}|{radiusY:F4}|{radiusZ:F4}";
             if (roundedMenuMeshes.TryGetValue(key, out Mesh cached) && cached != null)

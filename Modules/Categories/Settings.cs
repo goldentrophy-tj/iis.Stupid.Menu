@@ -2669,13 +2669,15 @@ namespace iiMenu.Modules.Categories
                 {
                     PlainMaterial(key.GetComponent<Renderer>());
                     key.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
-                    FollowMenuSettings(key);
                 }
 
+                // The outline and round copies are added to the same group as the keys, so the keys are collected first.
+                // Styling them in the first pass above made the second pass treat the copies as keys and outline them again.
                 IEnumerable<GameObject> keys = new[] { "Numbers", "Letters", "Special", "Seperate" }
                     .Select(name => VRKeyboard.transform.Find(name))
                     .Where(t => t != null)
-                    .SelectMany(t => t.Children());
+                    .SelectMany(t => t.Children())
+                    .ToList();
 
                 foreach (GameObject key in keys)
                 {
