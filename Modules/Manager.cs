@@ -2675,8 +2675,11 @@ namespace iiMenu.Modules
                 new Module { name = "Projectile Blind Gun", method = Projectile.ProjectileBlindGun, toolTip = "Blinds whoever your hand desires using the egg projectiles."},
                 new Module { name = "Projectile Blind All", enableMethod = Projectile.ProjectileBlindAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Blinds everybody in the room using the egg projectiles."},
 
-                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the firework projectiles."},
-                new Module { name = "Projectile Lag All", enableMethod = Projectile.ProjectileLagAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Lags everybody in the room using the firework projectiles."},
+                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
+                new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
+                
+                new Module { name = "Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
+                new Module { name = "Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
 
                 new Module { name = "Projectile Nuke Gun", method = Projectile.ProjectileNukeGun, toolTip = "Spawns a lot of projectiles airstriking from the sky at wherever your hand desires."},
 

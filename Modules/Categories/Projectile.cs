@@ -23,8 +23,6 @@ using ExitGames.Client.Photon;
 using GorillaExtensions;
 using GorillaTag.Cosmetics;
 using GorillaTag.CosmeticSystem;
-using Photon.Pun;
-using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
@@ -32,6 +30,8 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Rigs;
+using Photon.Pun;
+using Photon.Realtime;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -1088,41 +1088,30 @@ namespace iiMenu.Modules.Categories
 
         public static void ProjectileLagAll()
         {
-            ViewSerialization.OverrideSerialization = () =>
-            {
-                if (Networking.InRoom)
-                {
-                    MassSerialize(true, new[] { References.LocalRig.GetPhotonView() });
-
-                    Vector3 archivePos = References.LocalRig.transform.position;
-
-                    foreach (NetPlayer Player in ManagerRegistry.NetworkSystem.PlayerListOthers)
-                    {
-                        VRRig rig = GetVRRigFromPlayer(Player);
-                        References.LocalRig.transform.position = rig.transform.position - Vector3.one * 3f;
-
-                        SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { Player.ActorNumber } });
-
-                        SendProjectile(FindProjectile("Balloon Animal"), rig.headMesh.transform.position + new Vector3(0f, 0.1f, 0f) + rig.headMesh.transform.forward * -0.7f, new Vector3(0f, 15f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
-                    }
-
-                    RPCProtection();
-
-                    References.LocalRig.enabled = true;
-
-                    References.LocalRig.transform.position = archivePos;
-
-                    return false;
-                }
-
-                return true;
-            };
+            SendProjectile(FindProjectile("Balloon Animal"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
         }
 
         public static void ProjectileLagPlayer(NetPlayer player)
         {
-            VRRig rig = GetVRRigFromPlayer(player);
-            SendProjectile(FindProjectile("Balloon Animal"), rig.headMesh.transform.position + new Vector3(0f, 0.1f, 0f) + rig.headMesh.transform.forward * -0.7f, new Vector3(0f, 15f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
+            SendProjectile(FindProjectile("Balloon Animal"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
+        }
+
+        public static void ProjectileCrashGun()
+        {
+            GunLibrary.Target(lockTarget =>
+            {
+                ProjectileCrashPlayer(lockTarget);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        public static void ProjectileCrashAll()
+        {
+            SendProjectile(FindProjectile("Popcorn Ball"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
+        }
+
+        public static void ProjectileCrashPlayer(VRRig rig)
+        {
+            SendProjectile(FindProjectile("Popcorn Ball"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
         }
 
         public static void ProjectileLagPlayer(VRRig player) => ProjectileLagPlayer(GetPlayerFromVRRig(player));
