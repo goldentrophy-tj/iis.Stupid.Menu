@@ -2675,12 +2675,6 @@ namespace iiMenu.Modules
                 new Module { name = "Projectile Blind Gun", method = Projectile.ProjectileBlindGun, toolTip = "Blinds whoever your hand desires using the egg projectiles."},
                 new Module { name = "Projectile Blind All", enableMethod = Projectile.ProjectileBlindAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Blinds everybody in the room using the egg projectiles."},
 
-                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
-                new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
-                
-                new Module { name = "Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
-                new Module { name = "Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
-
                 new Module { name = "Projectile Nuke Gun", method = Projectile.ProjectileNukeGun, toolTip = "Spawns a lot of projectiles airstriking from the sky at wherever your hand desires."},
 
                 new Module { name = $"Projectile Rain {Bracket("green", "T")}", method = Projectile.ProjectileRain, toolTip = "Rains projectiles around you when holding <color=green>trigger</color>.", settings = "Change Projectile"},
@@ -2790,7 +2784,12 @@ namespace iiMenu.Modules
                 new Module { name = "Barrel Fling Towards All", method = Overpowered.BarrelFlingTowardsAll, isTogglable = false, toolTip = "Flings everyone in the room towards you with a barrel." },
                 new Module { name = "Barrel Punch Mod", method = Overpowered.BarrelPunchMod, isTogglable = false, toolTip = "Punches anyone near your hands with a barrel." },
 
-                
+                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
+                new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
+
+                new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
+                new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
+
                 new Module { name = "Delay Ban Gun", method = Overpowered.DelayBanGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans whoever your hand desires."},
                 new Module { name = "Delay Ban All", enableMethod = Overpowered.DelayBanAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans everyone in the room."},
 

@@ -3255,12 +3255,6 @@ namespace iiMenu.Modules.Categories
                     toolTip = $"Blinds {targetName} using the egg projectiles."
                 },
                 new Module {
-                    name = "Projectile Lag Player",
-                    displayName = $"Projectile Lag {targetName}",
-                    method =() => Projectile.ProjectileLagPlayer(player),
-                    toolTip = $"Lags {targetName} using the firework projectiles."
-                },
-                new Module {
                     name = "Lag Player",
                     displayName = $"Lag {targetName}",
                     method =() => Overpowered.LagPlayer(player),

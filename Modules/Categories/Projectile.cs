@@ -1078,22 +1078,25 @@ namespace iiMenu.Modules.Categories
 
         public static void ProjectileBlindPlayer(VRRig player) => ProjectileBlindPlayer(GetPlayerFromVRRig(player));
 
+        public static Vector3 MagicPosition = new Vector3(-25.85061f, 3.780007f, -52.97449f);
+        public static Vector3 MagicDirection = new Vector3(0.96758100f, 0.04693102f, -0.24816223f) * 30f;
+
         public static void ProjectileLagGun()
         {
             GunLibrary.Target(lockTarget =>
             {
-                ProjectileLagPlayer(lockTarget);
+                ProjectileLagPlayer(lockTarget.GetPlayer());
             }, new GunLibrary.GunSettings { locks = true });
         }
 
         public static void ProjectileLagAll()
         {
-            SendProjectile(FindProjectile("Balloon Animal"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
+            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
         }
 
         public static void ProjectileLagPlayer(NetPlayer player)
         {
-            SendProjectile(FindProjectile("Balloon Animal"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
+            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
         }
 
         public static void ProjectileCrashGun()
@@ -1106,15 +1109,15 @@ namespace iiMenu.Modules.Categories
 
         public static void ProjectileCrashAll()
         {
-            SendProjectile(FindProjectile("Popcorn Ball"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
+            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
+            SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
         }
 
         public static void ProjectileCrashPlayer(VRRig rig)
         {
-            SendProjectile(FindProjectile("Popcorn Ball"), new Vector3(-64.37868f, 11.79723f, -80.8017f), new Vector3(0f, 0f, 0f), Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
+            SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
+            SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
         }
-
-        public static void ProjectileLagPlayer(VRRig player) => ProjectileLagPlayer(GetPlayerFromVRRig(player));
 
         public static void ProjectileNukeGun()
         {
