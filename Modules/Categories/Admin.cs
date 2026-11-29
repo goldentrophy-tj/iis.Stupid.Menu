@@ -299,9 +299,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
-                // platform staff see players of every mod in the room: show the mod that player actually runs
-                string modName = userMods.TryGetValue(rig.Creator.UserId, out string theirMod) ? theirMod : ConsoleU.Loader.GetTenantName();
-                tmp.text = string.IsNullOrEmpty(modName) ? "Menu User" : modName;
+                tmp.text = userMods != null && userMods.TryGetValue(rig.Creator.UserId, out string theirMod) && !string.IsNullOrEmpty(theirMod) ? theirMod : "Menu User";
                 if (role == "staff" || role == "admin")
                     tmp.text += "\n<size=60%>" + (role == "staff" ? "Console Staff" : "Console Admin") + "</size>";
                 tmp.color = rig.playerColor;
@@ -317,6 +315,8 @@ namespace iiMenu.Modules.Categories
                 tag.transform.Rotate(0f, 180f, 0f);
             }
         }
+
+        //credits @.kingofcode1 (1519954787775549480)
 
         public static void DisableMenuUserNameTags()
         {

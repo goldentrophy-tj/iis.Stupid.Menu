@@ -6615,6 +6615,73 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in Players.ActiveRigs)
                 rig.transform.localScale = Vector3.one;
         }
+
+        private static readonly HashSet<VRRig> goompsHidden = new HashSet<VRRig>();
+        private static float goompsRadius = 0.65f;
+
+        public static void SetGOOMPSRadius(int v) =>
+            goompsRadius = v / 20f;
+
+        private static void SetGOOMPSVisibility(VRRig rig, bool visible)
+        {
+            if (rig == null)
+                return;
+
+            rig.mainSkin.enabled = visible;
+            rig.muted = !visible && Manager.GetIndex("GOOMPS Mute Intruders").enabled == true;
+
+            Transform chest = rig.transform.Find("rig/body_pivot/gorillachest");
+            if (chest != null)
+                chest.gameObject.SetActive(visible);
+
+            Transform face = rig.transform.Find("rig/head/gorillaface");
+            if (face != null)
+                face.gameObject.SetActive(visible);
+        }
+
+        public static void GOOMPS()
+        {
+            VRRig local = References.LocalRig;
+            if (local == null)
+                return;
+
+            foreach (VRRig rig in goompsHidden.ToList())
+            {
+                if (rig == null || !Players.ActiveRigs.Contains(rig))
+                {
+                    SetGOOMPSVisibility(rig, true);
+                    goompsHidden.Remove(rig);
+                }
+            }
+
+            bool noise = Manager.GetIndex("GOOMPS Hide Noise").enabled == true;
+            Vector3 origin = local.transform.position;
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig.isLocal)
+                    continue;
+
+                bool inside = Vector3.Distance(rig.transform.position, origin) < goompsRadius;
+
+                if (inside && goompsHidden.Add(rig))
+                {
+                    SetGOOMPSVisibility(rig, false);
+                    if (noise)
+                        local.tagSound.PlayOneShot(local.clipToPlay[5]);
+                }
+                else if (!inside && goompsHidden.Remove(rig))
+                    SetGOOMPSVisibility(rig, true);
+            }
+        }
+
+        public static void DisableGOOMPS()
+        {
+            foreach (VRRig rig in goompsHidden)
+                SetGOOMPSVisibility(rig, true);
+
+            goompsHidden.Clear();
+        }
         #endregion
     }
 }

@@ -1391,7 +1391,7 @@ namespace iiMenu.Modules
                 new Module { name = "Long Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room long, client sided."},
                 new Module { name = "Flat Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Flattens every rig in the room, client sided."},
                 new Module { name = "2D Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Turns every rig in the room 2D, client sided."},
-
+                new Module { name = "Personal Space", aliases = new[] { "Get Out Of My Personal Space", "Hide Nearby Players" }, method = () => Visual.GOOMPS(), disableMethod = () => Visual.DisableGOOMPS(), toolTip = "Hides players that get too close to you. Credits to BzzzThe18th for the original mod. And .kingofcode1 for this mod"},
                 new Module { name = "Remove Blindfold", method = Visual.RemoveBlindfold, toolTip = "Disables the blindfold in the prop hunt map."},
 
                 new Module { name = "Core ESP", method = Visual.CoreESP, toolTip = "Puts dots on your screen at where all of the cores in the ghost reactor map are."},
@@ -2994,6 +2994,9 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Breadcrumb Length", 1, 30, 10, Visual.ApplyBreadcrumbLength, v => v + "s", "Changes how many seconds breadcrumb trails last. 10s is the default.", legal: true),
                 new Module { name = "Follow Menu Theme", toolTip = "Makes visual mods match the theme of the menu, rather than the color of the player.", legal = true},
                 new Module { name = "Follow Player Colors", toolTip = "Makes the infection tracers appear their normal color instead of orange for tagged players.", legal = true},
+                ButtonHelper.CreateNumeric("GOOMPS Radius", 1, 40, 13, Visual.SetGOOMPSRadius, v => (v / 20f).ToString("0.00") + "m", "Changes how close a player has to get before GOOMPS hides them."),
+                new Module { name = "GOOMPS Hide Noise", toolTip = "Plays a sound when GOOMPS hides someone."},
+                new Module { name = "GOOMPS Mute Intruders", toolTip = "Mutes players while GOOMPS is hiding them."},
                 ButtonHelper.CreateNumeric("Change Visual Transparency", 1, 10, 10, Visual.ApplyVisualTransparency, v => (v * 10) + "%", "Changes how opaque visual mods are. 100% is fully solid.", legal: true),
                 new Module { name = "Nametag Chams", enableMethod =() => Visual.nameTagChams = true, disableMethod =() => Visual.nameTagChams = false, toolTip = "Make name tags show through objects."},
                 new Module { name = "Anchor Name Tags", enableMethod =() => Visual.anchorNameTag = true, disableMethod =() => Visual.anchorNameTag = false, toolTip = "Anchors nametags to the player's rig instead of the head.", legal = true},
@@ -3257,6 +3260,7 @@ namespace iiMenu.Modules
                 new Module { name = "KyleTheScientist", method =() => Files.Start("https://github.com/KyleTheScientist"), isTogglable = false, toolTip = "KyleTheScientist gave me the idea to add \"Bark Fly\" to the menu and helped me create and use asset bundles.", legal = true},
                 new Module { name = "Gorilla Dev", method =() => Files.Start("https://github.com/GorillerDev"), isTogglable = false, toolTip = $"Gorilla Dev gave me the idea to add \"Anti Report {Bracket("green", "Oculus")}\" to the menu."},
                 new Module { name = "EyeCantSee", method =() => Files.Start("https://github.com/charlottebutson-pixel"), isTogglable = false, toolTip = "EyeCantSee has pushed minor optimizations and features to the menu."},
+                new Module { name = "Deez", method =() => Files.Start("https://git.deez.uk/Deez"), isTogglable = false, toolTip = "Deez has pushed minor optimizations and features to the menu."},
 
                 new Module { name = "GPL v3", method =() => Files.Start("https://www.gnu.org/licenses/gpl-3.0.html"), isTogglable = false, toolTip = "The GNU General Public License Version 3 is the license that my menu uses. It proveides a \"free, copyleft license for software and other kinds of works.\"", legal = true},
             },
