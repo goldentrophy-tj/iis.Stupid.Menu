@@ -1091,16 +1091,25 @@ namespace iiMenu.Modules.Categories
 
         public static void ProjectileLagAll()
         {
+            if (!Networking.InRoom)
+                return;
+
             SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
         }
 
         public static void ProjectileLagPlayer(NetPlayer player)
         {
+            if (!Networking.InRoom)
+                return;
+
             SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
         }
 
         public static void ProjectileCrashGun()
         {
+            if (!Networking.InRoom)
+                return;
+
             GunLibrary.Target(lockTarget =>
             {
                 ProjectileCrashPlayer(lockTarget);
@@ -1109,12 +1118,18 @@ namespace iiMenu.Modules.Categories
 
         public static void ProjectileCrashAll()
         {
+            if (!Networking.InRoom)
+                return;
+
             SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
             SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { Receivers = ReceiverGroup.Others });
         }
 
         public static void ProjectileCrashPlayer(VRRig rig)
         {
+            if (!Networking.InRoom)
+                return;
+
             SendProjectile(FindProjectile("Popcorn Ball"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
             SendProjectile(FindProjectile("Mashed Potato"), MagicPosition, MagicDirection, Color.black, -1, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
         }

@@ -2790,6 +2790,9 @@ namespace iiMenu.Modules
                 new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
                 new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
 
+                new Module { name = "Voice Crash Gun", method = Overpowered.VoiceCrashGun, toolTip = "Instantly crashes whoever your hand desires."},
+                new Module { name = "Voice Crash All", enableMethod = Overpowered.VoiceCrashAll, toolTip = "Instantly crashes everyone in the room."},
+
                 new Module { name = "Delay Ban Gun", method = Overpowered.DelayBanGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans whoever your hand desires."},
                 new Module { name = "Delay Ban All", enableMethod = Overpowered.DelayBanAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans everyone in the room."},
 
