@@ -26,11 +26,8 @@ namespace iiMenu
         public const string GUID = "org.iidk.gorillatag.iimenu";
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
-<<<<<<< HEAD
-        public const string BuildTimestamp = "2026-11-29T20:43:31Z";
-=======
-        public const string BuildTimestamp = "2026-11-29T21:03:02Z";
->>>>>>> 4be9c54fcca9860f532e5c98824af9423acc7b54
+        public const string BuildTimestamp = "2026-11-29T22:13:40Z";
+
 
         public const string Version = "2.0.0.0";
 

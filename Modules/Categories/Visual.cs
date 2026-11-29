@@ -1598,7 +1598,7 @@ namespace iiMenu.Modules.Categories
             Renderer renderer = cube.GetComponent<Renderer>();
             renderer.material = tapMat;
             renderer.material.mainTexture = (References.LocalRig.IsTagged() == rig.IsTagged()) ? tapTxt : warningTxt;
-            if (renderer.material.mainTexture == tapTxt)
+            if (renderer.material.mainTexture == tapTxt || renderer.material.mainTexture == warningTxt)
             {
                 renderer.material.mainTextureScale = new Vector2(1f, -1f);
                 renderer.material.mainTextureOffset = new Vector2(0f, 1f);
