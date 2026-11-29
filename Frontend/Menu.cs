@@ -405,7 +405,7 @@ namespace iiMenu.Frontend
                 component.localPosition = Vector3.zero;
                 component.sizeDelta = new Vector2(0.28f, 0.02f);
                 // The build label and watermark face backwards, so they follow the back of the menu as it gets thicker
-                float backShift = 0.1055f * (menuThickness - 1f);
+                float backShift = 0.0155f * (menuThickness - 1f);
                 component.localPosition = thinMenu ? new Vector3(0.04f - backShift, 0f, -0.17f - StretchLength / 2.6f) : new Vector3(0.04f - backShift, 0.07f, -0.17f - StretchLength / 2.6f);
                 component.localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f));
 
