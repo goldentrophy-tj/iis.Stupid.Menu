@@ -4946,12 +4946,25 @@ namespace iiMenu.Modules.Categories
                 return builder.ToString();
             }
 
+            private static float emoteVolume = 0.25f;
+
+            private static void ApplyEmoteVolume(int value)
+            {
+                emoteVolume = Mathf.Clamp(value, 0, 20) / 20f;
+                if (audioHost != null)
+                    audioHost.GetComponent<AudioSource>().volume = emoteVolume;
+                if (voiceClip != null)
+                    voiceClip.Volume = emoteVolume;
+            }
+
             public static Module[] BuildModules()
             {
                 List<Module> modules = new List<Module>
                 {
                     new Module { name = "Exit Fortnite Emotes", method = () => Manager.CurrentCategoryName = "Rig Mods", isTogglable = false, toolTip = "Returns you back to the rig mods." },
-                    new Module { name = "Stop Emote", method = StopCurrent, isTogglable = false, toolTip = "Stops the current emote." }
+                    new Module { name = "Stop Emote", method = StopCurrent, isTogglable = false, toolTip = "Stops the current emote." },
+                    Frontend.Classes.ButtonHelper.CreateNumeric("Emote Volume", 0, 20, 5, ApplyEmoteVolume,
+                        value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately.")
                 };
 
                 for (int i = 0; i < AllEmotes.Count; i++)
@@ -5213,7 +5226,7 @@ namespace iiMenu.Modules.Categories
                     GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
                 }
 
-                PlayUI(LoadSound("play"), 0.5f);
+                PlayUI(LoadSound("play"), emoteVolume);
 
                 kyle = spawned;
                 kyle.transform.position = rig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
@@ -5228,7 +5241,7 @@ namespace iiMenu.Modules.Categories
 
                 AudioClip sound = LoadSound(emote.sound);
                 AudioSource source = AudioOut;
-                source.volume = 0.5f;
+                source.volume = emoteVolume;
                 source.loop = emote.loop;
                 if (sound != null)
                 {
@@ -5246,7 +5259,10 @@ namespace iiMenu.Modules.Categories
                 {
                     voiceClip = Voices.Get().AudioClip(sound, true);
                     if (voiceClip != null)
+                    {
                         voiceClip.Looping = emote.loop;
+                        voiceClip.Volume = emoteVolume;
+                    }
                 }
 
                 emoteLooping = emote.loop;
