@@ -52,8 +52,7 @@ namespace iiMenu.Libraries.Networking
         }
 
         public static readonly Dictionary<VRRig, int> playerPing = new Dictionary<VRRig, int>();
-        // The delay of their packets is their trip up to the server plus my trip down from it. Taking my own ping out
-        // (half of it, since the delay is one way) leaves their one-way trip, doubled to a round trip like PhotonNetwork.GetPing
+       
         public static void OnPlayerSerialize(VRRig rig) =>
             playerPing[rig] = Mathf.Max(0, 2 * rig.GetTruePing() - PhotonNetwork.GetPing());
 
