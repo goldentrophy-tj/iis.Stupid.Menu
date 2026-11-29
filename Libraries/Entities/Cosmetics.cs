@@ -418,7 +418,7 @@ namespace iiMenu.Libraries.Entities
                 worn = controller.currentWornSet.ToPackedIDArray();
                 tryOn = controller.tryOnSet.ToPackedIDArray();
             }
-            catch (NullReferenceException)
+            catch (Exception)
             {
                 return;
             }
@@ -429,7 +429,7 @@ namespace iiMenu.Libraries.Entities
             if (!forceRun && oldCosmetics != null && oldCosmetics.SequenceEqual(worn))
                 return;
 
-            oldCosmetics = worn;
+            oldCosmetics = (int[])worn.Clone();
             References.MyRigView.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.Others, worn, tryOn, false);
         }
 

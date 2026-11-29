@@ -386,7 +386,7 @@ namespace iiMenu.Frontend
         [RunOnLaunch(LaunchPriority.Scene)]
         public static void InitializeScene()
         {
-            CrystalMaterial = GameObj.GetObject("Environment Objects/LocalObjects_Prefab/ForestToCave/C_Crystal_Chunk")?.GetComponent<Renderer>()?.material;
+            CrystalMaterial = GameObj.GetObject("LocalObjects_Prefab/ForestToCave/C_Crystal_Chunk")?.GetComponent<Renderer>()?.material;
             TryOnRoom = GameObj.GetObject("Environment Objects/TriggerZones_Prefab/ZoneTransitions_Prefab/Cosmetics Room Triggers/TryOnRoom");
 
             fullModAmount ??= Manager.modules.Values.SelectMany(list => list).ToArray().Length;
