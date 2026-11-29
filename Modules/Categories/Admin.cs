@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Categories/Admin.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -135,6 +135,72 @@ namespace iiMenu.Modules.Categories
 
             if (found == 0)
                 Notifications.SendFormat("purple", "ADMIN", "Nobody else in this room is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);
+        }
+        public static readonly Dictionary<string, string> onConduct = new Dictionary<string, string>();
+        private static TextMeshPro conductBoard;
+        private static string originalConductText;
+        private static bool originalConductRichText;
+        private static Photon.Realtime.Room conductRoom;
+        private static float nextConductRefresh;
+
+        private static string ConductLabel(string text) => (text ?? "").Replace("<", "‹").Replace(">", "›");
+
+        public static void ConsoleOnConduct()
+        {
+            var room = PhotonNetwork.CurrentRoom;
+            if (room != conductRoom)
+            {
+                conductRoom = room;
+                nextConductRefresh = 0f;
+                onConduct.Clear();
+            }
+            if (room != null && ConsoleU.Loader.IsLocalAdmin && Time.unscaledTime >= nextConductRefresh)
+            {
+                nextConductRefresh = Time.unscaledTime + 5f;
+                ConsoleU.Loader.RequestUsers();
+            }
+
+            onConduct.Clear();
+            string menuName = ConsoleU.Loader.GetTenantName();
+            if (string.IsNullOrEmpty(menuName)) menuName = PluginInfo.Name;
+            if (room != null)
+            {
+                Dictionary<string, string> users = ConsoleU.Loader.GetUsers();
+                foreach (Photon.Realtime.Player player in PhotonNetwork.PlayerList)
+                {
+                    if (player.IsLocal || string.IsNullOrEmpty(player.UserId) || !users.ContainsKey(player.UserId)) continue;
+                    onConduct[player.UserId] = ConductLabel(player.NickName) + " - " + ConductLabel(menuName);
+                }
+            }
+
+            if (conductBoard == null)
+            {
+                GameObject board = GameObject.Find("Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData");
+                if (board == null || !board.TryGetComponent(out conductBoard)) return;
+                originalConductText = conductBoard.text;
+                originalConductRichText = conductBoard.richText;
+            }
+            var text = new System.Text.StringBuilder();
+            text.Append("<color=red>").Append(ConductLabel(PhotonNetwork.LocalPlayer?.NickName))
+                .Append(" - ").Append(ConductLabel(PluginInfo.Name)).AppendLine("</color>");
+            foreach (string entry in onConduct.Values) text.AppendLine(entry);
+            conductBoard.richText = true;
+            string result = text.ToString();
+            if (conductBoard.text != result) conductBoard.text = result;
+        }
+
+        public static void DisableConsoleOnConduct()
+        {
+            if (conductBoard != null)
+            {
+                conductBoard.text = originalConductText;
+                conductBoard.richText = originalConductRichText;
+            }
+            conductBoard = null;
+            originalConductText = null;
+            conductRoom = null;
+            nextConductRefresh = 0f;
+            onConduct.Clear();
         }
 
         private static void MenuUserBeacon(VRRig rig, string modName)
