@@ -2515,7 +2515,6 @@ namespace iiMenu.Modules
                 new Module { name = "Become Hidden on Leaderboard", method =() => Fun.BecomePlayer("I", new Color32(0, 53, 2, 255)), isTogglable = false, toolTip = "Sets your name to \"I\" and your color to a dark green, matching the leaderboard." },
                 new Module { name = "Copy Identity Gun", method = Fun.CopyIdentityGun, toolTip = "Steals the identity of whoever your hand desires." },
                 new Module { name = "Data Gun", method = Fun.DataGun, toolTip = "Aims at a player and copies their nickname, userid, color and actor number to your clipboard." },
-                new Module { name = $"Jarona Gun {Bracket("green", "A")}", method = Fun.Jarona, toolTip = "Aim at a player and press <color=green>A</color> to Jarona them: launches them away with a yelled Jarona!", settings = "Change Jarona Force" },
                 new Module { name = "Copy Cosmetics Gun", method = Fun.CopyCosmeticsGun, toolTip = "Steals the cosmetics of whoever your hand desires." },
                 new Module { name = "Change Accessories", displayName = "Change Cosmetics", method = Fun.ChangeAccessories, toolTip = "Use your grips to change what hat you're wearing." },
                 new Module { name = "Spaz Accessories", displayName = $"Spaz Cosmetics {Bracket("green", "All")}", method = Cosmetics.SpazAccessories, toolTip = "Spazzes your hats out for everyone when holding <color=green>trigger</color>." },
@@ -3184,7 +3183,6 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("Change Head Spin Speed", () => Fun.HeadSpinSpeedNames, Fun.headSpinIndex, Fun.ApplyHeadSpinSpeed, "Changes the speed of the head spin mods."),
                 ButtonHelper.CreateNumeric("Change Tinnitus Hertz", 0, 7, (Movement.targetHz - 4000) / 500, Movement.ApplyTinnitusHz, v => (4000 + v * 500).ToString(), "Changes the target hertz for the tinnitus mods."),
-                ButtonHelper.CreateNumeric("Change Jarona Force", 5, 80, Fun.JaronaForceIndex, Fun.SetJaronaForce, v => v.ToString(), "Changes the fling force of the Jarona gun."),
 
                 ButtonHelper.CreateNumeric("Change Custom Quest Score", 0, 99999, Fun.targetQuestScore, Fun.ApplyCustomQuestScore, v => v.ToString(), "Changes the value of the \"Custom Quest Score\" mod."),
 
