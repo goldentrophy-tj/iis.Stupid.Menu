@@ -1517,6 +1517,7 @@ namespace iiMenu.Modules
                 new Module { name = "Automatic Tracers", method =() => Visual.AutomaticESP(Visual.InfectionTracers, Visual.HuntTracers, Visual.CasualTracers), disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows targets for the current gamemode.", settings = "Change Tracer Thickness"},
                 new Module { name = "Nearest Tracer", method = Visual.NearestTracer, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows the nearest player.", settings = "Change Tracer Thickness"},
 
+                new Module { name = "Player Outlines", method = Visual.PlayerOutlines.Update, disableMethod = Visual.PlayerOutlines.Disable, toolTip = "Creates an outlne around other players. Credits Colossus for the idea"},
                 new Module { name = "Star of David ESP", method = Visual.StarOfDavidESP.Update, disableMethod = Visual.StarOfDavidESP.Disable, toolTip = "Shows a camera-facing Star of David over every other player. Uses your ESP theme and transparency settings."},
                 new Module { name = "Casual Box ESP", method = Visual.CasualBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows everyone."},
                 new Module { name = "Infection Box ESP", method = Visual.InfectionBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows untagged when tagged, vice versa."},
@@ -3457,7 +3458,7 @@ namespace iiMenu.Modules
                 new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Asks Console who in your room is using the menu. Menu user name tags use the answer.", legal = true},
                 new Module { name = "Menu User Tracers", method = Admin.MenuUserTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand to menu users.", legal = true},
                 new Module { name = "Menu User Name Tags", method = Admin.MenuUserNameTags, disableMethod = Admin.DisableMenuUserNameTags, toolTip = "Puts name tags above everyone in your room who is using the menu.", legal = true},
-                new Module { name = "Console On Conduct", method = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Shows your name and menu users on the Code of Conduct board. ConsoleU requires admin access to list other users.", legal = true},
+                new Module { name = "Conduct Menu Users", method = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Shows your name and menu users on the Code of Conduct board. ConsoleU requires admin access to list other users.", legal = true},
 
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
 

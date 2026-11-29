@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Categories/Visual.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -5396,6 +5396,185 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(box.Value);
 
             boxESP.Clear();
+        }
+        public static class PlayerOutlines
+        {
+            private static readonly Dictionary<VRRig, PlayerOutlineRenderer> outlines = new Dictionary<VRRig, PlayerOutlineRenderer>();
+            internal static AssetBundle bundle;
+
+            public static void Update()
+            {
+                if (bundle == null)
+                {
+                    using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream($"{PluginInfo.ClientResourcePath}.playeroutlines");
+                    if (stream != null)
+                        bundle = AssetBundle.LoadFromStream(stream);
+                    if (bundle == null)
+                    {
+                        Manager.GetIndex("Player Outlines").enabled = false;
+                        throw new InvalidOperationException("Could not load the player outline shaders.");
+                    }
+                }
+
+                foreach (VRRig rig in outlines.Keys.Where(rig => rig == null || !Players.ActiveRigs.Contains(rig)).ToArray())
+                {
+                    if (outlines[rig] != null)
+                    {
+                        outlines[rig].enabled = false;
+                        Object.Destroy(outlines[rig]);
+                    }
+                    outlines.Remove(rig);
+                }
+
+                foreach (VRRig rig in Players.ActiveRigs)
+                {
+                    if (rig == null || rig.isLocal || rig.mainSkin == null)
+                        continue;
+
+                    if (!outlines.TryGetValue(rig, out PlayerOutlineRenderer outline) || outline == null)
+                    {
+                        outline = rig.mainSkin.gameObject.AddComponent<PlayerOutlineRenderer>();
+                        outlines[rig] = outline;
+                    }
+                    outline.rig = rig;
+                }
+            }
+
+            public static void Disable()
+            {
+                foreach (PlayerOutlineRenderer outline in outlines.Values)
+                    if (outline != null)
+                    {
+                        outline.enabled = false;
+                        Object.Destroy(outline);
+                    }
+                outlines.Clear();
+            }
+        }
+
+        public class PlayerOutlineRenderer : MonoBehaviour
+        {
+            public VRRig rig;
+            private SkinnedMeshRenderer skin;
+            private Mesh sourceMesh;
+            private Mesh mesh;
+            private Material maskMaterial;
+            private Material outlineMaterial;
+            private GameObject root;
+            private int[] normalGroups;
+            private Vector3[] normalSums;
+            private readonly List<Vector3> vertices = new List<Vector3>();
+            private readonly List<Vector3> normals = new List<Vector3>();
+            private readonly List<Color32> colors = new List<Color32>();
+            private readonly Color32[] gradientColors = new Color32[32];
+
+            private void Awake()
+            {
+                skin = GetComponent<SkinnedMeshRenderer>();
+                mesh = new Mesh { name = "Player Outline Silhouette" };
+                mesh.MarkDynamic();
+                maskMaterial = new Material(PlayerOutlines.bundle.LoadAsset<Shader>("Assets/Shaders/PlayerOutlineMask.shader"));
+                outlineMaterial = new Material(PlayerOutlines.bundle.LoadAsset<Shader>("Assets/Shaders/PlayerOutline.shader"));
+                root = new GameObject("Player Outline");
+                root.transform.SetParent(transform, false);
+                CreateRenderer("Silhouette Mask", maskMaterial);
+                CreateRenderer("Outer Border", outlineMaterial);
+                root.SetActive(false);
+            }
+
+            private void CreateRenderer(string name, Material material)
+            {
+                GameObject obj = new GameObject(name);
+                obj.transform.SetParent(root.transform, false);
+                obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+                MeshRenderer renderer = obj.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                renderer.allowOcclusionWhenDynamic = false;
+            }
+
+            private void BuildNormalGroups()
+            {
+                sourceMesh = skin.sharedMesh;
+                Vector3[] positions = sourceMesh.vertices;
+                normalGroups = new int[positions.Length];
+                var groups = new Dictionary<Vector3Int, int>();
+                for (int i = 0; i < positions.Length; i++)
+                {
+                    Vector3Int key = Vector3Int.RoundToInt(positions[i] * 100000f);
+                    if (!groups.TryGetValue(key, out int group))
+                        groups[key] = group = groups.Count;
+                    normalGroups[i] = group;
+                }
+                normalSums = new Vector3[groups.Count];
+                Material[] masks = Enumerable.Repeat(maskMaterial, sourceMesh.subMeshCount).ToArray();
+                Material[] borders = Enumerable.Repeat(outlineMaterial, sourceMesh.subMeshCount).ToArray();
+                root.transform.GetChild(0).GetComponent<MeshRenderer>().sharedMaterials = masks;
+                root.transform.GetChild(1).GetComponent<MeshRenderer>().sharedMaterials = borders;
+            }
+
+            private void LateUpdate()
+            {
+                bool visible = rig != null && skin != null && skin.sharedMesh != null && skin.enabled && skin.gameObject.activeInHierarchy;
+                root.SetActive(visible);
+                if (!visible) return;
+
+                int layer = Manager.GetIndex("Hidden on Camera").enabled ? 19 : 0;
+                root.layer = layer;
+                for (int i = 0; i < root.transform.childCount; i++)
+                    root.transform.GetChild(i).gameObject.layer = layer;
+
+                if (sourceMesh != skin.sharedMesh)
+                    BuildNormalGroups();
+
+                skin.BakeMesh(mesh);
+                mesh.GetVertices(vertices);
+                mesh.GetNormals(normals);
+                Array.Clear(normalSums, 0, normalSums.Length);
+                for (int i = 0; i < normals.Count; i++)
+                    normalSums[normalGroups[i]] += normals[i];
+                for (int i = 0; i < normals.Count; i++)
+                    normals[i] = normalSums[normalGroups[i]].normalized;
+                mesh.SetNormals(normals);
+
+                Color color = ThemedColor(rig.GetColor(), rig.transform.position.y);
+                bool gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat();
+                outlineMaterial.color = gradient ? Color.white : color;
+                colors.Clear();
+                float minY = mesh.bounds.min.y;
+                float height = Mathf.Max(mesh.bounds.size.y, 0.001f);
+                if (gradient)
+                    for (int i = 0; i < gradientColors.Length; i++)
+                    {
+                        Color sample = backgroundColor.GetCurrentColor(1f - i / (float)(gradientColors.Length - 1));
+                        sample.a = color.a;
+                        gradientColors[i] = sample;
+                    }
+                foreach (Vector3 vertex in vertices)
+                    colors.Add(gradient
+                        ? gradientColors[Mathf.Clamp((int)((vertex.y - minY) / height * (gradientColors.Length - 1)), 0, gradientColors.Length - 1)]
+                        : new Color32(255, 255, 255, 255));
+                mesh.SetColors(colors);
+                Bounds bounds = mesh.bounds;
+                bounds.Expand(0.15f);
+                mesh.bounds = bounds;
+            }
+
+            private void OnDisable()
+            {
+                if (root != null) root.SetActive(false);
+            }
+
+            private void OnDestroy()
+            {
+                Object.Destroy(root);
+                Object.Destroy(maskMaterial);
+                Object.Destroy(outlineMaterial);
+                Object.Destroy(mesh);
+            }
         }
         public static class StarOfDavidESP
         {

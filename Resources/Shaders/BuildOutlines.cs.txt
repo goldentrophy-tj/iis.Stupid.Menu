@@ -1,0 +1,22 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+public static class BuildOutlines
+{
+    public static void Build()
+    {
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
+        PlayerSettings.stereoRenderingPath = StereoRenderingPath.Instancing;
+        Directory.CreateDirectory("Output");
+        var builds = new[] { new AssetBundleBuild { assetBundleName = "playeroutlines", assetNames = new[] { "Assets/Shaders/PlayerOutline.shader", "Assets/Shaders/PlayerOutlineMask.shader" } } };
+        var result = BuildPipeline.BuildAssetBundles("Output", builds, BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+        if (result == null) throw new Exception("Outline bundle build failed");
+        foreach (string path in builds[0].assetNames)
+            foreach (var message in ShaderUtil.GetShaderMessages(AssetDatabase.LoadAssetAtPath<Shader>(path)))
+                if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                    throw new Exception(message.message);
+        Debug.Log("OUTLINE_BUNDLE_OK");
+    }
+}
