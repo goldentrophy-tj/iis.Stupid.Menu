@@ -50,6 +50,7 @@ namespace iiMenu.Libraries.Networking
         public static bool Enabled;
 
         private const int MaxButtons = 16;
+        private const int MaxQuickActions = 8;
         private const int MaxNameLength = 32;
         private const int MaxButtonLength = 24;
         private const float SendInterval = 1f;
@@ -132,6 +133,11 @@ namespace iiMenu.Libraries.Networking
             Flag(22, slowFadeColors);
             Flag(23, outlineText);
             Flag(24, redactText);
+            Flag(25, disableWatermark);
+            Flag(26, rockWatermark);
+            Flag(27, backgroundColor.transparent);
+            Flag(28, Frontend.Keyboard.disableSearchButton);
+            Flag(29, disableReturnButton);
 
             return string.Join(";",
                 flags.ToString(CultureInfo.InvariantCulture),
@@ -159,7 +165,10 @@ namespace iiMenu.Libraries.Networking
                 menuShape.ToString(CultureInfo.InvariantCulture),
                 (transparentMenu ? menuAlpha : 1f).ToString("0.##", CultureInfo.InvariantCulture),
                 Frontend.Keyboard.characterDistance.ToString(CultureInfo.InvariantCulture),
-                ColorUtility.ToHtmlStringRGBA(outlineColor));
+                ColorUtility.ToHtmlStringRGBA(outlineColor),
+                fontCycle.ToString(CultureInfo.InvariantCulture),
+                iiMenu.Modules.Categories.Settings.fontStyleType.ToString(CultureInfo.InvariantCulture),
+                innerOutline || themeType == 32 ? "1" : "0");
         }
 
         // "n", "r" (rainbow) or "p" (pastel rainbow), then the colors of the gradient.
@@ -235,7 +244,25 @@ namespace iiMenu.Libraries.Networking
                 state["prefs"] = preferences;
                 state["name"] = name;
 
-                signature += $"|{page}|{category}|{buttons}|{pageEnabled}|{pageLabels}|{preferences}|{name}";
+                // Up to eight quick actions: their names, and which of them are on
+                List<string> quickNames = new List<string>();
+                int quickEnabled = 0;
+                foreach (string action in quickActions)
+                {
+                    if (quickNames.Count >= MaxQuickActions) break;
+
+                    Module quick = Modules.Manager.GetIndex(action);
+                    if (quick == null) continue;
+
+                    if (quick.enabled) quickEnabled |= 1 << quickNames.Count;
+                    quickNames.Add(Clean(quick.RenderName, MaxButtonLength));
+                }
+
+                string quickList = string.Join("\n", quickNames);
+                state["qa"] = quickList;
+                state["qon"] = quickEnabled;
+
+                signature += $"|{page}|{category}|{buttons}|{pageEnabled}|{pageLabels}|{preferences}|{name}|{quickList}|{quickEnabled}";
             }
 
             // A fresh join always sends, and so does the first state after the mod is turned back on.
@@ -267,6 +294,10 @@ namespace iiMenu.Libraries.Networking
             public readonly List<Texture2D> textures = new List<Texture2D>();
             public float rounding = 1f;
             public float alpha = 1f;
+            public TMP_FontAsset font;
+            public FontStyles fontStyle;
+            public Transform watermark;
+            public readonly List<Mesh> meshes = new List<Mesh>();
             public float textOutlineAmount = 1f;
             public float spacing = -8f;
             public Color textOutlineColor = Color.black;
@@ -291,6 +322,10 @@ namespace iiMenu.Libraries.Networking
                 foreach (Texture2D texture in textures)
                     if (texture != null) UnityEngine.Object.Destroy(texture);
 
+                foreach (Mesh mesh in meshes)
+                    if (mesh != null) UnityEngine.Object.Destroy(mesh);
+
+                meshes.Clear();
                 textures.Clear();
                 scrollingMaterials.Clear();
 
@@ -573,15 +608,15 @@ namespace iiMenu.Libraries.Networking
         }
 
         // With Outline Menu a slightly bigger cube sits behind, and with Round Menu both use the rounded mesh. Same as the real menu.
-        private static void AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color, ExtGradient gradient = null, Color? outlineColor = null, ExtGradient outlineGradient = null, Mesh shape = null)
+        private static GameObject AddCube(RemoteMenu remote, Vector3 position, Vector3 scale, Color color, ExtGradient gradient = null, Color? outlineColor = null, ExtGradient outlineGradient = null, Mesh shape = null)
         {
             if (remote.Has(13))
                 CreateCube(remote, position, scale + new Vector3(-0.01f, 0.01f, 0.0075f) * remote.outlineAmount, 0.024f, outlineColor ?? color, outlineGradient, shape);
 
-            CreateCube(remote, position, scale, 0.02f, color, gradient, shape);
+            return CreateCube(remote, position, scale, 0.02f, color, gradient, shape);
         }
 
-        private static void CreateCube(RemoteMenu remote, Vector3 position, Vector3 scale, float bevel, Color color, ExtGradient gradient, Mesh shape = null)
+        private static GameObject CreateCube(RemoteMenu remote, Vector3 position, Vector3 scale, float bevel, Color color, ExtGradient gradient, Mesh shape = null)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             UnityEngine.Object.Destroy(cube.GetComponent<BoxCollider>());
@@ -602,7 +637,12 @@ namespace iiMenu.Libraries.Networking
                     cube.GetComponent<MeshFilter>().sharedMesh = shape;
             }
 
-            Renderer renderer = cube.GetComponent<Renderer>();
+            Style(remote, cube.GetComponent<Renderer>(), color, gradient);
+            return cube;
+        }
+
+        private static void Style(RemoteMenu remote, Renderer renderer, Color color, ExtGradient gradient)
+        {
             bool moving = gradient != null && !gradient.IsFlat();
 
             if (moving && remote.Has(12))
@@ -617,13 +657,46 @@ namespace iiMenu.Libraries.Networking
             }
         }
 
+        // The extra lines inside the background that Inner Outline draws: one rounded ring with Round Menu, otherwise four strips
+        private static void AddInnerOutline(RemoteMenu remote, GameObject background, Vector3 backgroundScale, Color color, ExtGradient gradient)
+        {
+            GameObject Piece(Transform parent, Vector3 position, Vector3 scale)
+            {
+                GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                UnityEngine.Object.Destroy(piece.GetComponent<BoxCollider>());
+                piece.transform.SetParent(parent, false);
+                piece.transform.localPosition = position;
+                piece.transform.localScale = scale;
+                Style(remote, piece.GetComponent<Renderer>(), color, gradient);
+                return piece;
+            }
+
+            float amount = remote.outlineAmount;
+
+            if (remote.Has(14))
+            {
+                GameObject ring = Piece(remote.layout, background.transform.localPosition, Vector3.one);
+                Mesh mesh = Frontend.Menu.BuildRingMesh(backgroundScale.x * 0.5125f, backgroundScale.y * 0.4873f, backgroundScale.z / 2f - 0.01f, 0.0065f * backgroundScale.y * amount, 0.005f * amount);
+                remote.meshes.Add(mesh);
+                ring.GetComponent<MeshFilter>().sharedMesh = mesh;
+                return;
+            }
+
+            Piece(background.transform, new Vector3(0f, -(0.4873125f - 0.00325f * amount), 0f), new Vector3(1.025f, 0.0065f * amount, 0.98f));
+            Piece(background.transform, new Vector3(0f, 0.4873125f - 0.00325f * amount, 0f), new Vector3(1.025f, 0.0065f * amount, 0.98f));
+            Piece(background.transform, new Vector3(0f, 0f, -0.4875f), new Vector3(1.025f, 0.968125f, 0.005f));
+            Piece(background.transform, new Vector3(0f, 0f, 0.4875f), new Vector3(1.025f, 0.968125f, 0.005f));
+        }
+
+        private static Texture2D watermarkTexture;
+
         private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color, RemoteMenu remote = null, ExtGradient gradient = null)
         {
             TextMeshPro label = new GameObject("Text").AddComponent<TextMeshPro>();
             label.transform.SetParent(canvas, false);
 
-            label.font = activeFont;
-            label.fontStyle = activeFontStyle;
+            label.font = remote != null && remote.font != null ? remote.font : activeFont;
+            label.fontStyle = remote != null ? remote.fontStyle : activeFontStyle;
             label.richText = false;
             label.text = text;
             label.color = color;
@@ -711,8 +784,12 @@ namespace iiMenu.Libraries.Networking
                 alpha = alpha,
                 textOutlineAmount = textOutlineAmount,
                 spacing = -8f + characterDistance - (((flagsValue >> 24) & 1) != 0 ? 3f : 0f),
-                textOutlineColor = ParseColor(prefs, 25, Color.black)
+                textOutlineColor = ParseColor(prefs, 25, Color.black),
+                font = Frontend.Resources.Fonts.GetFont((int)Number(26, 0f, 14f, -1f)) ?? activeFont,
+                fontStyle = Frontend.Resources.Fonts.GetFontStyle((int)Number(27, 0f, 3f, 0f))
             };
+
+            bool innerOutlineOn = Number(28, 0f, 1f, 0f) > 0.5f;
 
             bool swapColors = remote.Has(18);
 
@@ -731,8 +808,11 @@ namespace iiMenu.Libraries.Networking
 
             Vector3 backgroundScale = thin ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
             backgroundScale.z += stretchLength;
-            AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background, backgroundGradient, buttonOff, outlineGradient ?? buttonOffGradient,
+            GameObject backgroundObject = AddCube(remote, new Vector3(0.5f, 0f, -stretchLength / 2f), backgroundScale, background, backgroundGradient, buttonOff, outlineGradient ?? buttonOffGradient,
                 shapeIndex > 0 ? Frontend.Menu.GetMenuShapeMesh(shapeIndex) : null);
+
+            if (innerOutlineOn)
+                AddInnerOutline(remote, backgroundObject, backgroundScale, buttonOn, buttonOnGradient);
 
             Transform canvas = new GameObject("Canvas").transform;
             canvas.SetParent(remote.layout, false);
@@ -788,6 +868,70 @@ namespace iiMenu.Libraries.Networking
 
             if (!remote.Has(16))
                 SpecialButton("Disconnect", rowScale, new Vector3(0.56f, 0f, 0.28f + 0.3f), new Vector3(0.064f, 0f, 0.111f + 0.3f / 2.6f), new Vector2(0.2f, 0.03f * (buttonSize / 0.1f)));
+
+            // Quick actions follow disconnect, one row each
+            float quickOffset = remote.Has(16) ? -0.3f : -0.3f - distance;
+            string[] quickNames = ReadLines(table, "qa", MaxQuickActions * (MaxButtonLength + 1));
+            int quickMask = ReadInt(table, "qon", 0, int.MaxValue, 0);
+            for (int i = 0; i < quickNames.Length && i < MaxQuickActions; i++)
+            {
+                if (quickNames[i].Length == 0) continue;
+
+                bool quickOn = (quickMask & (1 << i)) != 0;
+                AddCube(remote, new Vector3(0.56f, 0f, 0.28f - quickOffset), rowScale, quickOn ? buttonOn : buttonOff,
+                    quickOn ? buttonOnGradient : buttonOffGradient, quickOn ? buttonOff : buttonOn, outlineGradient ?? (quickOn ? buttonOffGradient : buttonOnGradient));
+                AddText(canvas, quickNames[i], new Vector3(0.064f, 0f, 0.111f - quickOffset / 2.6f), new Vector2(0.2f, 0.03f * (buttonSize / 0.1f)),
+                    quickOn ? textOn : textOff, remote, quickOn ? textOnGradient : textOffGradient);
+                quickOffset -= distance;
+            }
+
+            Vector3 cornerScale = new Vector3(0.09f, 0.102f, 0.08f);
+            Vector3 cornerPosition = new Vector3(0.56f, thin ? -0.450f : -0.7f, -0.58f - stretchLength);
+            Vector3 cornerText = new Vector3(0.064f, thin ? -0.35f / 2.6f : -0.54444444444f / 2.6f, (-0.58f - stretchLength) / 2.6f);
+            bool searchShown = !remote.Has(28);
+
+            if (searchShown)
+                SpecialButton("Search", cornerScale, cornerPosition, cornerText, new Vector2(0.03f, 0.03f));
+
+            if (!remote.Has(29) && remote.category != "Main" && remote.category.Length > 0)
+                SpecialButton("Return", cornerScale, cornerPosition + (searchShown ? new Vector3(0f, 0.16f, 0f) : Vector3.zero), cornerText + (searchShown ? new Vector3(0f, 0.0475f, 0f) : Vector3.zero), new Vector2(0.03f, 0.03f));
+
+            // The build label and watermark face backwards and stay on the back of the menu as it gets thicker
+            if (!remote.Has(27))
+            {
+                float backShift = 0.0155f * (thickness - 1f);
+
+                TextMeshPro build = AddText(canvas, "Build " + ReadString(table, "version", 16),
+                    thin ? new Vector3(0.04f - backShift, 0f, -0.17f - stretchLength / 2.6f) : new Vector3(0.04f - backShift, 0.07f, -0.17f - stretchLength / 2.6f),
+                    new Vector2(0.28f, 0.02f), titleText, remote, titleGradient);
+                build.alignment = TextAlignmentOptions.Right;
+                build.rectTransform.localRotation = Quaternion.Euler(0f, 90f, 90f);
+
+                if (!remote.Has(25))
+                {
+                    watermarkTexture ??= iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.icon.png");
+
+                    GameObject watermark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    UnityEngine.Object.Destroy(watermark.GetComponent<MeshCollider>());
+                    watermark.transform.SetParent(canvas, false);
+                    watermark.transform.localPosition = new Vector3(0.04f - backShift, 0f, 0f);
+                    watermark.transform.localScale = new Vector3(0.15f, 0.15f, 1f);
+                    watermark.transform.localRotation = Quaternion.Euler(0f, 90f, 90f);
+
+                    Renderer watermarkRenderer = watermark.GetComponent<Renderer>();
+                    Material watermarkMaterial = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 0.5f))) { color = Color.white, mainTexture = watermarkTexture };
+                    remote.materials[remote.materials.Count + 1000003] = watermarkMaterial;
+                    watermarkRenderer.sharedMaterial = watermarkMaterial;
+
+                    if (titleGradient != null && !titleGradient.IsFlat())
+                        remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(watermarkRenderer, titleGradient));
+                    else
+                        watermarkMaterial.color = titleText;
+
+                    if (remote.Has(26))
+                        remote.watermark = watermark.transform;
+                }
+            }
 
             if (!remote.Has(17))
             {
@@ -936,6 +1080,9 @@ namespace iiMenu.Libraries.Networking
                     cubeBlock.SetColor("_Color", color);
                     cube.Key.SetPropertyBlock(cubeBlock);
                 }
+
+                if (remote.watermark != null)
+                    remote.watermark.localRotation = Quaternion.Euler(0f, 90f, 90f - Mathf.Sin(Time.time * 2f) * 10f);
 
                 if (remote.scrollingMaterials.Count > 0)
                 {

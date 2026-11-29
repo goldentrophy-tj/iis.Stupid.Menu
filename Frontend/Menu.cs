@@ -784,7 +784,7 @@ namespace iiMenu.Frontend
         }
 
         // A closed ring with rounded corners, both faces and both walls, drawn from both sides.
-        private static Mesh BuildRingMesh(float halfX, float halfY, float halfZ, float thickY, float thickZ)
+        internal static Mesh BuildRingMesh(float halfX, float halfY, float halfZ, float thickY, float thickZ)
         {
             float round = Settings.roundingAmount;
             List<Vector2> outer = RoundedLoop(halfY, halfZ, 0.0255f * round, 0.02f * round);

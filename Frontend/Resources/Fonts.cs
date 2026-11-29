@@ -63,71 +63,50 @@ namespace iiMenu.Frontend.Resources
 
         public static int fontCycle;
 
+        public static TMP_FontAsset GetFont(int index) => index switch
+        {
+            0 => AgencyFB,
+            1 => FreeSans,
+            2 => DejaVuSans,
+            3 => Utopium,
+            4 => ComicSans,
+            5 => CascadiaMono,
+            6 => Candara,
+            7 => MSGothic,
+            8 => Anton,
+            9 => SimSun,
+            10 => Minecraft,
+            11 => Terminal,
+            12 => OpenDyslexic,
+            13 => Taiko,
+            14 => LiberationSans,
+            _ => null
+        };
+
         public static void ApplyFontType(int index)
         {
             fontCycle = index;
-            switch (index)
-            {
-                case 0:
-                    activeFont = AgencyFB;
-                    break;
-                case 1:
-                    activeFont = FreeSans;
-                    break;
-                case 2:
-                    activeFont = DejaVuSans;
-                    break;
-                case 3:
-                    activeFont = Utopium;
-                    break;
-                case 4:
-                    activeFont = ComicSans;
-                    break;
-                case 5:
-                    activeFont = CascadiaMono;
-                    break;
-                case 6:
-                    activeFont = Candara;
-                    break;
-                case 7:
-                    activeFont = MSGothic;
-                    break;
-                case 8:
-                    activeFont = Anton;
-                    break;
-                case 9:
-                    activeFont = SimSun;
-                    break;
-                case 10:
-                    activeFont = Minecraft;
-                    break;
-                case 11:
-                    activeFont = Terminal;
-                    break;
-                case 12:
-                    activeFont = OpenDyslexic;
-                    break;
-                case 13:
-                    activeFont = Taiko;
-                    break;
-                case 14:
-                    activeFont = LiberationSans;
-                    break;
-            }
+
+            TMP_FontAsset font = GetFont(index);
+            if (font != null)
+                activeFont = font;
+
             if (Frontend.Settings.menu != null) Apply(Frontend.Settings.menu);
             if (Keyboard.VRKeyboard != null) Apply(Keyboard.VRKeyboard);
         }
+        public static FontStyles GetFontStyle(int index) => index switch
+        {
+            0 => FontStyles.Normal,
+            1 => FontStyles.Bold,
+            2 => FontStyles.Italic,
+            3 => FontStyles.Bold | FontStyles.Italic,
+            _ => FontStyles.Normal
+        };
+
         public static void ApplyFontStyleType(int index)
         {
             fontStyleType = index;
-            activeFontStyle = index switch
-            {
-                0 => FontStyles.Normal,
-                1 => FontStyles.Bold,
-                2 => FontStyles.Italic,
-                3 => FontStyles.Bold | FontStyles.Italic,
-                _ => FontStyles.Normal
-            };
+            activeFontStyle = GetFontStyle(index);
         }
 
         [RunOnLaunch(LaunchPriority.Fonts)]
