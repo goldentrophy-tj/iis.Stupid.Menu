@@ -81,6 +81,13 @@ namespace iiMenu.Libraries.Networking
         }
 
         [Serializable]
+        private class SyncJoin
+        {
+            public string room;
+            public long at; // UTC ticks, every client reads the same clock on this machine
+        }
+
+        [Serializable]
         private class Slot
         {
             public int i, n;
@@ -126,6 +133,14 @@ namespace iiMenu.Libraries.Networking
 
         // Sent once with the next state, so the bots go to this room and then stay free to move on
         public static void JoinMyRoom() => Host.Room = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : null;
+        // Every bot leaves its room now, then all of them join at the same instant
+        public static void SyncJoinMyRoom()
+        {
+            if (!PhotonNetwork.InRoom) return;
+
+            Host.Broadcast("{\"t\":\"sync\",\"d\":" + JsonUtility.ToJson(new SyncJoin { room = PhotonNetwork.CurrentRoom.Name, at = DateTime.UtcNow.AddSeconds(3).Ticks }) + "}");
+        }
+
         public static void DisconnectBots() => Host.Broadcast("{\"t\":\"leave\"}");
 
         private static void SetStatus(string text)
@@ -487,6 +502,7 @@ namespace iiMenu.Libraries.Networking
             private static Slot slot = new Slot { i = 0, n = 1 };
             private static float nextFire;
             private static float nextJoin;
+            private static SyncJoin pendingSync;
 
             // Microphone from the main client, 16 kHz mono, waiting for the audio thread
             private static readonly List<float> micQueue = new List<float>();
@@ -620,6 +636,11 @@ namespace iiMenu.Libraries.Networking
                     {
                         case "state": state = JsonUtility.FromJson<State>(data); break;
                         case "slot": slot = JsonUtility.FromJson<Slot>(data); break;
+                        case "sync":
+                            pendingSync = JsonUtility.FromJson<SyncJoin>(data);
+                            if (PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.Name != pendingSync.room)
+                                ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
+                            break;
                         case "leave":
                             if (PhotonNetwork.InRoom) ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
                             break;
@@ -646,7 +667,19 @@ namespace iiMenu.Libraries.Networking
                 if (s.mic) voices.PostProcessors[MicProcessor] = PlayMicrophone;
                 else voices.PostProcessors.Remove(MicProcessor);
 
-                JoinRoom(s);
+                if (pendingSync != null)
+                {
+                    if (DateTime.UtcNow.Ticks >= pendingSync.at)
+                    {
+                        if (!PhotonNetwork.InRoom || PhotonNetwork.CurrentRoom.Name != pendingSync.room)
+                            Rooms.JoinRoom(pendingSync.room);
+
+                        pendingSync = null;
+                        nextJoin = Time.unscaledTime + 8f;
+                    }
+                }
+                else
+                    JoinRoom(s);
 
                 if (!PhotonNetwork.InRoom || References.LocalRig == null || References.Player == null)
                     return;

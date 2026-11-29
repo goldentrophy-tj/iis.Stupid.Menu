@@ -544,8 +544,6 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Room Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Photon Bots", method =() => CurrentCategoryName = "Photon Bots", isTogglable = false, toolTip = "Opens the Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
-
                 new Module { name = "Room Creator", method = Room.RoomCreator, isTogglable = false, toolTip = "Create your own custom room!"},
 
                 new Module { name = "Disconnect", method =() => { if (Manager.GetIndex("Confirm Disconnect").enabled && ManagerRegistry.NetworkSystem.InRoom) Prompt("Are you sure you want to disconnect from the room?", () => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(), null, "Disconnect", "Cancel"); else ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(); }, isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
@@ -785,6 +783,8 @@ namespace iiMenu.Modules
             ["Movement Mods"] = new[]
             {
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+
+                new Module { name = "Photon Bots", method =() => CurrentCategoryName = "Photon Bots", isTogglable = false, toolTip = "Opens the Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},
@@ -3133,7 +3133,7 @@ namespace iiMenu.Modules
 
             ["Photon Bots"] = new[]
             {
-                new Module { name = "Exit Photon Bots", method =() => CurrentCategoryName = "Room Mods", isTogglable = false, toolTip = "Returns you back to the room mods.", legal = true},
+                new Module { name = "Exit Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
 
                 new Module { name = "Enable Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
                 new Module { name = "Photon Bots Status", label = true, displayName = "Photon Bots are off", legal = true},
@@ -3149,6 +3149,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Bots Auto Join My Room", enableMethod =() => PhotonBots.AutoJoinRoom = true, disableMethod =() => PhotonBots.AutoJoinRoom = false, toolTip = "The bots join whatever room you are in.", legal = true, enabled = true},
                 new Module { name = "Bots Join My Room", method = PhotonBots.JoinMyRoom, isTogglable = false, toolTip = "Sends the bots to your current room once.", legal = true},
+                new Module { name = "Bots Sync Join My Room", method = PhotonBots.SyncJoinMyRoom, isTogglable = false, toolTip = "Every bot leaves its room right away, then they all join your room at the same moment.", legal = true},
                 new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
             },
 
