@@ -29,6 +29,8 @@ namespace iiMenu.Extensions
     {
         private static readonly ConditionalWeakTable<CallLimiter, CallLimiter> shadows = new ConditionalWeakTable<CallLimiter, CallLimiter>();
 
+        private static readonly ConditionalWeakTable<CallLimiter, StrongBox<bool>> shadowModes = new ConditionalWeakTable<CallLimiter, StrongBox<bool>>();
+
         public static CallLimiter Clone(this CallLimiter limiter)
         {
             return new CallLimiter
@@ -67,9 +69,19 @@ namespace iiMenu.Extensions
                 return false;
             }
 
+            bool useServerTime = usesNetworkTime && ManagerRegistry.NetworkSystem.IsOnline;
+
+            if (shadowModes.TryGetValue(limiter, out StrongBox<bool> mode) && mode.Value != useServerTime)
+            {
+                shadows.Remove(limiter);
+                mode.Value = useServerTime;
+            }
+            else if (mode == null)
+                shadowModes.Add(limiter, new StrongBox<bool>(useServerTime));
+
             CallLimiter shadow = shadows.GetValue(limiter, rl => rl.Clone());
 
-            return usesNetworkTime && ManagerRegistry.NetworkSystem.IsOnline
+            return useServerTime
                 ? shadow.CheckCallServerTime(time ?? (PhotonNetwork.CurrentTime))
                 : shadow.CheckCallTime((float)(time ?? Time.time));
         }

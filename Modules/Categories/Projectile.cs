@@ -264,7 +264,7 @@ namespace iiMenu.Modules.Categories
                         }
                         : new RaiseEventOptions { Receivers = ReceiverGroup.All };
 
-                if (CanCallNow(FXType.Projectile) || !Networking.InRoom)
+                if (CanCallNow(FXType.Projectile) || (!Networking.InRoom && projDebounceType == -1f))
                 {
                     velocity = Vector3.ClampMagnitude(velocity, 10000f);
                     if (!color.HasValue)
@@ -289,18 +289,22 @@ namespace iiMenu.Modules.Categories
                             {
                                 Color32 color32 = color.Value;
 
-                                object[] projectileSendData = new object[8];
-                                projectileSendData[0] = "sendSnowball";
-                                projectileSendData[1] = projectile.Name;
-                                projectileSendData[1] = position;
-                                projectileSendData[2] = velocity;
-                                projectileSendData[3] = color32.r;
-                                projectileSendData[4] = color32.g;
-                                projectileSendData[5] = color32.b;
-                                projectileSendData[6] = GrowingSnowball.GetValidSizeLevel(SnowballSize);
-                                projectileSendData[7] = index;
+                                float snowballScale = GrowingSnowball.GetValidSizeLevel(SnowballSize);
 
-                                LaunchLocalGrowingSnowball(projectile.Name, position, velocity, GrowingSnowball.GetValidSizeLevel(SnowballSize), index, color.Value, References.LocalRig);
+                                PhotonNetwork.RaiseEvent(iiMenu.Libraries.Networking.Friends.FriendByte, new object[]
+                                {
+                                    "sendSnowball",
+                                    projectile.Name,
+                                    position,
+                                    velocity,
+                                    color32.r,
+                                    color32.g,
+                                    color32.b,
+                                    snowballScale,
+                                    index
+                                }, options, SendOptions.SendReliable);
+
+                                LaunchLocalGrowingSnowball(projectile.Name, position, velocity, snowballScale, index, color.Value, References.LocalRig);
                             }
                             else if (Networking.InRoom)
                             {
@@ -346,19 +350,12 @@ namespace iiMenu.Modules.Categories
                             color32.a
                         };
 
-                        List<object> sendEventData = new List<object>();
-                        if (friendSided)
+                        if (friendSided && Networking.InRoom)
                         {
                             projectileSendData.Add(friendProjectileScale);
                             projectileSendData.Add(Throwable.ProjectileHash);
-                            sendEventData.Add("sendProjectile");
-                            sendEventData.Add(projectileSendData.ToArray());
-                        }
-                        else
-                        {
-                            sendEventData.Add(ManagerRegistry.NetworkSystem.ServerTimestamp);
-                            sendEventData.Add(0);
-                            sendEventData.Add(projectileSendData.ToArray());
+
+                            PhotonNetwork.RaiseEvent(iiMenu.Libraries.Networking.Friends.FriendByte, new object[] { "sendProjectile", projectileSendData.ToArray() }, options, SendOptions.SendReliable);
                         }
 
                         if (!Networking.InRoom || clientSided || friendSided)
@@ -366,6 +363,12 @@ namespace iiMenu.Modules.Categories
                         else
                         {
                             SendSerialize(References.LocalRig.GetPhotonView());
+                            PhotonNetwork.RaiseEvent(Constants.Network.ROOM_SYSTEM, new object[]
+                            {
+                                ManagerRegistry.NetworkSystem.ServerTimestamp,
+                                (byte)0,
+                                projectileSendData.ToArray()
+                            }, options, SendOptions.SendReliable);
                             RPCProtection();
                         }
                     }
