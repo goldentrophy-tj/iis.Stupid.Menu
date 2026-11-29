@@ -1517,7 +1517,7 @@ namespace iiMenu.Modules
                 new Module { name = "Automatic Tracers", method =() => Visual.AutomaticESP(Visual.InfectionTracers, Visual.HuntTracers, Visual.CasualTracers), disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows targets for the current gamemode.", settings = "Change Tracer Thickness"},
                 new Module { name = "Nearest Tracer", method = Visual.NearestTracer, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand. Shows the nearest player.", settings = "Change Tracer Thickness"},
 
-                new Module { name = "Player Outlines", method = Visual.PlayerOutlines.Update, disableMethod = Visual.PlayerOutlines.Disable, toolTip = "Outlines other players through walls. Uses the same colors, theme gradients, and transparency as wireframe ESP."},
+                new Module { name = "Player Outlines", method = Visual.PlayerOutlines.Update, disableMethod = Visual.PlayerOutlines.Disable, toolTip = "Creates an outlne around other players. Credits Colossus for the idea"},
                 new Module { name = "Star of David ESP", method = Visual.StarOfDavidESP.Update, disableMethod = Visual.StarOfDavidESP.Disable, toolTip = "Shows a camera-facing Star of David over every other player. Uses your ESP theme and transparency settings."},
                 new Module { name = "Casual Box ESP", method = Visual.CasualBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows everyone."},
                 new Module { name = "Infection Box ESP", method = Visual.InfectionBoxESP, disableMethod = Visual.DisableBoxESP, toolTip = "Puts boxes over players. Shows untagged when tagged, vice versa."},
