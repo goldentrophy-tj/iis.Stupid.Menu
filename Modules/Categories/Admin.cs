@@ -273,6 +273,7 @@ namespace iiMenu.Modules.Categories
         public static void MenuUserNameTags()
         {
             Dictionary<string, string> users = RefreshMenuUsers();
+            Dictionary<string, string> userMods = ConsoleU.Loader.GetUserMods();
 
             foreach (KeyValuePair<VRRig, GameObject> tag in menuUserTags.ToList())
             {
@@ -298,7 +299,8 @@ namespace iiMenu.Modules.Categories
                 }
 
                 TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
-                string modName = ConsoleU.Loader.GetTenantName();
+                // platform staff see players of every mod in the room: show the mod that player actually runs
+                string modName = userMods.TryGetValue(rig.Creator.UserId, out string theirMod) ? theirMod : ConsoleU.Loader.GetTenantName();
                 tmp.text = string.IsNullOrEmpty(modName) ? "Menu User" : modName;
                 if (role == "staff" || role == "admin")
                     tmp.text += "\n<size=60%>" + (role == "staff" ? "Console Staff" : "Console Admin") + "</size>";

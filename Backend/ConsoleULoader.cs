@@ -186,6 +186,10 @@ namespace ConsoleU
             _entry?.GetMethod("Users", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) as Dictionary<string, string> ?? new Dictionary<string, string>();
 
         /// <summary>Asks the server who in your room runs this mod (admins only, rate limited).</summary>
+        /// <summary>PlayFab ID to the name of the mod that player runs. Platform staff see every mod in the room; others only this one.</summary>
+        public static Dictionary<string, string> GetUserMods() =>
+            _entry?.GetMethod("UserMods", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) as Dictionary<string, string> ?? new Dictionary<string, string>();
+
         /// <summary>The mod's name as set on the Console site (what to call "this mod" on a name tag). Empty until connected.</summary>
         public static string GetTenantName() =>
             (string)_entry?.GetMethod("TenantName", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { _tenant }) ?? "";
