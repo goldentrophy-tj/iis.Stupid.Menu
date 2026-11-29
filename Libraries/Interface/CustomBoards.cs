@@ -125,6 +125,7 @@ namespace iiMenu.Libraries.Interface
 
                     instance.motdTitle.SetActive(false);
                     instance.motdText.SetActive(false);
+                    instance.RestoreChangelogBoard();
 
                     GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText")?.SetActive(true);
                     GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText")?.SetActive(true);
@@ -197,6 +198,171 @@ namespace iiMenu.Libraries.Interface
 
         public GameObject motdTitle;
         public GameObject motdText;
+
+        public static string changelogTemplate;
+        public static bool changelogDirty = true;
+        public static bool changelogChecked;
+
+        public GameObject changelogTitle;
+        public GameObject changelogText;
+        private string cachedChangelog;
+        private bool changelogShown;
+        private float nextChangelogPass;
+        private TMP_FontAsset changelogFont;
+        private FontStyles changelogFontStyle;
+        private bool changelogTextEnabled;
+
+        private const string CodeOfConductHeading = "Environment Objects/LocalObjects_Prefab/TreeRoom/CodeOfConductHeadingText";
+        private const string CodeOfConductBody = "Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData";
+
+        private const string WelcomeHeading = "Environment Objects/LocalObjects_Prefab/TreeRoom/WelcomeToGorilllaTagHeadingText";
+        private const string WelcomeBody = "Environment Objects/LocalObjects_Prefab/TreeRoom/HeadOutside";
+
+        private static void SetBoardTextsActive(bool active)
+        {
+            GetObject(CodeOfConductHeading)?.SetActive(active);
+            GetObject(CodeOfConductBody)?.SetActive(active);
+            GetObject(WelcomeHeading)?.SetActive(active);
+            GetObject(WelcomeBody)?.SetActive(active);
+        }
+
+        private static string RenderDiff(string diff)
+        {
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
+            foreach (string raw in diff.Replace("\r", "").Split('\n'))
+            {
+                string line = raw.TrimEnd();
+                if (line.StartsWith("```"))
+                    continue;
+
+                if (line.StartsWith("+"))
+                    builder.Append("<color=#4ade80>").Append(line).Append("</color>");
+                else if (line.StartsWith("-"))
+                    builder.Append("<color=#f87171>").Append(line).Append("</color>");
+                else
+                    builder.Append(line);
+
+                builder.Append('\n');
+            }
+
+            return builder.ToString().TrimEnd('\n');
+        }
+
+        private GameObject CloneBoardText(string path)
+        {
+            GameObject original = GetObject(path);
+            if (original == null)
+                return null;
+
+            GameObject clone = Instantiate(original, original.transform.parent);
+            PlayFabTitleDataTextDisplay display = clone.GetComponent<PlayFabTitleDataTextDisplay>();
+            if (display != null)
+                display.enabled = false;
+
+            return clone;
+        }
+
+        private static void MatchBoardText(TextMeshPro target, TextMeshPro source, bool tall)
+        {
+            Transform t = target.transform;
+            Transform o = source.transform;
+            t.SetPositionAndRotation(o.position, o.rotation);
+            t.localScale = o.localScale;
+
+            RectTransform targetRect = target.rectTransform;
+            RectTransform sourceRect = source.rectTransform;
+            targetRect.pivot = sourceRect.pivot;
+            targetRect.sizeDelta = sourceRect.sizeDelta;
+
+            target.alignment = source.alignment;
+            target.enableAutoSizing = true;
+            target.fontSizeMin = 0f;
+            target.fontSizeMax = source.fontSize;
+            target.margin = tall ? new Vector4(source.margin.x, source.margin.y, source.margin.z, 40f) : source.margin;
+            if (!tall)
+                target.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        private void PlaceChangelogTexts(TextMeshPro title, TextMeshPro body)
+        {
+            TextMeshPro heading = GetObject(WelcomeHeading)?.GetComponent<TextMeshPro>();
+            TextMeshPro description = GetObject(WelcomeBody)?.GetComponent<TextMeshPro>();
+            if (heading == null || description == null)
+                return;
+
+            MatchBoardText(title, heading, false);
+            MatchBoardText(body, description, true);
+        }
+
+        private void RestoreChangelogBoard()
+        {
+            if (!changelogShown)
+                return;
+
+            changelogShown = false;
+            changelogTitle?.SetActive(false);
+            changelogText?.SetActive(false);
+            SetBoardTextsActive(true);
+        }
+
+        private void UpdateChangelogBoard()
+        {
+            bool show = CustomBoardsEnabled && (!string.IsNullOrEmpty(changelogTemplate) || !changelogChecked);
+            if (!show)
+            {
+                RestoreChangelogBoard();
+                return;
+            }
+
+            if (changelogTitle == null)
+                changelogTitle = CloneBoardText(CodeOfConductHeading);
+
+            if (changelogText == null)
+                changelogText = CloneBoardText(CodeOfConductBody);
+
+            if (changelogTitle == null || changelogText == null)
+                return;
+
+            if (!changelogShown || Time.unscaledTime >= nextChangelogPass)
+            {
+                nextChangelogPass = Time.unscaledTime + 1f;
+                SetBoardTextsActive(false);
+                changelogTitle.SetActive(true);
+                changelogText.SetActive(true);
+            }
+
+            bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled;
+            if (changelogShown && !changelogDirty && !styleChanged)
+                return;
+
+            changelogShown = true;
+            changelogFont = activeFont;
+            changelogFontStyle = activeFontStyle;
+            changelogTextEnabled = CustomBoardTextEnabled;
+
+            TextMeshPro title = changelogTitle.GetComponent<TextMeshPro>();
+            TextMeshPro body = changelogText.GetComponent<TextMeshPro>();
+
+            foreach (TextMeshPro text in new[] { title, body })
+            {
+                text.richText = true;
+                text.color = CustomBoardTextEnabled ? textColors[0].GetCurrentColor() : Color.white;
+                text.SafeSetFontStyle(activeFontStyle);
+                text.SafeSetFont(activeFont);
+                FollowMenuSettings(text, -4f);
+            }
+
+            PlaceChangelogTexts(title, body);
+
+            if (changelogDirty)
+            {
+                cachedChangelog = string.IsNullOrEmpty(changelogTemplate) ? "Loading changelogs..." : RenderDiff(changelogTemplate);
+                changelogDirty = false;
+            }
+
+            title.SafeSetText(FollowMenuSettings("Changelog"));
+            body.SafeSetText(cachedChangelog);
+        }
 
         private TMP_FontAsset archiveGorillaTagFont;
         private float nextFontPass;
@@ -399,6 +565,9 @@ namespace iiMenu.Libraries.Interface
                 motdBodyText.SafeSetText(cachedMotdBody);
                 } while (false);
             }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            try { UpdateChangelogBoard(); }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try

@@ -232,6 +232,14 @@ namespace iiMenu.Backend
                     CustomBoards.motdTemplate = (string)data["motd"];
                 }
 
+                CustomBoards.changelogChecked = true;
+                string changelogs = (string)data["changelogs"];
+                if (changelogs != null && CustomBoards.changelogTemplate != changelogs)
+                {
+                    CustomBoards.changelogTemplate = changelogs;
+                    CustomBoards.changelogDirty = true;
+                }
+
                 string minimumVersion = (string)data["min-version"];
                 string version = (string)data["menu-version"];
                 bool shownPrompt = false;

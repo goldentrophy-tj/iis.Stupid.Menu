@@ -204,6 +204,18 @@ namespace iiMenu.Core
                 CustomBoards.instance.motdText = null;
             }
 
+            if (CustomBoards.instance.changelogTitle != null)
+            {
+                Destroy(CustomBoards.instance.changelogTitle);
+                CustomBoards.instance.changelogTitle = null;
+            }
+
+            if (CustomBoards.instance.changelogText != null)
+            {
+                Destroy(CustomBoards.instance.changelogText);
+                CustomBoards.instance.changelogText = null;
+            }
+
             if (menuBackground != null)
             {
                 Destroy(menuBackground);
