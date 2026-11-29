@@ -126,6 +126,10 @@ namespace iiMenu.Libraries.Networking
             Flag(16, disableDisconnectButton);
             Flag(17, disablePageButtons || pageScrolling);
             Flag(18, swapButtonColors);
+            Flag(19, scrollingGradients);
+            Flag(20, horizontalGradients);
+            Flag(21, loopGradients);
+            Flag(22, slowFadeColors);
 
             return string.Join(";",
                 flags.ToString(CultureInfo.InvariantCulture),
@@ -155,10 +159,10 @@ namespace iiMenu.Libraries.Networking
         {
             if (gradient == null) return "";
 
-            char mode = gradient.rainbow ? 'r' : gradient.pastelRainbow ? 'p' : 'n';
+            char mode = dynamicGradients ? 'n' : gradient.rainbow ? 'r' : gradient.pastelRainbow ? 'p' : 'n';
             List<string> colors = new List<string>();
 
-            if (mode == 'n' && (gradient.epileptic || gradient.copyRigColor || gradient.customColor != null))
+            if (!dynamicGradients && mode == 'n' && (gradient.epileptic || gradient.copyRigColor || gradient.customColor != null))
             {
                 string flat = HexColor(gradient);
                 colors.Add(flat);
@@ -251,6 +255,8 @@ namespace iiMenu.Libraries.Networking
             public readonly Dictionary<int, Material> materials = new Dictionary<int, Material>();
             public readonly List<KeyValuePair<Renderer, ExtGradient>> animatedCubes = new List<KeyValuePair<Renderer, ExtGradient>>();
             public readonly List<KeyValuePair<TextMeshPro, ExtGradient>> animatedTexts = new List<KeyValuePair<TextMeshPro, ExtGradient>>();
+            public readonly List<Material> scrollingMaterials = new List<Material>();
+            public readonly List<Texture2D> textures = new List<Texture2D>();
             public float rounding = 1f;
             public float outlineAmount = 1f;
             public int animatedTitleLength = -1;
@@ -269,6 +275,12 @@ namespace iiMenu.Libraries.Networking
                 if (root != null) UnityEngine.Object.Destroy(root);
                 foreach (Material material in materials.Values)
                     if (material != null) UnityEngine.Object.Destroy(material);
+
+                foreach (Texture2D texture in textures)
+                    if (texture != null) UnityEngine.Object.Destroy(texture);
+
+                textures.Clear();
+                scrollingMaterials.Clear();
 
                 materials.Clear();
             }
@@ -470,6 +482,57 @@ namespace iiMenu.Libraries.Networking
             };
         }
 
+        // What Dynamic Gradients draws: the gradient as a texture across the object, optionally scrolling
+        private static Material GetGradientMaterial(RemoteMenu remote, ExtGradient gradient)
+        {
+            GradientColorKey[] points = gradient.colors;
+            if (!remote.Has(21) && points.Length > 2)
+            {
+                points = points[..^1];
+                float span = points[^1].time;
+                if (span > 0f)
+                    for (int i = 0; i < points.Length; i++)
+                        points[i] = new GradientColorKey(points[i].color, points[i].time / span);
+            }
+
+            bool transparent = false;
+            foreach (GradientColorKey point in points)
+                transparent |= point.color.a < 0.99f;
+
+            int key = 17;
+            foreach (GradientColorKey point in points)
+                key = key * 31 + ((Color32)point.color).GetHashCode();
+
+            key = key * 31 + (remote.Has(20) ? 1 : 0);
+            if (remote.materials.TryGetValue(key, out Material cached))
+                return cached;
+
+            Gradient evaluation = new Gradient();
+            evaluation.colorKeys = points;
+
+            const int size = 64;
+            Texture2D texture = new Texture2D(size, size);
+            Color[] pixels = new Color[size * size];
+            for (int a = 0; a < size; a++)
+            {
+                Color line = evaluation.Evaluate(a / (float)size);
+                for (int b = 0; b < size; b++)
+                    pixels[remote.Has(20) ? a * size + b : b * size + a] = line;
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            remote.textures.Add(texture);
+
+            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, transparent ? 0.5f : 1f))) { color = Color.white, mainTexture = texture };
+            remote.materials[key] = material;
+
+            if (remote.Has(19))
+                remote.scrollingMaterials.Add(material);
+
+            return material;
+        }
+
         private static Color Sample(ExtGradient gradient, Color fallback) =>
             gradient == null ? fallback : gradient.GetCurrentColor();
 
@@ -523,10 +586,16 @@ namespace iiMenu.Libraries.Networking
                 cube.transform.localScale = scale;
 
             Renderer renderer = cube.GetComponent<Renderer>();
-            renderer.sharedMaterial = GetMaterial(remote, Sample(gradient, color));
+            bool moving = gradient != null && !gradient.IsFlat();
 
-            if (gradient != null && !gradient.IsFlat())
-                remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(renderer, gradient));
+            if (moving && remote.Has(12))
+                renderer.sharedMaterial = GetGradientMaterial(remote, gradient);
+            else
+            {
+                renderer.sharedMaterial = GetMaterial(remote, Sample(gradient, color));
+                if (moving)
+                    remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(renderer, gradient));
+            }
         }
 
         private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color, RemoteMenu remote = null, ExtGradient gradient = null)
@@ -818,6 +887,14 @@ namespace iiMenu.Libraries.Networking
                     cubeBlock.SetColor("_BaseColor", color);
                     cubeBlock.SetColor("_Color", color);
                     cube.Key.SetPropertyBlock(cubeBlock);
+                }
+
+                if (remote.scrollingMaterials.Count > 0)
+                {
+                    float offset = remote.Has(22) ? Time.time / 10f : Time.time;
+                    foreach (Material material in remote.scrollingMaterials)
+                        if (material != null)
+                            material.SetVector("_BaseMap_ST", new Vector4(1f, 1f, offset, offset));
                 }
 
                 foreach (KeyValuePair<TextMeshPro, ExtGradient> label in remote.animatedTexts)
