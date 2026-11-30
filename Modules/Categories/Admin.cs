@@ -219,17 +219,45 @@ namespace iiMenu.Modules.Categories
             if (source != conductStatusSource)
             {
                 conductStatusSource = source;
+
                 string plain = System.Text.RegularExpressions.Regex.Replace(source, "<[^>]*>", "");
-                var match = System.Text.RegularExpressions.Regex.Match(plain, @"Current menu status:\s*([^\r\n]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                string status = match.Success ? match.Groups[1].Value.Split(new[] { " - " }, StringSplitOptions.None)[0].Trim() : "Unavailable";
-                bool green = string.Equals(status, "Undetected", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Safe", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Online", StringComparison.OrdinalIgnoreCase);
+
+                var match = System.Text.RegularExpressions.Regex.Match(
+                    plain,
+                    @"Current menu status:\s*([^\r\n]+)",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase
+                );
+
+                string status = match.Success
+                    ? match.Groups[1].Value.Split(new[] { " - " }, StringSplitOptions.None)[0].Trim()
+                    : "Unavailable";
+
+                string statusColor;
+
+                if (status.IndexOf("Not Functional", StringComparison.OrdinalIgnoreCase) >= 0
+                    || status.IndexOf("Broke", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    statusColor = "red";
+                }
+                else if (status.IndexOf("Functional", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    statusColor = "green";
+                }
+                else
+                {
+                    statusColor = "yellow";
+                }
+
                 status = status.Replace("<", "‹").Replace(">", "›");
-                conductStatus = $"<color={(green ? "green" : "red")}>{status}</color>";
+
+                conductStatus = $"<color={statusColor}>{status}</color>";
             }
 
             string thankYouText = "Thanks for using ii's Stupid Menu!\n\nMenu status: " + conductStatus
                 + "\nMenu users online: " + iiMenu.Backend.ServerData.onlineUsers;
-            if (conductBoard.text != thankYouText) conductBoard.text = thankYouText;
+
+            if (conductBoard.text != thankYouText)
+                conductBoard.text = thankYouText;
         }
 
         [AddOnStart]
@@ -238,17 +266,28 @@ namespace iiMenu.Modules.Categories
             private void LateUpdate()
             {
                 UpdateStumpText();
-                if (conductBoard == null || !conductBoard.gameObject.activeSelf) return;
-                Transform textTransform = conductBoard.transform;
+
+                if (conductBoard == null || !conductBoard.gameObject.activeSelf)
+                    return;
+
                 Camera camera = References.MainCamera;
-                if (camera == null) return;
-                Vector3 direction = textTransform.position - camera.transform.position;
+                if (camera == null)
+                    return;
+
+                Vector3 direction = conductBoard.transform.position - camera.transform.position;
+
+                direction.y = 0f;
+
                 if (direction.sqrMagnitude > 0.0001f)
-                    textTransform.rotation = Quaternion.LookRotation(direction, camera.transform.up);
+                {
+                    conductBoard.transform.rotation = Quaternion.LookRotation(
+                        direction.normalized,
+                        Vector3.up);
+                }
             }
         }
-
-        public static void DestroyStumpText()
+                    
+            public static void DestroyStumpText()
         {
             if (conductBoard != null)
             {
