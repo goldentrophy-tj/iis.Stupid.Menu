@@ -689,6 +689,27 @@ namespace iiMenu.Libraries.Networking
         }
 
         private static Texture2D watermarkTexture;
+        private static Texture2D searchTexture;
+
+        private static void AddSearchIcon(RemoteMenu remote, Transform canvas, Vector3 position, Color color, ExtGradient gradient)
+        {
+            searchTexture ??= iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.search.png");
+
+            GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.Destroy(icon.GetComponent<MeshCollider>());
+            icon.transform.SetParent(canvas, false);
+            icon.transform.localPosition = position;
+            icon.transform.localScale = new Vector3(0.03f, 0.03f, 1f);
+            icon.transform.localRotation = Quaternion.Euler(180f, 90f, 90f);
+
+            Renderer renderer = icon.GetComponent<Renderer>();
+            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 1f))) { color = color, mainTexture = searchTexture };
+            remote.materials[remote.materials.Count + 1000004] = material;
+            renderer.sharedMaterial = material;
+
+            if (gradient != null && !gradient.IsFlat())
+                remote.animatedCubes.Add(new KeyValuePair<Renderer, ExtGradient>(renderer, gradient));
+        }
 
         private static TextMeshPro AddText(Transform canvas, string text, Vector3 position, Vector2 size, Color color, RemoteMenu remote = null, ExtGradient gradient = null)
         {
@@ -861,6 +882,12 @@ namespace iiMenu.Libraries.Networking
             void SpecialButton(string label, Vector3 scale, Vector3 position, Vector3 textPosition, Vector2? textSize = null)
             {
                 AddCube(remote, position, scale, pageFill, pageFillGradient, pageOutline, pageOutlineGradient);
+                if (label == "Search")
+                {
+                    AddSearchIcon(remote, canvas, textPosition, textOff, textOffGradient);
+                    return;
+                }
+
                 AddText(canvas, label, textPosition, textSize ?? new Vector2(0.2f, 0.03f), textOff, remote, textOffGradient);
             }
 
