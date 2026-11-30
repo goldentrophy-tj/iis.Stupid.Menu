@@ -5420,7 +5420,11 @@ namespace iiMenu.Modules.Categories
                 {
                     using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream($"{PluginInfo.ClientResourcePath}.playeroutlines");
                     if (stream != null)
-                        bundle = AssetBundle.LoadFromStream(stream);
+                    {
+                        using var bytes = new System.IO.MemoryStream();
+                        stream.CopyTo(bytes);
+                        bundle = AssetBundle.LoadFromMemory(bytes.ToArray());
+                    }
                     if (bundle == null)
                     {
                         Manager.GetIndex("Player Outlines").enabled = false;
@@ -5556,6 +5560,10 @@ namespace iiMenu.Modules.Categories
                 bool gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat();
                 outlineMaterial.color = gradient ? Color.white : color;
                 outlineMaterial.SetFloat("_Width", 1.5f * PlayerOutlines.Thickness);
+                bool stereo = UnityEngine.XR.XRSettings.enabled;
+                var stereoMode = UnityEngine.XR.XRSettings.stereoRenderingMode;
+                SetStereoKeywords(maskMaterial, stereo, stereoMode);
+                SetStereoKeywords(outlineMaterial, stereo, stereoMode);
                 colors.Clear();
                 float minY = mesh.bounds.min.y;
                 float height = Mathf.Max(mesh.bounds.size.y, 0.001f);
@@ -5574,6 +5582,18 @@ namespace iiMenu.Modules.Categories
                 Bounds bounds = mesh.bounds;
                 bounds.Expand(0.15f);
                 mesh.bounds = bounds;
+            }
+
+            private static void SetStereoKeywords(Material material, bool stereo, UnityEngine.XR.XRSettings.StereoRenderingMode mode)
+            {
+                if (stereo && mode == UnityEngine.XR.XRSettings.StereoRenderingMode.SinglePassInstanced)
+                    material.EnableKeyword("IIMENU_STEREO_INSTANCING");
+                else
+                    material.DisableKeyword("IIMENU_STEREO_INSTANCING");
+                if (stereo && mode == UnityEngine.XR.XRSettings.StereoRenderingMode.SinglePassMultiview)
+                    material.EnableKeyword("IIMENU_STEREO_MULTIVIEW");
+                else
+                    material.DisableKeyword("IIMENU_STEREO_MULTIVIEW");
             }
 
             private void OnDisable()

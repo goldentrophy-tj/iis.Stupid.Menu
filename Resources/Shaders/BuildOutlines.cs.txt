@@ -9,14 +9,30 @@ public static class BuildOutlines
     {
         PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
         PlayerSettings.stereoRenderingPath = StereoRenderingPath.Instancing;
+        var renderer = ScriptableObject.CreateInstance<UnityEngine.Rendering.Universal.UniversalRendererData>();
+        AssetDatabase.CreateAsset(renderer, "Assets/OutlineRenderer.asset");
+        var pipeline = ScriptableObject.CreateInstance<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>();
+        var settings = new SerializedObject(pipeline);
+        var renderers = settings.FindProperty("m_RendererDataList");
+        renderers.arraySize = 1;
+        renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.CreateAsset(pipeline, "Assets/OutlinePipeline.asset");
+        GraphicsSettings.defaultRenderPipeline = pipeline;
+        QualitySettings.renderPipeline = pipeline;
+        AssetDatabase.SaveAssets();
         Directory.CreateDirectory("Output");
         var builds = new[] { new AssetBundleBuild { assetBundleName = "playeroutlines", assetNames = new[] { "Assets/Shaders/PlayerOutline.shader", "Assets/Shaders/PlayerOutlineMask.shader" } } };
-        var result = BuildPipeline.BuildAssetBundles("Output", builds, BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+        var result = BuildPipeline.BuildAssetBundles("Output", builds, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
         if (result == null) throw new Exception("Outline bundle build failed");
         foreach (string path in builds[0].assetNames)
             foreach (var message in ShaderUtil.GetShaderMessages(AssetDatabase.LoadAssetAtPath<Shader>(path)))
                 if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
                     throw new Exception(message.message);
+        var bundle = AssetBundle.LoadFromMemory(File.ReadAllBytes("Output/playeroutlines"));
+        if (bundle == null) throw new Exception("Built outline bundle cannot be loaded");
+        if (bundle.LoadAllAssets<Shader>().Length != 2) throw new Exception("Outline shaders are missing");
+        bundle.Unload(true);
         Debug.Log("OUTLINE_BUNDLE_OK");
     }
 }
