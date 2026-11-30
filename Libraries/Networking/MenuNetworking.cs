@@ -138,6 +138,8 @@ namespace iiMenu.Libraries.Networking
             Flag(27, backgroundColor.transparent);
             Flag(28, Frontend.Keyboard.disableSearchButton);
             Flag(29, disableReturnButton);
+            Flag(30, iiMenu.Modules.Categories.Settings.ShowHomeButton);
+            Flag(31, enableDebugButton);
 
             return string.Join(";",
                 flags.ToString(CultureInfo.InvariantCulture),
@@ -689,22 +691,23 @@ namespace iiMenu.Libraries.Networking
         }
 
         private static Texture2D watermarkTexture;
-        private static Texture2D searchTexture;
+        private static readonly Dictionary<string, Texture2D> iconTextures = new Dictionary<string, Texture2D>();
 
-        private static void AddSearchIcon(RemoteMenu remote, Transform canvas, Vector3 position, Color color, ExtGradient gradient)
+        private static void AddIcon(RemoteMenu remote, Transform canvas, string icon, Vector3 position, Color color, ExtGradient gradient)
         {
-            searchTexture ??= iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.search.png");
+            if (!iconTextures.TryGetValue(icon, out Texture2D texture) || texture == null)
+                iconTextures[icon] = texture = iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
 
-            GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            UnityEngine.Object.Destroy(icon.GetComponent<MeshCollider>());
-            icon.transform.SetParent(canvas, false);
-            icon.transform.localPosition = position;
-            icon.transform.localScale = new Vector3(0.03f, 0.03f, 1f);
-            icon.transform.localRotation = Quaternion.Euler(180f, 90f, 90f);
+            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.Destroy(quad.GetComponent<MeshCollider>());
+            quad.transform.SetParent(canvas, false);
+            quad.transform.localPosition = position;
+            quad.transform.localScale = new Vector3(0.03f, 0.03f, 1f);
+            quad.transform.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
-            Renderer renderer = icon.GetComponent<Renderer>();
-            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 1f))) { color = color, mainTexture = searchTexture };
-            remote.materials[remote.materials.Count + 1000004] = material;
+            Renderer renderer = quad.GetComponent<Renderer>();
+            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 1f))) { color = color, mainTexture = texture };
+            remote.materials[remote.materials.Count + 1000004 + remote.animatedCubes.Count] = material;
             renderer.sharedMaterial = material;
 
             if (gradient != null && !gradient.IsFlat())
@@ -882,9 +885,10 @@ namespace iiMenu.Libraries.Networking
             void SpecialButton(string label, Vector3 scale, Vector3 position, Vector3 textPosition, Vector2? textSize = null)
             {
                 AddCube(remote, position, scale, pageFill, pageFillGradient, pageOutline, pageOutlineGradient);
-                if (label == "Search")
+                string icon = label == "Search" ? "search" : label == "Info" ? "debug" : label == "Return" ? (remote.Has(30) ? "home" : "return") : null;
+                if (icon != null)
                 {
-                    AddSearchIcon(remote, canvas, textPosition, textOff, textOffGradient);
+                    AddIcon(remote, canvas, icon, textPosition, textOff, textOffGradient);
                     return;
                 }
 
@@ -919,6 +923,9 @@ namespace iiMenu.Libraries.Networking
 
             if (searchShown)
                 SpecialButton("Search", cornerScale, cornerPosition, cornerText, new Vector2(0.03f, 0.03f));
+
+            if (remote.Has(31))
+                SpecialButton("Info", cornerScale, new Vector3(0.56f, thin ? 0.450f : 0.7f, cornerPosition.z), new Vector3(0.064f, thin ? 0.35f / 2.6f : 0.54444444444f / 2.6f, cornerText.z), new Vector2(0.03f, 0.03f));
 
             if (!remote.Has(29) && remote.category != "Main" && remote.category.Length > 0)
                 SpecialButton("Return", cornerScale, cornerPosition + (searchShown ? new Vector3(0f, 0.16f, 0f) : Vector3.zero), cornerText + (searchShown ? new Vector3(0f, 0.0475f, 0f) : Vector3.zero), new Vector2(0.03f, 0.03f));
