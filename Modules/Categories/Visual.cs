@@ -3126,10 +3126,18 @@ namespace iiMenu.Modules.Categories
         // Names of detected mods on a player, or null when none are found.
         public static string GetModTagText(VRRig vrrig)
         {
+            static bool IsIgnoredProperty(string key) =>
+                string.Equals(key, "didtutorial", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(key, "mothershipid", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(key, "gtfcexpirationtime", StringComparison.OrdinalIgnoreCase);
             string specialMods = null;
             Dictionary<string, object> customProps = new Dictionary<string, object>();
             foreach (DictionaryEntry dictionaryEntry in vrrig.GetPhotonPlayer().CustomProperties)
-                customProps[dictionaryEntry.Key.ToString().ToLower()] = dictionaryEntry.Value;
+            {
+                string key = dictionaryEntry.Key.ToString();
+                if (!IsIgnoredProperty(key))
+                    customProps[key.ToLower()] = dictionaryEntry.Value;
+            }
 
             foreach (var mod in modDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
             {
@@ -3165,6 +3173,9 @@ namespace iiMenu.Modules.Categories
             {
                 foreach (string unknownKey in VanillaPropsBaseline.FindUnknownKeys(vrrig.GetPhotonPlayer().CustomProperties))
                 {
+                    if (IsIgnoredProperty(unknownKey))
+                        continue;
+
                     string flag = $"Unknown:{unknownKey}";
                     specialMods = specialMods == null ? flag : specialMods + ", " + flag;
                 }
@@ -5399,6 +5410,7 @@ namespace iiMenu.Modules.Categories
         }
         public static class PlayerOutlines
         {
+            public static float Thickness = 1f;
             private static readonly Dictionary<VRRig, PlayerOutlineRenderer> outlines = new Dictionary<VRRig, PlayerOutlineRenderer>();
             internal static AssetBundle bundle;
 
@@ -5543,6 +5555,7 @@ namespace iiMenu.Modules.Categories
                 Color color = ThemedColor(rig.GetColor(), rig.transform.position.y);
                 bool gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat();
                 outlineMaterial.color = gradient ? Color.white : color;
+                outlineMaterial.SetFloat("_Width", 1.5f * PlayerOutlines.Thickness);
                 colors.Clear();
                 float minY = mesh.bounds.min.y;
                 float height = Mathf.Max(mesh.bounds.size.y, 0.001f);
@@ -5578,6 +5591,7 @@ namespace iiMenu.Modules.Categories
         }
         public static class StarOfDavidESP
         {
+            public static float Thickness = 1f;
             private static readonly Dictionary<VRRig, GameObject> stars = new Dictionary<VRRig, GameObject>();
             private static Material material;
 
@@ -5606,7 +5620,7 @@ namespace iiMenu.Modules.Categories
                             line.useWorldSpace = false;
                             line.loop = true;
                             line.positionCount = 3;
-                            line.widthMultiplier = 0.018f;
+                            line.widthMultiplier = 0.018f * Thickness;
                             line.numCornerVertices = 3;
                             line.shadowCastingMode = ShadowCastingMode.Off;
                             line.receiveShadows = false;
@@ -5628,6 +5642,7 @@ namespace iiMenu.Modules.Categories
                         triangle.gameObject.layer = star.layer;
                         var line = triangle.GetComponent<LineRenderer>();
                         line.startColor = line.endColor = color;
+                        line.widthMultiplier = 0.018f * Thickness;
                     }
                 }
             }
