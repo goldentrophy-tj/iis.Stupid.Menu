@@ -136,73 +136,128 @@ namespace iiMenu.Modules.Categories
             if (found == 0)
                 Notifications.SendFormat("purple", "ADMIN", "Nobody else in this room is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);
         }
-        public static readonly Dictionary<string, string> onConduct = new Dictionary<string, string>();
+        public static bool HideStumpThankYou;
+        private static bool showStumpUsers;
+        private static float nextStumpUserRefresh;
         private static TextMeshPro conductBoard;
-        private static string originalConductText;
-        private static bool originalConductRichText;
-        private static Photon.Realtime.Room conductRoom;
-        private static float nextConductRefresh;
 
-        private static string ConductLabel(string text) => (text ?? "").Replace("<", "‹").Replace(">", "›");
+        public static void ConsoleOnConduct() => showStumpUsers = true;
+        public static void DisableConsoleOnConduct() => showStumpUsers = false;
+        private static string conductStatusSource;
+        private static string conductStatus = "<color=red>Loading...</color>";
 
-        public static void ConsoleOnConduct()
+        private static void UpdateStumpText()
         {
-            var room = PhotonNetwork.CurrentRoom;
-            if (room != conductRoom)
+            if (!showStumpUsers && HideStumpThankYou)
             {
-                conductRoom = room;
-                nextConductRefresh = 0f;
-                onConduct.Clear();
+                if (conductBoard != null) conductBoard.gameObject.SetActive(false);
+                return;
             }
-            if (room != null && ConsoleU.Loader.IsLocalAdmin && Time.unscaledTime >= nextConductRefresh)
-            {
-                nextConductRefresh = Time.unscaledTime + 5f;
-                ConsoleU.Loader.RequestUsers();
-            }
-
-            onConduct.Clear();
-            string menuName = ConsoleU.Loader.GetTenantName();
-            if (string.IsNullOrEmpty(menuName)) menuName = PluginInfo.Name;
-            if (room != null)
-            {
-                Dictionary<string, string> users = ConsoleU.Loader.GetUsers();
-                foreach (Photon.Realtime.Player player in PhotonNetwork.PlayerList)
-                {
-                    if (player.IsLocal || string.IsNullOrEmpty(player.UserId) || !users.ContainsKey(player.UserId)) continue;
-                    onConduct[player.UserId] = ConductLabel(player.NickName) + " - " + ConductLabel(menuName);
-                }
-            }
-
             if (conductBoard == null)
             {
-                GameObject board = GameObject.Find("Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData");
-                if (board == null || !board.TryGetComponent(out conductBoard)) return;
-                originalConductText = conductBoard.text;
-                originalConductRichText = conductBoard.richText;
+                GameObject textObject = new GameObject("Floating Menu Status");
+                textObject.transform.SetPositionAndRotation(new Vector3(-66.73882f, 12.23802f, -82.57173f), new Quaternion(0.004942146f, 0.7706961f, 0.005957781f, -0.6371559f));
+                conductBoard = textObject.AddComponent<TextMeshPro>();
+                conductBoard.font = activeFont;
+                conductBoard.fontSize = 1.75f;
+                conductBoard.alignment = TMPro.TextAlignmentOptions.Center;
+                conductBoard.richText = true;
+                conductBoard.color = Color.white;
+                conductBoard.rectTransform.sizeDelta = new Vector2(3.5f, 1.2f);
+                conductBoard.overflowMode = TMPro.TextOverflowModes.Overflow;
+
             }
-            var text = new System.Text.StringBuilder();
-            text.Append("<color=red>").Append(ConductLabel(PhotonNetwork.LocalPlayer?.NickName))
-                .Append(" - ").Append(ConductLabel(PluginInfo.Name)).AppendLine("</color>");
-            foreach (string entry in onConduct.Values) text.AppendLine(entry);
-            conductBoard.richText = true;
-            string result = text.ToString();
-            if (conductBoard.text != result) conductBoard.text = result;
+
+            conductBoard.gameObject.SetActive(true);
+
+            if (activeFont != null && conductBoard.font != activeFont)
+                conductBoard.font = activeFont;
+
+            bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
+
+            Color stumpTextColor = followMenuTheme
+                ? backgroundColor.GetCurrentColor()
+                : textColors[0].GetCurrentColor();
+
+            if (Visual.TransparentVisuals)
+                stumpTextColor.a = Visual.visualAlpha;
+
+            conductBoard.color = stumpTextColor;
+            conductBoard.fontStyle = activeFontStyle;
+
+            iiMenu.Frontend.Core.FollowMenuSettings(conductBoard);
+            if (showStumpUsers)
+            {
+                if (PhotonNetwork.InRoom && ConsoleU.Loader.IsLocalAdmin && Time.unscaledTime >= nextStumpUserRefresh)
+                {
+                    nextStumpUserRefresh = Time.unscaledTime + 5f;
+                    ConsoleU.Loader.RequestUsers();
+                }
+                static string Label(string value) => (value ?? "").Replace("<", "‹").Replace(">", "›");
+                var text = new System.Text.StringBuilder("<b>Menu Users</b>\n\n");
+                int listedUsers = 1;
+                text.Append(Label(PhotonNetwork.LocalPlayer?.NickName)).Append(" - ").AppendLine(Label(PluginInfo.Name));
+                if (PhotonNetwork.InRoom)
+                {
+                    var users = ConsoleU.Loader.GetUsers();
+                    string menu = ConsoleU.Loader.GetTenantName();
+                    if (string.IsNullOrEmpty(menu)) menu = PluginInfo.Name;
+                    foreach (var player in PhotonNetwork.PlayerList)
+                        if (!player.IsLocal && !string.IsNullOrEmpty(player.UserId) && users.ContainsKey(player.UserId))
+                        {
+                            text.Append(Label(player.NickName)).Append(" - ").AppendLine(Label(menu));
+                            listedUsers++;
+                        }
+                }
+                text.Append("\nListed menu users: ").Append(listedUsers);
+                string result = text.ToString();
+                if (conductBoard.text != result) conductBoard.text = result;
+                return;
+            }
+
+            string source = CustomBoards.motdTemplate ?? "";
+            if (source != conductStatusSource)
+            {
+                conductStatusSource = source;
+                string plain = System.Text.RegularExpressions.Regex.Replace(source, "<[^>]*>", "");
+                var match = System.Text.RegularExpressions.Regex.Match(plain, @"Current menu status:\s*([^\r\n]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                string status = match.Success ? match.Groups[1].Value.Split(new[] { " - " }, StringSplitOptions.None)[0].Trim() : "Unavailable";
+                bool green = string.Equals(status, "Undetected", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Safe", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Online", StringComparison.OrdinalIgnoreCase);
+                status = status.Replace("<", "‹").Replace(">", "›");
+                conductStatus = $"<color={(green ? "green" : "red")}>{status}</color>";
+            }
+
+            string thankYouText = "Thanks for using ii's Stupid Menu!\n\nMenu status: " + conductStatus
+                + "\nMenu users online: " + iiMenu.Backend.ServerData.onlineUsers;
+            if (conductBoard.text != thankYouText) conductBoard.text = thankYouText;
         }
 
-        public static void DisableConsoleOnConduct()
+        [AddOnStart]
+        public class ConductTextFacingCamera : MonoBehaviour
+        {
+            private void LateUpdate()
+            {
+                UpdateStumpText();
+                if (conductBoard == null || !conductBoard.gameObject.activeSelf) return;
+                Transform textTransform = conductBoard.transform;
+                Camera camera = References.MainCamera;
+                if (camera == null) return;
+                Vector3 direction = textTransform.position - camera.transform.position;
+                if (direction.sqrMagnitude > 0.0001f)
+                    textTransform.rotation = Quaternion.LookRotation(direction, camera.transform.up);
+            }
+        }
+
+        public static void DestroyStumpText()
         {
             if (conductBoard != null)
             {
-                conductBoard.text = originalConductText;
-                conductBoard.richText = originalConductRichText;
+                conductBoard.gameObject.SetActive(false);
+                Object.Destroy(conductBoard.gameObject);
             }
             conductBoard = null;
-            originalConductText = null;
-            conductRoom = null;
-            nextConductRefresh = 0f;
-            onConduct.Clear();
+            conductStatusSource = null;
         }
-
         private static void MenuUserBeacon(VRRig rig, string modName)
         {
             Notifications.SendFormat("purple", "ADMIN", rig.Creator.NickName + " is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);

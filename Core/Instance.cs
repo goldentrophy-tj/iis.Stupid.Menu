@@ -170,6 +170,7 @@ namespace iiMenu.Core
         {
             Preferences.RunWithoutSaving(Modules.Categories.Settings.Panic);
 
+            iiMenu.Modules.Categories.Admin.DestroyStumpText();
             CustomBoards.CustomBoardsEnabled = false;
             CustomBoards.CustomBoardFonts = false;
 

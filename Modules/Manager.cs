@@ -393,6 +393,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Hide Text on Camera", enableMethod =() => hideTextOnCamera = true, disableMethod =() => hideTextOnCamera = false, displayName = "Streamer Mode Menu Text", toolTip = "Makes the menu's text only render on VR."},
                 new Module { name = "Menu Pointer", method = Modules.Categories.Settings.MenuPointer, disableMethod = Modules.Categories.Settings.DisableMenuPointer, toolTip = "Adds a line from the hand with the pointer while the menu is open. Point at a button and pull the trigger to press it. Tapping a button with your hand still works.", legal = true},
+                new Module { name = "Hide Stump Thank You", enableMethod = () => Admin.HideStumpThankYou = true, disableMethod = () => Admin.HideStumpThankYou = false, toolTip = "Hides the default stump thank-you message. Menu Users Stump can still replace it.", legal = true},
                 new Module { name = "Hide Pointer", enableMethod =() => hidePointer = true, disableMethod =() => hidePointer = false, toolTip = "Hides the pointer above your hand.", legal = true},
                 new Module { name = "Hide Settings", enableMethod =() => hideSettings = true, disableMethod =() => hideSettings = false, toolTip = "Hides all settings from the Enabled Mods tab, and all arraylists.", legal = true},
                 new Module { name = "Hide Macros", enableMethod =() => hideMacros = true, disableMethod =() => hideMacros = false, toolTip = "Hides all macros from the Enabled Mods tab." },
@@ -3460,7 +3461,7 @@ namespace iiMenu.Modules
                 new Module { name = "Get Menu Users", method = Admin.GetMenuUsers, isTogglable = false, toolTip = "Asks Console who in your room is using the menu. Menu user name tags use the answer.", legal = true},
                 new Module { name = "Menu User Tracers", method = Admin.MenuUserTracers, disableMethod =() => {Visual.isLineRenderQueued = true;}, toolTip = "Puts tracers on your right hand to menu users.", legal = true},
                 new Module { name = "Menu User Name Tags", method = Admin.MenuUserNameTags, disableMethod = Admin.DisableMenuUserNameTags, toolTip = "Puts name tags above everyone in your room who is using the menu.", legal = true},
-                new Module { name = "Conduct Menu Users", method = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Shows your name and menu users on the Code of Conduct board. ConsoleU requires admin access to list other users.", legal = true},
+                new Module { name = "Menu Users Stump", enableMethod = Admin.ConsoleOnConduct, disableMethod = Admin.DisableConsoleOnConduct, toolTip = "Replaces the stump thank-you message with menu users. Listing other users requires ConsoleU admin access.", legal = true},
 
                 new Module { name = "Mod Givers", method =() => CurrentCategoryName = "Mod Givers", isTogglable = false, toolTip = "Opens the mod givers page.", legal = true},
 
