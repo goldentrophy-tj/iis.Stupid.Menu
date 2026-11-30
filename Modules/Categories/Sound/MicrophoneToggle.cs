@@ -53,8 +53,8 @@ namespace iiMenu.Modules.Categories.Sound
                 icon = imageObject.GetComponent<RawImage>();
                 icon.rectTransform.sizeDelta = new Vector2(65f, 65f);
                 icon.raycastTarget = false;
-                icon.texture = iiMenu.Libraries.Core.Assets.LoadTextureFromResource(
-                    "iiMenu.Resources.Server.Images.Mods.Sound.microphone-toggle.png");
+                icon.texture = iiMenu.Libraries.Core.Assets.LoadTextureFromURL(
+                    $"{PluginInfo.ServerResourcePath}/Images/Mods/Sound/microphone-toggle.png", "Images/Mods/Sound/microphone-toggle.png");
             }
 
             if (indicator.transform.parent != camera.transform)

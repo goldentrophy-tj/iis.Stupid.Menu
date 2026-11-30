@@ -297,7 +297,7 @@ namespace iiMenu.Modules.Categories
 
         private static void StyleNameTag(TextMeshPro tmp, VRRig vrrig)
         {
-            tmp.color = vrrig.GetColor();
+            tmp.color = ThemedColor(vrrig.GetColor(), vrrig.transform.position.y);
             tmp.SafeSetFontStyle(activeFontStyle);
             tmp.SafeSetFont(activeFont);
         }
@@ -3279,7 +3279,7 @@ namespace iiMenu.Modules.Categories
                         if (verifiedNameTags.TryGetValue(vrrig, out GameObject nameTag))
                         {
                             TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                            tmp.color = vrrig.GetColor();
+                            tmp.color = ThemedColor(vrrig.GetColor(), vrrig.transform.position.y);
                             if (NameTagOptimize())
                             {
                                 tmp.SafeSetFontStyle(activeFontStyle);
@@ -3552,7 +3552,7 @@ namespace iiMenu.Modules.Categories
                         }
                         if (nameTagChams)
                             nameTm.Chams();
-                        nameTm.color = vrrig.playerColor;
+                        nameTm.color = ThemedColor(vrrig.playerColor, vrrig.transform.position.y);
 
                         float nameTextWidth = nameTm.GetPreferredValues(playerName).x * 0.5f;
                         float nameBgHeight = nameTextWidth + 0.2f;
