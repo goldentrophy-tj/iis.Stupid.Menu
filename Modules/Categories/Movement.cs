@@ -4947,6 +4947,7 @@ namespace iiMenu.Modules.Categories
             }
 
             private static float emoteVolume = 0.25f;
+            private static float emoteSpeed = 1f;
 
             public static bool Traversal;
             private static bool sessionTraversal;
@@ -4957,6 +4958,29 @@ namespace iiMenu.Modules.Categories
             public static string[] EmoteNames => emoteNames ??= AllEmotes.ConvertAll(emote => DisplayTitle(emote.title)).ToArray();
 
             public static void SetVolume(int value) => ApplyEmoteVolume(value);
+
+            public static void SetSpeed(int value) => ApplyEmoteSpeed(value);
+
+            private static void ApplyEmoteSpeed(int value)
+            {
+                float previous = emoteSpeed;
+                emoteSpeed = Mathf.Clamp(value, 3, 30) / 10f;
+
+                if (kyle == null)
+                    return;
+
+                Animator animator = kyle.transform.Find("KyleRobot")?.GetComponent<Animator>();
+                if (animator != null)
+                    animator.speed = emoteSpeed;
+
+                if (audioHost != null)
+                    audioHost.GetComponent<AudioSource>().pitch = emoteSpeed;
+                if (voiceClip != null)
+                    voiceClip.Speed = emoteSpeed;
+
+                if (!emoteLooping)
+                    emoteEnd = Time.time + (emoteEnd - Time.time) * previous / emoteSpeed;
+            }
 
             public static void PlayRemote(int index)
             {
@@ -4989,6 +5013,8 @@ namespace iiMenu.Modules.Categories
                     new Module { name = "Stop Emote", method = StopCurrent, isTogglable = false, toolTip = "Stops the current emote." },
                     Frontend.Classes.ButtonHelper.CreateNumeric("Emote Volume", 0, 20, 5, ApplyEmoteVolume,
                         value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately."),
+                    Frontend.Classes.ButtonHelper.CreateNumeric("Emote Speed", 3, 30, 10, ApplyEmoteSpeed,
+                        value => $"{value * 10}%", "Speeds up or slows down the emote animation and its audio in 10% steps. Applies immediately."),
                     new Module { name = "Traversal Emotes", enableMethod = () => Traversal = true, disableMethod = () => Traversal = false, toolTip = "The emote rig follows you around instead of you leaving your body for the third person view." }
                 };
 
@@ -5264,6 +5290,7 @@ namespace iiMenu.Modules.Categories
                 kyle.transform.Find("KyleRobot/RobotKile").gameObject.GetComponent<Renderer>().renderingLayerMask = 0;
 
                 animator.enabled = true;
+                animator.speed = emoteSpeed;
                 animation.wrapMode = emote.loop ? WrapMode.Loop : WrapMode.Default;
                 animator.Play(animation.name);
 
@@ -5272,6 +5299,7 @@ namespace iiMenu.Modules.Categories
                 AudioClip sound = LoadSound(emote.sound);
                 AudioSource source = AudioOut;
                 source.volume = emoteVolume;
+                source.pitch = emoteSpeed;
                 source.loop = emote.loop;
                 if (sound != null)
                 {
@@ -5292,11 +5320,12 @@ namespace iiMenu.Modules.Categories
                     {
                         voiceClip.Looping = emote.loop;
                         voiceClip.Volume = emoteVolume;
+                        voiceClip.Speed = emoteSpeed;
                     }
                 }
 
                 emoteLooping = emote.loop;
-                emoteEnd = Time.time + animation.length;
+                emoteEnd = Time.time + animation.length / emoteSpeed;
                 return true;
             }
 
