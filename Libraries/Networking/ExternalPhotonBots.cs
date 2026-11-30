@@ -65,6 +65,8 @@ namespace iiMenu.Libraries.Networking
         public static string Nickname = "gorilla{RAND(4)}";
         public static bool JoinMyRoom = true;
 
+        private static string lastRoom;
+
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
         private static Process engine;
@@ -250,8 +252,15 @@ namespace iiMenu.Libraries.Networking
             forward.y = 0f;
 
             string room = Room;
-            if (JoinMyRoom && Photon.Pun.PhotonNetwork.InRoom)
-                room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+            if (JoinMyRoom)
+            {
+                if (Photon.Pun.PhotonNetwork.InRoom)
+                    room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+                else if (lastRoom != null)
+                    room = lastRoom;
+            }
+            if (Photon.Pun.PhotonNetwork.InRoom)
+                lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
 
             return JsonUtility.ToJson(new State
             {
