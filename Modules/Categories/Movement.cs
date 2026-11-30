@@ -53,6 +53,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Networking;
+using UnityEngine.Playables;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Valve.Newtonsoft.Json.Linq;
@@ -4816,7 +4817,7 @@ namespace iiMenu.Modules.Categories
 
             private const string BundleUrl = "https://tianjo.cc/goldentrophy/FortniteEmoteWheel/raw/branch/master/Resources/fn";
             private const string BundleFile = "fn";
-            private const long FallbackSize = 21457837;
+            private const long DownloadSize = 21457837;
 
             private static string BundlePath => $"{PluginInfo.BaseDirectory}/{BundleFile}";
             public static bool IsDownloaded => File.Exists(BundlePath);
@@ -5049,7 +5050,7 @@ namespace iiMenu.Modules.Categories
                 if (!prompting && !downloading)
                 {
                     prompting = true;
-                    Coroutines.instance.StartCoroutine(AskToDownload());
+                    AskToDownload();
                 }
             }
 
@@ -5063,23 +5064,11 @@ namespace iiMenu.Modules.Categories
                 return false;
             }
 
-            private static IEnumerator AskToDownload()
-            {
-                long size = FallbackSize;
-                using (UnityWebRequest head = UnityWebRequest.Head(BundleUrl))
-                {
-                    head.timeout = 10;
-                    yield return head.SendWebRequest();
-
-                    if (head.result == UnityWebRequest.Result.Success && long.TryParse(head.GetResponseHeader("Content-Length"), out long length) && length > 0)
-                        size = length;
-                }
-
+            private static void AskToDownload() =>
                 Frontend.Prompts.Prompt(
-                    $"Download the Fortnite Emotes assets? ({FormatSize(size)})",
+                    $"Download the Fortnite Emotes assets? ({FormatSize(DownloadSize)})",
                     () => Coroutines.instance.StartCoroutine(Download()),
                     () => prompting = false);
-            }
 
             private static string FormatSize(long bytes) =>
                 bytes >= 1024 * 1024 ? $"{bytes / 1048576f:0.0} MB" : $"{bytes / 1024f:0} KB";
@@ -5340,8 +5329,117 @@ namespace iiMenu.Modules.Categories
                 voiceClip = null;
             }
 
+            private static UnityEngine.Playables.PlayableGraph customGraph;
+            private static UnityEngine.Animations.AnimationClipPlayable customPlayable;
+            private static AnimationClip customClip;
+
+            private static Animator SpawnRig()
+            {
+                if (GTPlayer.Instance == null || VRRig.LocalRig == null)
+                    return null;
+
+                if (!IsDownloaded || !LoadBundle())
+                {
+                    Notifications.SendFormat("red", "ANIMATIONS", "Animations play on the emote rig. Open Fortnite Emotes once to download its assets.");
+                    return null;
+                }
+
+                StopCurrent();
+                StopEmote();
+
+                GameObject spawned = LoadAsset("Rig");
+                Animator animator = spawned == null ? null : spawned.transform.Find("KyleRobot")?.GetComponent<Animator>();
+                if (animator == null)
+                {
+                    if (spawned != null)
+                        Object.Destroy(spawned);
+
+                    Notifications.SendFormat("red", "ANIMATIONS", "The emote rig is missing from the assets.");
+                    return null;
+                }
+
+                VRRig rig = VRRig.LocalRig;
+                rig.enabled = false;
+                DisableCosmetics();
+                sessionTraversal = true;
+
+                kyle = spawned;
+                kyle.transform.position = rig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
+                kyle.transform.rotation = rig.transform.Find("rig/body_pivot").rotation;
+                kyle.transform.Find("KyleRobot/RobotKile").gameObject.GetComponent<Renderer>().renderingLayerMask = 0;
+                return animator;
+            }
+
+            public static Animator StartPose()
+            {
+                Animator animator = SpawnRig();
+                if (animator != null)
+                    animator.enabled = false;
+
+                return animator;
+            }
+
+            public static void FollowPose()
+            {
+                if (kyle != null)
+                    FollowEmote();
+            }
+
+            public static bool StartCustom(AnimationClip clip, bool loop, float speed)
+            {
+                if (clip == null)
+                    return false;
+
+                Animator animator = SpawnRig();
+                if (animator == null)
+                    return false;
+
+                animator.enabled = true;
+                customGraph = UnityEngine.Playables.PlayableGraph.Create("iiMenu_Animation");
+                customGraph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.GameTime);
+                UnityEngine.Animations.AnimationPlayableOutput output = UnityEngine.Animations.AnimationPlayableOutput.Create(customGraph, "Animation", animator);
+                customPlayable = UnityEngine.Animations.AnimationClipPlayable.Create(customGraph, clip);
+                customPlayable.SetSpeed(speed);
+                output.SetSourcePlayable(customPlayable);
+                customGraph.Play();
+
+                customClip = clip;
+                emoteLooping = loop;
+                return true;
+            }
+
+            public static void SetCustomSpeed(float speed)
+            {
+                if (customGraph.IsValid() && customPlayable.IsValid())
+                    customPlayable.SetSpeed(speed);
+            }
+
+            public static bool FollowCustom(bool loop)
+            {
+                if (kyle == null || customClip == null || !customPlayable.IsValid())
+                    return false;
+
+                if (customPlayable.GetTime() >= customClip.length)
+                {
+                    if (!loop)
+                        return false;
+
+                    customPlayable.SetTime(0.0);
+                }
+
+                FollowEmote();
+                return true;
+            }
+
+            public static void StopCustom() => StopEmote();
+
             private static void StopEmote()
             {
+                if (customGraph.IsValid())
+                    customGraph.Destroy();
+
+                customClip = null;
+
                 if (kyle == null)
                     return;
 
