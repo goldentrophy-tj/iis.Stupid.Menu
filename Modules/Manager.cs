@@ -789,6 +789,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
                 new Module { name = "Internal Photon Bots", method =() => CurrentCategoryName = "Internal Photon Bots", isTogglable = false, toolTip = "Opens the Internal Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
+                new Module { name = "External Photon Bots", method =() => CurrentCategoryName = "External Photon Bots", isTogglable = false, toolTip = "Opens the External Photon Bots controls. Real bot clients authenticate through the Steam, Mothership, PlayFab and Photon chain and join your room from outside the game."},
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},
@@ -958,6 +959,7 @@ namespace iiMenu.Modules
             },
 
             [Movement.FortniteEmotes.Category] = Movement.FortniteEmotes.BuildModules(),
+            [Animations.Category] = Animations.BuildModules(),
             ["Rig Mods"] = new[]
             {
                 new Module { name = "Exit Rig Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
@@ -1039,6 +1041,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Auto Dance {Bracket("green", "A")}", aliases = new[] { "Emote" }, method = Rig.AutoDance, toolTip = "Makes you dance when holding <color=green>A</color>."},
                 new Module { name = $"Auto Griddy {Bracket("green", "A")}", method = Rig.AutoGriddy, toolTip = "Makes you griddy when holding <color=green>A</color>."},
                 new Module { name = "Fortnite Emotes", method = Movement.FortniteEmotes.Open, isTogglable = false, toolTip = "Opens the Fortnite emotes." },
+                new Module { name = "Animations", method =() => CurrentCategoryName = Animations.Category, isTogglable = false, toolTip = "Plays animations from your Animations folder, and records your own." },
                 new Module { name = $"Auto T Pose {Bracket("green", "A")}", displayName = $"T Pose {Bracket("green", "A")}", method = Rig.AutoTPose, toolTip = "Makes you t pose when holding <color=green>A</color>. Good for fly trolling."},
                 new Module { name = $"Helicopter {Bracket("green", "A")}", method = Rig.Helicopter, toolTip = "Turns you into a helicopter when holding <color=green>A</color>."},
                 new Module { name = $"Beyblade {Bracket("green", "A")}", method = Rig.Beyblade, toolTip = "Turns you into a beyblade when holding <color=green>A</color>."},
@@ -3142,7 +3145,6 @@ namespace iiMenu.Modules
             ["Internal Photon Bots"] = new[]
             {
                 new Module { name = "Exit Internal Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
-
                 new Module { name = "Enable Internal Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Internal Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
                 new Module { name = "Internal Photon Bots Status", label = true, displayName = "Internal Photon Bots are off", legal = true},
 
@@ -3172,6 +3174,29 @@ namespace iiMenu.Modules
                 new Module { name = "Bot Low Power Mode", enableMethod =() => PhotonBots.LowPowerBots = true, disableMethod =() => PhotonBots.LowPowerBots = false, toolTip = "On the bot clients: lowest graphics quality, nothing rendered to the screen and no game audio, so many bots can run on one machine.", legal = true, enabled = true},
                 new Module { name = "Bot 30 FPS Limit", enableMethod =() => PhotonBots.LimitBotFps = true, disableMethod =() => PhotonBots.LimitBotFps = false, toolTip = "On the bot clients: locks the game to 30 FPS.", legal = true, enabled = true},
                 new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
+            },
+
+            ["External Photon Bots"] = new[]
+            {
+                new Module { name = "Exit External Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
+
+                new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. First use asks to download the engine (~2 MB) from the menu server. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
+                new Module { name = "External Photon Bots Status", label = true, displayName = "External Photon Bots are off", legal = true},
+
+                new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join?", () => ExternalPhotonBots.Room = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
+                new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => ExternalPhotonBots.Nickname = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
+                ButtonHelper.CreateNumeric("External Bot Count", 1, 10, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
+                ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
+
+                new Module { name = "External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = true, disableMethod =() => ExternalPhotonBots.JoinMyRoom = false, toolTip = "The bots join whatever room you are in instead of the configured room.", legal = true, enabled = true},
+
+                ButtonHelper.Create("External Bot Mode", () => ExternalPhotonBots.ModeNames, ExternalPhotonBots.Mode, i => ExternalPhotonBots.Mode = i, "What the bots do around you: stay put, follow behind you, orbit you or walk towards you.", true),
+                ButtonHelper.CreateNumeric("External Bot Distance", 1, 20, ExternalPhotonBots.Radius, v => ExternalPhotonBots.Radius = v, v => v + "m", "How far from you the bots follow or orbit.", true),
+                ButtonHelper.CreateNumeric("External Bot Orbit Speed", 1, 20, ExternalPhotonBots.OrbitSpeed, v => ExternalPhotonBots.OrbitSpeed = v, null, "How fast the bots orbit you.", true),
+                ButtonHelper.CreateNumeric("External Bot Walk Speed", 1, 10, ExternalPhotonBots.WalkSpeed, v => ExternalPhotonBots.WalkSpeed = v, v => v + "m/s", "How fast the bots walk towards you.", true),
+
+                new Module { name = "Restart External Bot Engine", method = ExternalPhotonBots.RestartEngine, isTogglable = false, toolTip = "Kills and relaunches the node engine, for example after adding accounts to the Accounts folder.", legal = true},
+                new Module { name = "External Bots Leave Room", method = ExternalPhotonBots.Disable, isTogglable = false, toolTip = "Stops the engine and makes the bots leave.", legal = true},
             },
 
             ["Friends"] = new[]

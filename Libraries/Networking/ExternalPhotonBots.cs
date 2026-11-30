@@ -1,0 +1,498 @@
+/*
+ * ii's Stupid Menu  Libraries/Networking/ExternalPhotonBots.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+using iiMenu.Core;
+using iiMenu.Extensions;
+using iiMenu.Frontend;
+using iiMenu.Libraries.Core;
+using iiMenu.Modules;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using UnityEngine;
+using static iiMenu.Frontend.Prompts;
+using static iiMenu.Frontend.Keyboard;
+using Logs = iiMenu.Core.Logs;
+
+namespace iiMenu.Libraries.Networking
+{
+    /// <summary>
+    /// External Photon Bots: real external bot clients (the PhotonBots node engine) driven from this menu.
+    /// The engine downloads on first use from the menu's server resources (with a prompt), then lives under
+    /// [BaseDir]/PhotonBots/External/. The game client hosts a control socket on 127.0.0.1:17322; the engine
+    /// connects, receives the live game state and authenticates its own accounts through the real auth chain.
+    /// </summary>
+    public static class ExternalPhotonBots
+    {
+        public const int Port = 17322;
+
+        public static readonly string[] ModeNames = { "Idle", "Follow", "Orbit", "Walk Towards" };
+        public static readonly string[] RegionNames = { "Auto", "us", "usw", "eu" };
+
+        public static int Mode;
+        public static int Radius = 3;
+        public static int OrbitSpeed = 3;
+        public static int WalkSpeed = 4;
+        public static int BotCount = 1;
+        public static int Region;
+
+        public static string Room = "MOD";
+        public static string Nickname = "gorilla{RAND(4)}";
+        public static bool JoinMyRoom = true;
+
+        private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
+
+        private static Process engine;
+
+        private static bool downloadAsked;
+
+        #region Game values (fetched live from the running game, never hardcoded)
+        [Serializable]
+        private class EngineConfig
+        {
+            public string photonAppId;
+            public string photonVoiceAppId;
+            public string photonAppVersion;
+            public string playfabTitleId;
+            public string authApiBase;
+            public string mothershipBase;
+            public string mothershipEnvId;
+            public string mothershipDeploymentId;
+            public string steamAppId;
+        }
+
+        /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
+        private static EngineConfig BuildConfig()
+        {
+            string steamAppId = null;
+            try
+            {
+                // steam_appid.txt shipped next to the game executable
+                string exeDir = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+                string idFile = exeDir != null ? Path.Combine(exeDir, "steam_appid.txt") : null;
+                if (idFile != null && File.Exists(idFile))
+                    steamAppId = File.ReadAllText(idFile).Trim();
+            }
+            catch { }
+
+            return new EngineConfig
+            {
+                photonAppId = PhotonAuthenticatorSettings.PunAppId,
+                photonVoiceAppId = PhotonAuthenticatorSettings.VoiceAppId,
+                photonAppVersion = NetworkSystemConfig.AppVersion,
+                playfabTitleId = PlayFabAuthenticatorSettings.TitleId,
+                authApiBase = PlayFabAuthenticatorSettings.AuthApiBaseUrl,
+                mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
+                mothershipEnvId = MothershipClientApiUnity.EnvironmentId,
+                mothershipDeploymentId = MothershipClientApiUnity.DeploymentId,
+                steamAppId = steamAppId ?? "1533390"
+            };
+        }
+        #endregion
+
+        #region Files
+        private static string ExternalDir => $"{PluginInfo.BaseDirectory}/PhotonBots/External";
+        private static string ConfigPath => $"{ExternalDir}/config.json";
+        private static string AccountsDir => $"{ExternalDir}/Accounts";
+        private static string EngineScript => $"{ExternalDir}/node/index.js";
+        private static string EngineZipPath => $"{ExternalDir}/engine.zip";
+        private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/ExternalBotsEngine.zip";
+
+        private static void EnsureUserFiles()
+        {
+            try
+            {
+                Directory.CreateDirectory(ExternalDir);
+                Directory.CreateDirectory(AccountsDir);
+
+                if (!File.Exists(ConfigPath))
+                {
+                    EngineConfig cfg = BuildConfig();
+                    File.WriteAllText(ConfigPath, JsonUtility.ToJson(cfg, true));
+                    Logs.Log($"External Photon Bots: wrote runtime config to {ConfigPath}");
+                }
+
+                string readme = $"{AccountsDir}/readme.txt";
+                if (!File.Exists(readme))
+                    File.WriteAllText(readme,
+                        "Drop bot accounts here. Supported files:\n" +
+                        "  name.txt / name.list : user:pass or user:pass:sharedSecret (one per line)\n" +
+                        "  name.json            : { \"username\": \"...\", \"password\": \"...\", \"sharedSecret\": \"...\" }\n" +
+                        "  name.maFile          : Steam Desktop Authenticator maFile (add \"password\" key for login)\n");
+            }
+            catch (Exception e)
+            {
+                Logs.LogError($"External Photon Bots: could not create {ExternalDir}: {e.Message}");
+            }
+        }
+        #endregion
+
+        #region Engine download (prompt first, like the sound/video assets)
+        public static bool EngineInstalled => File.Exists(EngineScript);
+
+        private static void EnsureEngine(Action onReady)
+        {
+            if (EngineInstalled)
+            {
+                onReady();
+                return;
+            }
+
+            if (downloadAsked)
+                return;
+
+            downloadAsked = true;
+
+            Prompt(
+                $"External Photon Bots needs to download the bot engine (~2 MB) from the menu server. Download it now?",
+                Accept: () => Coroutines.instance.StartCoroutine(DownloadEngine(onReady)),
+                Decline: () =>
+                {
+                    downloadAsked = false;
+                    SetStatus("Engine not downloaded");
+                },
+                AcceptButton: "Download",
+                DeclineButton: "No");
+        }
+
+        private static IEnumerator DownloadEngine(Action onReady)
+        {
+            SetStatus("Downloading engine...");
+
+            EnsureUserFiles();
+            Directory.CreateDirectory(ExternalDir);
+
+            yield return Libraries.Core.Assets.DownloadToFile(EngineZipUrl, EngineZipPath, "ExternalBotsEngine.zip", 120);
+
+            if (!File.Exists(EngineZipPath))
+            {
+                SetStatus("Engine download failed");
+                downloadAsked = false;
+                yield break;
+            }
+
+            SetStatus("Extracting engine...");
+
+            bool extracted = false;
+            bool finished = false;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    using (ZipArchive archive = ZipFile.OpenRead(EngineZipPath))
+                        archive.ExtractToDirectory(ExternalDir);
+                    extracted = true;
+                }
+                catch (Exception e)
+                {
+                    Logs.LogError($"External Photon Bots: extract failed: {e.Message}");
+                }
+                finished = true;
+            });
+
+            while (!finished)
+                yield return null;
+
+            try { File.Delete(EngineZipPath); } catch { }
+
+            if (!File.Exists(EngineScript))
+            {
+                SetStatus("Engine extract failed");
+                downloadAsked = false;
+                yield break;
+            }
+
+            SetStatus("Engine ready");
+            onReady();
+        }
+        #endregion
+
+        #region Game state push
+        [Serializable]
+        private class State
+        {
+            public Vector3 pos;
+            public Vector3 forward;
+            public int mode, radius, orbitSpeed, walkSpeed;
+            public string room;
+            public int botCount, region;
+            public string nickname;
+        }
+
+        private static string CurrentState()
+        {
+            Vector3 forward = References.HeadCollider.transform.forward;
+            forward.y = 0f;
+
+            string room = Room;
+            if (JoinMyRoom && Photon.Pun.PhotonNetwork.InRoom)
+                room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+
+            return JsonUtility.ToJson(new State
+            {
+                pos = References.BodyCollider.transform.position,
+                forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward,
+                mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
+                room = room,
+                botCount = BotCount, region = Region,
+                nickname = Nickname
+            });
+        }
+        #endregion
+
+        #region Host socket
+        private static TcpListener listener;
+        private static CancellationTokenSource cts;
+        private static readonly List<TcpClient> clients = new List<TcpClient>();
+        private static float nextSend;
+
+        public static bool Enabled { get; private set; }
+
+        public static void Enable()
+        {
+            if (Enabled) return;
+            Enabled = true;
+
+            EnsureUserFiles();
+
+            EnsureEngine(() =>
+            {
+                if (!Enabled) return; // user disabled while downloading
+
+                StartHost();
+                LaunchEngine();
+            });
+        }
+
+        private static void StartHost()
+        {
+            cts = new CancellationTokenSource();
+            listener = new TcpListener(IPAddress.Loopback, Port);
+            listener.Start(4);
+            _ = AcceptLoop(cts.Token);
+            Logs.Log($"External Photon Bots: listening on 127.0.0.1:{Port}");
+        }
+
+        public static void Disable()
+        {
+            if (!Enabled) return;
+            Enabled = false;
+
+            try { cts?.Cancel(); } catch { }
+            try { listener?.Stop(); } catch { }
+            listener = null;
+
+            lock (clients)
+            {
+                foreach (TcpClient client in clients)
+                    try { client.Close(); } catch { }
+                clients.Clear();
+            }
+
+            StopEngine();
+            while (incoming.TryDequeue(out _)) { }
+            SetStatus(null);
+        }
+
+        private static void LaunchEngine()
+        {
+            if (engine != null && !engine.HasExited) return;
+
+            if (!EngineInstalled)
+            {
+                SetStatus("Engine not downloaded");
+                return;
+            }
+
+            // refresh config with live game values before every launch
+            try { File.WriteAllText(ConfigPath, JsonUtility.ToJson(BuildConfig(), true)); } catch { }
+
+            try
+            {
+                engine = new Process
+                {
+                    StartInfo = new ProcessStartInfo
+                    {
+                        FileName = "node",
+                        Arguments = $"\"{EngineScript}\" --external {Port} --config \"{ConfigPath}\" --accounts \"{AccountsDir}\"",
+                        WorkingDirectory = ExternalDir,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    },
+                    EnableRaisingEvents = true
+                };
+                engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
+                engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
+                engine.Exited += delegate { if (Enabled) SetStatus("Engine exited, restart it"); };
+                engine.Start();
+                engine.BeginOutputReadLine();
+                engine.BeginErrorReadLine();
+            }
+            catch (Exception e)
+            {
+                Logs.LogError($"External Photon Bots: could not start node: {e.Message}");
+                SetStatus("node.js not found");
+                engine = null;
+            }
+        }
+
+        private static void StopEngine()
+        {
+            try
+            {
+                if (engine != null && !engine.HasExited)
+                {
+                    Broadcast("{\"t\":\"shutdown\"}");
+                    Thread.Sleep(300);
+                    if (engine != null && !engine.HasExited)
+                        try { engine.Kill(); } catch { }
+                }
+            }
+            catch { }
+            engine = null;
+        }
+
+        public static void RestartEngine()
+        {
+            StopEngine();
+            EnsureEngine(LaunchEngine);
+        }
+
+        private static async System.Threading.Tasks.Task AcceptLoop(CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    TcpClient client = await listener.AcceptTcpClientAsync();
+                    lock (clients) clients.Add(client);
+                    _ = Pump(client, token);
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private static async System.Threading.Tasks.Task Pump(TcpClient client, CancellationToken token)
+        {
+            byte[] buffer = new byte[8192];
+            try
+            {
+                NetworkStream stream = client.GetStream();
+                while (!token.IsCancellationRequested && client.Connected)
+                {
+                    int read = await stream.ReadAsync(buffer, 0, buffer.Length, token);
+                    if (read <= 0) break;
+
+                    // newline-delimited JSON from the engine
+                    string text = Encoding.UTF8.GetString(buffer, 0, read);
+                    foreach (string line in text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                        incoming.Enqueue(line.Trim());
+                }
+            }
+            catch (Exception) { }
+            finally
+            {
+                lock (clients) clients.Remove(client);
+                try { client.Close(); } catch { }
+            }
+        }
+
+        private static void Broadcast(string json)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(json + "\n");
+
+            TcpClient[] snapshot;
+            lock (clients) snapshot = clients.ToArray();
+
+            foreach (TcpClient client in snapshot)
+            {
+                try
+                {
+                    NetworkStream stream = client.GetStream();
+                    if (client.Connected)
+                        stream.Write(bytes, 0, bytes.Length);
+                }
+                catch (Exception)
+                {
+                    lock (clients) clients.Remove(client);
+                    try { client.Close(); } catch { }
+                }
+            }
+        }
+
+        private static void SetStatus(string text)
+        {
+            Module status = Manager.GetIndex("External Photon Bots Status");
+            if (status != null)
+                status.displayName = text ?? "External Photon Bots are off";
+        }
+        #endregion
+
+        #region Tick
+        public static void Tick()
+        {
+            if (!Enabled) return;
+
+            while (incoming.TryDequeue(out string message))
+                Handle(message);
+
+            if (Time.unscaledTime < nextSend) return;
+            nextSend = Time.unscaledTime + 0.1f;
+
+            int count;
+            lock (clients) count = clients.Count;
+
+            bool running = engine != null && !engine.HasExited;
+
+            SetStatus(!EngineInstalled
+                ? "Engine not downloaded, enable to get it"
+                : !running
+                    ? "Engine not running, restart it"
+                    : count == 0 ? "Engine running, waiting for bots" : $"{count} bot{(count == 1 ? "" : "s")} connected");
+
+            Broadcast("{\"t\":\"state\",\"d\":" + CurrentState() + "}");
+        }
+
+        private static void Handle(string text)
+        {
+            try
+            {
+                if (text.Contains("\"t\":\"log\""))
+                {
+                    int start = text.IndexOf("\"msg\":\"") + 6;
+                    if (start > 6)
+                        Logs.Log($"[ExtBots] {text.Substring(start, text.LastIndexOf('"') - start)}");
+                }
+            }
+            catch (Exception e) { Logs.Debug(e); }
+        }
+        #endregion
+    }
+}
