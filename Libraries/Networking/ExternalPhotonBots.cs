@@ -70,6 +70,7 @@ namespace iiMenu.Libraries.Networking
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
         private static Process engine;
+        private static float engineStartTime;
 
         private static bool downloadAsked;
 
@@ -289,14 +290,95 @@ namespace iiMenu.Libraries.Networking
 
             EnsureUserFiles();
 
-            EnsureEngine(() =>
+            EnsureNode(() =>
             {
-                if (!Enabled) return; // user disabled while downloading
+                if (!Enabled) return; // user disabled while checking
 
-                StartHost();
-                LaunchEngine();
+                EnsureEngine(() =>
+                {
+                    if (!Enabled) return; // user disabled while downloading
+
+                    StartHost();
+                    LaunchEngine();
+                });
             });
         }
+
+        #region node.js check
+        private static bool? nodeAvailable;
+        private static bool nodeCheckRunning;
+
+        /// <summary>Runs `node --version` to confirm node.js exists and executes. Prompts the user when it does not.</summary>
+        private static void EnsureNode(Action onReady)
+        {
+            if (nodeAvailable == true)
+            {
+                onReady();
+                return;
+            }
+
+            if (nodeCheckRunning)
+                return;
+
+            nodeCheckRunning = true;
+            Coroutines.instance.StartCoroutine(CheckNode(onReady));
+        }
+
+        private static IEnumerator CheckNode(Action onReady)
+        {
+            // probe node off the main thread
+            string version = null;
+            string error = null;
+            bool finished = false;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    using (Process probe = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "node",
+                        Arguments = "--version",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    }))
+                    {
+                        version = probe.StandardOutput.ReadToEnd().Trim();
+                        probe.WaitForExit(10000);
+                    }
+                }
+                catch (Exception e)
+                {
+                    error = e.Message;
+                }
+                finished = true;
+            });
+
+            while (!finished)
+                yield return null;
+
+            nodeCheckRunning = false;
+
+            bool ok = version != null && version.StartsWith("v");
+            if (ok)
+            {
+                Logs.Log($"External Photon Bots: node.js {version} found");
+                nodeAvailable = true;
+                onReady();
+                yield break;
+            }
+
+            // not usable: log why, prompt + open node.org when accepted
+            nodeAvailable = false;
+            Logs.LogError($"External Photon Bots: node.js is not usable ({(error != null ? error : "no version output")})");
+
+            PromptSingle(
+                "External Photon Bots needs Node.js to run the bot engine, and it could not be executed on this PC. Open node.org to install it, then restart the game.",
+                () => Files.OpenURL("https://nodejs.org"),
+                "Open node.org");
+        }
+        #endregion
 
         private static void StartHost()
         {
@@ -341,36 +423,134 @@ namespace iiMenu.Libraries.Networking
             // refresh config with live game values before every launch
             try { File.WriteAllText(ConfigPath, JsonUtility.ToJson(BuildConfig(), true)); } catch { }
 
-            try
+            Coroutines.instance.StartCoroutine(InstallDependencies(() =>
             {
-                engine = new Process
+                if (!Enabled) return; // user disabled while installing
+
+                try
                 {
-                    StartInfo = new ProcessStartInfo
+                    engine = new Process
                     {
-                        FileName = "node",
-                        Arguments = $"\"{EngineScript}\" --external {Port} --config \"{ConfigPath}\" --accounts \"{AccountsDir}\"",
+                        StartInfo = new ProcessStartInfo
+                        {
+                            FileName = "node",
+                            Arguments = $"\"{EngineScript}\" --external {Port} --config \"{ConfigPath}\" --accounts \"{AccountsDir}\"",
+                            WorkingDirectory = ExternalDir,
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                            RedirectStandardOutput = true,
+                            RedirectStandardError = true
+                        },
+                        EnableRaisingEvents = true
+                    };
+                    engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
+                    engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
+                    engine.Exited += delegate
+                    {
+                        if (!Enabled) return;
+
+                        // died within seconds: node started but the engine could not run
+                        if (Time.realtimeSinceStartup < engineStartTime + 5f)
+                        {
+                            Logs.LogError("External Photon Bots: engine exited immediately, node.js may be broken or out of date");
+                            PromptSingle(
+                                "External Photon Bots: the bot engine exited immediately. Node.js may be broken or out of date. Open node.org to reinstall it, then restart the game.",
+                                () => Files.OpenURL("https://nodejs.org"),
+                                "Open node.org");
+                            SetStatus("Engine failed to start");
+                        }
+                        else
+                            SetStatus("Engine exited, restart it");
+                    };
+                    engineStartTime = Time.realtimeSinceStartup;
+                    engine.Start();
+                    engine.BeginOutputReadLine();
+                    engine.BeginErrorReadLine();
+                }
+                catch (Exception e)
+                {
+                    Logs.LogError($"External Photon Bots: could not start node: {e.Message}");
+                    SetStatus("node.js not found");
+                    engine = null;
+                }
+            }));
+        }
+
+        #region npm dependencies
+        private static string depsMarker;
+
+        /// <summary>Runs `npm install` once per engine build (stamped in node/.deps-ok). Fast no-op when the bundled node_modules are complete, repairs missing packages when they are not.</summary>
+        private static IEnumerator InstallDependencies(Action onReady)
+        {
+            // stamp from package.json mtime: changes whenever the engine zip is re-extracted
+            string packageJson = $"{ExternalDir}/node/package.json";
+            string stamp = null;
+            try { stamp = File.GetLastWriteTimeUtc(packageJson).Ticks.ToString(); } catch { }
+
+            string markerFile = $"{ExternalDir}/node/.deps-ok";
+            string marker = null;
+            try { marker = File.ReadAllText(markerFile); } catch { }
+
+            if (stamp != null && stamp == marker)
+            {
+                onReady();
+                yield break;
+            }
+
+            SetStatus("Installing dependencies...");
+            Logs.Log("External Photon Bots: running npm install (first run after engine download/update)");
+
+            bool finished = false;
+            int exitCode = -1;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    using (Process npm = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "cmd.exe",
+                        Arguments = "/c npm install --omit=dev --no-audit --no-fund --loglevel=error",
                         WorkingDirectory = ExternalDir,
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
                         RedirectStandardError = true
-                    },
-                    EnableRaisingEvents = true
-                };
-                engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
-                engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
-                engine.Exited += delegate { if (Enabled) SetStatus("Engine exited, restart it"); };
-                engine.Start();
-                engine.BeginOutputReadLine();
-                engine.BeginErrorReadLine();
-            }
-            catch (Exception e)
+                    }))
+                    {
+                        npm.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots/npm] {e.Data}"); };
+                        npm.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots/npm] {e.Data}"); };
+                        npm.Start();
+                        npm.BeginOutputReadLine();
+                        npm.BeginErrorReadLine();
+                        npm.WaitForExit(300000); // 5 minute cap
+                        exitCode = npm.HasExited ? npm.ExitCode : -1;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logs.LogError($"External Photon Bots: npm install failed to run: {e.Message}");
+                }
+                finished = true;
+            });
+
+            while (!finished)
+                yield return null;
+
+            if (exitCode == 0)
             {
-                Logs.LogError($"External Photon Bots: could not start node: {e.Message}");
-                SetStatus("node.js not found");
-                engine = null;
+                try { File.WriteAllText(markerFile, stamp ?? ""); } catch { }
+                Logs.Log("External Photon Bots: dependencies ready");
             }
+            else
+            {
+                // engine ships with bundled node_modules: only a hard failure matters, and then we try the bundled set
+                Logs.LogError($"External Photon Bots: npm install exited with {exitCode}, trying the bundled modules");
+                SetStatus("npm failed, trying bundled deps");
+            }
+
+            onReady();
         }
+        #endregion
 
         private static void StopEngine()
         {
@@ -391,7 +571,7 @@ namespace iiMenu.Libraries.Networking
         public static void RestartEngine()
         {
             StopEngine();
-            EnsureEngine(LaunchEngine);
+            EnsureNode(() => EnsureEngine(LaunchEngine));
         }
 
         private static async System.Threading.Tasks.Task AcceptLoop(CancellationToken token)
