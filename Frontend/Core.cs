@@ -187,6 +187,7 @@ namespace iiMenu.Frontend
                     if (hideTitle && !noPageNumber) textToSet += "Page " + (pageNumber + 1);
 
                     fpsCount.text = Strings.FollowMenuSettings(textToSet, false);
+                    FollowMenuSettings(fpsCount);
                 }
 
                 if (potatoTime != null)
