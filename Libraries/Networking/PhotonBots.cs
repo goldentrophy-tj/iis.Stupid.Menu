@@ -165,9 +165,9 @@ namespace iiMenu.Libraries.Networking
 
         private static void SetStatus(string text)
         {
-            Module status = Manager.GetIndex("Photon Bots Status");
+            Module status = Manager.GetIndex("Internal Photon Bots Status");
             if (status != null)
-                status.displayName = text ?? "Photon Bots are off";
+                status.displayName = text ?? "Internal Photon Bots are off";
         }
 
         private static void RemoveMicProcessors()
@@ -236,12 +236,12 @@ namespace iiMenu.Libraries.Networking
                     listener = new TcpListener(IPAddress.Loopback, Port);
                     listener.Start(8);
                     _ = AcceptLoop(cts.Token);
-                    Logs.Log($"Photon Bots: listening on 127.0.0.1:{Port}");
+                    Logs.Log($"Internal Photon Bots: listening on 127.0.0.1:{Port}");
                 }
                 catch (Exception e)
                 {
                     listener = null;
-                    Logs.LogError($"Photon Bots: could not listen on port {Port} (another main client may be running): {e.Message}");
+                    Logs.LogError($"Internal Photon Bots: could not listen on port {Port} (another main client may be running): {e.Message}");
                 }
             }
 

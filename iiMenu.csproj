@@ -38,7 +38,6 @@
   <ItemGroup>
     <EmbeddedResource Include="*/LICENSE" />
     <EmbeddedResource Include="Resources/Client/*" />
-    <EmbeddedResource Include="Resources/Server/Images/Mods/Sound/microphone-toggle.png" LogicalName="iiMenu.Resources.Server.Images.Mods.Sound.microphone-toggle.png" />
   </ItemGroup>
 
   <!-- AssemblyPublicizer usage inspired from GorillaShirts -->

@@ -28,6 +28,7 @@ namespace iiMenu
         public const string Description = "Created by @crimsoncauldron with love <3";
         public const string BuildTimestamp = "2026-11-30T00:46:10Z";
 
+
         public const string Version = "2.0.0.0";
 
         public const string BaseDirectory =

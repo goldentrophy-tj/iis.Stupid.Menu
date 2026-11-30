@@ -787,7 +787,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Photon Bots", method =() => CurrentCategoryName = "Photon Bots", isTogglable = false, toolTip = "Opens the Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
+                new Module { name = "Internal Photon Bots", method =() => CurrentCategoryName = "Internal Photon Bots", isTogglable = false, toolTip = "Opens the Internal Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},
@@ -3138,12 +3138,12 @@ namespace iiMenu.Modules
                 new Module { name = "Reload Plugins", method = Plugins.ReloadPlugins, isTogglable = false, toolTip = "Reloads all of your plugins.", legal = true}
             },
 
-            ["Photon Bots"] = new[]
+            ["Internal Photon Bots"] = new[]
             {
-                new Module { name = "Exit Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
+                new Module { name = "Exit Internal Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
 
-                new Module { name = "Enable Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
-                new Module { name = "Photon Bots Status", label = true, displayName = "Photon Bots are off", legal = true},
+                new Module { name = "Enable Internal Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Internal Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
+                new Module { name = "Internal Photon Bots Status", label = true, displayName = "Internal Photon Bots are off", legal = true},
 
                 ButtonHelper.Create("Bot Mode", () => PhotonBots.ModeNames, PhotonBots.Mode, i => PhotonBots.Mode = i, "What the bots do around you: stay put, follow behind you, orbit you or walk towards you.", true),
                 ButtonHelper.CreateNumeric("Bot Distance", 1, 20, PhotonBots.Radius, v => PhotonBots.Radius = v, v => v + "m", "How far from you the bots follow or orbit.", true),
