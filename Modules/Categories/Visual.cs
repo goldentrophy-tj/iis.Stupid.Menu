@@ -3126,10 +3126,18 @@ namespace iiMenu.Modules.Categories
         // Names of detected mods on a player, or null when none are found.
         public static string GetModTagText(VRRig vrrig)
         {
+            static bool IsIgnoredProperty(string key) =>
+                string.Equals(key, "didtutorial", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(key, "mothershipid", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(key, "gtfcexpirationtime", StringComparison.OrdinalIgnoreCase);
             string specialMods = null;
             Dictionary<string, object> customProps = new Dictionary<string, object>();
             foreach (DictionaryEntry dictionaryEntry in vrrig.GetPhotonPlayer().CustomProperties)
-                customProps[dictionaryEntry.Key.ToString().ToLower()] = dictionaryEntry.Value;
+            {
+                string key = dictionaryEntry.Key.ToString();
+                if (!IsIgnoredProperty(key))
+                    customProps[key.ToLower()] = dictionaryEntry.Value;
+            }
 
             foreach (var mod in modDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
             {
@@ -3165,6 +3173,9 @@ namespace iiMenu.Modules.Categories
             {
                 foreach (string unknownKey in VanillaPropsBaseline.FindUnknownKeys(vrrig.GetPhotonPlayer().CustomProperties))
                 {
+                    if (IsIgnoredProperty(unknownKey))
+                        continue;
+
                     string flag = $"Unknown:{unknownKey}";
                     specialMods = specialMods == null ? flag : specialMods + ", " + flag;
                 }
