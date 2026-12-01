@@ -110,6 +110,7 @@ namespace iiMenu.Frontend
         public static bool crystallizeMenu;
         public static bool outlineMenu;
         public static bool particleNetwork;
+        public static bool disableSeasonalThemes;
         public static int particleDotSize = 10;
         public static int particleLineSize = 2;
         // null means the outline follows the theme colors.
