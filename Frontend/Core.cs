@@ -1824,7 +1824,7 @@ result = result.Where(b => b.legal || b.label);
             for (int i = 0; i < textColors.Length; i++) AddRef(textColors[i]);
             AddRef(customMenuBackgroundImage); AddRef(customWatermark); AddRef(iiMenu.Frontend.Resources.Fonts.activeFont);
 
-            Add(themeType); Add(arrowType); Add(menuShape); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
+            Add(themeType); Add(arrowType); Add(menuShape); Add(seasonalThemeIndex); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
             Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuAlpha.GetHashCode()); Add(menuScale.GetHashCode());
             Add(overflowTextScale.GetHashCode()); Add(ButtonDistance.GetHashCode()); Add(animationSpeed.GetHashCode());
             AddString(inputTextColor); AddString(customMenuName);
@@ -1832,7 +1832,7 @@ result = result.Where(b => b.legal || b.label);
             bool[] flags =
             {
                 thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
-                crystallizeMenu, outlineMenu, particleNetwork, disableSeasonalThemes, outlineText, underlineText, strikethroughText, smallCapsText,
+                crystallizeMenu, outlineMenu, particleNetwork, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, pageScrolling,

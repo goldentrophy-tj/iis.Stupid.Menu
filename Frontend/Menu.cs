@@ -47,7 +47,7 @@ using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Manager;
 using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
 using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
-using MenuSeasonalLights = iiMenu.Frontend.Classes.MenuSeasonalLights;
+using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
 using Season = iiMenu.Frontend.Classes.Season;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
@@ -753,8 +753,8 @@ namespace iiMenu.Frontend
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);
 
-            if (!disableSeasonalThemes && MenuSeasonalLights.CurrentSeason != Season.None)
-                MenuSeasonalLights.Attach(menuBackground);
+            if (MenuSeasonalDecor.ActiveSeason != Season.None)
+                MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason);
 
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             return menu;
