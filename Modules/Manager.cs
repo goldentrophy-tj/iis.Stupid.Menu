@@ -1397,6 +1397,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Disables the dynamic lighting in maps that use it."},
                 new Module { name = "Shaders", enableMethod = Visual.EnableShaders, disableMethod = Visual.DisableShaders, toolTip = "Adds bloom, motion blur, and slight saturation to the game. Credits to leah / tagmonkevr for the code."},
 
+                new Module { name = "Legs", enableMethod = Legs.Enable, method = Legs.Update, disableMethod = Legs.Disable, toolTip = "Gives everyone legs by dropping their arms down to their sides. Based on GorillaLegs by PurpleMoonieee-Real."},
                 new Module { name = "Wide Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room wide, client sided."},
                 new Module { name = "Tall Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room tall, client sided."},
                 new Module { name = "Short Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room short, client sided."},
