@@ -4297,33 +4297,93 @@ namespace iiMenu.Modules.Categories
         private static Vector3 lastBestPath = Vector3.forward;
         private static bool arrived;
 
+        private static float lastMoveIntent;
+        private static float stuckCheckTime;
+        private static float escapeUntil;
+        private static Vector3 stuckSample;
+        private static Vector3 escapeDirection = Vector3.forward;
+
         #region Helpers
         private static Transform BotHead => References.HeadCollider.transform;
 
-        private static bool LockOwner =>
-            Manager.GetIndex("Lock Bot Owner").enabled;
+        private static bool Escaping => Time.time < escapeUntil;
 
-        private static bool IsInfectionMode()
+        private static void BotTick()
+        {
+            ApplyHeldInput();
+            UpdateStuck();
+        }
+
+        // Flags the bot as stuck when it keeps pushing but barely moves, then sends it the way with the most open space.
+        private static void UpdateStuck()
+        {
+            if (Escaping || Time.time < stuckCheckTime)
+                return;
+
+            stuckCheckTime = Time.time + 0.75f;
+
+            Vector3 position = References.BodyCollider.transform.position;
+            bool stuck = Time.time - lastMoveIntent < 0.75f && Vector3.Distance(position, stuckSample) < 0.15f;
+            stuckSample = position;
+
+            if (!stuck)
+                return;
+
+            float bestClearance = -1f;
+            float offset = UnityEngine.Random.Range(0f, 45f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 direction = Quaternion.AngleAxis(offset + i * 45f, Vector3.up) * Vector3.forward;
+                float clearance = Physics.SphereCast(position, 0.2f, direction, out RaycastHit hit, 3f, 513) ? hit.distance : 3f;
+
+                if (clearance <= bestClearance)
+                    continue;
+
+                bestClearance = clearance;
+                escapeDirection = direction;
+            }
+
+            escapeUntil = Time.time + 0.8f;
+            BotAddVelocity(Vector3.up * BotChaseSpeed * 2.2f);
+        }
+
+        private static bool InMode(params GameModeType[] modes)
         {
             if (!iiMenu.Core.Networking.InRoom || ManagerRegistry.GorillaGameManager == null)
                 return false;
 
-            switch (ManagerRegistry.GorillaGameManager.GameType())
-            {
-                case GameModeType.Infection:
-                case GameModeType.InfectionCompetitive:
-                case GameModeType.SuperInfect:
-                    return true;
-                default:
-                    return false;
-            }
+            return Array.IndexOf(modes, ManagerRegistry.GorillaGameManager.GameType()) >= 0;
         }
 
-        private static void BotAddVelocity(Vector3 force) =>
-            References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
+        private static VRRig ClosestRig(Func<VRRig, bool> filter) =>
+            ActiveRigs
+                .Where(rig => rig != null && rig != References.LocalRig && filter(rig))
+                .OrderBy(rig => rig.Distance(References.LocalRig))
+                .FirstOrDefault();
 
-        private static void StepForward(float speedMultiplier = 1f) =>
+        private static bool IsGuardianRig(VRRig rig)
+        {
+            NetPlayer player = rig.GetPlayer();
+            return player != null && GameModes.IsGuardian(player);
+        }
+
+        private static bool LockOwner =>
+            Manager.GetIndex("Lock Bot Owner").enabled;
+
+        private static void BotAddVelocity(Vector3 force)
+        {
+            lastMoveIntent = Time.time;
+            References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
+        }
+
+        private static void StepForward(float speedMultiplier = 1f)
+        {
+            if (Escaping)
+                BotHead.forward = escapeDirection;
+
             BotAddVelocity(BotHead.forward * BotChaseSpeed * speedMultiplier);
+        }
 
         private static void Wander(float speedMultiplier)
         {
@@ -4363,6 +4423,7 @@ namespace iiMenu.Modules.Categories
             SetRightHandHeld(false);
             fakeMod = "";
             randomWalk = false;
+            escapeUntil = 0f;
             metPlayers.Clear();
         }
 
@@ -4408,6 +4469,9 @@ namespace iiMenu.Modules.Categories
 
         public static Vector3 GetBestDirection(Vector3 targetPosition)
         {
+            if (Escaping)
+                return escapeDirection;
+
             Transform body = References.BodyCollider.transform;
             Visual.DrawLine(body.position, targetPosition, Color.yellow, Color.magenta);
 
@@ -4551,7 +4615,7 @@ namespace iiMenu.Modules.Categories
 
         public static void SelfBot()
         {
-            ApplyHeldInput();
+            BotTick();
 
             if (!iiMenu.Core.Networking.InRoom)
             {
@@ -4683,23 +4747,70 @@ namespace iiMenu.Modules.Categories
         #endregion
 
         #region Infection Chase Bot
-        public static void InfectionChaseBot()
+        private static void TagChaseBot(params GameModeType[] modes)
         {
-            ApplyHeldInput();
+            BotTick();
 
-            if (!IsInfectionMode())
+            if (!InMode(modes))
                 return;
 
             if (References.LocalRig.IsTagged())
-                ChaseUntagged();
+                ChaseTarget(References.LocalRig.GetClosestUntagged());
             else
-                EvadeTagged();
+                Evade(rig => rig.IsTagged());
         }
 
-        private static void ChaseUntagged()
-        {
-            VRRig target = References.LocalRig.GetClosestUntagged();
+        public static void InfectionChaseBot() =>
+            TagChaseBot(GameModeType.Infection, GameModeType.InfectionCompetitive, GameModeType.SuperInfect);
 
+        public static void FreezeTagChaseBot() =>
+            TagChaseBot(GameModeType.FreezeTag);
+
+        public static void GhostChaseBot() =>
+            TagChaseBot(GameModeType.Ghost, GameModeType.Ambush);
+
+        public static void GuardianPlayBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.Guardian))
+                return;
+
+            NetPlayer me = iiMenu.Core.Networking.LocalPlayer;
+            if (me != null && GameModes.IsGuardian(me))
+                ChaseTarget(ClosestRig(rig => !IsGuardianRig(rig)));
+            else
+                Evade(IsGuardianRig);
+        }
+
+        public static void HuntChaseBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.HuntDown))
+                return;
+
+            NetPlayer target = ManagerRegistry.GorillaHuntManager.GetTargetOf(iiMenu.Core.Networking.LocalPlayer);
+            ChaseTarget(target == null ? null : GetVRRigFromPlayer(target));
+        }
+
+        public static void PaintbrawlKillBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.Paintbrawl))
+                return;
+
+            VRRig target = References.LocalRig.GetClosestUntagged();
+            ChaseTarget(target);
+
+            NetPlayer player = target?.GetPlayer();
+            if (player != null && target.Distance(BotHead.position) < 12f)
+                GameModes.KillPaintbrawlPlayer(player);
+        }
+
+        private static void ChaseTarget(VRRig target)
+        {
             if (target == null || target.Distance(References.Player.transform.position) >= 60f)
             {
                 Wander(0.5f);
@@ -4714,7 +4825,7 @@ namespace iiMenu.Modules.Categories
             BotAddVelocity(direction * BotChaseSpeed);
         }
 
-        private static void EvadeTagged()
+        private static void Evade(Func<VRRig, bool> isThreat)
         {
             VRRig closestRig = References.LocalRig.GetClosest();
             if (closestRig == null)
@@ -4722,7 +4833,7 @@ namespace iiMenu.Modules.Categories
 
             Vector3 playerPosition = References.Player.transform.position;
             float distance = closestRig.Distance(playerPosition);
-            bool closestTagged = closestRig.IsTagged();
+            bool closestTagged = isThreat(closestRig);
 
             if (distance < 18f && closestTagged)
             {
@@ -4790,6 +4901,8 @@ namespace iiMenu.Modules.Categories
         {
             if (!iiMenu.Core.Networking.InRoom)
                 return;
+
+            UpdateStuck();
 
             VRRig closestRig = References.LocalRig.GetClosest();
             if (closestRig == null)

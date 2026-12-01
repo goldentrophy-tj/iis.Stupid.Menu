@@ -369,6 +369,155 @@ namespace iiMenu.Modules.Categories
                 vrrig.rightHand.syncPos,
                 vrrig.leftHand.syncPos
             }.Any(handPos => Vector3.Distance(handPos, position) < threshold);
+        private static readonly Dictionary<string, HashSet<string>> reportCounts = new Dictionary<string, HashSet<string>>();
+
+        private static TMPro.TMP_Text ReportText(GorillaPlayerScoreboardLine line) =>
+            line.reportButton != null ? line.reportButton.GetComponentInChildren<TMPro.TMP_Text>() : null;
+
+        public static void EnableReportCounter() =>
+            ManagerRegistry.NetworkingClient.EventReceived += EventReceived_ReportCounter;
+
+        public static void DisableReportCounter()
+        {
+            ManagerRegistry.NetworkingClient.EventReceived -= EventReceived_ReportCounter;
+            reportCounts.Clear();
+
+            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            {
+                TMPro.TMP_Text text = ReportText(line);
+                if (text != null && text.text.StartsWith("REPORT (x"))
+                    text.text = "REPORT";
+            }
+        }
+
+        private static void EventReceived_ReportCounter(EventData data)
+        {
+            try
+            {
+                if (data.Code != Photon.Pun.PunEvent.RPC)
+                    return;
+
+                string rpcName = PhotonNetwork.PhotonServerSettings.RpcList[int.Parse(((Hashtable)data.CustomData)[5].ToString())];
+                object[] args = (object[])((Hashtable)data.CustomData)[4];
+                if (rpcName != "RPC_PlayHandTap" || (int)args[0] != 67)
+                    return;
+
+                VRRig reporter = Players.ActiveRigs.FirstOrDefault(rig => rig != null && !rig.isLocal && rig.GetPhotonPlayer()?.ActorNumber == data.Sender);
+                string reporterId = reporter?.GetPlayer()?.UserId;
+                if (reporterId == null)
+                    return;
+
+                Vector3 hand = ((bool)args[1] ? reporter.leftHandTransform : reporter.rightHandTransform).position;
+
+                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                {
+                    string subjectId = line.linePlayer?.UserId;
+                    if (subjectId == null || subjectId == reporterId || line.reportButton == null)
+                        continue;
+
+                    if (Vector3.Distance(hand, line.reportButton.transform.position) > 0.4f)
+                        continue;
+
+                    if (!reportCounts.TryGetValue(subjectId, out HashSet<string> reporters))
+                        reportCounts[subjectId] = reporters = new HashSet<string>();
+
+                    reporters.Add(reporterId);
+                }
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        public static void ReportCounter()
+        {
+            if (!Networking.InRoom)
+                reportCounts.Clear();
+
+            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            {
+                TMPro.TMP_Text text = ReportText(line);
+                string userId = line.linePlayer?.UserId;
+                if (text == null || userId == null)
+                    continue;
+
+                bool counted = text.text.StartsWith("REPORT (x");
+                int count = reportCounts.TryGetValue(userId, out HashSet<string> reporters) ? reporters.Count : 0;
+
+                if (count > 0 && (counted || text.text == "REPORT"))
+                    text.text = $"REPORT (x{count})";
+                else if (count == 0 && counted)
+                    text.text = "REPORT";
+            }
+        }
+
+        public static bool rememberReporters;
+        private static HashSet<string> knownReporters;
+        private static readonly HashSet<string> warnedReporters = new HashSet<string>();
+        private static readonly Dictionary<VRRig, Color> flaggedRigs = new Dictionary<VRRig, Color>();
+        private static readonly Dictionary<GorillaPlayerScoreboardLine, Color> flaggedLines = new Dictionary<GorillaPlayerScoreboardLine, Color>();
+
+        private static string ReportersPath => Path.Combine(PluginInfo.BaseDirectory, "ReportedBy.txt");
+
+        private static HashSet<string> KnownReporters =>
+            knownReporters ??= File.Exists(ReportersPath) ? new HashSet<string>(File.ReadAllLines(ReportersPath)) : new HashSet<string>();
+
+        private static void RememberReporter(VRRig vrrig)
+        {
+            if (!rememberReporters || vrrig == null || vrrig.isLocal)
+                return;
+
+            string id = GetPlayerFromVRRig(vrrig)?.UserId;
+            if (!string.IsNullOrEmpty(id) && KnownReporters.Add(id))
+                File.WriteAllLines(ReportersPath, KnownReporters);
+        }
+
+        public static void FlagKnownReporters()
+        {
+            if (!Networking.InRoom)
+            {
+                ClearReporterFlags();
+                warnedReporters.Clear();
+                return;
+            }
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                if (vrrig.isLocal) continue;
+
+                NetPlayer player = GetPlayerFromVRRig(vrrig);
+                if (player == null || !KnownReporters.Contains(player.UserId)) continue;
+
+                if (!flaggedRigs.ContainsKey(vrrig))
+                    flaggedRigs[vrrig] = vrrig.playerText1.color;
+                vrrig.playerText1.color = Color.red;
+
+                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                {
+                    if (line.linePlayer != player) continue;
+
+                    if (!flaggedLines.ContainsKey(line))
+                        flaggedLines[line] = line.playerName.color;
+                    line.playerName.color = Color.red;
+                }
+
+                if (warnedReporters.Add(player.UserId))
+                    Notifications.SendFormat("yellow", "WARNING", $"User {CleanPlayerName(player.NickName)} has previously reported you.");
+            }
+        }
+
+        public static void ClearReporterFlags()
+        {
+            foreach (KeyValuePair<VRRig, Color> flagged in flaggedRigs)
+                if (flagged.Key != null)
+                    flagged.Key.playerText1.color = flagged.Value;
+
+            foreach (KeyValuePair<GorillaPlayerScoreboardLine, Color> flagged in flaggedLines)
+                if (flagged.Key != null)
+                    flagged.Key.playerName.color = flagged.Value;
+
+            flaggedRigs.Clear();
+            flaggedLines.Clear();
+        }
+
         public static void AntiReport(Action<VRRig, Vector3> onReport)
         {
             if (!Networking.InRoom) return;
@@ -378,6 +527,7 @@ namespace iiMenu.Modules.Categories
                 if (reportRig.IsLocal())
                     return;
 
+                RememberReporter(reportRig);
                 onReport?.Invoke(reportRig, reportRig.transform.position);
                 reportRig = null;
                 Achievements.Unlock(new Achievements.Achievement
@@ -395,7 +545,10 @@ namespace iiMenu.Modules.Categories
                 Transform report = line.reportButton.gameObject.transform;
 
                 foreach (var vrrig in from vrrig in Players.ActiveRigs where !vrrig.isLocal where OverlappingButton(vrrig, report.position) || (antiMute && OverlappingButton(vrrig, line.muteButton.gameObject.transform.position)) where !smartAntiReport || SmartAntiReport(line.linePlayer) select vrrig)
+                {
+                    RememberReporter(vrrig);
                     onReport?.Invoke(vrrig, report.transform.position);
+                }
             }
         }
         public static void AntiReportDisconnect()

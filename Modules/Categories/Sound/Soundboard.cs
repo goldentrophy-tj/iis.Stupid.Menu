@@ -238,6 +238,9 @@ namespace iiMenu.Modules.Categories.Sound
                 toolTip = "Opens a public audio library, where you can download your own sounds."
             });
 
+            soundButtons.Add(ButtonHelper.CreateNumeric("Change Soundboard Volume", 0, 100, Mathf.RoundToInt(Fun.soundboardVolumeIndex / 0.05f), Fun.ApplySoundboardVolume, v => (v * 0.05f).ToString(), "Changes the volume of your sounds.", overlapText: "Change Default Soundboard Volume"));
+            soundButtons.Add(ButtonHelper.CreateNumeric("Change Soundboard Speed", 0, 100, Mathf.RoundToInt(Fun.soundboardSpeedIndex / 0.05f), Fun.ApplySoundboardSpeed, v => (v * 0.05f).ToString(), "Changes the speed of your sounds.", overlapText: "Change Default Soundboard Speed"));
+
             Soundboard.CachedButtons[key] = soundButtons.ToArray();
             Manager.modules["Soundboard"] = Soundboard.CachedButtons[key];
 

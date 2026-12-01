@@ -754,6 +754,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Anti Report {Bracket("green", "Quit")}", enableMethod =() => SendReport.AntiReportQuit = true, disableMethod =() => SendReport.AntiReportQuit = false, toolTip = "Quits Gorilla Tag the instant you get reported.", settings = "Change Anti Report Distance"},
                 new Module { name = "Disable Message Limit", method = Safety.DisableMessageLimit, isTogglable = false, toolTip = "Removes the retry limit on submitting developer messages."},
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
+                new Module { name = "Report Counter", enableMethod = Safety.EnableReportCounter, method = Safety.ReportCounter, disableMethod = Safety.DisableReportCounter, toolTip = "Changes the REPORT text on each scoreboard line to show how many different people have reported them this room, like REPORT (x8)."},
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
 
                 new Module { name = "Anti Guardian Fling", enableMethod =() => AntiGuardianFling.enabled = true, disableMethod =() => AntiGuardianFling.enabled = false, toolTip = "Prevents guardians from grabbing and flinging you."},
@@ -862,6 +863,11 @@ namespace iiMenu.Modules
                 new Module { name = "Walk Simulator", enableMethod = Movement.EnableWalkSimulator, method = Movement.WalkSimulator, disableMethod = Movement.DisableWalkSimulator, toolTip = "Looks around like <color=green>WASD Fly</color> but walks with <color=green>WASD</color> like the self bot, with your hands held out in front of you. <color=green>Space</color> jumps, <color=green>Shift</color> sprints and <color=green>left click</color> grips."},
                 new Module { name = "Self Bot", aliases = new[] { "AI Bot" }, method = Movement.SelfBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that wanders, greets players and follows its owner. Hold your <color=green>right trigger</color> near the bot for a few seconds to become its owner.", settings = "Change Self Bot Mode"},
                 new Module { name = "Infection Chase Bot", method = Movement.InfectionChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when infected and runs away from them when not."},
+                new Module { name = "Freeze Tag Chase Bot", method = Movement.FreezeTagChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when tagged and runs away from them when not, in freeze tag."},
+                new Module { name = "Ghost Chase Bot", method = Movement.GhostChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when you are the ghost and runs away from them when not."},
+                new Module { name = "Guardian Play Bot", method = Movement.GuardianPlayBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when you are the guardian and runs away from guardians when not."},
+                new Module { name = "Hunt Chase Bot", method = Movement.HuntChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases your hunt target."},
+                new Module { name = "Paintbrawl Kill Bot", method = Movement.PaintbrawlKillBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases the closest player in paintbrawl and kills them when in range."},
                 new Module { name = "Pathfind to Closest", aliases = new[] { "Pathfinding Test" }, method = Movement.PathfindToClosest, toolTip = "Makes your character walk to the closest player, avoiding walls."},
 
                 new Module { name = "Teleport to Random", method = Movement.TeleportToRandom, isTogglable = false, toolTip = "Teleports you to a random player."},
@@ -1595,6 +1601,8 @@ namespace iiMenu.Modules
             ["Fun Mods"] = new[]
             {
                 new Module { name = "Exit Fun Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+
+                new Module { name = "Echolocation", enableMethod = Echolocation.Enable, method = Echolocation.Update, disableMethod = Echolocation.Disable, toolTip = "Turns your screen black like a bat. Players are highlighted, and the world around sounds or movement lights up for a moment.", settings = "Change Echolocation Mode"},
 
                 new Module { name = "Upside Down Head", method = Fun.UpsideDownHead, disableMethod = Rig.FixHead, toolTip = "Flips your head upside down on the Z axis."},
                 new Module { name = "Backwards Head", method = Fun.BackwardsHead, disableMethod = Rig.FixHead, toolTip = "Rotates your head 180 degrees on the Y axis."},
@@ -3072,6 +3080,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Visualize Anti Report", method = Safety.VisualizeAntiReport, toolTip = "Visualizes the distance threshold for the anti report mods."},
                 new Module { name = "Smart Anti Report", enableMethod = Safety.EnableSmartAntiReport, disableMethod = Safety.DisableSmartAntiReport, toolTip = "Makes the anti report mods only activate in non-modded public lobbies."},
+                new Module { name = "Remember Reporters", method = Safety.FlagKnownReporters, enableMethod =() => Safety.rememberReporters = true, disableMethod =() => { Safety.rememberReporters = false; Safety.ClearReporterFlags(); }, toolTip = "Remembers who the anti report mods catch. When they are in a room again, their name turns red and you get a warning." },
                 new Module { name = "Anti Mute", enableMethod =() => Safety.antiMute = true, disableMethod =() => Safety.antiMute = false, toolTip = "Includes the mute button with the anti report mods." }
             },
 
@@ -3224,6 +3233,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Fun Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
 
+                ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.Create("Change Head Spin Speed", () => Fun.HeadSpinSpeedNames, Fun.headSpinIndex, Fun.ApplyHeadSpinSpeed, "Changes the speed of the head spin mods."),
                 ButtonHelper.CreateNumeric("Change Tinnitus Hertz", 0, 7, (Movement.targetHz - 4000) / 500, Movement.ApplyTinnitusHz, v => (4000 + v * 500).ToString(), "Changes the target hertz for the tinnitus mods."),
 
