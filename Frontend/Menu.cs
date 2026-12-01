@@ -46,6 +46,7 @@ using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Manager;
 using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
+using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
 
@@ -746,6 +747,9 @@ namespace iiMenu.Frontend
                     comp.angularVelocity = new Vector3(Random.Range(-3f, 3f), Random.Range(-3f, 3f), Random.Range(-3f, 3f));
                 }
             }
+
+            if (particleNetwork)
+                MenuParticleNetwork.Attach(menuBackground);
 
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             return menu;
