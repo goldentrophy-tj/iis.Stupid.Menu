@@ -170,12 +170,14 @@ namespace iiMenu.Frontend.Classes
 
         private readonly Face[] faces = new Face[Sides];
         private readonly List<Vector3> vertices = new List<Vector3>();
-        private readonly List<int> triangles = new List<int>();
+        private const int Levels = 5;
+        private readonly List<int>[] triangles = new List<int>[Levels];
+        private int level = Levels - 1;
+        private Material[] materials;
         private readonly List<Vector3> strip = new List<Vector3>();
 
         private Transform background;
         private Mesh mesh;
-        private Material material;
         private Mesh surfaceMesh;
         private Vector3 surfaceDivisor;
         private bool surfaceReady;
@@ -193,11 +195,25 @@ namespace iiMenu.Frontend.Classes
             mesh.MarkDynamic();
 
             // The menu's own unlit URP shader, so it renders the same in VR and on PC
-            material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit")) { color = Color.white };
+            Shader shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
+            materials = new Material[Levels];
+            for (int i = 0; i < Levels; i++)
+            {
+                triangles[i] = new List<int>();
+                Material fade = new Material(shader) { color = Color.white };
+                fade.SetFloat("_Surface", 1);
+                fade.SetFloat("_Blend", 0);
+                fade.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                fade.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                fade.SetFloat("_ZWrite", 0);
+                fade.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                fade.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                materials[i] = fade;
+            }
 
             gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer meshRenderer = gameObject.AddComponent<MeshRenderer>();
-            meshRenderer.sharedMaterial = material;
+            meshRenderer.sharedMaterials = materials;
             meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             meshRenderer.receiveShadows = false;
 
@@ -208,7 +224,9 @@ namespace iiMenu.Frontend.Classes
         private void OnDestroy()
         {
             if (mesh != null) Destroy(mesh);
-            if (material != null) Destroy(material);
+            if (materials != null)
+                foreach (Material fade in materials)
+                    if (fade != null) Destroy(fade);
         }
 
         private static float Component(Vector3 vector, int axis) =>
@@ -271,7 +289,7 @@ namespace iiMenu.Frontend.Classes
         {
             Vector2 size = new Vector2(Mathf.Abs(Component(scale, face.axisA)), Mathf.Abs(Component(scale, face.axisB)));
             float coverage = face.surface != null ? Mathf.Max(face.surface.coverage, 0.05f) : 1f;
-            int count = Mathf.Clamp(Mathf.RoundToInt(size.x * size.y * coverage / 0.0075f), 3, 24);
+            int count = Mathf.Clamp(Mathf.RoundToInt(size.x * size.y * coverage / 0.0016f), 10, 110);
 
             if (face.position != null && face.position.Length == count && (size - face.size).sqrMagnitude < 1e-8f)
                 return;
@@ -354,8 +372,9 @@ namespace iiMenu.Frontend.Classes
 
         private void AddTriangle(int a, int b, int c)
         {
-            triangles.Add(a); triangles.Add(b); triangles.Add(c);
-            triangles.Add(a); triangles.Add(c); triangles.Add(b);
+            List<int> list = triangles[level];
+            list.Add(a); list.Add(b); list.Add(c);
+            list.Add(a); list.Add(c); list.Add(b);
         }
 
         private void AddLine(Face face, Vector3 scale, Vector2 from, Vector2 to, float width)
@@ -415,6 +434,8 @@ namespace iiMenu.Frontend.Classes
                 AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % DotSides);
         }
 
+        private static int ToLevel(float alpha) => Mathf.Clamp(Mathf.CeilToInt(alpha * Levels) - 1, 0, Levels - 1);
+
         private void LateUpdate()
         {
             if (background == null)
@@ -429,33 +450,57 @@ namespace iiMenu.Frontend.Classes
 
             float delta = Mathf.Min(Time.deltaTime, 0.05f);
             vertices.Clear();
-            triangles.Clear();
+            foreach (List<int> list in triangles)
+                list.Clear();
 
             foreach (Face face in faces)
             {
                 Resize(face, scale);
                 Step(face, scale, delta);
 
-                float linkDistance = Mathf.Max(face.size.x, face.size.y) * 0.28f;
+                float linkDistance = Mathf.Max(face.size.x, face.size.y) * 0.2f;
                 float width = LineWidth(face), radius = DotRadius(face);
 
-                for (int i = 0; i < face.position.Length; i++)
+                // Crowded areas fade so the network never turns into a solid mass; lone dots and short links stay bright
+                int count = face.position.Length;
+                int[] neighbors = new int[count];
+                for (int i = 0; i < count; i++)
+                    for (int j = i + 1; j < count; j++)
+                        if ((face.position[i] - face.position[j]).sqrMagnitude < linkDistance * linkDistance)
+                        {
+                            neighbors[i]++;
+                            neighbors[j]++;
+                        }
+
+                for (int i = 0; i < count; i++)
                 {
+                    level = ToLevel(1f / (1f + 0.3f * neighbors[i]));
                     AddDot(face, scale, face.position[i], radius);
 
-                    for (int j = i + 1; j < face.position.Length; j++)
-                        if ((face.position[i] - face.position[j]).sqrMagnitude < linkDistance * linkDistance)
-                            AddLine(face, scale, face.position[i], face.position[j], width);
+                    for (int j = i + 1; j < count; j++)
+                    {
+                        float distance = (face.position[i] - face.position[j]).magnitude;
+                        if (distance >= linkDistance)
+                            continue;
+
+                        float crowd = 1f / (1f + 0.15f * (neighbors[i] + neighbors[j]));
+                        level = ToLevel((1f - distance / linkDistance) * 0.8f * crowd * 2f);
+                        AddLine(face, scale, face.position[i], face.position[j], width);
+                    }
                 }
             }
 
             mesh.Clear();
             mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
+            mesh.subMeshCount = Levels;
+            for (int i = 0; i < Levels; i++)
+                mesh.SetTriangles(triangles[i], i);
             mesh.RecalculateBounds();
 
             // Same color the menu outline uses, including the Change Outline Color setting
-            material.color = (outlineMenuGradient ?? buttonColors[1]).GetCurrentColor();
+            Color color = (outlineMenuGradient ?? buttonColors[1]).GetCurrentColor();
+            for (int i = 0; i < Levels; i++)
+                materials[i].color = new Color(color.r, color.g, color.b, (i + 1) / (float)Levels);
         }
     }
 }

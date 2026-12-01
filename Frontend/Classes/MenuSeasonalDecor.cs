@@ -365,7 +365,7 @@ namespace iiMenu.Frontend.Classes
         // Hearts in a row around the edge with the point turned toward the middle of the face
         private void BuildHearts(Vector3 scale, bool flat, float sign, Vector2 half)
         {
-            const float spacing = 0.04f, size = 0.0055f;
+            const float spacing = 0.034f, size = 0.0125f;
             const int outline = 20;
 
             BuildLoop(path, half, roundMenu);

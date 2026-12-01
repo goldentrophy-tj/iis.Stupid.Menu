@@ -111,7 +111,7 @@ namespace iiMenu.Frontend
         public static bool outlineMenu;
         public static bool particleNetwork;
         public static int seasonalThemeIndex;
-        public static int particleDotSize = 10;
+        public static int particleDotSize = 7;
         public static int particleLineSize = 2;
         // null means the outline follows the theme colors.
         public static iiMenu.Frontend.Colors.ExtGradient outlineMenuGradient;
