@@ -60,8 +60,8 @@ namespace iiMenu.Frontend.Classes
 
         private static readonly Color[] ChristmasBulbs =
         {
-            new Color(1f, 0.12f, 0.1f), new Color(0.15f, 0.45f, 1f), new Color(1f, 0.85f, 0.1f),
-            new Color(1f, 0.5f, 0.05f), new Color(0.9f, 0.2f, 0.9f), new Color(0.1f, 0.9f, 0.9f)
+            new Color(1f, 0f, 0f), new Color(0f, 1f, 0f), new Color(0f, 0f, 1f),
+            new Color(1f, 1f, 0f), new Color(0f, 1f, 1f), new Color(1f, 0f, 1f)
         };
 
         private static readonly Color[] Hearts = { new Color(1f, 0.1f, 0.25f), new Color(1f, 0.4f, 0.65f), new Color(1f, 0.75f, 0.85f) };
@@ -74,6 +74,7 @@ namespace iiMenu.Frontend.Classes
 
         private const float WireHeight = 0.0012f;
         private const int CurveSegments = 8;
+        private const int BlinkGroups = 5;
 
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<List<int>> submeshes = new List<List<int>>();
@@ -113,11 +114,11 @@ namespace iiMenu.Frontend.Classes
             switch (season)
             {
                 case Season.Christmas:
-                    // Wire, then two copies of each bulb color so they can blink out of step
-                    baseColors = new Color[1 + ChristmasBulbs.Length * 2];
-                    baseColors[0] = new Color(0.04f, 0.38f, 0.12f);
+                    // Wire, then several copies of each bulb color so they can blink out of step
+                    baseColors = new Color[1 + ChristmasBulbs.Length * BlinkGroups];
+                    baseColors[0] = new Color(0.2f, 0.9f, 0.2f);
                     for (int i = 1; i < baseColors.Length; i++)
-                        baseColors[i] = ChristmasBulbs[(i - 1) / 2];
+                        baseColors[i] = ChristmasBulbs[(i - 1) / BlinkGroups];
                     break;
                 case Season.Halloween:
                     baseColors = new[] { new Color(0.88f, 0.88f, 0.92f) };
@@ -246,9 +247,9 @@ namespace iiMenu.Frontend.Classes
         #region Christmas
         private void BuildChristmas(Vector3 scale, bool flat, float sign, Vector2 half)
         {
-            const float spacing = 0.06f, bulbLength = 0.012f, bulbRadius = 0.0035f, bulbHeight = 0.004f;
+            const float spacing = 0.05f, wireHeight = 0.002f;
 
-            BuildLoop(path, half, roundMenu);
+            BuildLoop(path, half + Vector2.one * 0.011f, roundMenu);
             MeasurePath();
 
             float total = lengths[lengths.Count - 1];
@@ -256,15 +257,16 @@ namespace iiMenu.Frontend.Classes
             float step = total / anchors;
 
             System.Random random = new System.Random(seed);
-            int bulbCount = 0;
+            int lastColor = -1;
 
             for (int k = 0; k < anchors; k++)
             {
                 SamplePath(k * step, out Vector2 from, out _);
                 SamplePath((k + 1) * step, out Vector2 to, out _);
                 SamplePath((k + 0.5f) * step, out _, out Vector2 inward);
+                inward = -inward;
 
-                float sag = Vector2.Distance(from, to) * 0.3f;
+                float sag = Vector2.Distance(from, to) * (0.12f + (float)random.NextDouble() * 0.1f);
                 List<Vector2> scallop = new List<Vector2>();
                 for (int i = 0; i <= CurveSegments; i++)
                 {
@@ -272,21 +274,27 @@ namespace iiMenu.Frontend.Classes
                     scallop.Add(Vector2.Lerp(from, to, t) + inward * (sag * 4f * t * (1f - t)));
                 }
 
-                AddRibbon(0, scallop, 0.0016f, WireHeight, scale, flat, sign);
+                AddRibbon(0, scallop, 0.0028f, wireHeight, scale, flat, sign);
 
-                foreach (float t in new[] { 0.3f, 0.7f })
+                foreach (float t in new[] { 0.25f, 0.75f })
                 {
+                    float size = 0.9f + (float)random.NextDouble() * 0.2f;
+                    float bulbLength = 0.023f * size, bulbRadius = 0.0066f * size, bulbHeight = bulbRadius + 0.001f;
+                    Vector2 hangDir = random.Next(2) == 0 ? inward : -inward;
                     Vector2 hang = Vector2.Lerp(from, to, t) + inward * (sag * 4f * t * (1f - t));
-                    Vector2 across = new Vector2(-inward.y, inward.x);
-                    Vector2 center = hang + inward * (bulbLength * 0.5f);
-                    int submesh = 1 + random.Next(ChristmasBulbs.Length) * 2 + (bulbCount & 1);
+                    Vector2 across = new Vector2(-hangDir.y, hangDir.x);
+                    Vector2 center = hang + hangDir * (bulbLength * 0.5f);
+                    int color;
+                    do color = random.Next(ChristmasBulbs.Length); while (color == lastColor);
+                    lastColor = color;
+                    int submesh = 1 + color * BlinkGroups + random.Next(BlinkGroups);
 
-                    AddRibbon(0, new List<Vector2> { hang, center - inward * (bulbLength * 0.4f) }, 0.0012f, WireHeight, scale, flat, sign);
+                    AddRibbon(0, new List<Vector2> { hang, center - hangDir * (bulbLength * 0.4f) }, 0.002f, wireHeight, scale, flat, sign);
 
                     // A hexagonal bipyramid hanging from the wire
                     int start = vertices.Count;
-                    vertices.Add(ToLocal(scale, flat, sign, center + inward * (bulbLength * 0.6f), bulbHeight));
-                    vertices.Add(ToLocal(scale, flat, sign, center - inward * (bulbLength * 0.4f), bulbHeight));
+                    vertices.Add(ToLocal(scale, flat, sign, center + hangDir * (bulbLength * 0.6f), bulbHeight));
+                    vertices.Add(ToLocal(scale, flat, sign, center - hangDir * (bulbLength * 0.4f), bulbHeight));
                     for (int i = 0; i < 6; i++)
                     {
                         float angle = i * Mathf.PI * 2f / 6f;
@@ -299,8 +307,6 @@ namespace iiMenu.Frontend.Classes
                         AddTriangle(submesh, start, a, b);
                         AddTriangle(submesh, start + 1, b, a);
                     }
-
-                    bulbCount++;
                 }
             }
         }
@@ -454,8 +460,12 @@ namespace iiMenu.Frontend.Classes
             switch (season)
             {
                 case Season.Christmas:
-                    // Bulbs of one color blink in two groups, so the string twinkles instead of pulsing all at once
-                    return material == 0 ? 1f : 0.55f + 0.45f * Mathf.Sin(Time.time * 2.4f + ((material - 1) & 1) * Mathf.PI);
+                    // Each color blinks in several groups at their own speeds, so the string never settles into a pattern
+                    if (material == 0) return 1f;
+                    int group = (material - 1) % BlinkGroups, color = (material - 1) / BlinkGroups;
+                    float speed = 1.3f + group * 0.9f + color * 0.37f;
+                    float wave = Mathf.Sin(Time.time * speed + group * 2.1f + color) + 0.6f * Mathf.Sin(Time.time * speed * 2.7f + color * 1.7f);
+                    return Mathf.Clamp01(0.5f + 0.5f * wave / 1.6f * 1.5f) * 0.25f + 0.75f;
                 case Season.Valentines:
                     // Two quick beats, a rest, and again
                     float beat = Mathf.Repeat(Time.time * 1.1f + (material & 1) * 0.5f, 1f);
