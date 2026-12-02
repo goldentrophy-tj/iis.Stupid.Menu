@@ -537,8 +537,8 @@ namespace iiMenu.Frontend.Classes
             clock.gameObject.AddComponent<RetroClock>();
 
             RectTransform rect = clock.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(2f * half * TrayFraction * 0.7778f / 2.6f * 0.85f, 0.024f);
-            rect.localPosition = new Vector3(0.064f, -(half * (1f - TrayFraction / 2f)) * 0.7778f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            rect.sizeDelta = new Vector2(2f * half * TrayFraction * 0.69f / 2.6f * 0.8f, 0.024f);
+            rect.localPosition = new Vector3(0.064f, -(half * (1f - TrayFraction / 2f)) * 0.69f / 2.6f, (-0.58f - StretchLength) / 2.6f);
             rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
             if (hideTextOnCamera)
