@@ -263,14 +263,12 @@ namespace iiMenu.Modules.Categories.Sound
 
             try
             {
-                string library = GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.txt");
+                JArray library = JArray.Parse(GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.json"));
                 int index = 0;
-                foreach (string audio in Manager.AlphabetizeNoSkip(library.Split('\n')))
+                foreach (JToken audio in library.OrderBy(a => (string)a["name"], StringComparer.OrdinalIgnoreCase))
                 {
-                    if (audio.Length <= 2) continue;
                     index++;
-                    string[] data = audio.Trim().Split(";");
-                    string title = data[0], file = data[1];
+                    string title = (string)audio["name"], file = (string)audio["file"];
                     soundbuttons.Add(new Module { name = "SoundboardDownload" + index, displayName = title, method = () => DownloadSound(title, $"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/Sounds/{file}"), isTogglable = false, toolTip = "Downloads " + title + " to your sound library." });
                 }
             }

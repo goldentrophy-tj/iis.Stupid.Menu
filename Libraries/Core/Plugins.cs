@@ -28,6 +28,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using Valve.Newtonsoft.Json.Linq;
 using System.Reflection;
 using static iiMenu.Core.Security;
 using static iiMenu.Frontend.Keyboard;
@@ -403,20 +404,16 @@ namespace iiMenu.Libraries.Core
 
         public static void LoadPluginLibrary()
         {
-            string library = GetHttp($"{PluginInfo.ServerResourcePath}/Plugins/PluginLibrary.txt");
-            string[] plugins = AlphabetizeNoSkip(library.Split("\n"));
+            JArray plugins = JArray.Parse(GetHttp($"{PluginInfo.ServerResourcePath}/Plugins/PluginLibrary.json"));
 
             List<Module> buttonInfos = new List<Module> { new Module { name = "Exit Plugin Library", method = () => Manager.CurrentCategoryName = "Plugin Settings", isTogglable = false, toolTip = "Returns you back to the plugin settings." } };
             int index = 0;
 
-            foreach (string plugin in plugins)
+            foreach (JToken plugin in plugins.OrderBy(p => (string)p["name"], StringComparer.OrdinalIgnoreCase))
             {
-                if (plugin.Length <= 2) continue;
                 index++;
-                string[] data = plugin.Split(";");
-                // Library line format: name;description;url;sha256
-                string hash = data.Length > 3 ? data[3] : null;
-                buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = data[0], method = () => DownloadPlugin(data[0], data[2], hash), isTogglable = false, toolTip = data[1] });
+                string name = (string)plugin["name"], url = (string)plugin["url"], hash = (string)plugin["sha256"];
+                buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = name, method = () => DownloadPlugin(name, url, hash), isTogglable = false, toolTip = (string)plugin["description"] });
             }
 
             Manager.modules["Temporary Category"] = buttonInfos.ToArray();
