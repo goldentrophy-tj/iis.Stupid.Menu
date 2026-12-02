@@ -3901,7 +3901,7 @@ exit 0";
         {
             RetroStyle style = MenuRetroTheme.Active;
 
-            if (style == RetroStyle.None)
+            if (!MenuRetroTheme.IsPixelStyle(style))
             {
                 if (!retroFontApplied) return;
 
@@ -3913,9 +3913,9 @@ exit 0";
             }
 
             retroFontApplied = true;
-            TMP_FontAsset retro = GetFont(MenuRetroTheme.IsPixelStyle(style) ? 11 : 14);
+            TMP_FontAsset retro = GetFont(11);
             if (retro != null) activeFont = retro;
-            activeFontStyle = style == RetroStyle.Win7 ? FontStyles.Bold : FontStyles.Normal;
+            activeFontStyle = FontStyles.Normal;
         }
 
         public static void ApplyMenuTheme(int themeType)

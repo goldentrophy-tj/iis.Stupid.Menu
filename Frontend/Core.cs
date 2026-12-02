@@ -1740,7 +1740,7 @@ result = result.Where(b => b.legal || b.label);
             if (tmp == null)
                 return;
 
-            float targetSpacing = overlapTargetSpacing ?? (MenuRetroTheme.Active != RetroStyle.None ? 0f : -8f + characterDistance);
+            float targetSpacing = overlapTargetSpacing ?? (MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active) ? 0f : -8f + characterDistance);
             if (redactText)
                 targetSpacing -= 3f;
 
@@ -1765,7 +1765,7 @@ result = result.Where(b => b.legal || b.label);
             else if (canOutline && !Mathf.Approximately(tmp.outlineWidth, 0f))
                 tmp.outlineWidth = 0f;
 
-            FontStyles targetStyle = MenuRetroTheme.Active != RetroStyle.None ? tmp.fontStyle & ~FontStyles.Italic : tmp.fontStyle;
+            FontStyles targetStyle = MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active) ? tmp.fontStyle & ~FontStyles.Italic : tmp.fontStyle;
 
             if (underlineText)
                 targetStyle |= FontStyles.Underline;

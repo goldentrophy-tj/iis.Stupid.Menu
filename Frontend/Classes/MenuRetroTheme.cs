@@ -57,6 +57,7 @@ namespace iiMenu.Frontend.Classes
         public static bool IsPixelStyle(RetroStyle style) => style == RetroStyle.Win98 || style == RetroStyle.WinXP;
 
         private const int WindowWidth = 192;
+        private const float TrayFraction = 0.2f;
 
         private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<Texture2D, Material> materials = new Dictionary<Texture2D, Material>();
@@ -249,6 +250,8 @@ namespace iiMenu.Frontend.Classes
         {
             Pix p = new Pix(w, h, Silver);
             for (int i = 0; i < w; i++) { p.Set(i, 0, Silver); p.Set(i, 1, White); }
+            int tray = Mathf.RoundToInt(w * TrayFraction);
+            Bevel98(p, w - tray - 3, 4, tray, h - 7, true, 1);
             return p;
         }
 
@@ -311,6 +314,9 @@ namespace iiMenu.Frontend.Classes
             p.Gradient(0, 0, w, h, Rgb(36, 94, 220), Rgb(20, 68, 190), true);
             p.Rect(0, 0, w, 1, Rgb(88, 142, 244));
             p.Rect(0, 1, w, 1, Rgb(60, 116, 232));
+            int tray = Mathf.RoundToInt(w * TrayFraction);
+            p.Gradient(w - tray, 0, tray, h, Rgb(22, 150, 238), Rgb(12, 104, 206), true);
+            p.Rect(w - tray, 0, 1, h, Rgb(8, 70, 170));
             return p;
         }
 
@@ -423,6 +429,23 @@ namespace iiMenu.Frontend.Classes
 
         private static int Pixels(float world, float perWorld) => Mathf.Max(5, Mathf.RoundToInt(world * perWorld));
 
+        private class RetroClock : MonoBehaviour
+        {
+            private TMPro.TextMeshPro text;
+            private int shown = -1;
+
+            private void Start() => text = GetComponent<TMPro.TextMeshPro>();
+
+            private void Update()
+            {
+                int minute = System.DateTime.Now.Hour * 60 + System.DateTime.Now.Minute;
+                if (minute == shown || text == null) return;
+
+                shown = minute;
+                text.text = System.DateTime.Now.ToString("h:mm tt");
+            }
+        }
+
         public static Color TitleColor(RetroStyle style) => style == RetroStyle.Win7 ? new Color(0.05f, 0.08f, 0.15f) : Color.white;
 
         public static void Apply()
@@ -483,8 +506,8 @@ namespace iiMenu.Frontend.Classes
             title.enableWordWrapping = false;
             RectTransform rect = title.GetComponent<RectTransform>();
             bool win7 = style == RetroStyle.Win7;
-            rect.sizeDelta = new Vector2(win7 ? 0.125f : 0.17f, 0.03f);
-            rect.localPosition = new Vector3(rect.localPosition.x, win7 ? 0.0695f : 0.05f, rect.localPosition.z);
+            rect.sizeDelta = new Vector2(win7 ? 0.1f : 0.17f, 0.03f);
+            rect.localPosition = new Vector3(rect.localPosition.x, win7 ? 0.082f : 0.05f, rect.localPosition.z);
         }
 
         private static void AddTaskbar(RetroStyle style, float perWorld, bool glass)
@@ -499,6 +522,27 @@ namespace iiMenu.Frontend.Classes
 
             Vector3 size = bar.transform.lossyScale;
             Skin(bar.GetComponent<Renderer>(), Get(style, "taskbar", Pixels(size.y, perWorld), Pixels(size.z, perWorld), false), false);
+
+            float half = menuBackground.transform.localScale.y / 2f;
+            TMPro.TextMeshPro clock = new GameObject("RetroClock").AddComponent<TMPro.TextMeshPro>();
+            clock.transform.SetParent(canvasObj.transform, false);
+            clock.font = iiMenu.Frontend.Resources.Fonts.activeFont;
+            clock.fontStyle = FontStyles.Normal;
+            clock.richText = true;
+            clock.fontSize = 1;
+            clock.enableAutoSizing = true;
+            clock.fontSizeMin = 0;
+            clock.alignment = TextAlignmentOptions.Center;
+            clock.color = style == RetroStyle.Win98 ? Color.black : Color.white;
+            clock.gameObject.AddComponent<RetroClock>();
+
+            RectTransform rect = clock.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(2f * half * TrayFraction * 0.7778f / 2.6f * 0.85f, 0.024f);
+            rect.localPosition = new Vector3(0.064f, -(half * (1f - TrayFraction / 2f)) * 0.7778f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
+
+            if (hideTextOnCamera)
+                rect.gameObject.layer = 19;
         }
 
         private static readonly Dictionary<RetroStyle, (string file, float aspect)> StartImages = new Dictionary<RetroStyle, (string, float)>
