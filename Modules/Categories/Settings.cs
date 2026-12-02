@@ -2899,7 +2899,7 @@ namespace iiMenu.Modules.Categories
             ReloadMenu();
         }
 
-        public static readonly string[] MenuShapeNames = { "Cube", "Sphere", "Cylinder", "Capsule" };
+        public static readonly string[] MenuShapeNames = { "Cube", "Sphere", "Cylinder", "Capsule", "Circle", "Diamond" };
         public static void ApplyMenuShape(int index) => menuShape = index;
 
         private static GameObject orbObject;

@@ -310,6 +310,9 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Notification Sound", () => Sounds.SoundList["Notifications"].Keys.ToArray(), 0, v => Modules.Categories.Settings.ApplyNotificationSound(Sounds.SoundList["Notifications"].Keys.ToArray()[v]), toolTip: "Changes the sound that plays when receiving a notification.", legal: true, onCycle: _ => { References.LocalRig?.leftHandPlayer?.Stop(); References.LocalRig?.rightHandPlayer?.Stop(); Sounds.Play(Sounds.DefaultSounds["Notification"], action: clip => Sounds.Play2DAudio(clip, buttonClickVolume / 10f), vibrate: false); }),
                 new Module { name = "Notification Sound on Error", enableMethod =() => Notifications.soundOnError = true, disableMethod =() => Notifications.soundOnError = false, toolTip = "Plays your target notification sound when an error happens.", legal = true},
                 ButtonHelper.Create("Change Narration Voice", () => Modules.Categories.Settings.NarratorNames, narratorIndex, Modules.Categories.Settings.ApplyNarrationVoice, "Changes the voice of the narrator.", legal: true),
+                ButtonHelper.CreateNumeric("Change Menu Pointer Size", 2, 50, 10, ApplyPointerSize, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the pointer above your hand, which is also what presses the buttons. 1.0x is the default.", legal: true),
+                ButtonHelper.Create("Change Menu Pointer Shape", () => PointerShapeNames, pointerShape, ApplyPointerShape, "Changes the shape of the pointer above your hand. The sphere collider that presses buttons stays the same.", true),
+                ButtonHelper.CreateNumeric("Change VR Button Delay", 0, 10, 4, v => buttonPressDelay = v * 0.05f, v => v == 0 ? "0" : (v * 0.05f).ToString("0.00") + "s", "Changes how long you have to wait between pressing VR buttons. 0 still waits a frame so rebuilt buttons can't spam.", legal: true),
                 ButtonHelper.CreateNumeric("Change Pointer Position", 0, Modules.Categories.Settings.PointerPositions.Length - 1, pointerIndex, Modules.Categories.Settings.ApplyPointerPosition, toolTip: "Changes the position of the pointer.", legal: true),
 
                 new Module { name = "Swap GUI Colors", toolTip = "Swaps the GUI's colors to the enabled color, for darker themes.", legal = true},
@@ -4477,16 +4480,26 @@ namespace iiMenu.Modules
             return results;
         }
 
+        private static bool SearchName(string name, string query)
+        {
+            string clean = name.ClearTags();
+            if (clean.Replace(" ", "").ToLower().Contains(query))
+                return true;
+
+            string swapped = System.Text.RegularExpressions.Regex.Replace(clean, @"Scale|Size", m => m.Value == "Scale" ? "Size" : "Scale");
+            return swapped != clean && swapped.Replace(" ", "").ToLower().Contains(query);
+        }
+
         private static bool SearchMatches(Module v, string query)
         {
             try
             {
-                if (v.RenderName.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                if (SearchName(v.RenderName, query))
                     return true;
 
                 if (v.aliases != null)
                     foreach (string alias in v.aliases)
-                        if (alias.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                        if (SearchName(alias, query))
                             return true;
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }

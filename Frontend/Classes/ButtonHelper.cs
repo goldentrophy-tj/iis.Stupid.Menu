@@ -152,7 +152,9 @@ namespace iiMenu.Frontend.Classes
 
             void RefreshLabel()
             {
-                int v = Mathf.Clamp(button.GetValue<int>(), min, max);
+                int v;
+                try { v = Mathf.Clamp(button.GetValue<int>(), min, max); }
+                catch { v = Mathf.Clamp(defaultValue, min, max); }
                 button.value = v;
 
                 if (display != null)

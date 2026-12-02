@@ -376,6 +376,7 @@ namespace iiMenu.Frontend
 
         public static float timeMenuStarted = -1f;
         public static float buttonCooldown;
+        public static float buttonPressDelay = 0.2f;
 
         public static int notificationDecayTime = 1000;
         public static bool redactText;

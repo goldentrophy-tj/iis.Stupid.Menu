@@ -34,6 +34,7 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
+using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
 using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
 using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using iiMenu.Patches.Voice;
@@ -883,13 +884,47 @@ namespace iiMenu.Frontend
             }
         }
 
+        public static readonly string[] PointerShapeNames = { "Sphere", "Cube", "Capsule", "Cylinder" };
+        private static readonly PrimitiveType[] PointerShapes = { PrimitiveType.Sphere, PrimitiveType.Cube, PrimitiveType.Capsule, PrimitiveType.Cylinder };
+        private static readonly Mesh[] pointerMeshes = new Mesh[4];
+        public static int pointerShape;
+        public static float pointerSize = 1f;
+
+        public static void ApplyPointerShape(int index)
+        {
+            pointerShape = Mathf.Clamp(index, 0, PointerShapes.Length - 1);
+            ApplyPointerLook();
+        }
+
+        public static void ApplyPointerSize(int tenths)
+        {
+            pointerSize = tenths / 10f;
+            ApplyPointerLook();
+        }
+
+        // The sphere collider stays so the trigger behaves the same, only the mesh and scale change
+        private static void ApplyPointerLook()
+        {
+            if (reference == null) return;
+
+            if (pointerMeshes[pointerShape] == null)
+            {
+                GameObject probe = GameObject.CreatePrimitive(PointerShapes[pointerShape]);
+                pointerMeshes[pointerShape] = probe.GetComponent<MeshFilter>().sharedMesh;
+                Destroy(probe);
+            }
+
+            reference.GetComponent<MeshFilter>().sharedMesh = pointerMeshes[pointerShape];
+            reference.transform.localScale = (pointerShape >= 2 ? new Vector3(1f, 0.5f, 1f) : Vector3.one) * (0.01f * pointerSize);
+        }
+
         public static void CreateReference(bool? rightHandOverride = null)
         {
             reference = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             reference.transform.parent = rightHandOverride ?? VR.UsesRightHand() ? References.LeftHand : References.RightHand;
             reference.transform.localPosition = pointerOffset;
-            reference.transform.localScale = new Vector3(0.01f, 0.01f, 0.01f);
             buttonCollider = reference.GetComponent<SphereCollider>();
+            ApplyPointerLook();
 
             if (hidePointer)
                 reference.GetComponent<Renderer>().enabled = false;
@@ -1725,7 +1760,7 @@ result = result.Where(b => b.legal || b.label);
 
         public static void FollowMenuSettings(GameObject gameObject, bool shouldBeEnabled = true)
         {
-            if (MenuRetroTheme.Active != RetroStyle.None)
+            if (MenuRetroTheme.Active != RetroStyle.None || MenuCircleLayout.Active)
                 return;
 
             if (outlineMenu)
@@ -1856,7 +1891,7 @@ result = result.Where(b => b.legal || b.label);
             try
             {
                 if (menu == null || menuLayout == null || lastRenderButtons == null || builtSignature == null) return false;
-                if (MenuRetroTheme.Active != RetroStyle.None || clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
+                if (MenuRetroTheme.Active != RetroStyle.None || MenuCircleLayout.Active || clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
 
                 string category = Manager.CurrentCategoryName;
                 if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods") return false;
