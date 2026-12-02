@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Frontend/Classes/MenuCircleLayout.cs
+ * ii's Stupid Menu  Frontend/Classes/Layouts/MenuCircleLayout.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -188,7 +188,7 @@ namespace iiMenu.Frontend.Classes
                 Object.Destroy(outline.GetComponent<Collider>());
                 outline.transform.SetParent(menuLayout, false);
                 outline.transform.localScale = new Vector3(1f, 1f + 2f * thickness / (size.y * menuLayout.lossyScale.y), 1f + 2f * thickness / (size.z * menuLayout.lossyScale.z));
-                outline.transform.localPosition = button.transform.localPosition - new Vector3(0.003f, 0f, 0f);
+                outline.transform.localPosition = button.transform.localPosition - new Vector3(0.008f, 0f, 0f);
                 outline.GetComponent<MeshFilter>().sharedMesh = mesh;
                 outline.AddComponent<ObjectColors>().colors = outlineMenuGradient ?? buttonColors[1];
             }
@@ -398,10 +398,10 @@ namespace iiMenu.Frontend.Classes
                 switch (button.relatedText)
                 {
                     case "PreviousPage":
-                        PlaceDiamond(button, labels, new Vector2(-hx, 0f), MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
+                        PlaceDiamond(button, labels, new Vector2(-(hx - MiniHalfWidth), 0f), MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
                         break;
                     case "NextPage":
-                        PlaceDiamond(button, labels, new Vector2(hx, 0f), MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
+                        PlaceDiamond(button, labels, new Vector2(hx - MiniHalfWidth, 0f), MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
                         break;
                     case "Search":
                         PlaceDiamond(button, labels, lowerRight + lowerNormal * gap, MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
@@ -437,9 +437,9 @@ namespace iiMenu.Frontend.Classes
             float fit = reach < hz ? hx * (1f - reach / hz) - Margin : 0f;
             float half = Mathf.Min(size.y * sy / 2f, fit);
 
-            float cornerReach = Mathf.Abs((t.localPosition.z - centerZ) * sz) + height / 2f;
-            if (cornerReach < MiniHalfHeight)
-                half = Mathf.Min(half, hx - MiniHalfWidth * (1f - cornerReach / MiniHalfHeight) - 0.006f);
+            float nearest = Mathf.Max(0f, Mathf.Abs((t.localPosition.z - centerZ) * sz) - height / 2f);
+            if (nearest < MiniHalfHeight)
+                half = Mathf.Min(half, hx - 2f * MiniHalfWidth + MiniHalfWidth * nearest / MiniHalfHeight - 0.006f);
 
             if (half < height / 2f)
             {

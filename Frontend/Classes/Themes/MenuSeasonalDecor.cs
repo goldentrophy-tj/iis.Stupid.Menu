@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Frontend/Classes/MenuSeasonalDecor.cs
+ * ii's Stupid Menu  Frontend/Classes/Themes/MenuSeasonalDecor.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software

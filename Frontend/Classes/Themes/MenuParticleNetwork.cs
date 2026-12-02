@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Frontend/Classes/MenuParticleNetwork.cs
+ * ii's Stupid Menu  Frontend/Classes/Themes/MenuParticleNetwork.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
