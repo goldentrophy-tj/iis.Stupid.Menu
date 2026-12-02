@@ -42,9 +42,10 @@ namespace iiMenu.Frontend.Classes
         private const float PageSpan = 36f;
 
         public static bool Active => (menuShape == ShapeIndex || menuShape == DiamondIndex) && MenuRetroTheme.Active == RetroStyle.None;
+        public static TMP_Text Title;
         private static bool Diamond => menuShape == DiamondIndex;
 
-        private static float DiamondHeight => menuLayout.lossyScale.z * 1.75f * (1f + StretchLength);
+        private static float DiamondHeight => menuLayout.lossyScale.z * 1.95f * (1f + StretchLength);
         private static float DiamondWidth => DiamondHeight * (thinMenu ? 0.68f : 0.98f);
 
         public static void SizeBackground(Transform background)
@@ -361,6 +362,7 @@ namespace iiMenu.Frontend.Classes
 
         private const float MiniHalfWidth = 0.04f;
         private const float MiniHalfHeight = 0.05f;
+        private const float DisconnectHalfHeight = 0.08f;
 
         private static void ApplyDiamond()
         {
@@ -386,6 +388,8 @@ namespace iiMenu.Frontend.Classes
                 if (child.GetComponent<TMP_Text>() != null || child.GetComponent<Image>() != null)
                     labels.Add(child);
 
+            FitTitle(hx, hz, centerZ, sz);
+
             Vector2 lowerRight = new Vector2(hx / 2f, -hz / 2f);
             Vector2 lowerNormal = new Vector2(1f / hx, -1f / hz).normalized, upperNormal = new Vector2(1f / hx, 1f / hz).normalized;
             float gap = MiniHalfWidth + 0.006f;
@@ -410,7 +414,7 @@ namespace iiMenu.Frontend.Classes
                         PlaceDiamond(button, labels, Vector2.Scale(lowerRight + lowerNormal * gap, new Vector2(-1f, 1f)), MiniHalfWidth, MiniHalfHeight, centerZ, sy, sz);
                         break;
                     case "Disconnect":
-                        PlaceDiamond(button, labels, new Vector2(0f, hz + 0.034f), 0.12f, 0.032f, centerZ, sy, sz);
+                        PlaceDiamond(button, labels, new Vector2(0f, hz - DisconnectHalfHeight), DisconnectHalfHeight * hx / hz, DisconnectHalfHeight, centerZ, sy, sz);
                         break;
                     default:
                         if (button.tracked && button.buttonIndex >= 0)
@@ -424,6 +428,21 @@ namespace iiMenu.Frontend.Classes
                         break;
                 }
             }
+        }
+
+        private static void FitTitle(float hx, float hz, float centerZ, float sz)
+        {
+            if (Title == null) return;
+
+            RectTransform rect = Title.rectTransform;
+            Vector2 size = rect.sizeDelta;
+            float metersPerUnit = rect.TransformVector(new Vector3(size.x, 0f, 0f)).magnitude / size.x;
+            float halfHeight = size.y * metersPerUnit / 2f;
+            float offset = Mathf.Abs((menuLayout.InverseTransformPoint(Title.transform.position).z - centerZ) * sz);
+
+            float available = 2f * (hx * (1f - (offset + halfHeight) / hz) - Margin);
+            rect.sizeDelta = new Vector2(Mathf.Clamp(available / metersPerUnit, 0.02f, size.x), size.y);
+            Title = null;
         }
 
         private static void FitDiamondRow(ButtonCollider button, float hx, float hz, float centerZ, float sy, float sz)

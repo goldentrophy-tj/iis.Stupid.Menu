@@ -380,6 +380,7 @@ namespace iiMenu.Frontend
                 component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(title);
+                MenuCircleLayout.Title = title;
             }
 
             if (!backgroundColor.transparent)
