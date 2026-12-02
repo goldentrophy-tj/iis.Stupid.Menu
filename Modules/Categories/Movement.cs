@@ -2124,75 +2124,78 @@ namespace iiMenu.Modules.Categories
 
             return posArchive.ToArray();
         }
+        private static bool branchHolding;
+        private static bool branchUsingRight;
+        private static float branchSwapTime;
+        private static Vector3 heldBranch;
+
         public static void AutoBranch()
         {
             bool isOnBranch = false;
-            float branchDist = 5f;
-            float lerpTime = 0.3f;
+            const float reachDistance = 5f, swapInterval = 0.4f;
 
             if (rightGrab)
             {
-                float dist = float.MaxValue;
-                Vector3 closeDist = Vector3.zero;
-                Vector3 compareDist = References.BodyCollider.transform.position;
+                Vector3 body = References.BodyCollider.transform.position;
+                Vector3 forward = References.Player.headCollider.transform.forward;
+                forward.y = 0f;
+                forward.Normalize();
 
-                foreach (Vector3 treeBranchPos in GetAllTreeBranchPositions())
+                if (!branchHolding || Time.time > branchSwapTime)
                 {
-                    float foundDist = Vector3.Distance(compareDist, treeBranchPos);
-                    float dot = Vector3.Dot(treeBranchPos - compareDist, References.BodyCollider.transform.right);
+                    float best = float.MaxValue;
+                    Vector3 next = Vector3.zero;
+                    bool found = false;
 
-                    if (foundDist < dist && dot > 0)
+                    foreach (Vector3 branch in GetAllTreeBranchPositions())
                     {
-                        dist = foundDist;
-                        closeDist = treeBranchPos;
+                        Vector3 offset = branch - body;
+                        float distance = offset.magnitude;
+                        if (distance > reachDistance || Vector3.Distance(branch, heldBranch) < 0.75f || Vector3.Dot(offset.normalized, forward) < 0.2f)
+                            continue;
+
+                        if (distance < best)
+                        {
+                            best = distance;
+                            next = branch;
+                            found = true;
+                        }
+                    }
+
+                    branchHolding = found;
+                    if (found)
+                    {
+                        heldBranch = next;
+                        branchUsingRight = !branchUsingRight;
+                        branchSwapTime = Time.time + swapInterval;
                     }
                 }
 
-                if (dist < branchDist)
+                Vector3 rightTarget = References.RightHand.position, leftTarget = References.LeftHand.position;
+                if (branchHolding)
                 {
                     isOnBranch = true;
-                    rightPos = Vector3.Lerp(rightPos, closeDist, lerpTime);
+                    if (branchUsingRight) rightTarget = heldBranch;
+                    else leftTarget = heldBranch;
+
+                    Vector3 toHang = heldBranch + Vector3.down * 0.6f - body;
+                    Vector3 wanted = toHang.normalized * Mathf.Min(toHang.magnitude * 6f, 10f);
+                    References.Rigidbody.linearVelocity = Vector3.Lerp(References.Rigidbody.linearVelocity, wanted, 1f - Mathf.Exp(-8f * Time.deltaTime));
                 }
-                else
-                    rightPos = Vector3.Lerp(rightPos, References.RightHand.position, lerpTime);
+
+                float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                rightPos = Vector3.Lerp(rightPos, rightTarget, blend);
+                leftPos = Vector3.Lerp(leftPos, leftTarget, blend);
 
                 References.RightHand.position = rightPos;
-
-                Vector3 lastFoundDist = closeDist;
-                dist = float.MaxValue;
-                closeDist = Vector3.zero;
-                compareDist = References.BodyCollider.transform.position;
-
-                foreach (Vector3 treeBranchPos in GetAllTreeBranchPositions())
-                {
-                    float foundDist = Vector3.Distance(compareDist, treeBranchPos);
-                    float dot = Vector3.Dot(treeBranchPos - compareDist, References.BodyCollider.transform.right);
-
-                    if (foundDist < dist && treeBranchPos != lastFoundDist && dot < 0)
-                    {
-                        dist = foundDist;
-                        closeDist = treeBranchPos;
-                    }
-                }
-
-                if (dist < branchDist)
-                {
-                    isOnBranch = true;
-                    leftPos = Vector3.Lerp(leftPos, closeDist, lerpTime);
-                }
-                else
-                    leftPos = Vector3.Lerp(leftPos, References.LeftHand.position, lerpTime);
-
                 References.LeftHand.position = leftPos;
             }
             else
             {
+                branchHolding = false;
                 leftPos = References.LeftHand.position;
                 rightPos = References.RightHand.position;
             }
-
-            if (isOnBranch)
-                References.Rigidbody.linearVelocity = References.Player.headCollider.transform.forward * 10f;
 
             switch (isOnBranch)
             {

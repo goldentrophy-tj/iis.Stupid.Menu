@@ -34,6 +34,8 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
+using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using iiMenu.Patches.Voice;
 using System;
 using System.Collections;
@@ -1723,6 +1725,9 @@ result = result.Where(b => b.legal || b.label);
 
         public static void FollowMenuSettings(GameObject gameObject, bool shouldBeEnabled = true)
         {
+            if (MenuRetroTheme.Active != RetroStyle.None)
+                return;
+
             if (outlineMenu)
                 OutlineMenuObject(gameObject, shouldBeEnabled);
 
@@ -1735,7 +1740,7 @@ result = result.Where(b => b.legal || b.label);
             if (tmp == null)
                 return;
 
-            float targetSpacing = overlapTargetSpacing ?? (-8f + characterDistance);
+            float targetSpacing = overlapTargetSpacing ?? (MenuRetroTheme.Active != RetroStyle.None ? 0f : -8f + characterDistance);
             if (redactText)
                 targetSpacing -= 3f;
 
@@ -1760,7 +1765,7 @@ result = result.Where(b => b.legal || b.label);
             else if (canOutline && !Mathf.Approximately(tmp.outlineWidth, 0f))
                 tmp.outlineWidth = 0f;
 
-            FontStyles targetStyle = tmp.fontStyle;
+            FontStyles targetStyle = MenuRetroTheme.Active != RetroStyle.None ? tmp.fontStyle & ~FontStyles.Italic : tmp.fontStyle;
 
             if (underlineText)
                 targetStyle |= FontStyles.Underline;
@@ -1832,7 +1837,7 @@ result = result.Where(b => b.legal || b.label);
             bool[] flags =
             {
                 thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
-                crystallizeMenu, outlineMenu, particleNetwork, outlineText, underlineText, strikethroughText, smallCapsText,
+                crystallizeMenu, outlineMenu, particleNetwork, menuSnow, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, pageScrolling,
@@ -1851,7 +1856,7 @@ result = result.Where(b => b.legal || b.label);
             try
             {
                 if (menu == null || menuLayout == null || lastRenderButtons == null || builtSignature == null) return false;
-                if (clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
+                if (MenuRetroTheme.Active != RetroStyle.None || clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
 
                 string category = Manager.CurrentCategoryName;
                 if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods") return false;

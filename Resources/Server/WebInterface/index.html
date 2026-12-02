@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ii's Stupid Menu</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="window">
+  <div class="titlebar">
+    <span class="icon" aria-hidden="true"></span>
+    <span class="title" id="title">ii's Stupid Menu</span>
+    <span class="status" id="status">connecting</span>
+    <span class="controls" aria-hidden="true"><i class="min"></i><i class="max"></i><i class="close"></i></span>
+  </div>
+  <div class="body">
+    <aside id="cats" aria-label="Categories"></aside>
+    <main>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search every mod" autocomplete="off" spellcheck="false">
+        <span id="count"></span>
+      </div>
+      <div id="grid" role="list"></div>
+    </main>
+  </div>
+</div>
+<div id="taskbar">
+  <button class="start" type="button" tabindex="-1"><span class="flag"></span><span class="label">Start</span></button>
+  <span class="task" id="task">ii's Stupid Menu</span>
+  <span id="clock"></span>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -2490,6 +2490,54 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
+            new ThemeDefinition
+            {
+                Name = "Windows 98",
+                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(192, 192, 192, 255)) },
+                ButtonColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
+                },
+                TextColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
+                }
+            },
+            new ThemeDefinition
+            {
+                Name = "Windows XP",
+                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(236, 233, 216, 255)) },
+                ButtonColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
+                },
+                TextColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
+                }
+            },
+            new ThemeDefinition
+            {
+                Name = "Windows 7",
+                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(240, 245, 250, 255)) },
+                ButtonColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
+                },
+                TextColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
+                }
+            },
         };
 
         public static int ThemeCount => Themes.Count;
@@ -3846,6 +3894,29 @@ exit 0";
         }
 
         public static void ApplyMenuButton(int index) => menuButtonIndex = index;
+
+        private static bool retroFontApplied;
+
+        public static void EnsureRetroFont()
+        {
+            RetroStyle style = MenuRetroTheme.Active;
+
+            if (style == RetroStyle.None)
+            {
+                if (!retroFontApplied) return;
+
+                retroFontApplied = false;
+                TMP_FontAsset font = GetFont(fontCycle);
+                if (font != null) activeFont = font;
+                activeFontStyle = GetFontStyle(fontStyleType);
+                return;
+            }
+
+            retroFontApplied = true;
+            TMP_FontAsset retro = GetFont(MenuRetroTheme.IsPixelStyle(style) ? 11 : 14);
+            if (retro != null) activeFont = retro;
+            activeFontStyle = style == RetroStyle.Win7 ? FontStyles.Bold : FontStyles.Normal;
+        }
 
         public static void ApplyMenuTheme(int themeType)
         {

@@ -27,8 +27,6 @@ using Random = UnityEngine.Random;
 
 namespace iiMenu.Frontend.Classes
 {
-    // Drifting dots joined by lines when they are close, drawn on every side of the menu background as one dynamic mesh.
-    // Each side is a height field of the real background mesh, so the dots follow spheres, cylinders and rounded corners too.
     public class MenuParticleNetwork : MonoBehaviour
     {
         private const int Sides = 6;
@@ -36,7 +34,6 @@ namespace iiMenu.Frontend.Classes
         private const float SurfaceOffset = 0.0006f;
         private const int CurvedSegments = 6;
 
-        // Normal axis, then the two axes spanning a side. Side i faces +axis when i is even and -axis when odd.
         private static readonly int[,] Axes = { { 0, 1, 2 }, { 1, 0, 2 }, { 2, 0, 1 } };
 
         private sealed class Surface
@@ -194,7 +191,6 @@ namespace iiMenu.Frontend.Classes
             mesh = new Mesh { name = "ParticleNetwork" };
             mesh.MarkDynamic();
 
-            // The menu's own unlit URP shader, so it renders the same in VR and on PC
             Shader shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
             materials = new Material[Levels];
             for (int i = 0; i < Levels; i++)
@@ -239,8 +235,6 @@ namespace iiMenu.Frontend.Classes
             else vector.z = value;
         }
 
-        // The mesh the player actually sees: the rounded copy when Round Menu is on, else the background's own mesh.
-        // A plain cube needs no sampling at all, so it returns null.
         private Mesh FindSurfaceMesh(out Vector3 divisor)
         {
             divisor = Vector3.one;
@@ -284,7 +278,6 @@ namespace iiMenu.Frontend.Classes
         private float DotRadius(Face face) => Mathf.Min(DotDiameter() * 0.5f, Mathf.Min(face.size.x, face.size.y) * 0.3f);
         private float LineWidth(Face face) => Mathf.Min(LineWidth(), DotRadius(face) * 2f, Mathf.Min(face.size.x, face.size.y) * 0.2f);
 
-        // Sides are measured in world units so dots stay round on a stretched menu, then converted back to local space
         private void Resize(Face face, Vector3 scale)
         {
             Vector2 size = new Vector2(Mathf.Abs(Component(scale, face.axisA)), Mathf.Abs(Component(scale, face.axisB)));
@@ -333,7 +326,6 @@ namespace iiMenu.Frontend.Classes
                 if (Mathf.Abs(position.x) > limit.x) { position.x = Mathf.Clamp(position.x, -limit.x, limit.x); velocity.x = -velocity.x; }
                 if (Mathf.Abs(position.y) > limit.y) { position.y = Mathf.Clamp(position.y, -limit.y, limit.y); velocity.y = -velocity.y; }
 
-                // Leaving the outline of a round or curved shape bounces the dot back in
                 if (!Inside(face, scale, position))
                 {
                     position = face.position[i];
@@ -345,7 +337,6 @@ namespace iiMenu.Frontend.Classes
             }
         }
 
-        // Puts a point of a side onto the real surface, lifted a hair off it. False when the point is outside the shape.
         private bool Project(Face face, Vector3 scale, Vector2 point, out Vector3 local)
         {
             float u = point.x / Component(scale, face.axisA), v = point.y / Component(scale, face.axisB);
@@ -364,7 +355,6 @@ namespace iiMenu.Frontend.Classes
             SetComponent(ref local, face.axisB, v);
             SetComponent(ref local, face.normal, depth);
 
-            // A normal turns with the inverse of the scale, then the lift is a fixed world distance
             Vector3 world = new Vector3(normal.x / scale.x, normal.y / scale.y, normal.z / scale.z).normalized * SurfaceOffset;
             local += new Vector3(world.x / scale.x, world.y / scale.y, world.z / scale.z);
             return true;
@@ -386,7 +376,6 @@ namespace iiMenu.Frontend.Classes
             Vector2 side = new Vector2(-along.y, along.x).normalized * (width * 0.5f);
             int segments = face.surface == null || face.surface.flat ? 1 : CurvedSegments;
 
-            // A straight line across a curved side would sink into it, so it is cut up and each piece is laid on the surface
             strip.Clear();
             for (int i = 0; i <= segments; i++)
             {
@@ -461,7 +450,6 @@ namespace iiMenu.Frontend.Classes
                 float linkDistance = Mathf.Max(face.size.x, face.size.y) * 0.2f;
                 float width = LineWidth(face), radius = DotRadius(face);
 
-                // Crowded areas fade so the network never turns into a solid mass; lone dots and short links stay bright
                 int count = face.position.Length;
                 int[] neighbors = new int[count];
                 for (int i = 0; i < count; i++)
@@ -497,7 +485,6 @@ namespace iiMenu.Frontend.Classes
                 mesh.SetTriangles(triangles[i], i);
             mesh.RecalculateBounds();
 
-            // Same color the menu outline uses, including the Change Outline Color setting
             Color color = (outlineMenuGradient ?? buttonColors[1]).GetCurrentColor();
             for (int i = 0; i < Levels; i++)
                 materials[i].color = new Color(color.r, color.g, color.b, (i + 1) / (float)Levels);

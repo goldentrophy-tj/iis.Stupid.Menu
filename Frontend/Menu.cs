@@ -47,7 +47,10 @@ using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Manager;
 using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
 using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
+using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
+using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
 using Season = iiMenu.Frontend.Classes.Season;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
@@ -58,6 +61,8 @@ namespace iiMenu.Frontend
     {
         public static GameObject CreateMenu()
         {
+            Modules.Categories.Settings.EnsureRetroFont();
+
             lastRenderButtons = null;
             builtSignature = null;
 
@@ -750,8 +755,13 @@ namespace iiMenu.Frontend
                 }
             }
 
+            MenuRetroTheme.Apply();
+
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);
+
+            if (menuSnow)
+                MenuSnow.Attach(menuBackground);
 
             if (MenuSeasonalDecor.ActiveSeason != Season.None)
                 MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason);

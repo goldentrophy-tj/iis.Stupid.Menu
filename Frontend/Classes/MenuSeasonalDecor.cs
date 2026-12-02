@@ -29,13 +29,10 @@ namespace iiMenu.Frontend.Classes
 {
     public enum Season { None, Christmas, Halloween, Valentines, Pride }
 
-    // Decoration for the time of year, drawn on the menu background as one mesh with a submesh per color:
-    // Christmas lights, Halloween cobwebs, Valentine's hearts and a Pride rainbow border.
     public class MenuSeasonalDecor : MonoBehaviour
     {
         public static readonly string[] ThemeNames = { "Auto", "Christmas", "Halloween", "Valentines", "Pride", "None" };
 
-        // Index 0 follows the calendar, 1 to 4 force a season, and the last entry turns the decoration off
         public static Season ActiveSeason =>
             seasonalThemeIndex == 0 ? CalendarSeason : seasonalThemeIndex <= 4 ? (Season)seasonalThemeIndex : Season.None;
 
@@ -114,7 +111,6 @@ namespace iiMenu.Frontend.Classes
             switch (season)
             {
                 case Season.Christmas:
-                    // Wire, then several copies of each bulb color so they can blink out of step
                     baseColors = new Color[1 + ChristmasBulbs.Length * BlinkGroups];
                     baseColors[0] = new Color(0.2f, 0.9f, 0.2f);
                     for (int i = 1; i < baseColors.Length; i++)
@@ -133,7 +129,6 @@ namespace iiMenu.Frontend.Classes
                     break;
             }
 
-            // The menu's own unlit URP shader, so it renders the same in VR and on PC
             Shader shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
             materials = new Material[baseColors.Length];
             for (int i = 0; i < materials.Length; i++)
@@ -152,7 +147,6 @@ namespace iiMenu.Frontend.Classes
                     Destroy(material);
         }
 
-        // World-space 2D plane of the face, mapped back onto the background's local axes (normal along X, plane along Y and Z)
         private static Vector3 ToLocal(Vector3 scale, bool flat, float sign, Vector2 point, float height) =>
             new Vector3((flat ? sign * 0.5f : 0f) + sign * height / scale.x, point.x / scale.y, point.y / scale.z);
 
@@ -182,7 +176,6 @@ namespace iiMenu.Frontend.Classes
             }
         }
 
-        // The edge of the face as a counter-clockwise loop: a rounded rectangle, or an ellipse on curved shapes
         private void BuildLoop(List<Vector2> into, Vector2 half, bool rounded)
         {
             into.Clear();
@@ -226,7 +219,6 @@ namespace iiMenu.Frontend.Classes
             lengths.Add(total);
         }
 
-        // Point at a distance along the closed path, with the direction that points into the face (the path runs counter-clockwise)
         private void SamplePath(float distance, out Vector2 point, out Vector2 inward)
         {
             float total = lengths[lengths.Count - 1];
@@ -291,7 +283,6 @@ namespace iiMenu.Frontend.Classes
 
                     AddRibbon(0, new List<Vector2> { hang, center - hangDir * (bulbLength * 0.4f) }, 0.002f, wireHeight, scale, flat, sign);
 
-                    // A hexagonal bipyramid hanging from the wire
                     int start = vertices.Count;
                     vertices.Add(ToLocal(scale, flat, sign, center + hangDir * (bulbLength * 0.6f), bulbHeight));
                     vertices.Add(ToLocal(scale, flat, sign, center - hangDir * (bulbLength * 0.4f), bulbHeight));
@@ -313,14 +304,12 @@ namespace iiMenu.Frontend.Classes
         #endregion
 
         #region Halloween
-        // A cobweb in each corner: strands fanning out of the corner, joined by sagging arcs
         private void BuildCobwebs(Vector3 scale, bool flat, float sign, Vector2 half)
         {
             const int strands = 5;
             float reach = Mathf.Min(0.11f, Mathf.Min(half.x, half.y) * 0.6f);
             float[] rings = { 0.3f, 0.55f, 0.8f, 1f };
 
-            // Corner signs, and the angle the fan starts at so it sweeps across the inside of the corner
             (Vector2 corner, float startAngle)[] corners =
             {
                 (new Vector2(half.x, half.y), 180f), (new Vector2(-half.x, half.y), 270f),
@@ -329,7 +318,6 @@ namespace iiMenu.Frontend.Classes
 
             foreach ((Vector2 corner, float startAngle) in corners)
             {
-                // On a curved shape the corner sits on the outline at 45 degrees instead of beyond it
                 Vector2 anchor = menuShape > 0 ? corner * 0.7071f : corner;
                 Vector2[] tips = new Vector2[strands];
 
@@ -362,7 +350,6 @@ namespace iiMenu.Frontend.Classes
         #endregion
 
         #region Valentines
-        // Hearts in a row around the edge with the point turned toward the middle of the face
         private void BuildHearts(Vector3 scale, bool flat, float sign, Vector2 half)
         {
             const float spacing = 0.034f, size = 0.0125f;
@@ -432,7 +419,6 @@ namespace iiMenu.Frontend.Classes
 
             if (half.x > 0.02f && half.y > 0.02f)
             {
-                // Flat menus get the decoration on each face. A curved shape gets one at its widest point.
                 for (int face = 0; face < (flat ? 2 : 1); face++)
                 {
                     float sign = face == 0 ? 1f : -1f;
@@ -460,14 +446,12 @@ namespace iiMenu.Frontend.Classes
             switch (season)
             {
                 case Season.Christmas:
-                    // Each color blinks in several groups at their own speeds, so the string never settles into a pattern
                     if (material == 0) return 1f;
                     int group = (material - 1) % BlinkGroups, color = (material - 1) / BlinkGroups;
                     float speed = 1.3f + group * 0.9f + color * 0.37f;
                     float wave = Mathf.Sin(Time.time * speed + group * 2.1f + color) + 0.6f * Mathf.Sin(Time.time * speed * 2.7f + color * 1.7f);
                     return Mathf.Clamp01(0.5f + 0.5f * wave / 1.6f * 1.5f) * 0.25f + 0.75f;
                 case Season.Valentines:
-                    // Two quick beats, a rest, and again
                     float beat = Mathf.Repeat(Time.time * 1.1f + (material & 1) * 0.5f, 1f);
                     return 0.6f + 0.4f * Mathf.Max(Mathf.Exp(-Mathf.Pow((beat - 0.1f) * 14f, 2f)), 0.8f * Mathf.Exp(-Mathf.Pow((beat - 0.3f) * 14f, 2f)));
                 default:
