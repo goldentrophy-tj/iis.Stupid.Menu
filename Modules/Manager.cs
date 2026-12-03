@@ -1006,7 +1006,7 @@ namespace iiMenu.Modules
                 new Module { name = "Spaz Head Y", method =() => Rig.SpazHead("y"), disableMethod = Rig.FixHead, toolTip = "Spaz your head on the Y axis."},
                 new Module { name = "Spaz Head Z", method =() => Rig.SpazHead("z"), disableMethod = Rig.FixHead, toolTip = "Spaz your head on the Z axis."},
                 new Module { name = "Laggy Rig", method = Rig.LaggyRig, disableMethod = Rig.EnableRig, toolTip = "Makes your rig laggy."},
-                new Module { name = "Smooth Rig", method =() => PhotonNetwork.SerializationRate = 30, disableMethod =() => PhotonNetwork.SerializationRate = 10, toolTip = "Makes your rig really smooth."},
+                new Module { name = "Smooth Rig", method =() => PhotonNetwork.SerializationRate = 30, disableMethod =() => PhotonNetwork.SerializationRate = 10, toolTip = "Sends your rig 30 times a second while every other networked object stays at 10."},
                 new Module { name = $"Update Rig {Bracket("green", "A")}", method = Rig.UpdateRig, disableMethod = Rig.EnableRig, toolTip = "Freezes your rig in place. Whenever you click <color=green>A</color>, your rig will update."},
                 new Module { name = "Freeze Rig Limbs", method = Rig.FreezeRigLimbs, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Makes your hands and head freeze on your rig, but not your body."},
                 new Module { name = "Freeze Rig Body", method = Rig.FreezeRigBody, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Makes your body freeze on your rig, but not your hands and head."},
