@@ -5585,10 +5585,6 @@ namespace iiMenu.Modules.Categories
                 bool gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat();
                 outlineMaterial.color = gradient ? Color.white : color;
                 outlineMaterial.SetFloat("_Width", 1.5f * PlayerOutlines.Thickness);
-                bool stereo = UnityEngine.XR.XRSettings.enabled;
-                var stereoMode = UnityEngine.XR.XRSettings.stereoRenderingMode;
-                SetStereoKeywords(maskMaterial, stereo, stereoMode);
-                SetStereoKeywords(outlineMaterial, stereo, stereoMode);
                 colors.Clear();
                 float minY = mesh.bounds.min.y;
                 float height = Mathf.Max(mesh.bounds.size.y, 0.001f);
@@ -5609,6 +5605,27 @@ namespace iiMenu.Modules.Categories
                 mesh.bounds = bounds;
             }
 
+            private void OnEnable()
+            {
+                RenderPipelineManager.beginCameraRendering += BeginOutlineCamera;
+                Camera.onPreCull += BeginBuiltinOutlineCamera;
+            }
+
+            private void BeginOutlineCamera(ScriptableRenderContext context, Camera camera)
+            {
+                if (camera == null || maskMaterial == null || outlineMaterial == null) return;
+                bool stereo = camera.stereoEnabled;
+                var mode = UnityEngine.XR.XRSettings.stereoRenderingMode;
+                SetStereoKeywords(maskMaterial, stereo, mode);
+                SetStereoKeywords(outlineMaterial, stereo, mode);
+            }
+
+            private void BeginBuiltinOutlineCamera(Camera camera)
+            {
+                if (GraphicsSettings.currentRenderPipeline == null)
+                    BeginOutlineCamera(default, camera);
+            }
+
             private static void SetStereoKeywords(Material material, bool stereo, UnityEngine.XR.XRSettings.StereoRenderingMode mode)
             {
                 if (stereo && mode == UnityEngine.XR.XRSettings.StereoRenderingMode.SinglePassInstanced)
@@ -5623,6 +5640,8 @@ namespace iiMenu.Modules.Categories
 
             private void OnDisable()
             {
+                RenderPipelineManager.beginCameraRendering -= BeginOutlineCamera;
+                Camera.onPreCull -= BeginBuiltinOutlineCamera;
                 if (root != null) root.SetActive(false);
             }
 
@@ -5632,6 +5651,7 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(maskMaterial);
                 Object.Destroy(outlineMaterial);
                 Object.Destroy(mesh);
+                Object.Destroy(bakedMesh);
             }
         }
         public static class StarOfDavidESP
