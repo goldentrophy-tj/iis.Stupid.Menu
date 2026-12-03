@@ -34,6 +34,9 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
+using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
+using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using iiMenu.Patches.Voice;
 using System;
 using System.Collections;
@@ -881,13 +884,47 @@ namespace iiMenu.Frontend
             }
         }
 
+        public static readonly string[] PointerShapeNames = { "Sphere", "Cube", "Capsule", "Cylinder" };
+        private static readonly PrimitiveType[] PointerShapes = { PrimitiveType.Sphere, PrimitiveType.Cube, PrimitiveType.Capsule, PrimitiveType.Cylinder };
+        private static readonly Mesh[] pointerMeshes = new Mesh[4];
+        public static int pointerShape;
+        public static float pointerSize = 1f;
+
+        public static void ApplyPointerShape(int index)
+        {
+            pointerShape = Mathf.Clamp(index, 0, PointerShapes.Length - 1);
+            ApplyPointerLook();
+        }
+
+        public static void ApplyPointerSize(int tenths)
+        {
+            pointerSize = tenths / 10f;
+            ApplyPointerLook();
+        }
+
+        // The sphere collider stays so the trigger behaves the same, only the mesh and scale change
+        private static void ApplyPointerLook()
+        {
+            if (reference == null) return;
+
+            if (pointerMeshes[pointerShape] == null)
+            {
+                GameObject probe = GameObject.CreatePrimitive(PointerShapes[pointerShape]);
+                pointerMeshes[pointerShape] = probe.GetComponent<MeshFilter>().sharedMesh;
+                Destroy(probe);
+            }
+
+            reference.GetComponent<MeshFilter>().sharedMesh = pointerMeshes[pointerShape];
+            reference.transform.localScale = (pointerShape >= 2 ? new Vector3(1f, 0.5f, 1f) : Vector3.one) * (0.01f * pointerSize);
+        }
+
         public static void CreateReference(bool? rightHandOverride = null)
         {
             reference = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             reference.transform.parent = rightHandOverride ?? VR.UsesRightHand() ? References.LeftHand : References.RightHand;
             reference.transform.localPosition = pointerOffset;
-            reference.transform.localScale = new Vector3(0.01f, 0.01f, 0.01f);
             buttonCollider = reference.GetComponent<SphereCollider>();
+            ApplyPointerLook();
 
             if (hidePointer)
                 reference.GetComponent<Renderer>().enabled = false;
@@ -1723,6 +1760,9 @@ result = result.Where(b => b.legal || b.label);
 
         public static void FollowMenuSettings(GameObject gameObject, bool shouldBeEnabled = true)
         {
+            if (MenuRetroTheme.Active != RetroStyle.None || MenuCircleLayout.Active)
+                return;
+
             if (outlineMenu)
                 OutlineMenuObject(gameObject, shouldBeEnabled);
 
@@ -1735,7 +1775,7 @@ result = result.Where(b => b.legal || b.label);
             if (tmp == null)
                 return;
 
-            float targetSpacing = overlapTargetSpacing ?? (-8f + characterDistance);
+            float targetSpacing = overlapTargetSpacing ?? (MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active) ? 0f : -8f + characterDistance);
             if (redactText)
                 targetSpacing -= 3f;
 
@@ -1760,7 +1800,7 @@ result = result.Where(b => b.legal || b.label);
             else if (canOutline && !Mathf.Approximately(tmp.outlineWidth, 0f))
                 tmp.outlineWidth = 0f;
 
-            FontStyles targetStyle = tmp.fontStyle;
+            FontStyles targetStyle = MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active) ? tmp.fontStyle & ~FontStyles.Italic : tmp.fontStyle;
 
             if (underlineText)
                 targetStyle |= FontStyles.Underline;
@@ -1824,7 +1864,7 @@ result = result.Where(b => b.legal || b.label);
             for (int i = 0; i < textColors.Length; i++) AddRef(textColors[i]);
             AddRef(customMenuBackgroundImage); AddRef(customWatermark); AddRef(iiMenu.Frontend.Resources.Fonts.activeFont);
 
-            Add(themeType); Add(arrowType); Add(menuShape); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
+            Add(themeType); Add(arrowType); Add(menuShape); Add(seasonalThemeIndex); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
             Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuAlpha.GetHashCode()); Add(menuScale.GetHashCode());
             Add(overflowTextScale.GetHashCode()); Add(ButtonDistance.GetHashCode()); Add(animationSpeed.GetHashCode());
             AddString(inputTextColor); AddString(customMenuName);
@@ -1832,7 +1872,7 @@ result = result.Where(b => b.legal || b.label);
             bool[] flags =
             {
                 thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
-                crystallizeMenu, outlineMenu, outlineText, underlineText, strikethroughText, smallCapsText,
+                crystallizeMenu, outlineMenu, particleNetwork, menuSnow, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, pageScrolling,
@@ -1851,7 +1891,7 @@ result = result.Where(b => b.legal || b.label);
             try
             {
                 if (menu == null || menuLayout == null || lastRenderButtons == null || builtSignature == null) return false;
-                if (clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
+                if (MenuRetroTheme.Active != RetroStyle.None || MenuCircleLayout.Active || clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
 
                 string category = Manager.CurrentCategoryName;
                 if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods") return false;

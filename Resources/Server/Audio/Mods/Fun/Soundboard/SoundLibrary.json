@@ -1,0 +1,846 @@
+[
+  {
+    "name": "Prowler",
+    "file": "prowler.ogg"
+  },
+  {
+    "name": "Ring Doorbell",
+    "file": "ring%20doorbell.ogg"
+  },
+  {
+    "name": "Ascension",
+    "file": "ascending.ogg"
+  },
+  {
+    "name": "Cartoon Tip Toeing",
+    "file": "cartoon%20tip%20toe.ogg"
+  },
+  {
+    "name": "Screaming Cat",
+    "file": "cat%20jumpscare.ogg"
+  },
+  {
+    "name": "FNAF Ambience",
+    "file": "fnaf%20ambience.ogg"
+  },
+  {
+    "name": "Lego Break",
+    "file": "lego.ogg"
+  },
+  {
+    "name": "Metal Pipe",
+    "file": "metal%20pipe.ogg"
+  },
+  {
+    "name": "Microwave",
+    "file": "microwave.ogg"
+  },
+  {
+    "name": "Bone Crack",
+    "file": "bone-crack%20(2).ogg"
+  },
+  {
+    "name": "Taco Bell Bong",
+    "file": "taco-bell.ogg"
+  },
+  {
+    "name": "Tom Holland",
+    "file": "tomhollandmanwtf.ogg"
+  },
+  {
+    "name": "Daisy Bell",
+    "file": "Daisybell.ogg"
+  },
+  {
+    "name": "Distressed Singing",
+    "file": "e%20um%20o%20um%20appi.ogg"
+  },
+  {
+    "name": "We Do Not Care",
+    "file": "we%20do%20not%20care.ogg"
+  },
+  {
+    "name": "Hehehehe",
+    "file": "pvz%20ahh%20laugh.ogg"
+  },
+  {
+    "name": "Laughing Frog",
+    "file": "atumalaka%20slowed.ogg"
+  },
+  {
+    "name": "Slap",
+    "file": "slap-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "TF2 Pan",
+    "file": "tf2-pan-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Vine Boom",
+    "file": "vineboom-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Yippee",
+    "file": "yippee-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Gunshot",
+    "file": "gunshot-sound-effect-single-shot-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Rizz",
+    "file": "RIZZ%20Sound%20Effect.ogg"
+  },
+  {
+    "name": "Holy Moly",
+    "file": "holy-moly-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Get Out",
+    "file": "get-out-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Garry's Mod Death",
+    "file": "garry's-mod-death-sound-made-with-Voicemod.ogg"
+  },
+  {
+    "name": "Hi",
+    "file": "hi.ogg"
+  },
+  {
+    "name": "Bye",
+    "file": "bye.ogg"
+  },
+  {
+    "name": "Aztec Death Whistle",
+    "file": "death-whistle-57.ogg"
+  },
+  {
+    "name": "It's Just a Burning Memory",
+    "file": "its%20just%20a%20burning%20memory.ogg"
+  },
+  {
+    "name": "Amarillo",
+    "file": "Amarillo.ogg"
+  },
+  {
+    "name": "Brain Fart",
+    "file": "brain%20fard.ogg"
+  },
+  {
+    "name": "Brain Fart 2",
+    "file": "Brainfart2.ogg"
+  },
+  {
+    "name": "Cave Wave",
+    "file": "cavewave.ogg"
+  },
+  {
+    "name": "Correct",
+    "file": "correct.ogg"
+  },
+  {
+    "name": "Don Pollo",
+    "file": "don%20pollo.ogg"
+  },
+  {
+    "name": "Libet's Delay",
+    "file": "libets%20delay.ogg"
+  },
+  {
+    "name": "Luigi talks about Sea Shells",
+    "file": "luigi%20talks%20about%20sea%20shells.ogg"
+  },
+  {
+    "name": "Napoleon's Song",
+    "file": "napoleons%20song.ogg"
+  },
+  {
+    "name": "Portal Radio",
+    "file": "portal%20radio.ogg"
+  },
+  {
+    "name": "THX Intro",
+    "file": "thx.ogg"
+  },
+  {
+    "name": "Virtual Insanity Chorus",
+    "file": "virtual%20insanity.ogg"
+  },
+  {
+    "name": "Incorrect",
+    "file": "wrong.ogg"
+  },
+  {
+    "name": "You, Me, Gas Station",
+    "file": "you%20me%20gas%20station.ogg"
+  },
+  {
+    "name": "Caramelldansen",
+    "file": "caramelldansen.ogg"
+  },
+  {
+    "name": "Computer",
+    "file": "computer.ogg"
+  },
+  {
+    "name": "Brainrot Scream",
+    "file": "aaaaaaaaaaaaaaaaah.ogg"
+  },
+  {
+    "name": "Why So Serious",
+    "file": "why%20so%20serious.ogg"
+  },
+  {
+    "name": "Collard Greens",
+    "file": "cgreen.ogg"
+  },
+  {
+    "name": "Helicopter",
+    "file": "helicopter.ogg"
+  },
+  {
+    "name": "Feel Good Inc.",
+    "file": "fginc.ogg"
+  },
+  {
+    "name": "FE!N",
+    "file": "FEIN.ogg"
+  },
+  {
+    "name": "Not Like Us",
+    "file": "Not%20Like%20Us.ogg"
+  },
+  {
+    "name": "I'm Spongebob",
+    "file": "imspongebob.ogg"
+  },
+  {
+    "name": "Bruh",
+    "file": "bruh.ogg"
+  },
+  {
+    "name": "Bonk",
+    "file": "bonk.ogg"
+  },
+  {
+    "name": "Run Rabbit Run",
+    "file": "runrabbitrun.ogg"
+  },
+  {
+    "name": "Tip Toe thru the Tulips",
+    "file": "tiptoe.ogg"
+  },
+  {
+    "name": "Warning Bot",
+    "file": "warningbot.ogg"
+  },
+  {
+    "name": "PBBV",
+    "file": "pbbv.ogg"
+  },
+  {
+    "name": "Trumpet Fanfare",
+    "file": "trumpetfanfare.ogg"
+  },
+  {
+    "name": "Clown Music",
+    "file": "Circus%20-%20Theme%20Song.ogg"
+  },
+  {
+    "name": "Bumblebee",
+    "file": "bunblebee.ogg"
+  },
+  {
+    "name": "Alone at the Edge of a Universe",
+    "file": "alone%20at%20the%20edge%20of%20a%20universe.ogg"
+  },
+  {
+    "name": "McDonald's in the Pentagon",
+    "file": "McDonald's%20in%20the%20Pentagon.ogg"
+  },
+  {
+    "name": "HYUNDAI",
+    "file": "HYUNDAI.ogg"
+  },
+  {
+    "name": "phonon - polyriddim",
+    "file": "phonon%20-%20polyriddim.ogg"
+  },
+  {
+    "name": "Even Flow",
+    "file": "Even%20Flow.ogg"
+  },
+  {
+    "name": "Scott Joplin - Maple Leaf Rag",
+    "file": "Scott%20Joplin%20-%20Maple%20Leaf%20Rag.ogg"
+  },
+  {
+    "name": "Ice Flow",
+    "file": "Ice%20Flow.ogg"
+  },
+  {
+    "name": "Flint and Steel Song",
+    "file": "Flint%20and%20Steel%20Song.ogg"
+  },
+  {
+    "name": "Gay",
+    "file": "Gay.ogg"
+  },
+  {
+    "name": "I am Steve",
+    "file": "I%20am%20Steve.ogg"
+  },
+  {
+    "name": "CECIL",
+    "file": "CECIL.ogg"
+  },
+  {
+    "name": "Where Is Omniman",
+    "file": "Where%20is%20Omniman.ogg"
+  },
+  {
+    "name": "The Nether",
+    "file": "The%20Nether.ogg"
+  },
+  {
+    "name": "ARE WE STILL FRIENDS",
+    "file": "ARE%20WE%20STILL%20FRIENDS.ogg"
+  },
+  {
+    "name": "Day N Nite",
+    "file": "Day%20N%20Nite.ogg"
+  },
+  {
+    "name": "EARFQUAKE",
+    "file": "EARFQUAKE.ogg"
+  },
+  {
+    "name": "Fweh",
+    "file": "Fweh.ogg"
+  },
+  {
+    "name": "I THINK",
+    "file": "I%20THINK.ogg"
+  },
+  {
+    "name": "IGOR'S THEME",
+    "file": "IGOR%27S%20THEME.ogg"
+  },
+  {
+    "name": "Let Me Know",
+    "file": "Let%20Me%20Know.ogg"
+  },
+  {
+    "name": "NEW MAGIC WAND",
+    "file": "NEW%20MAGIC%20WAND.ogg"
+  },
+  {
+    "name": "PUPPET",
+    "file": "PUPPET.ogg"
+  },
+  {
+    "name": "Steve's Lava Chicken",
+    "file": "Steve%27s%20Lava%20Chicken.ogg"
+  },
+  {
+    "name": "Smack That",
+    "file": "Smack%20That.ogg"
+  },
+  {
+    "name": "Balloon",
+    "file": "Balloon.ogg"
+  },
+  {
+    "name": "Darling, I",
+    "file": "Darling%2C%20I.ogg"
+  },
+  {
+    "name": "Noid",
+    "file": "Noid.ogg"
+  },
+  {
+    "name": "Rah Tah Tah",
+    "file": "Rah%20Tah%20Tah.ogg"
+  },
+  {
+    "name": "St. Chroma",
+    "file": "St.%20Chroma.ogg"
+  },
+  {
+    "name": "Sticky",
+    "file": "Sticky.ogg"
+  },
+  {
+    "name": "Take Your Mask Off",
+    "file": "Take%20Your%20Mask%20Off.ogg"
+  },
+  {
+    "name": "Thought I Was Dead",
+    "file": "Thought%20I%20Was%20Dead.ogg"
+  },
+  {
+    "name": "gloria",
+    "file": "gloria.ogg"
+  },
+  {
+    "name": "hey now",
+    "file": "heynow.ogg"
+  },
+  {
+    "name": "luther",
+    "file": "luther.ogg"
+  },
+  {
+    "name": "peekaboo",
+    "file": "peekaboo.ogg"
+  },
+  {
+    "name": "reincarnated",
+    "file": "reincarnated.ogg"
+  },
+  {
+    "name": "squabble up",
+    "file": "squabbleup.ogg"
+  },
+  {
+    "name": "tv off",
+    "file": "tvoff.ogg"
+  },
+  {
+    "name": "wacced out murals",
+    "file": "waccedoutmurals.ogg"
+  },
+  {
+    "name": "DNA",
+    "file": "DNA.ogg"
+  },
+  {
+    "name": "LOYALTY",
+    "file": "LOYALTY.ogg"
+  },
+  {
+    "name": "PRIDE",
+    "file": "PRIDE.ogg"
+  },
+  {
+    "name": "HUMBLE",
+    "file": "HUMBLE.ogg"
+  },
+  {
+    "name": "THAT GUY",
+    "file": "THAT%20GUY.ogg"
+  },
+  {
+    "name": "I Love",
+    "file": "I%20Love.ogg"
+  },
+  {
+    "name": "No Hands",
+    "file": "No%20Hands.ogg"
+  },
+  {
+    "name": "Chicago",
+    "file": "chicago.ogg"
+  },
+  {
+    "name": "PARASOCIAL",
+    "file": "PARASOCIAL.ogg"
+  },
+  {
+    "name": "Feel It",
+    "file": "Feel%20It.ogg"
+  },
+  {
+    "name": "Tell Me What It Is",
+    "file": "Tell%20Me%20What%20It%20Is.ogg"
+  },
+  {
+    "name": "I'll Take Care of You",
+    "file": "I'll%20Take%20Care%20of%20You.ogg"
+  },
+  {
+    "name": "Don't You Worry Baby",
+    "file": "Don't%20You%20Worry%20Baby.ogg"
+  },
+  {
+    "name": "Don't Tap That Glass",
+    "file": "Don't%20Tap%20That%20Glass.ogg"
+  },
+  {
+    "name": "Ring Ring Ring",
+    "file": "Ring%20Ring%20Ring.ogg"
+  },
+  {
+    "name": "Stop Playing With Me",
+    "file": "Stop%20Playing%20With%20Me.ogg"
+  },
+  {
+    "name": "Mommanem",
+    "file": "Mommanem.ogg"
+  },
+  {
+    "name": "SDIYBT",
+    "file": "SDIYBT.ogg"
+  },
+  {
+    "name": "SDIYBT 2",
+    "file": "SDIYBT%202.ogg"
+  },
+  {
+    "name": "Wobbly Wiggly",
+    "file": "Wobbly%20Wiggly.ogg"
+  },
+  {
+    "name": "Sucka Free",
+    "file": "Sucka%20Free.ogg"
+  },
+  {
+    "name": "Sugar On My Tongue",
+    "file": "Sugar%20On%20My%20Tongue.ogg"
+  },
+  {
+    "name": "Big Poe",
+    "file": "Big%20Poe.ogg"
+  },
+  {
+    "name": "Doom Music",
+    "file": "Theonlythingtheyfearisyou.ogg"
+  },
+  {
+    "name": "BIRDBRAIN",
+    "file": "BIRDBRAIN.ogg"
+  },
+  {
+    "name": "Triple Baka",
+    "file": "Triplebaka.ogg"
+  },
+  {
+    "name": "Noli Kill",
+    "file": "Noli.ogg"
+  },
+  {
+    "name": "TF2 Wrench",
+    "file": "TF2%20Wrench.ogg"
+  },
+  {
+    "name": "Ode to Joy",
+    "file": "Ode%20to%20Joy.ogg"
+  },
+  {
+    "name": "Crucified",
+    "file": "Crucified.ogg"
+  },
+  {
+    "name": "Burp",
+    "file": "burp.ogg"
+  },
+  {
+    "name": "Failure",
+    "file": "Failure.ogg"
+  },
+  {
+    "name": "Victory",
+    "file": "Victory.ogg"
+  },
+  {
+    "name": "KATAMARI",
+    "file": "KATAMARI.ogg"
+  },
+  {
+    "name": "Bonfire",
+    "file": "Bonfire.ogg"
+  },
+  {
+    "name": "Slide Whistle",
+    "file": "Slide%20Whistle.ogg"
+  },
+  {
+    "name": "Cooked",
+    "file": "Cooked.ogg"
+  },
+  {
+    "name": "Minecraft Damage",
+    "file": "Minecraft%20Damage.ogg"
+  },
+  {
+    "name": "Half Life Crowbar",
+    "file": "Halflifecrowbar.ogg"
+  },
+  {
+    "name": "Electric Zoo",
+    "file": "Electric%20Zoo.ogg"
+  },
+  {
+    "name": "Drum Roll",
+    "file": "Drumroll.ogg"
+  },
+  {
+    "name": "El Gigante De Hierro",
+    "file": "Cartelmusic.ogg"
+  },
+  {
+    "name": "Big Rock",
+    "file": "Big%20Rock.ogg"
+  },
+  {
+    "name": "Suspense",
+    "file": "Suspense.ogg"
+  },
+  {
+    "name": "Modify",
+    "file": "Modify.ogg"
+  },
+  {
+    "name": "Flashback",
+    "file": "Flashback.ogg"
+  },
+  {
+    "name": "AURA",
+    "file": "AURA.ogg"
+  },
+  {
+    "name": "Between Angels And Insects",
+    "file": "BAIA.ogg"
+  },
+  {
+    "name": "Cats on Mars",
+    "file": "Catsonmars.ogg"
+  },
+  {
+    "name": "From the Start",
+    "file": "Fromthestart.ogg"
+  },
+  {
+    "name": "HEY EVERY !",
+    "file": "Heyevery.ogg"
+  },
+  {
+    "name": "Simian Segue",
+    "file": "Simian.ogg"
+  },
+  {
+    "name": "Fallen Down",
+    "file": "Fallendown.ogg"
+  },
+  {
+    "name": "Creative Excersize",
+    "file": "Creativeexcersize.ogg"
+  },
+  {
+    "name": "The Price is Right",
+    "file": "Thepriceisright.ogg"
+  },
+  {
+    "name": "Can't Put Down the Cup",
+    "file": "Cantputdownthecup.ogg"
+  },
+  {
+    "name": "Whatsapp Whistle",
+    "file": "whatsapp.ogg"
+  },
+  {
+    "name": "Pibble Snore",
+    "file": "Snore.ogg"
+  },
+  {
+    "name": "Work It",
+    "file": "Workit.ogg"
+  },
+  {
+    "name": "You're Gonna Love Our Pizza",
+    "file": "Yglop.ogg"
+  },
+  {
+    "name": "Otis",
+    "file": "Otis.ogg"
+  },
+  {
+    "name": "TV Static",
+    "file": "Tvstatic.ogg"
+  },
+  {
+    "name": "Static",
+    "file": "Static.ogg"
+  },
+  {
+    "name": "Eminem Extreme Gym Remix",
+    "file": "Eminemextremegymremix.ogg"
+  },
+  {
+    "name": "Fake Location",
+    "file": "Fakelocation.ogg"
+  },
+  {
+    "name": "Ghost Sounds",
+    "file": "Ghostsounds.ogg"
+  },
+  {
+    "name": "Monoxide Ghost",
+    "file": "Monoxideghost.ogg"
+  },
+  {
+    "name": "Monster Mash",
+    "file": "MonsterMash.ogg"
+  },
+  {
+    "name": "Rainbow Tylenol",
+    "file": "Kitsune%5E2%20-%20Rainbow%20Tylenol.ogg"
+  },
+  {
+    "name": "Kurt Angle Stare",
+    "file": "Kurtangle.ogg"
+  },
+  {
+    "name": "Void in Blue",
+    "file": "Voidinblue.ogg"
+  },
+  {
+    "name": "Adrian",
+    "file": "Adrian.ogg"
+  },
+  {
+    "name": "A Barbershop Haircut",
+    "file": "Barbershop.ogg"
+  },
+  {
+    "name": "Nothing Beats a Jet2 Holiday",
+    "file": "Jet2.ogg"
+  },
+  {
+    "name": "Lizard",
+    "file": "Lizard.ogg"
+  },
+  {
+    "name": "Apple Pay",
+    "file": "Applepay.ogg"
+  },
+  {
+    "name": "Undertaker's Bell",
+    "file": "Undertaker.ogg"
+  },
+  {
+    "name": "Fortnite Death Sound",
+    "file": "Fortnitedeath.ogg"
+  },
+  {
+    "name": "SYFM",
+    "file": "syfm.ogg"
+  },
+  {
+    "name": "A",
+    "file": "A.ogg"
+  },
+  {
+    "name": "Applause",
+    "file": "Applause.ogg"
+  },
+  {
+    "name": "Eh",
+    "file": "Eh.ogg"
+  },
+  {
+    "name": "Driving in my Car",
+    "file": "Asgoredrivinginmycar.ogg"
+  },
+  {
+    "name": "Fantastic Four",
+    "file": "Ballballball.ogg"
+  },
+  {
+    "name": "Eeffoc",
+    "file": "Eeffoc.ogg"
+  },
+  {
+    "name": "FNAF Cheer",
+    "file": "Fnafcheer.ogg"
+  },
+  {
+    "name": "I Just a Baby",
+    "file": "Ijustababy.ogg"
+  },
+  {
+    "name": "Who Remembers the Infinity Stones",
+    "file": "Whorememberstheinfinitystones.ogg"
+  },
+  {
+    "name": "Why do Birds",
+    "file": "Whydobirds.ogg"
+  },
+  {
+    "name": "WHY DID HE HIT EVERY BEAT",
+    "file": "Whydidhehiteverybeat.ogg"
+  },
+  {
+    "name": "Pop Out at One in the Morning",
+    "file": "Popout.ogg"
+  },
+  {
+    "name": "Armed and Dangerous - King Von",
+    "file": "Armedanddangerous.ogg"
+  },
+  {
+    "name": "Enrique",
+    "file": "Enrique.ogg"
+  },
+  {
+    "name": "His Eyes Were Like Mine",
+    "file": "His%20eyes%20were%20like%20mine.ogg"
+  },
+  {
+    "name": "You Spin Me Round",
+    "file": "Youspinmeround.ogg"
+  },
+  {
+    "name": "Funky Town",
+    "file": "funky_town.ogg"
+  },
+  {
+    "name": "Six Seven",
+    "file": "Six%20Seven.ogg"
+  },
+  {
+    "name": "W Speed",
+    "file": "W%20Speed.ogg"
+  },
+  {
+    "name": "I Dunno",
+    "file": "i%20dunno.ogg"
+  },
+  {
+    "name": "Last Christmas",
+    "file": "Lastchristmas.ogg"
+  },
+  {
+    "name": "All I Want For Christmas",
+    "file": "Alliwantforchristmas.ogg"
+  },
+  {
+    "name": "Mi Gatito",
+    "file": "Aymigatito.ogg"
+  },
+  {
+    "name": "FALL FROM THE SKY",
+    "file": "Fallfromthesky.ogg"
+  },
+  {
+    "name": "Dancin",
+    "file": "Dancin.ogg"
+  },
+  {
+    "name": "Animation Warrior Theme",
+    "file": "Animation%20Warrior%20Theme.ogg"
+  },
+  {
+    "name": "Muehehe",
+    "file": "Muehehe.ogg"
+  },
+  {
+    "name": "Batman",
+    "file": "Batman.ogg"
+  },
+  {
+    "name": "Mi Bomb",
+    "file": "Mibombo.ogg"
+  }
+]

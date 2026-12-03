@@ -52,7 +52,7 @@ namespace iiMenu.Frontend.Classes
         public void Press(bool fromRay = false)
         {
             if (menu == null || Time.time <= buttonCooldown) return;
-            buttonCooldown = Time.time + 0.2f;
+            buttonCooldown = Time.time + Mathf.Max(buttonPressDelay, Time.smoothDeltaTime * 1.5f);
             if (relatedText != "Global Return")
                 Sounds.Play(Sounds.DefaultSounds["Button"], buttonText: relatedText);
 

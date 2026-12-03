@@ -197,6 +197,12 @@ namespace iiMenu.Modules
                 new Module { name = "Round Menu", enableMethod =() => roundMenu = true, disableMethod =() => roundMenu = false, toolTip = "Makes the menu objects round.", legal = true},
                 new Module { name = "Outline Menu", settings = "Change Outline Color", enableMethod =() => outlineMenu = true, disableMethod =() => outlineMenu = false, toolTip = "Gives the menu objects an outline.", legal = true},
                 ButtonHelper.Create("Change Outline Color", () => Modules.Categories.Settings.OutlineColorNames, Modules.Categories.Settings.outlineMenuColorInt, Modules.Categories.Settings.ApplyOutlineMenuColor, "Changes the color of the menu outline. Default follows the theme.", legal: true),
+                ButtonHelper.Create("Change Seasonal Theme", () => MenuSeasonalDecor.ThemeNames, seasonalThemeIndex, v => seasonalThemeIndex = v, "Auto decorates the menu for the time of year: Christmas lights in December, cobwebs for Halloween, hearts around Valentine's Day and a rainbow border in June. Pick a theme to always show it, or None to turn it off."),
+                new Module { name = "Menu Snow", enableMethod =() => menuSnow = true, disableMethod =() => menuSnow = false, toolTip = "Snow falls from the top of the menu to the bottom.", legal = true},
+                new Module { name = "Web Interface", enableMethod = Libraries.Networking.WebInterface.Enable, disableMethod = Libraries.Networking.WebInterface.Disable, toolTip = "Opens the menu in your browser, themed like the menu. Browse every category and switch mods on and off from this PC or any phone on the same network. Needs the key in the address it opens, which is shown in the notification."},
+                new Module { name = "Particle Network", settings = "Change Outline Color", enableMethod =() => particleNetwork = true, disableMethod =() => particleNetwork = false, toolTip = "Draws drifting dots joined by lines on every side of the menu background, in the outline color. Follows round menus and other menu shapes.", legal = true},
+                ButtonHelper.CreateNumeric("Change Particle Dot Size", 1, 30, particleDotSize, v => particleDotSize = v, v => $"{v}mm", "Changes the width of the dots in the particle network.", overlapText: "Change Dot Size"),
+                ButtonHelper.CreateNumeric("Change Particle Line Size", 1, 30, particleLineSize, v => particleLineSize = v, v => $"{v}mm", "Changes the thickness of the lines in the particle network. Lines are never thicker than the dots.", overlapText: "Change Line Size"),
                 new Module { name = "Outline Text", settings = "Change Outline Text Color", enableMethod =() => outlineText = true, disableMethod =() => outlineText = false, toolTip = "Gives the text objects an outline.", legal = true},
                 ButtonHelper.Create("Change Outline Text Color", () => Modules.Categories.Settings.OutlineColorNames, Modules.Categories.Settings.outlineColorInt, Modules.Categories.Settings.ApplyOutlineColor, "Changes the color of the text outline. Default is black.", legal: true),
                 new Module { name = "Strikethrough Text", enableMethod =() => strikethroughText = true, disableMethod =() => strikethroughText = false, toolTip = "Strikes out all text on the menu.", legal = true},
@@ -304,6 +310,9 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Notification Sound", () => Sounds.SoundList["Notifications"].Keys.ToArray(), 0, v => Modules.Categories.Settings.ApplyNotificationSound(Sounds.SoundList["Notifications"].Keys.ToArray()[v]), toolTip: "Changes the sound that plays when receiving a notification.", legal: true, onCycle: _ => { References.LocalRig?.leftHandPlayer?.Stop(); References.LocalRig?.rightHandPlayer?.Stop(); Sounds.Play(Sounds.DefaultSounds["Notification"], action: clip => Sounds.Play2DAudio(clip, buttonClickVolume / 10f), vibrate: false); }),
                 new Module { name = "Notification Sound on Error", enableMethod =() => Notifications.soundOnError = true, disableMethod =() => Notifications.soundOnError = false, toolTip = "Plays your target notification sound when an error happens.", legal = true},
                 ButtonHelper.Create("Change Narration Voice", () => Modules.Categories.Settings.NarratorNames, narratorIndex, Modules.Categories.Settings.ApplyNarrationVoice, "Changes the voice of the narrator.", legal: true),
+                ButtonHelper.CreateNumeric("Change Menu Pointer Size", 2, 50, 10, ApplyPointerSize, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the pointer above your hand, which is also what presses the buttons. 1.0x is the default.", legal: true),
+                ButtonHelper.Create("Change Menu Pointer Shape", () => PointerShapeNames, pointerShape, ApplyPointerShape, "Changes the shape of the pointer above your hand. The sphere collider that presses buttons stays the same.", true),
+                ButtonHelper.CreateNumeric("Change VR Button Delay", 0, 10, 4, v => buttonPressDelay = v * 0.05f, v => v == 0 ? "0" : (v * 0.05f).ToString("0.00") + "s", "Changes how long you have to wait between pressing VR buttons. 0 still waits a frame so rebuilt buttons can't spam.", legal: true),
                 ButtonHelper.CreateNumeric("Change Pointer Position", 0, Modules.Categories.Settings.PointerPositions.Length - 1, pointerIndex, Modules.Categories.Settings.ApplyPointerPosition, toolTip: "Changes the position of the pointer.", legal: true),
 
                 new Module { name = "Swap GUI Colors", toolTip = "Swaps the GUI's colors to the enabled color, for darker themes.", legal = true},
@@ -393,7 +402,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Hide Text on Camera", enableMethod =() => hideTextOnCamera = true, disableMethod =() => hideTextOnCamera = false, displayName = "Streamer Mode Menu Text", toolTip = "Makes the menu's text only render on VR."},
                 new Module { name = "Menu Pointer", method = Modules.Categories.Settings.MenuPointer, disableMethod = Modules.Categories.Settings.DisableMenuPointer, toolTip = "Adds a line from the hand with the pointer while the menu is open. Point at a button and pull the trigger to press it. Tapping a button with your hand still works.", legal = true},
-                new Module { name = "Hide Stump Thank You", enableMethod = () => Admin.HideStumpThankYou = true, disableMethod = () => Admin.HideStumpThankYou = false, toolTip = "Hides the default stump thank-you message. Menu Users Stump can still replace it.", legal = true},
+                new Module { name = "Hide Stump Status", enableMethod = () => Admin.HideStumpThankYou = true, disableMethod = () => Admin.HideStumpThankYou = false, toolTip = "Hides the default stump thank-you message. Menu Users Stump can still replace it.", legal = true},
                 new Module { name = "Hide Pointer", enableMethod =() => hidePointer = true, disableMethod =() => hidePointer = false, toolTip = "Hides the pointer above your hand.", legal = true},
                 new Module { name = "Hide Settings", enableMethod =() => hideSettings = true, disableMethod =() => hideSettings = false, toolTip = "Hides all settings from the Enabled Mods tab, and all arraylists.", legal = true},
                 new Module { name = "Hide Macros", enableMethod =() => hideMacros = true, disableMethod =() => hideMacros = false, toolTip = "Hides all macros from the Enabled Mods tab." },
@@ -615,7 +624,7 @@ namespace iiMenu.Modules
                 new Module { name = "Restart Gorilla Tag", aliases = new[] { "Restart Game", "Restart App" }, method = () => Prompt("Are you sure you want to restart Gorilla Tag?", Important.RestartGame), isTogglable = false, toolTip = "Restarts Gorilla Tag.", legal = true},
                 new Module { name = "Open Gorilla Tag Folder", method = Important.OpenGorillaTagFolder, isTogglable = false, toolTip = "Opens the folder in which your game is located.", legal = true},
 
-                new Module { name = "Discord RPC", aliases = new[] { "Self Tracker" }, method = Important.DiscordRPC, disableMethod = Important.DisableDiscordRPC, toolTip = "Gives you a indicator on Discord that you are using iiMenu.", legal = true},
+                new Module { name = "Discord RPC", aliases = new[] { "Self Tracker" }, method = Important.DiscordRPC, disableMethod = Important.DisableDiscordRPC, toolTip = "Gives you a indicator on Discord that you are using ii's Stupid Menu.", legal = true},
                 new Module { name = "Media Integration", aliases = new[] { "Spotify" }, enableMethod = Important.EnsureIntegrationProgram, method = Important.MediaIntegration, disableMethod = Important.DisableMediaIntegration, toolTip = "Shows you what media you are watching/listening to in the top left. To switch media, open the menu and use your left joystick.", legal = true},
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
@@ -754,6 +763,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Anti Report {Bracket("green", "Quit")}", enableMethod =() => SendReport.AntiReportQuit = true, disableMethod =() => SendReport.AntiReportQuit = false, toolTip = "Quits Gorilla Tag the instant you get reported.", settings = "Change Anti Report Distance"},
                 new Module { name = "Disable Message Limit", method = Safety.DisableMessageLimit, isTogglable = false, toolTip = "Removes the retry limit on submitting developer messages."},
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
+                new Module { name = "Report Counter", enableMethod = Safety.EnableReportCounter, method = Safety.ReportCounter, disableMethod = Safety.DisableReportCounter, toolTip = "Changes the REPORT text on each scoreboard line to show how many different people have reported them this room, like REPORT (x8)."},
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
 
                 new Module { name = "Anti Guardian Fling", enableMethod =() => AntiGuardianFling.enabled = true, disableMethod =() => AntiGuardianFling.enabled = false, toolTip = "Prevents guardians from grabbing and flinging you."},
@@ -789,6 +799,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Movement Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
                 new Module { name = "Internal Photon Bots", method =() => CurrentCategoryName = "Internal Photon Bots", isTogglable = false, toolTip = "Opens the Internal Photon Bots controls. Run the menu on PC as extra clients and control them from your VR client."},
+                new Module { name = "External Photon Bots", method =() => CurrentCategoryName = "External Photon Bots", isTogglable = false, toolTip = "Opens the External Photon Bots controls. Real bot clients authenticate through the Steam, Mothership, PlayFab and Photon chain and join your room from outside the game."},
 
                 new Module { name = "Platforms", displayName = $"Platforms {Bracket("green", "G")}", postMethod =() => Movement.Platforms(), toolTip = "Spawns platforms on your hands when holding <color=green>grip</color>.", settings = "Change Platform Type"},
                 new Module { name = "Trigger Platforms", displayName = $"Trigger Platforms {Bracket("green", "T")}", postMethod =() => Movement.Platforms(leftTrigger > 0.5f, rightTrigger > 0.5f), toolTip = "Spawns platforms on your hands when holding <color=green>trigger</color>.", settings = "Change Platform Type"},
@@ -861,6 +872,11 @@ namespace iiMenu.Modules
                 new Module { name = "Walk Simulator", enableMethod = Movement.EnableWalkSimulator, method = Movement.WalkSimulator, disableMethod = Movement.DisableWalkSimulator, toolTip = "Looks around like <color=green>WASD Fly</color> but walks with <color=green>WASD</color> like the self bot, with your hands held out in front of you. <color=green>Space</color> jumps, <color=green>Shift</color> sprints and <color=green>left click</color> grips."},
                 new Module { name = "Self Bot", aliases = new[] { "AI Bot" }, method = Movement.SelfBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that wanders, greets players and follows its owner. Hold your <color=green>right trigger</color> near the bot for a few seconds to become its owner.", settings = "Change Self Bot Mode"},
                 new Module { name = "Infection Chase Bot", method = Movement.InfectionChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when infected and runs away from them when not."},
+                new Module { name = "Freeze Tag Chase Bot", method = Movement.FreezeTagChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when tagged and runs away from them when not, in freeze tag."},
+                new Module { name = "Ghost Chase Bot", method = Movement.GhostChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when you are the ghost and runs away from them when not."},
+                new Module { name = "Guardian Play Bot", method = Movement.GuardianPlayBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when you are the guardian and runs away from guardians when not."},
+                new Module { name = "Hunt Chase Bot", method = Movement.HuntChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases your hunt target."},
+                new Module { name = "Paintbrawl Kill Bot", method = Movement.PaintbrawlKillBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases the closest player in paintbrawl and kills them when in range."},
                 new Module { name = "Pathfind to Closest", aliases = new[] { "Pathfinding Test" }, method = Movement.PathfindToClosest, toolTip = "Makes your character walk to the closest player, avoiding walls."},
 
                 new Module { name = "Teleport to Random", method = Movement.TeleportToRandom, isTogglable = false, toolTip = "Teleports you to a random player."},
@@ -958,6 +974,7 @@ namespace iiMenu.Modules
             },
 
             [Movement.FortniteEmotes.Category] = Movement.FortniteEmotes.BuildModules(),
+            [Animations.Category] = Animations.BuildModules(),
             ["Rig Mods"] = new[]
             {
                 new Module { name = "Exit Rig Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
@@ -1039,6 +1056,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Auto Dance {Bracket("green", "A")}", aliases = new[] { "Emote" }, method = Rig.AutoDance, toolTip = "Makes you dance when holding <color=green>A</color>."},
                 new Module { name = $"Auto Griddy {Bracket("green", "A")}", method = Rig.AutoGriddy, toolTip = "Makes you griddy when holding <color=green>A</color>."},
                 new Module { name = "Fortnite Emotes", method = Movement.FortniteEmotes.Open, isTogglable = false, toolTip = "Opens the Fortnite emotes." },
+                new Module { name = "Animations", method =() => CurrentCategoryName = Animations.Category, isTogglable = false, toolTip = "Plays animations from your Animations folder, and records your own." },
                 new Module { name = $"Auto T Pose {Bracket("green", "A")}", displayName = $"T Pose {Bracket("green", "A")}", method = Rig.AutoTPose, toolTip = "Makes you t pose when holding <color=green>A</color>. Good for fly trolling."},
                 new Module { name = $"Helicopter {Bracket("green", "A")}", method = Rig.Helicopter, toolTip = "Turns you into a helicopter when holding <color=green>A</color>."},
                 new Module { name = $"Beyblade {Bracket("green", "A")}", method = Rig.Beyblade, toolTip = "Turns you into a beyblade when holding <color=green>A</color>."},
@@ -1388,6 +1406,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Disables the dynamic lighting in maps that use it."},
                 new Module { name = "Shaders", enableMethod = Visual.EnableShaders, disableMethod = Visual.DisableShaders, toolTip = "Adds bloom, motion blur, and slight saturation to the game. Credits to leah / tagmonkevr for the code."},
 
+                new Module { name = "Legs", enableMethod = Legs.Enable, method = Legs.Update, disableMethod = Legs.Disable, toolTip = "Gives everyone legs by dropping their arms down to their sides. Based on GorillaLegs by PurpleMoonieee-Real."},
                 new Module { name = "Wide Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room wide, client sided."},
                 new Module { name = "Tall Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room tall, client sided."},
                 new Module { name = "Short Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room short, client sided."},
@@ -1592,6 +1611,8 @@ namespace iiMenu.Modules
             ["Fun Mods"] = new[]
             {
                 new Module { name = "Exit Fun Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+
+                new Module { name = "Echolocation", enableMethod = Echolocation.Enable, method = Echolocation.Update, disableMethod = Echolocation.Disable, toolTip = "Turns your screen black like a bat. Players are highlighted, and the world around sounds or movement lights up for a moment.", settings = "Change Echolocation Mode"},
 
                 new Module { name = "Upside Down Head", method = Fun.UpsideDownHead, disableMethod = Rig.FixHead, toolTip = "Flips your head upside down on the Z axis."},
                 new Module { name = "Backwards Head", method = Fun.BackwardsHead, disableMethod = Rig.FixHead, toolTip = "Rotates your head 180 degrees on the Y axis."},
@@ -3069,6 +3090,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Visualize Anti Report", method = Safety.VisualizeAntiReport, toolTip = "Visualizes the distance threshold for the anti report mods."},
                 new Module { name = "Smart Anti Report", enableMethod = Safety.EnableSmartAntiReport, disableMethod = Safety.DisableSmartAntiReport, toolTip = "Makes the anti report mods only activate in non-modded public lobbies."},
+                new Module { name = "Remember Reporters", method = Safety.FlagKnownReporters, enableMethod =() => Safety.rememberReporters = true, disableMethod =() => { Safety.rememberReporters = false; Safety.ClearReporterFlags(); }, toolTip = "Remembers who the anti report mods catch. When they are in a room again, their name turns red and you get a warning." },
                 new Module { name = "Anti Mute", enableMethod =() => Safety.antiMute = true, disableMethod =() => Safety.antiMute = false, toolTip = "Includes the mute button with the anti report mods." }
             },
 
@@ -3142,7 +3164,6 @@ namespace iiMenu.Modules
             ["Internal Photon Bots"] = new[]
             {
                 new Module { name = "Exit Internal Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
-
                 new Module { name = "Enable Internal Photon Bots", method = PhotonBots.Tick, enableMethod = PhotonBots.Enable, disableMethod = PhotonBots.Disable, toolTip = "Turns on Internal Photon Bots. On your VR client this hosts the control socket, on a PC client it joins as a bot.", legal = true},
                 new Module { name = "Internal Photon Bots Status", label = true, displayName = "Internal Photon Bots are off", legal = true},
 
@@ -3174,6 +3195,29 @@ namespace iiMenu.Modules
                 new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
             },
 
+            ["External Photon Bots"] = new[]
+            {
+                new Module { name = "Exit External Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
+
+                new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. First use asks to download the engine (~2 MB) from the menu server. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
+                new Module { name = "External Photon Bots Status", label = true, displayName = "External Photon Bots are off", legal = true},
+
+                new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join?", () => ExternalPhotonBots.Room = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
+                new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => ExternalPhotonBots.Nickname = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
+                ButtonHelper.CreateNumeric("External Bot Count", 1, 10, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
+                ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
+
+                new Module { name = "External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = true, disableMethod =() => ExternalPhotonBots.JoinMyRoom = false, toolTip = "The bots join whatever room you are in instead of the configured room.", legal = true, enabled = true},
+
+                ButtonHelper.Create("External Bot Mode", () => ExternalPhotonBots.ModeNames, ExternalPhotonBots.Mode, i => ExternalPhotonBots.Mode = i, "What the bots do around you: stay put, follow behind you, orbit you or walk towards you.", true),
+                ButtonHelper.CreateNumeric("External Bot Distance", 1, 20, ExternalPhotonBots.Radius, v => ExternalPhotonBots.Radius = v, v => v + "m", "How far from you the bots follow or orbit.", true),
+                ButtonHelper.CreateNumeric("External Bot Orbit Speed", 1, 20, ExternalPhotonBots.OrbitSpeed, v => ExternalPhotonBots.OrbitSpeed = v, null, "How fast the bots orbit you.", true),
+                ButtonHelper.CreateNumeric("External Bot Walk Speed", 1, 10, ExternalPhotonBots.WalkSpeed, v => ExternalPhotonBots.WalkSpeed = v, v => v + "m/s", "How fast the bots walk towards you.", true),
+
+                new Module { name = "Restart External Bot Engine", method = ExternalPhotonBots.RestartEngine, isTogglable = false, toolTip = "Kills and relaunches the node engine, for example after adding accounts to the Accounts folder.", legal = true},
+                new Module { name = "External Bots Leave Room", method = ExternalPhotonBots.Disable, isTogglable = false, toolTip = "Stops the engine and makes the bots leave.", legal = true},
+            },
+
             ["Friends"] = new[]
             {
                 new Module { name = "Exit Friends", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
@@ -3199,6 +3243,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Fun Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
 
+                ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.Create("Change Head Spin Speed", () => Fun.HeadSpinSpeedNames, Fun.headSpinIndex, Fun.ApplyHeadSpinSpeed, "Changes the speed of the head spin mods."),
                 ButtonHelper.CreateNumeric("Change Tinnitus Hertz", 0, 7, (Movement.targetHz - 4000) / 500, Movement.ApplyTinnitusHz, v => (4000 + v * 500).ToString(), "Changes the target hertz for the tinnitus mods."),
 
@@ -4435,16 +4480,26 @@ namespace iiMenu.Modules
             return results;
         }
 
+        private static bool SearchName(string name, string query)
+        {
+            string clean = name.ClearTags();
+            if (clean.Replace(" ", "").ToLower().Contains(query))
+                return true;
+
+            string swapped = System.Text.RegularExpressions.Regex.Replace(clean, @"Scale|Size", m => m.Value == "Scale" ? "Size" : "Scale");
+            return swapped != clean && swapped.Replace(" ", "").ToLower().Contains(query);
+        }
+
         private static bool SearchMatches(Module v, string query)
         {
             try
             {
-                if (v.RenderName.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                if (SearchName(v.RenderName, query))
                     return true;
 
                 if (v.aliases != null)
                     foreach (string alias in v.aliases)
-                        if (alias.ClearTags().Replace(" ", "").ToLower().Contains(query))
+                        if (SearchName(alias, query))
                             return true;
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }

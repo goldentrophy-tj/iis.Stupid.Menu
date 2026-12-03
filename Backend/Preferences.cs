@@ -492,6 +492,7 @@ namespace iiMenu.Backend
                         continue;
                     }
 
+                    object previousValue = b.value;
                     try
                     {
                         if (!string.IsNullOrEmpty(kv.Value.rebindKey))
@@ -508,6 +509,7 @@ namespace iiMenu.Backend
                     }
                     catch (Exception e)
                     {
+                        b.value = previousValue;
                         Logs.Log($"Failed to restore button '{kv.Key}' (value type: {kv.Value?.value?.GetType().Name}, value: {kv.Value?.value}): {e.Message}");
                     }
                 }

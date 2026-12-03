@@ -238,6 +238,9 @@ namespace iiMenu.Modules.Categories.Sound
                 toolTip = "Opens a public audio library, where you can download your own sounds."
             });
 
+            soundButtons.Add(ButtonHelper.CreateNumeric("Change Soundboard Volume", 0, 100, Mathf.RoundToInt(Fun.soundboardVolumeIndex / 0.05f), Fun.ApplySoundboardVolume, v => (v * 0.05f).ToString(), "Changes the volume of your sounds.", overlapText: "Change Default Soundboard Volume"));
+            soundButtons.Add(ButtonHelper.CreateNumeric("Change Soundboard Speed", 0, 100, Mathf.RoundToInt(Fun.soundboardSpeedIndex / 0.05f), Fun.ApplySoundboardSpeed, v => (v * 0.05f).ToString(), "Changes the speed of your sounds.", overlapText: "Change Default Soundboard Speed"));
+
             Soundboard.CachedButtons[key] = soundButtons.ToArray();
             Manager.modules["Soundboard"] = Soundboard.CachedButtons[key];
 
@@ -260,14 +263,12 @@ namespace iiMenu.Modules.Categories.Sound
 
             try
             {
-                string library = GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.txt");
+                JArray library = JArray.Parse(GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.json"));
                 int index = 0;
-                foreach (string audio in Manager.AlphabetizeNoSkip(library.Split('\n')))
+                foreach (JToken audio in library.OrderBy(a => (string)a["name"], StringComparer.OrdinalIgnoreCase))
                 {
-                    if (audio.Length <= 2) continue;
                     index++;
-                    string[] data = audio.Trim().Split(";");
-                    string title = data[0], file = data[1];
+                    string title = (string)audio["name"], file = (string)audio["file"];
                     soundbuttons.Add(new Module { name = "SoundboardDownload" + index, displayName = title, method = () => DownloadSound(title, $"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/Sounds/{file}"), isTogglable = false, toolTip = "Downloads " + title + " to your sound library." });
                 }
             }

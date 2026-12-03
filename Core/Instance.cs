@@ -118,6 +118,7 @@ namespace iiMenu.Core
                 "/Plugins",
                 "/Backups",
                 "/Macros",
+                "/Animations",
                 "/TTS",
                 "/PlayerInfo",
                 "/CustomScripts",

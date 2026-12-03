@@ -1,0 +1,1 @@
+OUTDATED API - MOVED TO PluginLibrary.json;This plugin library format is outdated. Update the menu to get the new one.;https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Server/Plugins/PluginLibrary.json

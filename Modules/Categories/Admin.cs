@@ -253,7 +253,7 @@ namespace iiMenu.Modules.Categories
                 conductStatus = $"<color={statusColor}>{status}</color>";
             }
 
-            string thankYouText = "Thanks for using ii's Stupid Menu!\n\nMenu status: " + conductStatus
+            string thankYouText = $"Thanks for using {(doCustomName ? Frontend.Core.FormatMenuName(customMenuName) : menuName)}!\n\nMenu status: " + conductStatus
                 + "\nMenu users online: " + iiMenu.Backend.ServerData.onlineUsers;
 
             if (conductBoard.text != thankYouText)

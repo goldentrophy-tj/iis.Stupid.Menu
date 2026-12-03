@@ -109,6 +109,11 @@ namespace iiMenu.Frontend
         public static bool transparentMenu => menuAlpha < 0.999f;
         public static bool crystallizeMenu;
         public static bool outlineMenu;
+        public static bool particleNetwork;
+        public static bool menuSnow;
+        public static int seasonalThemeIndex;
+        public static int particleDotSize = 7;
+        public static int particleLineSize = 2;
         // null means the outline follows the theme colors.
         public static iiMenu.Frontend.Colors.ExtGradient outlineMenuGradient;
         public static bool outlineText;
@@ -371,6 +376,7 @@ namespace iiMenu.Frontend
 
         public static float timeMenuStarted = -1f;
         public static float buttonCooldown;
+        public static float buttonPressDelay = 0.2f;
 
         public static int notificationDecayTime = 1000;
         public static bool redactText;

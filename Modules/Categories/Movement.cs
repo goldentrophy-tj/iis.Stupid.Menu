@@ -53,6 +53,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Networking;
+using UnityEngine.Playables;
 using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Valve.Newtonsoft.Json.Linq;
@@ -2123,75 +2124,78 @@ namespace iiMenu.Modules.Categories
 
             return posArchive.ToArray();
         }
+        private static bool branchHolding;
+        private static bool branchUsingRight;
+        private static float branchSwapTime;
+        private static Vector3 heldBranch;
+
         public static void AutoBranch()
         {
             bool isOnBranch = false;
-            float branchDist = 5f;
-            float lerpTime = 0.3f;
+            const float reachDistance = 5f, swapInterval = 0.4f;
 
             if (rightGrab)
             {
-                float dist = float.MaxValue;
-                Vector3 closeDist = Vector3.zero;
-                Vector3 compareDist = References.BodyCollider.transform.position;
+                Vector3 body = References.BodyCollider.transform.position;
+                Vector3 forward = References.Player.headCollider.transform.forward;
+                forward.y = 0f;
+                forward.Normalize();
 
-                foreach (Vector3 treeBranchPos in GetAllTreeBranchPositions())
+                if (!branchHolding || Time.time > branchSwapTime)
                 {
-                    float foundDist = Vector3.Distance(compareDist, treeBranchPos);
-                    float dot = Vector3.Dot(treeBranchPos - compareDist, References.BodyCollider.transform.right);
+                    float best = float.MaxValue;
+                    Vector3 next = Vector3.zero;
+                    bool found = false;
 
-                    if (foundDist < dist && dot > 0)
+                    foreach (Vector3 branch in GetAllTreeBranchPositions())
                     {
-                        dist = foundDist;
-                        closeDist = treeBranchPos;
+                        Vector3 offset = branch - body;
+                        float distance = offset.magnitude;
+                        if (distance > reachDistance || Vector3.Distance(branch, heldBranch) < 0.75f || Vector3.Dot(offset.normalized, forward) < 0.2f)
+                            continue;
+
+                        if (distance < best)
+                        {
+                            best = distance;
+                            next = branch;
+                            found = true;
+                        }
+                    }
+
+                    branchHolding = found;
+                    if (found)
+                    {
+                        heldBranch = next;
+                        branchUsingRight = !branchUsingRight;
+                        branchSwapTime = Time.time + swapInterval;
                     }
                 }
 
-                if (dist < branchDist)
+                Vector3 rightTarget = References.RightHand.position, leftTarget = References.LeftHand.position;
+                if (branchHolding)
                 {
                     isOnBranch = true;
-                    rightPos = Vector3.Lerp(rightPos, closeDist, lerpTime);
+                    if (branchUsingRight) rightTarget = heldBranch;
+                    else leftTarget = heldBranch;
+
+                    Vector3 toHang = heldBranch + Vector3.down * 0.6f - body;
+                    Vector3 wanted = toHang.normalized * Mathf.Min(toHang.magnitude * 6f, 10f);
+                    References.Rigidbody.linearVelocity = Vector3.Lerp(References.Rigidbody.linearVelocity, wanted, 1f - Mathf.Exp(-8f * Time.deltaTime));
                 }
-                else
-                    rightPos = Vector3.Lerp(rightPos, References.RightHand.position, lerpTime);
+
+                float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                rightPos = Vector3.Lerp(rightPos, rightTarget, blend);
+                leftPos = Vector3.Lerp(leftPos, leftTarget, blend);
 
                 References.RightHand.position = rightPos;
-
-                Vector3 lastFoundDist = closeDist;
-                dist = float.MaxValue;
-                closeDist = Vector3.zero;
-                compareDist = References.BodyCollider.transform.position;
-
-                foreach (Vector3 treeBranchPos in GetAllTreeBranchPositions())
-                {
-                    float foundDist = Vector3.Distance(compareDist, treeBranchPos);
-                    float dot = Vector3.Dot(treeBranchPos - compareDist, References.BodyCollider.transform.right);
-
-                    if (foundDist < dist && treeBranchPos != lastFoundDist && dot < 0)
-                    {
-                        dist = foundDist;
-                        closeDist = treeBranchPos;
-                    }
-                }
-
-                if (dist < branchDist)
-                {
-                    isOnBranch = true;
-                    leftPos = Vector3.Lerp(leftPos, closeDist, lerpTime);
-                }
-                else
-                    leftPos = Vector3.Lerp(leftPos, References.LeftHand.position, lerpTime);
-
                 References.LeftHand.position = leftPos;
             }
             else
             {
+                branchHolding = false;
                 leftPos = References.LeftHand.position;
                 rightPos = References.RightHand.position;
             }
-
-            if (isOnBranch)
-                References.Rigidbody.linearVelocity = References.Player.headCollider.transform.forward * 10f;
 
             switch (isOnBranch)
             {
@@ -4296,33 +4300,93 @@ namespace iiMenu.Modules.Categories
         private static Vector3 lastBestPath = Vector3.forward;
         private static bool arrived;
 
+        private static float lastMoveIntent;
+        private static float stuckCheckTime;
+        private static float escapeUntil;
+        private static Vector3 stuckSample;
+        private static Vector3 escapeDirection = Vector3.forward;
+
         #region Helpers
         private static Transform BotHead => References.HeadCollider.transform;
 
-        private static bool LockOwner =>
-            Manager.GetIndex("Lock Bot Owner").enabled;
+        private static bool Escaping => Time.time < escapeUntil;
 
-        private static bool IsInfectionMode()
+        private static void BotTick()
+        {
+            ApplyHeldInput();
+            UpdateStuck();
+        }
+
+        // Flags the bot as stuck when it keeps pushing but barely moves, then sends it the way with the most open space.
+        private static void UpdateStuck()
+        {
+            if (Escaping || Time.time < stuckCheckTime)
+                return;
+
+            stuckCheckTime = Time.time + 0.75f;
+
+            Vector3 position = References.BodyCollider.transform.position;
+            bool stuck = Time.time - lastMoveIntent < 0.75f && Vector3.Distance(position, stuckSample) < 0.15f;
+            stuckSample = position;
+
+            if (!stuck)
+                return;
+
+            float bestClearance = -1f;
+            float offset = UnityEngine.Random.Range(0f, 45f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 direction = Quaternion.AngleAxis(offset + i * 45f, Vector3.up) * Vector3.forward;
+                float clearance = Physics.SphereCast(position, 0.2f, direction, out RaycastHit hit, 3f, 513) ? hit.distance : 3f;
+
+                if (clearance <= bestClearance)
+                    continue;
+
+                bestClearance = clearance;
+                escapeDirection = direction;
+            }
+
+            escapeUntil = Time.time + 0.8f;
+            BotAddVelocity(Vector3.up * BotChaseSpeed * 2.2f);
+        }
+
+        private static bool InMode(params GameModeType[] modes)
         {
             if (!iiMenu.Core.Networking.InRoom || ManagerRegistry.GorillaGameManager == null)
                 return false;
 
-            switch (ManagerRegistry.GorillaGameManager.GameType())
-            {
-                case GameModeType.Infection:
-                case GameModeType.InfectionCompetitive:
-                case GameModeType.SuperInfect:
-                    return true;
-                default:
-                    return false;
-            }
+            return Array.IndexOf(modes, ManagerRegistry.GorillaGameManager.GameType()) >= 0;
         }
 
-        private static void BotAddVelocity(Vector3 force) =>
-            References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
+        private static VRRig ClosestRig(Func<VRRig, bool> filter) =>
+            ActiveRigs
+                .Where(rig => rig != null && rig != References.LocalRig && filter(rig))
+                .OrderBy(rig => rig.Distance(References.LocalRig))
+                .FirstOrDefault();
 
-        private static void StepForward(float speedMultiplier = 1f) =>
+        private static bool IsGuardianRig(VRRig rig)
+        {
+            NetPlayer player = rig.GetPlayer();
+            return player != null && GameModes.IsGuardian(player);
+        }
+
+        private static bool LockOwner =>
+            Manager.GetIndex("Lock Bot Owner").enabled;
+
+        private static void BotAddVelocity(Vector3 force)
+        {
+            lastMoveIntent = Time.time;
+            References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
+        }
+
+        private static void StepForward(float speedMultiplier = 1f)
+        {
+            if (Escaping)
+                BotHead.forward = escapeDirection;
+
             BotAddVelocity(BotHead.forward * BotChaseSpeed * speedMultiplier);
+        }
 
         private static void Wander(float speedMultiplier)
         {
@@ -4362,6 +4426,7 @@ namespace iiMenu.Modules.Categories
             SetRightHandHeld(false);
             fakeMod = "";
             randomWalk = false;
+            escapeUntil = 0f;
             metPlayers.Clear();
         }
 
@@ -4407,6 +4472,9 @@ namespace iiMenu.Modules.Categories
 
         public static Vector3 GetBestDirection(Vector3 targetPosition)
         {
+            if (Escaping)
+                return escapeDirection;
+
             Transform body = References.BodyCollider.transform;
             Visual.DrawLine(body.position, targetPosition, Color.yellow, Color.magenta);
 
@@ -4550,7 +4618,7 @@ namespace iiMenu.Modules.Categories
 
         public static void SelfBot()
         {
-            ApplyHeldInput();
+            BotTick();
 
             if (!iiMenu.Core.Networking.InRoom)
             {
@@ -4682,23 +4750,70 @@ namespace iiMenu.Modules.Categories
         #endregion
 
         #region Infection Chase Bot
-        public static void InfectionChaseBot()
+        private static void TagChaseBot(params GameModeType[] modes)
         {
-            ApplyHeldInput();
+            BotTick();
 
-            if (!IsInfectionMode())
+            if (!InMode(modes))
                 return;
 
             if (References.LocalRig.IsTagged())
-                ChaseUntagged();
+                ChaseTarget(References.LocalRig.GetClosestUntagged());
             else
-                EvadeTagged();
+                Evade(rig => rig.IsTagged());
         }
 
-        private static void ChaseUntagged()
-        {
-            VRRig target = References.LocalRig.GetClosestUntagged();
+        public static void InfectionChaseBot() =>
+            TagChaseBot(GameModeType.Infection, GameModeType.InfectionCompetitive, GameModeType.SuperInfect);
 
+        public static void FreezeTagChaseBot() =>
+            TagChaseBot(GameModeType.FreezeTag);
+
+        public static void GhostChaseBot() =>
+            TagChaseBot(GameModeType.Ghost, GameModeType.Ambush);
+
+        public static void GuardianPlayBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.Guardian))
+                return;
+
+            NetPlayer me = iiMenu.Core.Networking.LocalPlayer;
+            if (me != null && GameModes.IsGuardian(me))
+                ChaseTarget(ClosestRig(rig => !IsGuardianRig(rig)));
+            else
+                Evade(IsGuardianRig);
+        }
+
+        public static void HuntChaseBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.HuntDown))
+                return;
+
+            NetPlayer target = ManagerRegistry.GorillaHuntManager.GetTargetOf(iiMenu.Core.Networking.LocalPlayer);
+            ChaseTarget(target == null ? null : GetVRRigFromPlayer(target));
+        }
+
+        public static void PaintbrawlKillBot()
+        {
+            BotTick();
+
+            if (!InMode(GameModeType.Paintbrawl))
+                return;
+
+            VRRig target = References.LocalRig.GetClosestUntagged();
+            ChaseTarget(target);
+
+            NetPlayer player = target?.GetPlayer();
+            if (player != null && target.Distance(BotHead.position) < 12f)
+                GameModes.KillPaintbrawlPlayer(player);
+        }
+
+        private static void ChaseTarget(VRRig target)
+        {
             if (target == null || target.Distance(References.Player.transform.position) >= 60f)
             {
                 Wander(0.5f);
@@ -4713,7 +4828,7 @@ namespace iiMenu.Modules.Categories
             BotAddVelocity(direction * BotChaseSpeed);
         }
 
-        private static void EvadeTagged()
+        private static void Evade(Func<VRRig, bool> isThreat)
         {
             VRRig closestRig = References.LocalRig.GetClosest();
             if (closestRig == null)
@@ -4721,7 +4836,7 @@ namespace iiMenu.Modules.Categories
 
             Vector3 playerPosition = References.Player.transform.position;
             float distance = closestRig.Distance(playerPosition);
-            bool closestTagged = closestRig.IsTagged();
+            bool closestTagged = isThreat(closestRig);
 
             if (distance < 18f && closestTagged)
             {
@@ -4790,6 +4905,8 @@ namespace iiMenu.Modules.Categories
             if (!iiMenu.Core.Networking.InRoom)
                 return;
 
+            UpdateStuck();
+
             VRRig closestRig = References.LocalRig.GetClosest();
             if (closestRig == null)
                 return;
@@ -4816,7 +4933,7 @@ namespace iiMenu.Modules.Categories
 
             private const string BundleUrl = "https://tianjo.cc/goldentrophy/FortniteEmoteWheel/raw/branch/master/Resources/fn";
             private const string BundleFile = "fn";
-            private const long FallbackSize = 21457837;
+            private const long DownloadSize = 21457837;
 
             private static string BundlePath => $"{PluginInfo.BaseDirectory}/{BundleFile}";
             public static bool IsDownloaded => File.Exists(BundlePath);
@@ -4947,6 +5064,7 @@ namespace iiMenu.Modules.Categories
             }
 
             private static float emoteVolume = 0.25f;
+            private static float emoteSpeed = 1f;
 
             public static bool Traversal;
             private static bool sessionTraversal;
@@ -4957,6 +5075,29 @@ namespace iiMenu.Modules.Categories
             public static string[] EmoteNames => emoteNames ??= AllEmotes.ConvertAll(emote => DisplayTitle(emote.title)).ToArray();
 
             public static void SetVolume(int value) => ApplyEmoteVolume(value);
+
+            public static void SetSpeed(int value) => ApplyEmoteSpeed(value);
+
+            private static void ApplyEmoteSpeed(int value)
+            {
+                float previous = emoteSpeed;
+                emoteSpeed = Mathf.Clamp(value, 3, 30) / 10f;
+
+                if (kyle == null)
+                    return;
+
+                Animator animator = kyle.transform.Find("KyleRobot")?.GetComponent<Animator>();
+                if (animator != null)
+                    animator.speed = emoteSpeed;
+
+                if (audioHost != null)
+                    audioHost.GetComponent<AudioSource>().pitch = emoteSpeed;
+                if (voiceClip != null)
+                    voiceClip.Speed = emoteSpeed;
+
+                if (!emoteLooping)
+                    emoteEnd = Time.time + (emoteEnd - Time.time) * previous / emoteSpeed;
+            }
 
             public static void PlayRemote(int index)
             {
@@ -4989,6 +5130,8 @@ namespace iiMenu.Modules.Categories
                     new Module { name = "Stop Emote", method = StopCurrent, isTogglable = false, toolTip = "Stops the current emote." },
                     Frontend.Classes.ButtonHelper.CreateNumeric("Emote Volume", 0, 20, 5, ApplyEmoteVolume,
                         value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately."),
+                    Frontend.Classes.ButtonHelper.CreateNumeric("Emote Speed", 3, 30, 10, ApplyEmoteSpeed,
+                        value => $"{value * 10}%", "Speeds up or slows down the emote animation and its audio in 10% steps. Applies immediately."),
                     new Module { name = "Traversal Emotes", enableMethod = () => Traversal = true, disableMethod = () => Traversal = false, toolTip = "The emote rig follows you around instead of you leaving your body for the third person view." }
                 };
 
@@ -5023,7 +5166,7 @@ namespace iiMenu.Modules.Categories
                 if (!prompting && !downloading)
                 {
                     prompting = true;
-                    Coroutines.instance.StartCoroutine(AskToDownload());
+                    AskToDownload();
                 }
             }
 
@@ -5037,23 +5180,11 @@ namespace iiMenu.Modules.Categories
                 return false;
             }
 
-            private static IEnumerator AskToDownload()
-            {
-                long size = FallbackSize;
-                using (UnityWebRequest head = UnityWebRequest.Head(BundleUrl))
-                {
-                    head.timeout = 10;
-                    yield return head.SendWebRequest();
-
-                    if (head.result == UnityWebRequest.Result.Success && long.TryParse(head.GetResponseHeader("Content-Length"), out long length) && length > 0)
-                        size = length;
-                }
-
+            private static void AskToDownload() =>
                 Frontend.Prompts.Prompt(
-                    $"Download the Fortnite Emotes assets? ({FormatSize(size)})",
+                    $"Download the Fortnite Emotes assets? ({FormatSize(DownloadSize)})",
                     () => Coroutines.instance.StartCoroutine(Download()),
                     () => prompting = false);
-            }
 
             private static string FormatSize(long bytes) =>
                 bytes >= 1024 * 1024 ? $"{bytes / 1048576f:0.0} MB" : $"{bytes / 1024f:0} KB";
@@ -5264,6 +5395,7 @@ namespace iiMenu.Modules.Categories
                 kyle.transform.Find("KyleRobot/RobotKile").gameObject.GetComponent<Renderer>().renderingLayerMask = 0;
 
                 animator.enabled = true;
+                animator.speed = emoteSpeed;
                 animation.wrapMode = emote.loop ? WrapMode.Loop : WrapMode.Default;
                 animator.Play(animation.name);
 
@@ -5272,6 +5404,7 @@ namespace iiMenu.Modules.Categories
                 AudioClip sound = LoadSound(emote.sound);
                 AudioSource source = AudioOut;
                 source.volume = emoteVolume;
+                source.pitch = emoteSpeed;
                 source.loop = emote.loop;
                 if (sound != null)
                 {
@@ -5292,11 +5425,12 @@ namespace iiMenu.Modules.Categories
                     {
                         voiceClip.Looping = emote.loop;
                         voiceClip.Volume = emoteVolume;
+                        voiceClip.Speed = emoteSpeed;
                     }
                 }
 
                 emoteLooping = emote.loop;
-                emoteEnd = Time.time + animation.length;
+                emoteEnd = Time.time + animation.length / emoteSpeed;
                 return true;
             }
 
@@ -5311,8 +5445,117 @@ namespace iiMenu.Modules.Categories
                 voiceClip = null;
             }
 
+            private static UnityEngine.Playables.PlayableGraph customGraph;
+            private static UnityEngine.Animations.AnimationClipPlayable customPlayable;
+            private static AnimationClip customClip;
+
+            private static Animator SpawnRig()
+            {
+                if (GTPlayer.Instance == null || VRRig.LocalRig == null)
+                    return null;
+
+                if (!IsDownloaded || !LoadBundle())
+                {
+                    Notifications.SendFormat("red", "ANIMATIONS", "Animations play on the emote rig. Open Fortnite Emotes once to download its assets.");
+                    return null;
+                }
+
+                StopCurrent();
+                StopEmote();
+
+                GameObject spawned = LoadAsset("Rig");
+                Animator animator = spawned == null ? null : spawned.transform.Find("KyleRobot")?.GetComponent<Animator>();
+                if (animator == null)
+                {
+                    if (spawned != null)
+                        Object.Destroy(spawned);
+
+                    Notifications.SendFormat("red", "ANIMATIONS", "The emote rig is missing from the assets.");
+                    return null;
+                }
+
+                VRRig rig = VRRig.LocalRig;
+                rig.enabled = false;
+                DisableCosmetics();
+                sessionTraversal = true;
+
+                kyle = spawned;
+                kyle.transform.position = rig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
+                kyle.transform.rotation = rig.transform.Find("rig/body_pivot").rotation;
+                kyle.transform.Find("KyleRobot/RobotKile").gameObject.GetComponent<Renderer>().renderingLayerMask = 0;
+                return animator;
+            }
+
+            public static Animator StartPose()
+            {
+                Animator animator = SpawnRig();
+                if (animator != null)
+                    animator.enabled = false;
+
+                return animator;
+            }
+
+            public static void FollowPose()
+            {
+                if (kyle != null)
+                    FollowEmote();
+            }
+
+            public static bool StartCustom(AnimationClip clip, bool loop, float speed)
+            {
+                if (clip == null)
+                    return false;
+
+                Animator animator = SpawnRig();
+                if (animator == null)
+                    return false;
+
+                animator.enabled = true;
+                customGraph = UnityEngine.Playables.PlayableGraph.Create("iiMenu_Animation");
+                customGraph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.GameTime);
+                UnityEngine.Animations.AnimationPlayableOutput output = UnityEngine.Animations.AnimationPlayableOutput.Create(customGraph, "Animation", animator);
+                customPlayable = UnityEngine.Animations.AnimationClipPlayable.Create(customGraph, clip);
+                customPlayable.SetSpeed(speed);
+                output.SetSourcePlayable(customPlayable);
+                customGraph.Play();
+
+                customClip = clip;
+                emoteLooping = loop;
+                return true;
+            }
+
+            public static void SetCustomSpeed(float speed)
+            {
+                if (customGraph.IsValid() && customPlayable.IsValid())
+                    customPlayable.SetSpeed(speed);
+            }
+
+            public static bool FollowCustom(bool loop)
+            {
+                if (kyle == null || customClip == null || !customPlayable.IsValid())
+                    return false;
+
+                if (customPlayable.GetTime() >= customClip.length)
+                {
+                    if (!loop)
+                        return false;
+
+                    customPlayable.SetTime(0.0);
+                }
+
+                FollowEmote();
+                return true;
+            }
+
+            public static void StopCustom() => StopEmote();
+
             private static void StopEmote()
             {
+                if (customGraph.IsValid())
+                    customGraph.Destroy();
+
+                customClip = null;
+
                 if (kyle == null)
                     return;
 

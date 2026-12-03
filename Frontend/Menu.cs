@@ -46,6 +46,13 @@ using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Manager;
 using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
+using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
+using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
+using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
+using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
+using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
+using Season = iiMenu.Frontend.Classes.Season;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
 
@@ -55,6 +62,8 @@ namespace iiMenu.Frontend
     {
         public static GameObject CreateMenu()
         {
+            Modules.Categories.Settings.EnsureRetroFont();
+
             lastRenderButtons = null;
             builtSignature = null;
 
@@ -128,10 +137,13 @@ namespace iiMenu.Frontend
                 menuBackground.transform.localPosition += new Vector3(0f, 0f, -StretchLength / 2f);
             }
 
+            if (MenuCircleLayout.Active)
+                MenuCircleLayout.SizeBackground(menuBackground.transform);
+
             innerOutlineEnds.Clear();
             innerOutlineRing = null;
 
-            if ((innerOutline || themeType == 32) && roundMenu)
+            if ((innerOutline || themeType == 32) && roundMenu && !MenuCircleLayout.Active)
             {
                 // One rounded ring instead of four straight strips. Its mesh is built in FitInnerOutline, once the final size is known.
                 innerOutlineRing = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -139,7 +151,7 @@ namespace iiMenu.Frontend
                 innerOutlineRing.transform.SetParent(menuLayout, false);
                 innerOutlineRing.AddComponent<ObjectColors>().colors = buttonColors[1];
             }
-            else if (innerOutline || themeType == 32)
+            else if ((innerOutline || themeType == 32) && !MenuCircleLayout.Active)
             {
                 GameObject innerOutlineSegment = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(innerOutlineSegment.GetComponent<BoxCollider>());
@@ -368,6 +380,7 @@ namespace iiMenu.Frontend
                 component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(title);
+                MenuCircleLayout.Title = title;
             }
 
             if (!backgroundColor.transparent)
@@ -699,6 +712,8 @@ namespace iiMenu.Frontend
 
             FitInnerOutline();
 
+            MenuCircleLayout.Apply();
+
             RecenterMenu();
 
             if (lastRenderButtons != null)
@@ -746,6 +761,17 @@ namespace iiMenu.Frontend
                     comp.angularVelocity = new Vector3(Random.Range(-3f, 3f), Random.Range(-3f, 3f), Random.Range(-3f, 3f));
                 }
             }
+
+            MenuRetroTheme.Apply();
+
+            if (particleNetwork)
+                MenuParticleNetwork.Attach(menuBackground);
+
+            if (menuSnow)
+                MenuSnow.Attach(menuBackground);
+
+            if (MenuSeasonalDecor.ActiveSeason != Season.None)
+                MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason);
 
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             return menu;
@@ -1125,8 +1151,8 @@ namespace iiMenu.Frontend
 
         // Swapping only the mesh keeps the transform, outline segments and collision children working as they do for the cube.
         // Every shape fits the cube's -0.5..0.5 bounds, so the existing menu scale still sizes it.
-        private static readonly Mesh[] menuShapeMeshes = new Mesh[4];
-        private static readonly PrimitiveType[] menuShapeTypes = { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Cylinder, PrimitiveType.Capsule };
+        private static readonly Mesh[] menuShapeMeshes = new Mesh[6];
+        private static readonly PrimitiveType[] menuShapeTypes = { PrimitiveType.Cube, PrimitiveType.Sphere, PrimitiveType.Cylinder, PrimitiveType.Capsule, PrimitiveType.Cylinder, PrimitiveType.Cube };
 
         internal static Mesh GetMenuShapeMesh(int shape)
         {
