@@ -503,7 +503,7 @@ namespace iiMenu.Frontend.Classes
                 title.color = TitleColor(style);
 
             title.alignment = TextAlignmentOptions.Left;
-            title.enableWordWrapping = false;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
             RectTransform rect = title.GetComponent<RectTransform>();
             bool win7 = style == RetroStyle.Win7;
             rect.sizeDelta = new Vector2(win7 ? 0.1f : 0.17f, 0.03f);

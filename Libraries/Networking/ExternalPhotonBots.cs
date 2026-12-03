@@ -201,7 +201,6 @@ namespace iiMenu.Libraries.Networking
 
             SetStatus("Extracting engine...");
 
-            bool extracted = false;
             bool finished = false;
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -209,7 +208,6 @@ namespace iiMenu.Libraries.Networking
                 {
                     using (ZipArchive archive = ZipFile.OpenRead(EngineZipPath))
                         archive.ExtractToDirectory(ExternalDir);
-                    extracted = true;
                 }
                 catch (Exception e)
                 {
@@ -477,8 +475,6 @@ namespace iiMenu.Libraries.Networking
         }
 
         #region npm dependencies
-        private static string depsMarker;
-
         /// <summary>Runs `npm install` once per engine build (stamped in node/.deps-ok). Fast no-op when the bundled node_modules are complete, repairs missing packages when they are not.</summary>
         private static IEnumerator InstallDependencies(Action onReady)
         {

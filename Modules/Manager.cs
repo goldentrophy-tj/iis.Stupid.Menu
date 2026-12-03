@@ -1405,6 +1405,10 @@ namespace iiMenu.Modules
                 new Module { name = "Night Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(0), toolTip = "Sets your time of day to night."},
                 new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Disables the dynamic lighting in maps that use it."},
                 new Module { name = "Shaders", enableMethod = Visual.EnableShaders, disableMethod = Visual.DisableShaders, toolTip = "Adds bloom, motion blur, and slight saturation to the game. Credits to leah / tagmonkevr for the code."},
+                new Module { name = "Wet World", enableMethod = Visual.EnableWetWorld, disableMethod = Visual.DisableWetWorld, toolTip = "Makes floors wet and mirror-like with live reflections and adds a light haze over the map, client sided."},
+                new Module { name = "Rig Glow", enableMethod = Visual.EnableRigGlow, disableMethod = Visual.DisableRigGlow, toolTip = "Makes every rig glow its own color with a bloom halo and soft colored light on nearby surfaces, client sided."},
+                new Module { name = "Ray Tracing", enableMethod = Visual.EnableRayTracing, disableMethod = Visual.DisableRayTracing, toolTip = "Adds ray traced ambient occlusion, color bounce, sun shadows and contact shadows, sharper textures, depth of field, motion blur and a vignette, client sided."},
+                new Module { name = "OG Textures", enableMethod = Visual.EnableOGTextures, disableMethod = Visual.DisableOGTextures, toolTip = "Makes the map and every rig look like old Gorilla Tag with small crisp textures, flat fur and a matte surface, client sided."},
 
                 new Module { name = "Legs", enableMethod = Legs.Enable, method = Legs.Update, disableMethod = Legs.Disable, toolTip = "Gives everyone legs by dropping their arms down to their sides. Based on GorillaLegs by PurpleMoonieee-Real."},
                 new Module { name = "Wide Monkes", postMethod = Visual.MonkeScales, disableMethod = Visual.DisableMonkeScales, toolTip = "Makes every rig in the room wide, client sided."},

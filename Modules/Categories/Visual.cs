@@ -1194,6 +1194,54 @@ namespace iiMenu.Modules.Categories
             shaderVolume = null;
         }
 
+        private static WetWorldDriver wetWorldDriver;
+        public static void EnableWetWorld() =>
+            wetWorldDriver = new GameObject("WetWorld_Driver").AddComponent<WetWorldDriver>();
+
+        public static void DisableWetWorld()
+        {
+            if (wetWorldDriver != null)
+                Object.Destroy(wetWorldDriver.gameObject);
+
+            wetWorldDriver = null;
+        }
+
+        private static RigGlowDriver rigGlowDriver;
+        public static void EnableRigGlow() =>
+            rigGlowDriver = new GameObject("RigGlow_Driver").AddComponent<RigGlowDriver>();
+
+        public static void DisableRigGlow()
+        {
+            if (rigGlowDriver != null)
+                Object.Destroy(rigGlowDriver.gameObject);
+
+            rigGlowDriver = null;
+        }
+
+        private static RayTracingDriver rayTracingDriver;
+        public static void EnableRayTracing() =>
+            rayTracingDriver = new GameObject("RayTracing_Driver").AddComponent<RayTracingDriver>();
+
+        public static void DisableRayTracing()
+        {
+            if (rayTracingDriver != null)
+                Object.Destroy(rayTracingDriver.gameObject);
+
+            rayTracingDriver = null;
+        }
+
+        private static OGTexturesDriver ogTexturesDriver;
+        public static void EnableOGTextures() =>
+            ogTexturesDriver = new GameObject("OGTextures_Driver").AddComponent<OGTexturesDriver>();
+
+        public static void DisableOGTextures()
+        {
+            if (ogTexturesDriver != null)
+                Object.Destroy(ogTexturesDriver.gameObject);
+
+            ogTexturesDriver = null;
+        }
+
         public static void SpawnLightning() =>
             ManagerRegistry.LightningManager.DoLightningStrike();
 
