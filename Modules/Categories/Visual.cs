@@ -5474,6 +5474,7 @@ namespace iiMenu.Modules.Categories
             private SkinnedMeshRenderer skin;
             private Mesh sourceMesh;
             private Mesh mesh;
+            private Mesh bakedMesh;
             private Material maskMaterial;
             private Material outlineMaterial;
             private GameObject root;
@@ -5487,14 +5488,38 @@ namespace iiMenu.Modules.Categories
             private void Awake()
             {
                 skin = GetComponent<SkinnedMeshRenderer>();
-                mesh = new Mesh { name = "Player Outline Silhouette" };
+
+                mesh = new Mesh
+                {
+                    name = "Player Outline Silhouette"
+                };
+
+                bakedMesh = new Mesh
+                {
+                    name = "Player Outline Baked Mesh"
+                };
+
                 mesh.MarkDynamic();
-                maskMaterial = new Material(PlayerOutlines.bundle.LoadAsset<Shader>("Assets/Shaders/PlayerOutlineMask.shader"));
-                outlineMaterial = new Material(PlayerOutlines.bundle.LoadAsset<Shader>("Assets/Shaders/PlayerOutline.shader"));
+                bakedMesh.MarkDynamic();
+
+                maskMaterial = new Material(
+                    PlayerOutlines.bundle.LoadAsset<Shader>(
+                        "Assets/Shaders/PlayerOutlineMask.shader"
+                    )
+                );
+
+                outlineMaterial = new Material(
+                    PlayerOutlines.bundle.LoadAsset<Shader>(
+                        "Assets/Shaders/PlayerOutline.shader"
+                    )
+                );
+
                 root = new GameObject("Player Outline");
                 root.transform.SetParent(transform, false);
+
                 CreateRenderer("Silhouette Mask", maskMaterial);
                 CreateRenderer("Outer Border", outlineMaterial);
+
                 root.SetActive(false);
             }
 
