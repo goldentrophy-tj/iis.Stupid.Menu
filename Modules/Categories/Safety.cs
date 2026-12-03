@@ -1278,6 +1278,91 @@ namespace iiMenu.Modules.Categories
                 : RemoveHidden(bepInEx));
         }
 
+        private static bool antiLinkActive;
+        private static string antiLinkName;
+        private static Color antiLinkColor;
+
+        private const string AntiLinkVowels = "AEIOU";
+
+        public static string ScrambleName(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return name;
+
+            char[] characters = name.ToCharArray();
+
+            List<int> vowels = new List<int>();
+            for (int i = 0; i < characters.Length; i++)
+            {
+                if (AntiLinkVowels.IndexOf(char.ToUpperInvariant(characters[i])) >= 0)
+                    vowels.Add(i);
+            }
+
+            int vowelChanges = Mathf.Min(Random.Range(1, 3), vowels.Count);
+            for (int i = 0; i < vowelChanges; i++)
+            {
+                int pick = Random.Range(0, vowels.Count);
+                int index = vowels[pick];
+                vowels.RemoveAt(pick);
+
+                char original = characters[index];
+                char replacement = AntiLinkVowels.Replace(char.ToUpperInvariant(original).ToString(), "")[Random.Range(0, AntiLinkVowels.Length - 1)];
+                characters[index] = char.IsLower(original) ? char.ToLowerInvariant(replacement) : replacement;
+            }
+
+            List<int> swaps = new List<int>();
+            foreach (int index in new[] { 0, 4 })
+            {
+                if (index + 1 < characters.Length && characters[index] != characters[index + 1])
+                    swaps.Add(index);
+            }
+
+            if (swaps.Count > 0)
+            {
+                int swap = swaps[Random.Range(0, swaps.Count)];
+                (characters[swap], characters[swap + 1]) = (characters[swap + 1], characters[swap]);
+            }
+
+            return new string(characters);
+        }
+
+        private static void SetAntiLinkIdentity(string name, Color color)
+        {
+            References.Computer.currentName = name;
+            References.Computer.SetLocalNameTagText(name);
+            PhotonNetwork.LocalPlayer.NickName = name;
+
+            References.Tagger.UpdateColor(color.r, color.g, color.b);
+        }
+
+        public static void ApplyAntiLink()
+        {
+            if (antiLinkActive)
+                return;
+
+            antiLinkName = References.Computer.currentName;
+            antiLinkColor = References.LocalRig.playerColor;
+            antiLinkActive = true;
+
+            Color32 original = antiLinkColor;
+            Color color = new Color32(
+                (byte)Mathf.Clamp(original.r + Random.Range(-10, 11), 0, 255),
+                (byte)Mathf.Clamp(original.g + Random.Range(-10, 11), 0, 255),
+                (byte)Mathf.Clamp(original.b + Random.Range(-10, 11), 0, 255),
+                255);
+
+            SetAntiLinkIdentity(ScrambleName(antiLinkName), color);
+        }
+
+        public static void RevertAntiLink()
+        {
+            if (!antiLinkActive)
+                return;
+
+            antiLinkActive = false;
+            SetAntiLinkIdentity(antiLinkName, antiLinkColor);
+        }
+
         #endregion
         #endregion
     }

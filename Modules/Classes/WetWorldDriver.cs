@@ -34,9 +34,6 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    // Wet, mirror-like floors with live reflections plus a light haze, only on the local screen. Floor heights are found by a grid
-    // of rays through the view, each one gets a mirrored render and a see-through mesh lying flat on the ground. Everything it
-    // changes (material gloss, colours, fog) is saved and put back on destroy.
     [DefaultExecutionOrder(32000)]
     public class WetWorldDriver : MonoBehaviour
     {
@@ -190,7 +187,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Draws every plane once up front so no shader compile or texture creation happens when a floor first shows
         private void PreloadMirror(Camera main)
         {
             EnsureCamera(main);
@@ -427,7 +423,6 @@ namespace iiMenu.Modules.Classes
                     any = true;
             }
 
-            // The mirrors must not show up in each other's reflections
             HideAll();
             if (!any) return;
 
@@ -452,7 +447,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // PC uses the camera's own view, VR a head view wide enough to hold both eyes
         private void SetupView(Camera main)
         {
             vr = main.stereoEnabled;
@@ -585,7 +579,6 @@ namespace iiMenu.Modules.Classes
             hitDist[index] = hit.distance;
         }
 
-        // Counts the heights of all flat ground on screen and keeps the mirror planes on the most common ones
         private void FindPlanes(float camY, float dt)
         {
             float baseY = camY - HeightRange;
@@ -694,7 +687,6 @@ namespace iiMenu.Modules.Classes
                 plane.Height = Mathf.Lerp(plane.Height, plane.Target, follow);
             }
 
-            // Two planes that drifted onto the same floor: keep the stronger one
             for (int a = 0; a < planes.Length; a++)
             {
                 for (int b = a + 1; b < planes.Length; b++)
@@ -804,7 +796,6 @@ namespace iiMenu.Modules.Classes
             finally { GL.invertCulling = false; }
         }
 
-        // Every vertex sits on the ground its ray hit (or on the plane when that ground belongs to another one), so the mesh stays flat
         private void BuildMesh(Camera main, MirrorPlane plane, int index)
         {
             float time = Time.time;
@@ -897,7 +888,6 @@ namespace iiMenu.Modules.Classes
                 Process(queue.Dequeue());
             }
 
-            // The game may reset the fog when a map loads
             if (UseFog && Time.time >= nextFog)
             {
                 nextFog = Time.time + 1f;
@@ -965,7 +955,6 @@ namespace iiMenu.Modules.Classes
                 state.Names.Add(property);
                 state.Values.Add(old);
 
-                // Never make something less shiny than it already was
                 material.SetFloat(property, target == 1f ? 1f : Mathf.Max(old, target));
             }
 

@@ -34,10 +34,6 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    // A smooth, sharp, better quality look over the whole map, only on the local screen. Rays shot through the screen every frame
-    // give patches of surface soft ambient occlusion, colour bounce and sun shadows, players get ray traced contact shadows, and
-    // looking at the sun adds a glare. On PC there is also depth of field, motion blur and a vignette. Texture filtering and quality
-    // settings are raised and restored on destroy. No materials, lights or fog in the world are changed.
     [DefaultExecutionOrder(32000)]
     public class RayTracingDriver : MonoBehaviour
     {
@@ -368,7 +364,6 @@ namespace iiMenu.Modules.Classes
                    name.Contains("text shader") || name.StartsWith("hidden/") || name.Contains("/hidden");
         }
 
-        // Smooths the filtering of every map and rig texture a few renderers per frame (the textures themselves are kept)
         private void SharpenStep(float now)
         {
             if (!SharpTextures) return;
@@ -487,7 +482,6 @@ namespace iiMenu.Modules.Classes
             mesh.triangles = QuadTriangles(MaxSurfels);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 5000f);
 
-            // A soft round blob, fully transparent at the edge of the quad
             const int size = 64;
             blob = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -555,7 +549,6 @@ namespace iiMenu.Modules.Classes
             return renderer;
         }
 
-        // A round halo (centre and rings) and a flat streak (a small grid) in one mesh
         private void BuildGlare()
         {
             int haloVerts = 1 + HaloSegs * (HaloRing.Length - 1);
@@ -689,7 +682,6 @@ namespace iiMenu.Modules.Classes
             RefreshSun(now);
             int mask = GroundMask();
 
-            // Blur is PC only, through a small component on the camera that draws the final picture
             bool post = (DepthOfField || MotionBlur || Vignette) && drawMat != null && !camera.stereoEnabled;
             EnsureFilter(camera, post);
 
@@ -705,7 +697,6 @@ namespace iiMenu.Modules.Classes
             Vector3 up = headRot * Vector3.up;
             Vector3 forward = headRot * Vector3.forward;
 
-            // 1. build the rays: screen rays, glare rays, depth rays, patch rays, contact rays
             int count = 0;
             for (int index = 0; index < ScreenRays; index++)
             {
@@ -847,7 +838,6 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            // 2. cast them all together
             CastRays(count, mask);
 
             if (ContactShadows && contactMesh != null)
@@ -860,7 +850,6 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            // 3. screen rays find surfaces that need a patch
             for (int index = 0; index < ScreenRays; index++)
             {
                 RaycastHit hit = hitArr[index];
@@ -870,7 +859,6 @@ namespace iiMenu.Modules.Classes
                 Touch(hit.point, hit.normal, now);
             }
 
-            // 4. glare rays: how much of the sun can be seen
             if (glare)
             {
                 int free = 0;
@@ -887,7 +875,6 @@ namespace iiMenu.Modules.Classes
 
             glareVis = Mathf.MoveTowards(glareVis, glareTarget, dt / 0.2f);
 
-            // 4b. depth rays: where the focus is, and how blurred every part of the screen is
             if (dofActive)
             {
                 for (int index = 0; index < DofCols * DofRows; index++)
@@ -927,7 +914,6 @@ namespace iiMenu.Modules.Classes
             else
                 dofReady = false;
 
-            // 5. patch rays: average what they found over time
             float aoSmooth = 1f - Mathf.Exp(-dt / AoSmooth);
             float visSmooth = 1f - Mathf.Exp(-dt / VisSmooth);
             float bounceSmooth = 1f - Mathf.Exp(-dt / BounceSmooth);
@@ -983,7 +969,6 @@ namespace iiMenu.Modules.Classes
                 surfel.Samples++;
             }
 
-            // 6. fade patches in and out, remove the ones nobody looks at
             for (int index = 0; index < MaxSurfels; index++)
             {
                 Surfel surfel = surfels[index];
@@ -1003,7 +988,6 @@ namespace iiMenu.Modules.Classes
             BuildPatchMesh();
         }
 
-        // PC uses the camera's own view, VR a head view wide enough to hold both eyes
         private void ReadView(Camera camera)
         {
             headPos = camera.transform.position;
@@ -1149,7 +1133,6 @@ namespace iiMenu.Modules.Classes
             return t * t * (3f - 2f * t);
         }
 
-        // Finds every player rig with its body skin and hands, once a second
         private void ScanRigs()
         {
             VRRig local = VRRig.LocalRig;
@@ -1185,7 +1168,6 @@ namespace iiMenu.Modules.Classes
             return parts.Rig.transform.position;
         }
 
-        // Lays a soft dark quad where each body / hand ray found a surface
         private void BuildContactMesh(int first)
         {
             int quads = MaxRigs * ContactPerRig;
@@ -1342,7 +1324,6 @@ namespace iiMenu.Modules.Classes
             cells[key] = slot;
         }
 
-        // A free slot, or the patch looked at the longest ago (never one seen a moment ago)
         private int Alloc(float now)
         {
             if (freeCount > 0)
@@ -1387,7 +1368,6 @@ namespace iiMenu.Modules.Classes
             freeStack[freeCount++] = index;
         }
 
-        // The colour a ray bounces back: the colour of what it hit, made a little more vivid so it shows as a tint
         private Color Tint(Collider collider)
         {
             if (albedo.TryGetValue(collider, out Color color)) return color;
@@ -1416,7 +1396,6 @@ namespace iiMenu.Modules.Classes
             return color;
         }
 
-        // Every patch is one soft quad, its colour and strength layering bounce, sun, shadow and occlusion
         private void BuildPatchMesh()
         {
             float sunNow = hasSun ? sunPower : 0f;
@@ -1488,7 +1467,6 @@ namespace iiMenu.Modules.Classes
                 meshRenderer.enabled = any;
         }
 
-        // Puts colour (cr, cg, cb) with strength ca on top of what (r, g, b, a) already holds
         private static void Over(ref float r, ref float g, ref float b, ref float a, float cr, float cg, float cb, float ca)
         {
             if (ca <= 0.0005f) return;
@@ -1502,7 +1480,6 @@ namespace iiMenu.Modules.Classes
             a = alpha;
         }
 
-        // Runs right before the frame is drawn, so the glare sits exactly on the sun for the final head position
         private void OnBeforeRenderGlare()
         {
             if (this == null || disposed || !glareOk || glareMesh == null) return;
@@ -1594,7 +1571,6 @@ namespace iiMenu.Modules.Classes
                 drawMat.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
         }
 
-        // Keeps the component that draws the final picture on the camera, and takes it off in VR or when the camera changes
         private void EnsureFilter(Camera camera, bool want)
         {
             if (filter != null && (!want || filter.gameObject != camera.gameObject))
@@ -1612,7 +1588,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Called by the camera's component with the finished picture (src), writes the blurred picture to dst. False means it did nothing.
         public bool PostProcess(RenderTexture src, RenderTexture dst)
         {
             if (disposed || drawMat == null || src == null) return false;
@@ -1620,7 +1595,6 @@ namespace iiMenu.Modules.Classes
             bool dof = DepthOfField && dofReady;
             if (!dof && !MotionBlur && !Vignette) return false;
 
-            // Motion blur: a running blend of the frames, the new frame laid over the old with part of its strength
             RenderTexture current = src;
             if (MotionBlur)
             {
@@ -1668,7 +1642,6 @@ namespace iiMenu.Modules.Classes
                 return true;
             }
 
-            // Background blur: a smooth blurred copy (shrunk step by step, smoothed back up) faded in where the depth grid says so
             int width = src.width, height = src.height;
             RenderTexture half = RenderTexture.GetTemporary(Mathf.Max(2, width / 2), Mathf.Max(2, height / 2), 0, src.format);
             RenderTexture quarter = RenderTexture.GetTemporary(Mathf.Max(2, width / 4), Mathf.Max(2, height / 4), 0, src.format);
@@ -1712,7 +1685,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Softly darker corners: a grid of black quads whose alpha grows toward the edges
         private void DrawVignette(RenderTexture picture)
         {
             const int grid = 10;
@@ -1772,7 +1744,6 @@ namespace iiMenu.Modules.Classes
             GL.PopMatrix();
         }
 
-        // The blurred picture laid over the target as a grid of quads whose corners carry the blur strength of that part of the screen
         private void DrawBlurMask(Texture blurred, RenderTexture target)
         {
             RenderTexture.active = target;
@@ -1835,7 +1806,6 @@ namespace iiMenu.Modules.Classes
         }
     }
 
-    // Sits on the camera and draws the finished picture through RayTracing's blur, passing it on untouched if anything goes wrong
     public class RayTracingFilter : MonoBehaviour
     {
         public RayTracingDriver Owner;

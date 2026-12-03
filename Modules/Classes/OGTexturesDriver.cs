@@ -31,10 +31,6 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    // Makes the map and every player look like old (2021) Gorilla Tag, only on the local screen. Map textures are swapped for small
-    // crisp graded copies, rig bodies get a plain matte material with a flat fur texture (face and chest are kept), and the rest of
-    // the rig gets soft low res textures and a matte surface. Turning it off sweeps every material and property block in the game
-    // and puts the original texture back wherever an OG texture is found.
     [DefaultExecutionOrder(31000)]
     public class OGTexturesDriver : MonoBehaviour
     {
@@ -64,12 +60,10 @@ namespace iiMenu.Modules.Classes
         private const bool UseOwnShader = true;
         private const string OgPrefix = "OG_Rig ";
 
-        // Texture properties that are data, not colour, and are left alone
         private static readonly string[] DataWords = { "bump", "normal", "mask", "metal", "gloss", "smooth", "rough", "occlusion", "height", "parallax",
             "emission", "emissive", "noise", "lightmap", "shadow", "depth", "cube", "reflection", "ramp", "lut", "flow", "dissolve", "matcap", "spec",
             "dither", "blue", "vertex", "wind", "distort", "grab", "camera", "screen", "_mip", "sdf", "font", "data" };
 
-        // Matched against whole words of the property or keyword name (split on _ and capital letters)
         private static readonly string[] ZeroFloatNames = { "smoothness", "glossiness", "metallic", "specularhighlights", "environmentreflections",
             "glossyreflections", "reflectivity", "shininess", "specularintensity", "specularstrength", "rimintensity", "rimstrength", "rimamount",
             "fresnelintensity", "fresnelstrength", "sheenintensity", "clearcoat", "clearcoatmask", "reflectionstrength", "reflectionintensity" };
@@ -107,7 +101,6 @@ namespace iiMenu.Modules.Classes
             public readonly List<string> KeywordsOn = new List<string>();
         }
 
-        // Kept between turning it off and on, so rig textures are never destroyed and nothing the game copied can turn black
         private static readonly Dictionary<Texture, Texture> origOf = new Dictionary<Texture, Texture>();
         private static readonly Dictionary<Texture, Texture2D> keptFlat = new Dictionary<Texture, Texture2D>();
         private static readonly Dictionary<Texture, Texture2D> keptSoft = new Dictionary<Texture, Texture2D>();
@@ -269,8 +262,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // The body gets the OG fur, the face, hands and cosmetics get soft textures, and every rig material is made matte.
-        // Rig property blocks are checked again every scan, because the game keeps setting them.
         private void ScanRigs()
         {
             foreach (VRRig rig in FindObjectsByType<VRRig>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -318,7 +309,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Leaves out the menu, other mods' effects and UI
         private static bool Skip(Renderer renderer)
         {
             if (renderer.gameObject.layer == 5) return true;
@@ -358,7 +348,6 @@ namespace iiMenu.Modules.Classes
             return false;
         }
 
-        // The whole words of a property or keyword name: "_RimIntensity" becomes rim, intensity
         private static List<string> Tokens(string name)
         {
             List<string> list = new List<string>();
@@ -401,7 +390,6 @@ namespace iiMenu.Modules.Classes
             return false;
         }
 
-        // Shader and material name without " (Instance)": the same for a material and every copy the game makes of it
         private static string TemplateKey(Material material)
         {
             string name = material.name;
@@ -478,7 +466,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Some objects set their texture per object (a property block), which wins over the material, so those are swapped too
         private void ApplyBlock(Renderer renderer, int index, Material material, bool flat, bool rig)
         {
             long key = ((long)renderer.GetInstanceID() << 8) ^ index ^ (flat ? 1L << 62 : 0L);
@@ -488,7 +475,6 @@ namespace iiMenu.Modules.Classes
                 blockDone.Add(key);
             }
 
-            // A block for just this material slot, else the block for the whole renderer
             mpb.Clear();
             renderer.GetPropertyBlock(mpb, index);
 
@@ -540,7 +526,6 @@ namespace iiMenu.Modules.Classes
             else renderer.SetPropertyBlock(mpb);
         }
 
-        // Data textures stay, colour textures get a soft small copy (or the OG flat fur)
         private Texture Replacement(string property, Texture old, bool flat, bool rig)
         {
             if (HasWord(property, DataWords) || IsOwn(old)) return old;
@@ -554,7 +539,6 @@ namespace iiMenu.Modules.Classes
 
             if (rig)
             {
-                // Rigs get kept (never destroyed) textures, so a copy the game makes of them stays safe after turning off
                 if (texture2D == null) return old;
 
                 Texture2D soft = SoftCopy2D(texture2D, 0, curDiv);
@@ -565,8 +549,6 @@ namespace iiMenu.Modules.Classes
             return copy != null ? copy : old;
         }
 
-        // Keeps the mod's OG material on every slot of a rig body it can make one for. When the game swaps a material (tagged, infected,
-        // colour change, a new player in a reused rig) the new game material is written down and its OG version shown instead.
         private void UpdateBody(BodyRec body)
         {
             body.Rend.GetSharedMaterials(matBuf);
@@ -589,7 +571,6 @@ namespace iiMenu.Modules.Classes
 
                 if (IsOgName(current))
                 {
-                    // A copy of the mod's material (the game asked for renderer.material): show the mod's own again
                     if (info != null)
                     {
                         matBuf[slot] = info.Mat;
@@ -614,7 +595,6 @@ namespace iiMenu.Modules.Classes
                 }
                 else
                 {
-                    // Left to the game: at least soft textures and matte
                     curDiv = RigPartDownscale;
                     ApplyMaterial(current, false, true);
                     curDiv = Downscale;
@@ -667,8 +647,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // The game can set the body texture per player in a property block, which wins over any material.
-        // Those are pointed at the OG texture, and the off sweep puts the game's texture back through origOf.
         private void EnforceBlocks(BodyRec body)
         {
             if (!body.Rend.HasPropertyBlock()) return;
@@ -712,7 +690,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // The mod's OG version of a game body material: a plain matte material with the OG texture and the player's colour
         private OgInfo BuildOg(BodyRec body, Material original, int slot)
         {
             if (original.shader == null || SkipShader(original.shader.name) || original.renderQueue >= 2450) return null;
@@ -761,7 +738,6 @@ namespace iiMenu.Modules.Classes
                 return null;
             }
 
-            // Matte like 2021: no shine, no reflections, no bumps
             foreach (string name in new[] { "_Smoothness", "_Glossiness", "_GlossMapScale", "_Metallic", "_SpecularHighlights", "_EnvironmentReflections", "_GlossyReflections" })
             {
                 if (material.HasProperty(name))
@@ -792,8 +768,6 @@ namespace iiMenu.Modules.Classes
             };
         }
 
-        // The colour texture of a material: the usual names first, else the biggest colour texture. A per player texture in the
-        // property block wins, and texture arrays give their slice too.
         private Texture FindColorTexture(Material original, Renderer renderer, int slot, out string property, out int slice)
         {
             property = null;
@@ -923,7 +897,6 @@ namespace iiMenu.Modules.Classes
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
         }
 
-        // A plain, matte, lit shader for the pipeline the game uses, like the simple diffuse shading of 2021
         private static Shader OGShader()
         {
             if (ogShaderSearched) return ogShader;
@@ -942,7 +915,6 @@ namespace iiMenu.Modules.Classes
             return ogShader;
         }
 
-        // Puts the game's own materials back on every rig body
         private void RestoreBodies()
         {
             foreach (BodyRec body in bodies.Values)
@@ -982,8 +954,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Takes the shine off a material and writes everything down to put back. Only whole words count, and emission,
-        // base colour and textures are never touched.
         private void SimplifySurface(Material material)
         {
             if (surfDone.ContainsKey(material)) return;
@@ -1007,8 +977,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Smoothness, metallic, specular, rim, fresnel and reflection amounts go to 0, their colours to black, the normal, detail and
-        // rim keywords go off and the "no specular / no reflections" keywords on. record is null for the mod's own materials.
         private static void MatteCore(Material material, SurfRec record)
         {
             Shader shader = material.shader;
@@ -1065,13 +1033,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // The body texture rebuilt as OG fur, read back through a render texture so it works on textures the game does not let us read.
-        //  1. The fur colour is the most common hue, then the median colour of the pixels with that hue.
-        //  2. Every pixel is scored by hue distance and brightness ratio: same hue strands are fur, different hue or much darker or
-        //     brighter (face, eyes, chest) is marking.
-        //  3. The marking mask is cleaned (majority filter, tiny specks dropped, small holes filled).
-        //  4. Fur becomes one clean colour (pure neutral if grey, so the player's colour shows exactly) with a soft mottled grain.
-        //  5. Fur and markings are blended along a soft edge.
         private Texture2D FlatCopy(Texture source, int slice)
         {
             if (keptFlat.TryGetValue(source, out Texture2D cached) && cached != null) return cached;
@@ -1118,7 +1079,6 @@ namespace iiMenu.Modules.Classes
                 Color32[] pixels = texture.GetPixels32();
                 int total = pixels.Length;
 
-                // 1. fur colour
                 const int bins = 32;
                 int[] chromaHistogram = new int[bins * bins];
                 int[] pixelBin = new int[total];
@@ -1195,7 +1155,6 @@ namespace iiMenu.Modules.Classes
                 float furChromaR = furR / furSum, furChromaG = furG / furSum;
                 float furLuminance = Mathf.Max(0.02f, 0.299f * furR + 0.587f * furG + 0.114f * furB);
 
-                // 2. score every pixel
                 bool[] mark = new bool[total];
                 for (int index = 0; index < total; index++)
                 {
@@ -1217,7 +1176,6 @@ namespace iiMenu.Modules.Classes
                     mark[index] = Mathf.Max(hueScore, luminanceScore) > 1f;
                 }
 
-                // 3. clean the mask
                 mark = Majority(mark, width, height, 1);
                 mark = Majority(mark, width, height, 1);
 
@@ -1225,7 +1183,6 @@ namespace iiMenu.Modules.Classes
                 RemoveIslands(mark, width, height, true, minIsland);
                 RemoveIslands(mark, width, height, false, minIsland * 2);
 
-                // 4. fur colour
                 float top = Mathf.Max(furR, Mathf.Max(furG, furB)), low = Mathf.Min(furR, Mathf.Min(furG, furB));
                 float saturation = top > 0.01f ? (top - low) / top : 0f;
 
@@ -1240,8 +1197,6 @@ namespace iiMenu.Modules.Classes
 
                 float[] soft = SoftMask(mark, width, height);
 
-                // The original brightness relative to the fur, blurred twice so only the soft mottling is left. This is what stops
-                // the body being one plain solid colour.
                 float[] grain = new float[total];
                 for (int index = 0; index < total; index++)
                 {
@@ -1250,7 +1205,6 @@ namespace iiMenu.Modules.Classes
                 }
                 grain = BlurFloat(BlurFloat(grain, width, height), width, height);
 
-                // 5. blend
                 Color32[] output = new Color32[total];
                 for (int index = 0; index < total; index++)
                 {
@@ -1294,7 +1248,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // One slice of a texture array as a normal render texture. The caller releases it.
         private static RenderTexture SliceToRT(Texture source, int slice)
         {
             if (source is Texture2DArray array)
@@ -1305,7 +1258,6 @@ namespace iiMenu.Modules.Classes
             return target;
         }
 
-        // A pixel becomes what most pixels in the square around it are, which removes thin strands
         private static bool[] Majority(bool[] source, int width, int height, int radius)
         {
             int[] sums = new int[(width + 1) * (height + 1)];
@@ -1337,7 +1289,6 @@ namespace iiMenu.Modules.Classes
             return result;
         }
 
-        // Finds every connected patch of "value" pixels and flips the ones smaller than minSize
         private static void RemoveIslands(bool[] mask, int width, int height, bool value, int minSize)
         {
             int total = mask.Length;
@@ -1373,7 +1324,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // The mask as 0..1 with a soft 1 pixel edge, so fur and markings meet smoothly instead of in jagged steps
         private static float[] SoftMask(bool[] mask, int width, int height)
         {
             float[] result = new float[mask.Length];
@@ -1445,8 +1395,6 @@ namespace iiMenu.Modules.Classes
             return 255;
         }
 
-        // Halves the texture again and again (each step averages 2x2 pixels), which is a proper box filter. A single big jump only
-        // reads a few of the pixels and leaves noise and shimmer. The caller releases the result.
         private static RenderTexture BlitDown(Texture source, int width, int height)
         {
             int currentWidth = source.width, currentHeight = source.height;
@@ -1479,8 +1427,6 @@ namespace iiMenu.Modules.Classes
             return final;
         }
 
-        // A soft, small copy for rigs as a normal texture (not a render texture) so it never loses its pixels and can be kept alive
-        // after turning off. Reused when the mod is turned on again.
         private Texture2D SoftCopy2D(Texture source, int slice, int divisor)
         {
             if (keptSoft.TryGetValue(source, out Texture2D cached) && cached != null) return cached;
@@ -1543,7 +1489,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // A small, crisp copy of a map texture, drawn on the graphics card so it works on textures the game does not let us read
         private RenderTexture SmallCopy(Texture source)
         {
             if (copies.TryGetValue(source, out RenderTexture target) && target != null && target.IsCreated()) return target;
@@ -1619,8 +1564,6 @@ namespace iiMenu.Modules.Classes
             return target;
         }
 
-        // OG colour grade (saturation, contrast, brightness) done on the CPU so no custom shader is needed, and only on copies up to
-        // about 1 million pixels so a big texture never freezes the game
         private static void GradeInPlace(RenderTexture target)
         {
             RenderTexture before = RenderTexture.active;
@@ -1677,7 +1620,6 @@ namespace iiMenu.Modules.Classes
             return any;
         }
 
-        // Puts the game's texture back wherever one of ours is in a renderer's property blocks (whole renderer and every slot)
         private static void RestoreRendererBlocks(Renderer renderer, MaterialPropertyBlock block)
         {
             if (renderer == null || !renderer.HasPropertyBlock()) return;
@@ -1718,7 +1660,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Every rig in the room, now. Used by the short clean up after turning off, which catches textures the game copies back from a cache.
         public static void RestoreRigsNow(MaterialPropertyBlock block, List<Renderer> buffer)
         {
             if (origOf.Count == 0) return;
@@ -1746,7 +1687,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Puts the original shine values back on a copy the game made of a material while it was matte
         private static void ApplySurfaceTemplate(Material material, SurfRec template)
         {
             for (int index = 0; index < template.FloatProps.Count; index++)
@@ -1775,7 +1715,6 @@ namespace iiMenu.Modules.Classes
             Camera.onPreCull -= OnCamPre;
             RenderPipelineManager.beginCameraRendering -= OnSrpBegin;
 
-            // The game's own body materials go back on every rig
             RestoreBodies();
 
             foreach (MatRec record in done.Values)
@@ -1807,7 +1746,6 @@ namespace iiMenu.Modules.Classes
                 catch { }
             }
 
-            // Every material in the game: copies made while the mod was on still carry our textures and matte values
             try
             {
                 foreach (Material material in Resources.FindObjectsOfTypeAll<Material>())
@@ -1832,7 +1770,6 @@ namespace iiMenu.Modules.Classes
                 Logs.LogWarning($"OG Textures: material sweep failed ({exc.Message})");
             }
 
-            // Every renderer's property blocks
             try
             {
                 foreach (Renderer renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -1859,7 +1796,6 @@ namespace iiMenu.Modules.Classes
             }
             ogMats.Clear();
 
-            // Map copies are destroyed since nothing points at them now. Rig textures are kept, so anything the game cached stays drawable.
             foreach (RenderTexture copy in copies.Values)
             {
                 if (copy == null) continue;
@@ -1873,7 +1809,6 @@ namespace iiMenu.Modules.Classes
             if (ambientApplied)
                 RenderSettings.ambientIntensity = oldAmbient;
 
-            // A short clean up keeps putting rigs back for a few seconds, since the game may copy a cached texture back
             if (quitting || origOf.Count == 0) return;
 
             try
@@ -1885,7 +1820,6 @@ namespace iiMenu.Modules.Classes
         }
     }
 
-    // Runs for a few seconds after OG Textures is turned off and keeps putting the game's own textures back on every rig
     public class OGTexturesRestorer : MonoBehaviour
     {
         public float Until;

@@ -32,8 +32,6 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    // Every rig blooms in its own colour, only on the local screen. Four additive layers (aura behind the rig, haze, core and
-    // streak over the scene), coloured light pools on nearby surfaces and smoother rig textures. Everything is put back on destroy.
     [DefaultExecutionOrder(32000)]
     public class RigGlowDriver : MonoBehaviour
     {
@@ -117,7 +115,6 @@ namespace iiMenu.Modules.Classes
             public float Alpha;
         }
 
-        // One light: the body, or one hand
         private sealed class Emitter
         {
             public readonly bool IsHand;
@@ -290,7 +287,6 @@ namespace iiMenu.Modules.Classes
 
         private static readonly Vector3[] FanDirs = MakeFan();
 
-        // Straight down, straight up and 12 more directions spread evenly over the sphere
         private static Vector3[] MakeFan()
         {
             Vector3[] directions = new Vector3[FanCount];
@@ -427,7 +423,6 @@ namespace iiMenu.Modules.Classes
             MakeRendererObject("RigGlow_Pools", transform, glowMesh, glowMat);
         }
 
-        // White with the brightness in alpha: a tight core and a wide tail, faded to zero before the border so there is never an edge
         private static Texture2D MakeSoftTexture(int size, float core, float tail)
         {
             Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -550,7 +545,6 @@ namespace iiMenu.Modules.Classes
                 if (index >= MaxRigs) break;
                 int slot = index++;
 
-                // Body bounds move when arms swing, so follow them smoothly. Jumps (reused rig, teleport) snap.
                 Vector3 raw = BodyCenter(pose);
                 if (!pose.CenterValid || (raw - pose.Center).sqrMagnitude > TeleportDistance * TeleportDistance)
                 {
@@ -623,7 +617,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Your own hands follow exactly, other players' hands are smoothed a touch
         private void UpdateHandEmitter(RigPose pose, int emitterIndex, Transform hand, float dt)
         {
             Emitter emitter = pose.Em[emitterIndex];
@@ -726,7 +719,6 @@ namespace iiMenu.Modules.Classes
                 float far = 1f - Mathf.SmoothStep(0f, 1f, (distance - 25f) / 20f);
                 target = near * far;
 
-                // Haze and core are drawn over everything, so check for walls in the way. The ray stops a bit short of the light.
                 if (target > 0f)
                 {
                     Vector3 end = center - toLight / distance * 0.08f;
@@ -764,12 +756,10 @@ namespace iiMenu.Modules.Classes
             Color color = pose.Color;
             Color hot = pose.Infected ? LavaHot : Color.Lerp(color, Color.white, CoreWhite * Mathf.Clamp01(pose.GlowScale));
 
-            // Aura sits behind the rig so the body covers its middle and only the soft rim shows
             float behind = HaloBehind * (emitter.IsHand ? 0.45f : 1f);
             float aura = AuraSize * scale;
             layers[0].Set(id, center + direction * behind, right * aura, up * aura, color, AuraStrength * visibility);
 
-            // Haze, core and streak sit on the line to the light just in front of the camera, scaled to match, so they draw over everything
             float shrink = OverlayDistance / distance;
             Vector3 overlay = cameraPosition + direction * OverlayDistance;
 
@@ -793,7 +783,6 @@ namespace iiMenu.Modules.Classes
             return normal.z >= 0f ? 4 : 5;
         }
 
-        // Every ray hitting the same side of a surface blends into one pool, so a hand next to a wall makes one smooth patch
         private void UpdatePools(Job job, float dt)
         {
             Emitter emitter = job.E;
@@ -960,7 +949,6 @@ namespace iiMenu.Modules.Classes
             catch { return false; }
         }
 
-        // A colourless dark rig has no hue to brighten (it would turn white), so it gets a dim cool glow instead
         private static Color ReadColor(RigPose pose, out bool dark)
         {
             dark = false;
@@ -1023,7 +1011,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        // Only the anisotropic level is raised, and only on textures that are already smooth
         private void ApplyMaterial(Material material)
         {
             Shader shader = material.shader;

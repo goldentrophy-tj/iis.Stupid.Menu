@@ -31,6 +31,9 @@ namespace iiMenu.Patches.Netcode
         {
             public static bool Prefix(string roomName, RoomConfig opts, int regionIndex = -1)
             {
+                if (Manager.GetIndex("Anti Link").enabled)
+                    iiMenu.Modules.Categories.Safety.ApplyAntiLink();
+
                 if (Manager.GetIndex("Unlock Fan Club Subscription").enabled)
                 {
                     if (opts.MaxPlayers == 20)

@@ -220,6 +220,7 @@ namespace iiMenu.Libraries.Networking
         {
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += OnJoinRoom;
             ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer += OnLeaveRoom;
+            ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer += Safety.RevertAntiLink;
             ManagerRegistry.NetworkSystem.OnMasterClientSwitchedEvent += OnMasterClientSwitch;
 
             ManagerRegistry.NetworkSystem.OnPlayerJoined += OnPlayerJoin;
@@ -230,6 +231,7 @@ namespace iiMenu.Libraries.Networking
         {
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent -= OnJoinRoom;
             ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer -= OnLeaveRoom;
+            ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer -= Safety.RevertAntiLink;
 
             ManagerRegistry.NetworkSystem.OnPlayerJoined -= OnPlayerJoin;
             ManagerRegistry.NetworkSystem.OnPlayerLeft -= OnPlayerLeave;
