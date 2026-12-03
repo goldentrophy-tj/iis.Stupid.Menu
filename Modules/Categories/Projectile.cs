@@ -40,7 +40,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using WebSocketSharp;
 using static iiMenu.Core.Security;
+using static iiMenu.Extensions.CallLimiters;
 using static iiMenu.Extensions.GameObj;
+using static iiMenu.Extensions.PhotonViews;
 using static iiMenu.Extensions.Players;
 using static iiMenu.Extensions.Random;
 using static iiMenu.Frontend.Settings;
@@ -90,6 +92,7 @@ namespace iiMenu.Modules.Categories
         public static readonly string[] ShootStrengthNames = { "Slow", "Medium", "Fast", "Ultra Fast", "Instant" };
         public static float projDebounce;
         public static float projDebounceType = -1f;
+        private static float nextProjectileTime;
 
         public static int projDebounceIndex = -1;
 
@@ -368,7 +371,7 @@ namespace iiMenu.Modules.Categories
                                 ManagerRegistry.NetworkSystem.ServerTimestamp,
                                 (byte)0,
                                 projectileSendData.ToArray()
-                            }, options, SendOptions.SendReliable);
+                            }, options, SendOptions.SendUnreliable);
                             RPCProtection();
                         }
                     }
@@ -378,10 +381,12 @@ namespace iiMenu.Modules.Categories
         }
         static IEnumerator ProjectileWatcher()
         {
-            while (Time.frameCount < projectileFrameSent + 5)
+            int frameAtStart = projectileFrameSent;
+            while (Time.frameCount < frameAtStart + 5)
                 yield return null;
 
-            ClearNetworkedProjectile(serialize: true);
+            if (projectileFrameSent == frameAtStart)
+                ClearNetworkedProjectile(serialize: true);
             ProjectileWatcherCoroutine = null;
         }
 
@@ -1084,9 +1089,25 @@ namespace iiMenu.Modules.Categories
         private static readonly string[] lagProjectiles = { "Popcorn Ball" };
         private static readonly string[] crashProjectiles = { "Popcorn Ball", "Mashed Potato" };
 
+        private static bool ProjectileDelayReady()
+        {
+            if (friendSided || clientSided)
+                return true;
+
+            if (Time.time < nextProjectileTime)
+                return false;
+
+            float delay = projDebounceType != -1f
+                ? projDebounceType
+                : References.LocalRig.fxSettings.GetShadowDelay((int)FXType.Projectile);
+
+            nextProjectileTime = Time.time + delay;
+            return true;
+        }
+
         private static void SendProjectileTarget(object target, params string[] projectiles)
         {
-            if (!Networking.InRoom)
+            if (!Networking.InRoom || !ProjectileDelayReady())
                 return;
 
             RaiseEventOptions options = target is NetPlayer player

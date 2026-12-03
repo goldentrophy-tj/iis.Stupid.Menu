@@ -91,5 +91,9 @@ namespace iiMenu.Extensions
             if (limiter == null) return;
             shadows.Remove(limiter);
         }
+
+        public static float GetShadowDelay(this FXSystemSettings settings, int index) =>
+            shadows.GetValue(settings.GetCallLimiter(index), limiter => limiter.Clone())
+                .GetDelay(settings.GetCallLimitType(index).UseNetWorkTime);
     }
 }
