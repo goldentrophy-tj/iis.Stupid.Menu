@@ -32,7 +32,6 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static iiMenu.Extensions.Colors;
 using static iiMenu.Extensions.Strings;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Resources.Fonts;

@@ -19,8 +19,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 using iiMenu.Core;
-using iiMenu.Extensions;
-using iiMenu.Frontend;
 using iiMenu.Libraries.Core;
 using iiMenu.Modules;
 using System;
@@ -36,7 +34,6 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 using static iiMenu.Frontend.Prompts;
-using static iiMenu.Frontend.Keyboard;
 using Logs = iiMenu.Core.Logs;
 
 namespace iiMenu.Libraries.Networking

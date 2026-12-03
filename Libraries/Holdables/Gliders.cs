@@ -24,7 +24,6 @@ using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Modules.Classes;
 using System;
-using System.Linq;
 using UnityEngine;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Extensions.Players;

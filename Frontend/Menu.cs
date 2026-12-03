@@ -49,7 +49,6 @@ using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
 using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
 using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
 using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
-using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
 using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
 using Season = iiMenu.Frontend.Classes.Season;

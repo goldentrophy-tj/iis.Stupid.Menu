@@ -41,7 +41,6 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Valve.Newtonsoft.Json;
 using static iiMenu.Frontend.Settings;
-using static iiMenu.Modules.Categories.Settings;
 
 namespace iiMenu.Libraries.Networking
 {

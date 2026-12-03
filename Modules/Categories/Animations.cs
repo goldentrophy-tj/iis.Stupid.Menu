@@ -31,9 +31,6 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.XR;
 using Logs = iiMenu.Core.Logs;
-using Manager = iiMenu.Modules.Manager;
-using Module = iiMenu.Modules.Module;
-using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Categories
 {

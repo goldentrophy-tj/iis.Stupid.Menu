@@ -33,7 +33,6 @@ using System.Reflection;
 using static iiMenu.Core.Security;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Libraries.Core.Files;
-using static iiMenu.Modules.Manager;
 using Module = iiMenu.Modules.Module;
 
 namespace iiMenu.Libraries.Core

@@ -44,7 +44,6 @@ using static iiMenu.Libraries.Audio.Sounds;
 using static iiMenu.Libraries.Controls.Controllers;
 using static iiMenu.Libraries.Networking.LocalPlayer;
 using static iiMenu.Libraries.Networking.Serialization;
-using static PhotonSignal;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 using Microphone = iiMenu.Modules.Categories.Sound.Microphone;
 using Random = UnityEngine.Random;

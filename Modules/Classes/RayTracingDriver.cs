@@ -26,11 +26,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Unity.Collections;
-using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
-using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {

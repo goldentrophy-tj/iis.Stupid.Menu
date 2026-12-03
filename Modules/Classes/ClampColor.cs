@@ -19,7 +19,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using iiMenu.Core;
 using iiMenu.Frontend.Colors;
 using UnityEngine;
 

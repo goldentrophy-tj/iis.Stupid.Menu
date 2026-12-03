@@ -25,7 +25,6 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Events;
-using System.Linq;
 using UnityEngine;
 using static iiMenu.Extensions.Players;
 using static iiMenu.Extensions.Random;
