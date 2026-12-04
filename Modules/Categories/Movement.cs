@@ -364,6 +364,12 @@ namespace iiMenu.Modules.Categories
         private static Vector3 walkPos;
         private static Vector3 walkNormal;
 
+        public static int wallHelperStrengthIndex = 3;
+        private static float wallHelperStrength = 0.8f;
+        public static readonly float[] WallHelperStrengthAmounts = { 0.2f, 0.4f, 0.6f, 0.8f, 0.95f, 1f };
+        public static readonly string[] WallHelperStrengthNames = { "20%", "40%", "60%", "80%", "95%", "100%" };
+        public static void ApplyWallHelperStrength(int index) => wallHelperStrength = WallHelperStrengthAmounts[index];
+
         public static int wallWalkStrengthIndex = 2;
         private static float wallWalkStrength = 9.81f;
 
@@ -2675,7 +2681,7 @@ namespace iiMenu.Modules.Categories
 
             float pushOff = Vector3.Dot(velocity, wallHelperNormal);
             if (pushOff > 0f)
-                velocity -= wallHelperNormal * pushOff * 0.95f;
+                velocity -= wallHelperNormal * pushOff * wallHelperStrength;
 
             if (boost)
                 velocity.y *= 1.5f;

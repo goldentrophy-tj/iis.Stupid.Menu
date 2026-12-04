@@ -5964,6 +5964,7 @@ exit 0";
                 Fun.soundboardSpeedIndex.ToString(),
                 Sounds.DefaultSoundpack,
                 Soundboard.disableLocalSoundboard.ToString(),
+                Movement.wallHelperStrengthIndex.ToString(),
             };
 
             string settingstext = string.Join(seperator, settings);
@@ -6260,6 +6261,9 @@ exit 0";
                 RestoreNamedCycle("Change Menu Soundpack", data[71]);
 
                 Soundboard.disableLocalSoundboard = bool.Parse(data[72]);
+
+                Movement.wallHelperStrengthIndex = int.Parse(data[73]);
+                RestoreCycle("Change Wall Helper Strength", Movement.wallHelperStrengthIndex);
             }
             catch (Exception e) { Logs.Log("Save file out of date: " + e); }
 

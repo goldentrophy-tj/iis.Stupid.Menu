@@ -145,7 +145,7 @@ namespace iiMenu.Extensions
                     { ShowCreated = true }
                 }, delegate (GetPlayerProfileResult result)
             {
-                string creationDate = result.PlayerProfile.Created.Value.ToString(format);
+                string creationDate = result.PlayerProfile?.Created?.ToString(format) ?? "Unknown";
                 creationDateCache[userId] = creationDate;
 
                 onTranslated?.Invoke(creationDate);

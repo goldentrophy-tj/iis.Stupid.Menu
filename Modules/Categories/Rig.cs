@@ -778,8 +778,12 @@ namespace iiMenu.Modules.Categories
 
             FixRigHandRotation();
         }
-        public static void StareAtNearby() =>
-            References.LocalRig.head.rigTarget.LookAt(GetClosestVRRig().headMesh.transform.position);
+        public static void StareAtNearby()
+        {
+            VRRig closest = GetClosestVRRig();
+            if (closest != null)
+                References.LocalRig.head.rigTarget.LookAt(closest.headMesh.transform.position);
+        }
         public static void StareAtTarget() =>
             References.LocalRig.head.rigTarget.LookAt(lockTarget.headMesh.transform.position);
         public static void StareAtGun()
@@ -819,7 +823,13 @@ namespace iiMenu.Modules.Categories
                 Quaternion headRotArchive = References.LocalRig.head.rigTarget.transform.rotation;
                 foreach (NetPlayer Player in ManagerRegistry.NetworkSystem.PlayerListOthers)
                 {
-                    References.LocalRig.head.rigTarget.transform.rotation = Quaternion.LookRotation(Vector3.Normalize(GetVRRigFromPlayer(Player).headMesh.transform.position));
+                    VRRig targetRig = GetVRRigFromPlayer(Player);
+                    if (targetRig == null)
+                        continue;
+
+                    Vector3 toTarget = targetRig.headMesh.transform.position - References.LocalRig.head.rigTarget.transform.position;
+                    if (toTarget.sqrMagnitude > 0.0001f)
+                        References.LocalRig.head.rigTarget.transform.rotation = Quaternion.LookRotation(toTarget);
                     SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { Player.ActorNumber } });
                 }
 
