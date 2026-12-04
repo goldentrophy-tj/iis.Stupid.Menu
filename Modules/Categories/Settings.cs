@@ -3192,16 +3192,20 @@ namespace iiMenu.Modules.Categories
                 {
                     NetPlayer player = ManagerRegistry.NetworkSystem.PlayerListOthers[i];
                     string playerColor = "#ffffff";
+                    string mapTag = "";
                     try
                     {
-                        playerColor = $"#{ColorToHex(GetVRRigFromPlayer(player).playerColor)}";
+                        VRRig rig = GetVRRigFromPlayer(player);
+                        playerColor = $"#{ColorToHex(rig.playerColor)}";
+                        if (rig.zoneEntity.currentZone != References.LocalRig.zoneEntity.currentZone)
+                            mapTag = " " + Bracket("cyan", Movement.GetRigMapName(rig));
                     }
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
 
                     buttons.Add(new Module
                     {
                         name = $"PlayerButton{i}",
-                        displayName = $"<color={playerColor}>" + player.NickName + "</color>",
+                        displayName = $"<color={playerColor}>" + player.NickName + "</color>" + mapTag,
                         method = () => NavigatePlayer(player),
                         isTogglable = false,
                         toolTip = $"See information on the player {player.NickName}.",

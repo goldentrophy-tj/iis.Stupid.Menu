@@ -876,7 +876,9 @@ namespace iiMenu.Modules.Categories
             { "LBADE.", "Finger Painter" },
             { "LBAGS.", "Illustrator" },
             { "LMAPY.", "Forest Guide" },
-            { "LBANI.", "AA Creator" }
+            { "LBANI.", "AA Creator" },
+            { "LBARJ.", "GT Winner" },
+            { "LMAWP.", "Gold Lemming" }
         };
 
         private static readonly Dictionary<VRRig, GameObject> cosmeticNameTags = new Dictionary<VRRig, GameObject>();
@@ -4019,7 +4021,9 @@ namespace iiMenu.Modules.Categories
                 ("LMAPY.", "forestguide"),
                 ("LBADE.", "fingerpainter"),
                 ("LBAGS.", "illustrator"),
-                ("LBANI.", "aa")
+                ("LBANI.", "aa"),
+                ("LBARJ.", "gtwinner"),
+                ("LMAWP.", "goldlemming")
             };
 
             foreach (VRRig vrrig in Players.ActiveRigs)

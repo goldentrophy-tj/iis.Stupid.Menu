@@ -2713,7 +2713,73 @@ namespace iiMenu.Modules.Categories
             References.Rigidbody.linearVelocity = Vector3.zero;
         }
 
-        public static void TeleportToPlayer(NetPlayer plr) => TeleportPlayer(GetVRRigFromPlayer(plr).headMesh.transform.position);
+        private static readonly Dictionary<long, string> customMapNames = new Dictionary<long, string>();
+
+        private static async void FetchCustomMapName(long id)
+        {
+            customMapNames[id] = null;
+            try
+            {
+                var (_, mod) = await ModIOManager.GetMod(new Modio.Mods.ModId(id));
+                if (mod != null)
+                    customMapNames[id] = mod.Name;
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        public static string GetRigMapName(VRRig rig)
+        {
+            GTZone zone = rig.zoneEntity.currentZone;
+            if (zone == GTZone.customMaps)
+            {
+                long id = GorillaTagScripts.VirtualStumpCustomMaps.CustomMapManager.GetRoomMapId()._id;
+                if (id > 0)
+                {
+                    if (!customMapNames.TryGetValue(id, out string name))
+                        FetchCustomMapName(id);
+                    else if (!string.IsNullOrEmpty(name))
+                        return name;
+                }
+            }
+
+            foreach (KeyValuePair<string, GTZone> entry in mapData)
+                if (entry.Value == zone)
+                    return entry.Key;
+
+            return zone.ToString();
+        }
+
+        public static void TeleportToPlayer(NetPlayer plr)
+        {
+            VRRig rig = GetVRRigFromPlayer(plr);
+            GTZone zone = rig.zoneEntity.currentZone;
+
+            if (zone == GTZone.none || zone == References.LocalRig.zoneEntity.currentZone)
+                TeleportPlayer(rig.headMesh.transform.position);
+            else
+                Coroutines.RunCoroutine(TeleportToPlayerMap(rig, zone));
+        }
+
+        private static IEnumerator TeleportToPlayerMap(VRRig rig, GTZone zone)
+        {
+            if (zone == GTZone.customMaps)
+            {
+                var id = GorillaTagScripts.VirtualStumpCustomMaps.CustomMapManager.GetRoomMapId();
+                if (id._id > 0 && !CustomMapLoader.IsMapLoaded(id))
+                {
+                    var load = GorillaTagScripts.VirtualStumpCustomMaps.CustomMapManager.LoadMap(id);
+                    while (!load.IsCompleted)
+                        yield return null;
+                }
+            }
+            else
+                TeleportToMap(zone);
+
+            yield return new WaitForSeconds(1f);
+
+            if (rig != null)
+                TeleportPlayer(rig.headMesh.transform.position);
+        }
 
         public static void ExitTeleportToMap()
         {
