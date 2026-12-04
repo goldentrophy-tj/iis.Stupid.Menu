@@ -397,11 +397,11 @@ namespace iiMenu.Modules.Categories
 
         public static readonly string[] ScrewedRoomNames =
         {
-            "<size=999><color=#ff8000>MENU</color></size>",
+            $"<size=999><color=#ff8000>{menuName}</color></size>",
             "<size=999><sprite index=1></size>",
             "<size=999><sprite index=2></size>",
-            "<size=999><b>MENU</b></size>",
-            "<size=999><color=#ff0000>M</color><color=#ff8000>E</color><color=#ffff00>N</color><color=#00ff00>U</color></size>",
+            $"<size=999><b>{menuName}</b></size>",
+            "<size=999><color=#ff0000>I</color><color=#ff8000>I</color><color=#ffff00>D</color><color=#00ff00>K</color>^2</size>",
             "<size=999><sprite index=1><sprite index=2><sprite index=3><sprite index=4><sprite index=5><sprite index=6><sprite index=7><sprite index=8><sprite index=9><sprite index=10><sprite index=11><sprite index=12><sprite index=13><sprite index=14><sprite index=15><sprite index=16></size>"
         };
 
