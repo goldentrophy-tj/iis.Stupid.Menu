@@ -2641,6 +2641,53 @@ namespace iiMenu.Modules.Categories
                     References.Rigidbody.AddForce(Ray.normal * power, ForceMode.Acceleration);
             }
         }
+        private static bool wallHelperWasTouching;
+        private static bool wallHelperActive;
+        private static bool wallHelperTriggerHeld;
+        private static Vector3 wallHelperNormal;
+
+        public static void WallHelper()
+        {
+            bool touching = References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false);
+            bool gripping = leftGrab || rightGrab;
+            bool triggerPressed = leftTriggerPressed || rightTriggerPressed;
+
+            if (touching)
+                wallHelperNormal = References.Player.lastHitInfoHand.normal;
+
+            bool released = wallHelperWasTouching && !touching && gripping;
+            wallHelperWasTouching = touching;
+
+            if (released)
+                wallHelperActive = true;
+            else if (touching || !gripping)
+                wallHelperActive = false;
+
+            bool boost = released ? triggerPressed : triggerPressed && !wallHelperTriggerHeld;
+            wallHelperTriggerHeld = triggerPressed;
+
+            if (!wallHelperActive)
+                return;
+
+            Vector3 velocity = References.Rigidbody.linearVelocity;
+
+            float pushOff = Vector3.Dot(velocity, wallHelperNormal);
+            if (pushOff > 0f)
+                velocity -= wallHelperNormal * pushOff * 0.95f;
+
+            if (boost)
+                velocity.y *= 1.5f;
+
+            float maxSpeed = References.Player.maxJumpSpeed * References.Player.scale;
+            if (velocity.magnitude > maxSpeed)
+                velocity = velocity.normalized * maxSpeed;
+
+            References.Rigidbody.linearVelocity = velocity;
+        }
+
+        public static void DisableWallHelper() =>
+            wallHelperWasTouching = wallHelperActive = wallHelperTriggerHeld = false;
+
         public static void SpiderWalk()
         {
             if (References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false))

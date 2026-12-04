@@ -77,6 +77,7 @@ namespace iiMenu.Modules
         public bool legacy;
         public bool legal;
         public bool master;
+        public bool clientSided;
 
         public string customBind;
         public string rebindKey;

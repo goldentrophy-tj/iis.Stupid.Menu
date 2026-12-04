@@ -189,6 +189,13 @@ namespace iiMenu.Frontend
             if (isOpen)
                 Plugins.ExecuteOnGUI();
         }
+        public static void SyncMenuModes(bool onPC)
+        {
+            joystickMenu = Controllers.GamepadActive || (!onPC && Manager.GetIndex("Joystick Menu")?.enabled == true);
+            watchMenu = !onPC && Manager.GetIndex("Watch Menu")?.enabled == true;
+            physicalMenu = !onPC && Manager.GetIndex("Physical Menu")?.enabled == true;
+        }
+
         public static void PositionMenuOnPC(bool isKeyboardCondition)
         {
             if (isKeyboardCondition)
@@ -203,14 +210,6 @@ namespace iiMenu.Frontend
                         if (!XRSettings.isDeviceActive)
                             ManagerRegistry.PrivateUIRoom.ToggleLevelVisibility(true);
 
-                        if (joystickMenu)
-                            Manager.Toggle("Joystick Menu");
-
-                        if (watchMenu)
-                            Manager.Toggle("Watch Menu");
-
-                        if (physicalMenu)
-                            Manager.Toggle("Physical Menu");
                     }
                     catch (System.Exception e)
                     {

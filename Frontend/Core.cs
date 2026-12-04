@@ -123,6 +123,8 @@ namespace iiMenu.Frontend
                     isKeyboardCondition = toggleButtonActive && keyboardWithToggleButton;
                 }
 
+                UI.SyncMenuModes(isKeyboardCondition);
+
                 buttonCondition |= isKeyboardCondition;
                 buttonCondition |= inTextInput;
                 buttonCondition &= !Lockdown;

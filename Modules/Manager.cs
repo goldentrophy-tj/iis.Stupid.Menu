@@ -175,6 +175,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "One Handed Menu", enableMethod =() => oneHand = true, disableMethod =() => oneHand = false, toolTip = "Makes the menu open in front of you, so you can use it with one hand.", legal = true},
                 new Module { name = "Joystick Menu", enableMethod =() => joystickMenu = true, disableMethod = Modules.Categories.Settings.JoystickMenuOff, toolTip = "Makes the menu into something like Colossal, click your joysticks to open, joysticks to move between mods and pages, and click your left joystick to toggle a mod.", legal = true},
+                new Module { name = "Gamepad Support", toolTip = "Lets you use a controller (Xbox, PlayStation, Steam Deck and others) with the menu and mods. The menu works like Joystick Menu: click the right stick to open, use the left stick or d-pad to move, click the left stick to toggle, and hold the left trigger while toggling to decrease. Face buttons, triggers, bumpers and stick clicks act as the matching VR controller buttons.", legal = true},
                 new Module { name = "Physical Menu", enableMethod = Modules.Categories.Settings.PhysicalMenuOn, disableMethod = Modules.Categories.Settings.PhysicalMenuOff, toolTip = "Freezes the menu in world space.", legal = true},
                 new Module { name = "Bark Menu", enableMethod =() => barkMenu = true, disableMethod =() => barkMenu = false, toolTip = "Allows you to spawn the menu similar to bark by banging on your chest.", legal = true},
                 new Module { name = "Wrist Menu", enableMethod =() => wristMenu = true, disableMethod =() => wristMenu = false, toolTip = "Turns the menu into a weird wrist watch, click your hand to open it.", legal = true},
@@ -868,6 +869,7 @@ namespace iiMenu.Modules
 
                 new Module { name = $"Wall Walk {Bracket("green", "G")}", postMethod = Movement.WallWalk, toolTip = "Makes you get brought towards any wall you touch when holding <color=green>grip</color>.", settings = "Change Wall Walk Strength"},
                 new Module { name = $"Legitimate Wall Walk {Bracket("green", "G")}", method = Movement.LegitimateWallWalk, toolTip = "Makes you get brought towards any wall you touch when holding <color=green>grip</color>, but less noticable.", settings = "Change Wall Walk Strength"},
+                new Module { name = $"Wall Helper {Bracket("green", "G")}", method = Movement.WallHelper, disableMethod = Movement.DisableWallHelper, toolTip = "When you let go of a surface while holding <color=green>grip</color>, cancels the velocity that would push you off of it so you can keep walking along the wall. Hold <color=green>trigger</color> to boost your vertical speed by 1.5x, up to your maximum speed."},
                 new Module { name = "Spider Walk", aliases = new[] { "Spider Monke", "Spider Monkey" }, method = Movement.SpiderWalk, disableMethod = Movement.UnflipCharacter, toolTip = "Makes your gravity and character towards any wall you touch. This may cause motion sickness."},
 
                 new Module { name = "Walk Simulator", enableMethod = Movement.EnableWalkSimulator, method = Movement.WalkSimulator, disableMethod = Movement.DisableWalkSimulator, toolTip = "Looks around like <color=green>WASD Fly</color> but walks with <color=green>WASD</color> like the self bot, with your hands held out in front of you. <color=green>Space</color> jumps, <color=green>Shift</color> sprints and <color=green>left click</color> grips."},
@@ -1737,7 +1739,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Custom Virtual Stump Video", enableMethod = Fun.CustomVirtualStumpVideo, disableMethod = Fun.DisableCustomVirtualStumpVideo, toolTip = "Plays a video by the virtual stump VR headset in stump."},
 
-                new Module { name = "Slingshot Self", enableMethod =() => Fun.SlingshotSelf(), disableMethod =() => Fun.SlingshotSelf(false), toolTip = "Gives you a client sided slingshot."},
+                new Module { name = "Slingshot Self", clientSided = true, enableMethod =() => Fun.SlingshotSelf(), disableMethod =() => Fun.SlingshotSelf(false), toolTip = "Gives you a client sided slingshot."},
                 new Module { name = "Angry Birds", enableMethod =() => ProjectileLaunch.enabled = true, method = Fun.AngryBirdsSounds, disableMethod =() => ProjectileLaunch.enabled = false, toolTip = "Flings you in whatever direction your slingshot's projectiles are heading."},
 
                 new Module { name = "Projectile Range", method = Fun.ProjectileRange, toolTip = "Increases the hitbox scale of your projectiles."},
@@ -1974,13 +1976,13 @@ namespace iiMenu.Modules
                 new Module { name = "Destroy Red Flower", method =() => Flowers.DestroyObject("RedFlowerThrowable"), toolTip = "Sends the red flower to hell." },
                 new Module { name = "Destroy Green Flower", method =() => Flowers.DestroyObject("GreenFlowerThrowable"), toolTip = "Sends the green flower to hell." },
 
-                new Module { name = "Purple Flower Size Changer", method =() => Flowers.ObjectSizeChanger("PurpleFlowerThrowable"), toolTip = "Changes the purple flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
-                new Module { name = "Yellow Flower Size Changer", method =() => Flowers.ObjectSizeChanger("YellowFlowerThrowable"), toolTip = "Changes the yellow flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
-                new Module { name = "Red Flower Size Changer", method =() => Flowers.ObjectSizeChanger("RedFlowerThrowable"), toolTip = "Changes the red flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
-                new Module { name = "Green Flower Size Changer", method =() => Flowers.ObjectSizeChanger("GreenFlowerThrowable"), toolTip = "Changes the green flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Purple Flower Size Changer", clientSided = true, method =() => Flowers.ObjectSizeChanger("PurpleFlowerThrowable"), toolTip = "Changes the purple flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Yellow Flower Size Changer", clientSided = true, method =() => Flowers.ObjectSizeChanger("YellowFlowerThrowable"), toolTip = "Changes the yellow flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Red Flower Size Changer", clientSided = true, method =() => Flowers.ObjectSizeChanger("RedFlowerThrowable"), toolTip = "Changes the red flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Green Flower Size Changer", clientSided = true, method =() => Flowers.ObjectSizeChanger("GreenFlowerThrowable"), toolTip = "Changes the green flower's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
 
                 new Module { name = "Lightning Time Overlay", method = Visual.StrikeTimeOverlay, disableMethod =() => Notifications.information.Remove("Lightning"), toolTip = "Displays the time until lightning strikes again." },
-                new Module { name = "Spawn Lightning", method = Visual.SpawnLightning, isTogglable = false, toolTip = "Spawns a manual lightning strike client sided." },
+                new Module { name = "Spawn Lightning", clientSided = true, method = Visual.SpawnLightning, isTogglable = false, toolTip = "Spawns a manual lightning strike client sided." },
 
                 new Module { name = "Pumpkin Watcher", enableMethod =() => WatcherEyes.enabled = true, disableMethod =() => WatcherEyes.enabled = false, toolTip = "Makes the pumpkin in stump always look at you." },
                 new Module { name = "Pumpkin Gazer", enableMethod = WatcherEyes.EnableGazer, disableMethod = WatcherEyes.DisableGazer, toolTip = "Makes the pumpkin in stump instantly look at you when you look away." },
@@ -2474,9 +2476,9 @@ namespace iiMenu.Modules
                 new Module { name = "Steal Firefly", method =() => Bugs.StealObject("Firefly"), isTogglable = false, toolTip = "Forcefully takes ownership of the firefly from whoever has it." },
                 new Module { name = "Steal Shark", method =() => Bugs.StealObject("Swimming Shark prefab"), isTogglable = false, toolTip = "Forcefully takes ownership of the shark from whoever has it." },
 
-                new Module { name = "Bug Size Changer", method =() => Bugs.ObjectSizeChanger("Floating Bug Holdable"), toolTip = "Changes the bug's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
-                new Module { name = "Bat Size Changer", method =() => Bugs.ObjectSizeChanger("Cave Bat Holdable"), toolTip = "Changes the bat's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
-                new Module { name = "Firefly Size Changer", method =() => Bugs.ObjectSizeChanger("Firefly"), toolTip = "Changes the firefly's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Bug Size Changer", clientSided = true, method =() => Bugs.ObjectSizeChanger("Floating Bug Holdable"), toolTip = "Changes the bug's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Bat Size Changer", clientSided = true, method =() => Bugs.ObjectSizeChanger("Cave Bat Holdable"), toolTip = "Changes the bat's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
+                new Module { name = "Firefly Size Changer", clientSided = true, method =() => Bugs.ObjectSizeChanger("Firefly"), toolTip = "Changes the firefly's size with <color=green>trigger</color> and <color=green>grip</color>. This mod is client sided." },
                 new Module { name = "Shark Size Changer", method =() => Bugs.ObjectSizeChanger("Swimming Shark prefab"), toolTip = "Changes the shark's size with <color=green>trigger</color> and <color=green>grip</color>." },
 
                 new Module { name = "Grab Shark", method =() => Bugs.ObjectToHand("Swimming Shark prefab"), toolTip = "Forces the shark into your hand when holding <color=green>grip</color>." },
@@ -2583,8 +2585,8 @@ namespace iiMenu.Modules
                 new Module { name = $"Firecracker Minigun {Bracket("green", "G")}", enableMethod =() => Projectile.CheckOwnedThrowable(587), method =() => Projectile.ThrowableProjectileMinigun(587), toolTip = "Shoots firecrackers out of your hand when holding <color=green>grip</color>."},
                 new Module { name = "Firecracker Gun", enableMethod =() => Projectile.CheckOwnedThrowable(587), method =() => Projectile.ThrowableProjectileGun(587), toolTip = "Spawns firecrackers at wherever your hand desires."},
                 new Module { name = "Unlock Fan Club Subscription", aliases = new[] { "Unlock VIM", "Unlock Very Cool Monke", "Free VIM" }, enableMethod =() => SubscriptionStatus.enabled = true, disableMethod =() => SubscriptionStatus.enabled = false, toolTip = "Unlocks the Gorilla Tag fan club subscription." },
-                new Module { name = "Unlock All Cosmetics", method = Cosmetics.UnlockAllCosmetics, toolTip = "Unlocks every cosmetic in the game. This mod is client-sided." },
-                new Module { name = "Unlimited Shiny Rocks", enableMethod =() => Purchasing.enabled = true, method =() => ManagerRegistry.CosmeticsController.currencyBalance = int.MaxValue, disableMethod =() => Purchasing.enabled = false, toolTip = "Gives you 2 billion shiny rocks. This mod is client sided." },
+                new Module { name = "Unlock All Cosmetics", clientSided = true, method = Cosmetics.UnlockAllCosmetics, toolTip = "Unlocks every cosmetic in the game. This mod is client-sided." },
+                new Module { name = "Unlimited Shiny Rocks", clientSided = true, enableMethod =() => Purchasing.enabled = true, method =() => ManagerRegistry.CosmeticsController.currencyBalance = int.MaxValue, disableMethod =() => Purchasing.enabled = false, toolTip = "Gives you 2 billion shiny rocks. This mod is client sided." },
                 new Module { name = "Redeem Shiny Rocks", method = Important.RedeemAllShinyRocks, isTogglable = false, toolTip = "Redeems your real-world shiny rocks reward from the server." },
                 new Module { name = "Sticky Holdables", method = Fun.StickyHoldables, toolTip = "Makes your holdables sticky.", legal = true},
                 new Module { name = "Spaz Holdables", method = Fun.SpazHoldables, toolTip = "Spazzes out the positions of your holdables." },
@@ -2792,12 +2794,12 @@ namespace iiMenu.Modules
                 new Module { name = "Skeleton Scare All", method = Overpowered.SkeletonScareAll, toolTip = "Triggers the second-look skeleton ghost on everyone." },
                 new Module { name = "Party Merge Pollution", method = Overpowered.PartyMergeAll, toolTip = "Floods everyone's party merge data with junk actor numbers." },
 
-                new Module { name = "Fake Kick Gun", method = Overpowered.FakeKickGun, toolTip = "Makes whoever your hand desires appear to have left the game. This mod is client sided." },
-                new Module { name = "Fake Kick All", method = Overpowered.FakeKickAll, isTogglable = false, toolTip = "Makes everyone in the room appear to have left the game. This mod is client sided." },
-                new Module { name = "Fake Crash Gun", method = Overpowered.FakeCrashGun, disableMethod = Overpowered.DisableFakeFreeze, toolTip = "Makes whoever your hand desires appear to crash, then leave the game. This mod is client sided." },
-                new Module { name = "Fake Crash All", method = Overpowered.FakeCrashAll, disableMethod = Overpowered.DisableFakeFreeze, isTogglable = false, toolTip = "Makes everyone in the room appear to crash, then leave the game. This mod is client sided." },
-                new Module { name = "Fake Freeze Gun", method = Overpowered.FakeFreezeGun, disableMethod = Overpowered.DisableFakeFreeze, toolTip = "Makes whoever your hand desires appear frozen in place. This mod is client sided." },
-                new Module { name = "Fake Freeze All", method = Overpowered.FakeFreezeAll, disableMethod = Overpowered.DisableFakeFreeze, isTogglable = false, toolTip = "Makes everyone in the room appear frozen in place. This mod is client sided." },
+                new Module { name = "Fake Kick Gun", clientSided = true, method = Overpowered.FakeKickGun, toolTip = "Makes whoever your hand desires appear to have left the game. This mod is client sided." },
+                new Module { name = "Fake Kick All", clientSided = true, method = Overpowered.FakeKickAll, isTogglable = false, toolTip = "Makes everyone in the room appear to have left the game. This mod is client sided." },
+                new Module { name = "Fake Crash Gun", clientSided = true, method = Overpowered.FakeCrashGun, disableMethod = Overpowered.DisableFakeFreeze, toolTip = "Makes whoever your hand desires appear to crash, then leave the game. This mod is client sided." },
+                new Module { name = "Fake Crash All", clientSided = true, method = Overpowered.FakeCrashAll, disableMethod = Overpowered.DisableFakeFreeze, isTogglable = false, toolTip = "Makes everyone in the room appear to crash, then leave the game. This mod is client sided." },
+                new Module { name = "Fake Freeze Gun", clientSided = true, method = Overpowered.FakeFreezeGun, disableMethod = Overpowered.DisableFakeFreeze, toolTip = "Makes whoever your hand desires appear frozen in place. This mod is client sided." },
+                new Module { name = "Fake Freeze All", clientSided = true, method = Overpowered.FakeFreezeAll, disableMethod = Overpowered.DisableFakeFreeze, isTogglable = false, toolTip = "Makes everyone in the room appear frozen in place. This mod is client sided." },
 
                 new Module { name = "Voice Hijack Gun", method = Overpowered.VoiceHijackGun, disableMethod = Overpowered.DisableVoiceHijack, toolTip = "Makes your voice play through whoever your hand desires' voice slot."},
 
@@ -4724,6 +4726,9 @@ public class UpdateButtonText : MonoBehaviour
 
         if (button.subscription)
             targetButtonText += $" {Bracket(GorillaTagScripts.SubscriptionManager.IsLocalSubscribed() ? "green" : "yellow", "VIM")}";
+
+        if (button.clientSided)
+            targetButtonText += $" {Bracket("cyan", "CS")}";
 
         targetButtonText = FixTMProTags(targetButtonText);
         targetButtonText = FollowMenuSettings(targetButtonText, true);

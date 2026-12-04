@@ -21,6 +21,7 @@
 
 using GorillaLocomotion;
 using iiMenu.Core;
+using iiMenu.Modules;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -48,6 +49,37 @@ namespace iiMenu.Libraries.Controls
         public static Vector2 rightJoystick = Vector2.zero;
         public static bool leftJoystickClick;
         public static bool rightJoystickClick;
+
+        private static Module gamepadModule;
+
+        public static bool GamepadActive =>
+            Gamepad.current != null && (gamepadModule ??= Manager.GetIndex("Gamepad Support"))?.enabled == true;
+
+        private static Vector2 Larger(Vector2 a, Vector2 b) =>
+            b.sqrMagnitude > a.sqrMagnitude ? b : a;
+
+        private static void PollGamepad()
+        {
+            Gamepad pad = Gamepad.current;
+
+            leftJoystick = Larger(Larger(leftJoystick, pad.leftStick.ReadValue()), pad.dpad.ReadValue());
+            rightJoystick = Larger(rightJoystick, pad.rightStick.ReadValue());
+            leftJoystickClick |= pad.leftStickButton.isPressed;
+            rightJoystickClick |= pad.rightStickButton.isPressed;
+
+            leftTrigger = Mathf.Max(leftTrigger, pad.leftTrigger.ReadValue());
+            rightTrigger = Mathf.Max(rightTrigger, pad.rightTrigger.ReadValue());
+            leftTriggerPressed = leftTrigger >= 0.5f;
+            rightTriggerPressed = rightTrigger >= 0.5f;
+
+            leftGrab |= pad.leftShoulder.isPressed;
+            rightGrab |= pad.rightShoulder.isPressed;
+
+            rightPrimary |= pad.buttonSouth.isPressed;
+            rightSecondary |= pad.buttonEast.isPressed;
+            leftPrimary |= pad.buttonWest.isPressed;
+            leftSecondary |= pad.buttonNorth.isPressed;
+        }
 
         public static void Poll()
         {
@@ -104,6 +136,9 @@ namespace iiMenu.Libraries.Controls
                 else
                     leftJoystickClick = true;
             }
+
+            if (GamepadActive)
+                PollGamepad();
         }
 
         public enum ControllerType
