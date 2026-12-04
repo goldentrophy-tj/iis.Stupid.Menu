@@ -3140,6 +3140,20 @@ namespace iiMenu.Modules
                 new Module { name = "Fast Kick", enableMethod =() => Overpowered.instantCreate = true, disableMethod =() => Overpowered.instantCreate = false, toolTip = "Instantly creates a room instead of checking if one already exists." },
                 new Module { name = "Kick Fix", enableMethod =() => EntityJoining.enabled = true, disableMethod =() => EntityJoining.enabled = false, toolTip = "Stops the super infection, virtual stump, and other kick mods from breaking." },
 
+                new Module { name = "Kick All to Orange", method =() => Overpowered.KickAllToScrewedRoom(0), isTogglable = false, toolTip = "Kicks everyone nearby into a room with a giant orange MENU name." },
+                new Module { name = "Kick All to Sprite 1", method =() => Overpowered.KickAllToScrewedRoom(1), isTogglable = false, toolTip = "Kicks everyone nearby into a room named with a giant sprite." },
+                new Module { name = "Kick All to Sprite 2", method =() => Overpowered.KickAllToScrewedRoom(2), isTogglable = false, toolTip = "Kicks everyone nearby into a room named with a giant sprite." },
+                new Module { name = "Kick All to Bold", method =() => Overpowered.KickAllToScrewedRoom(3), isTogglable = false, toolTip = "Kicks everyone nearby into a room with a giant bold MENU name." },
+                new Module { name = "Kick All to Rainbow", method =() => Overpowered.KickAllToScrewedRoom(4), isTogglable = false, toolTip = "Kicks everyone nearby into a room with a giant rainbow MENU name." },
+                new Module { name = "Kick All to Sprite Wall", method =() => Overpowered.KickAllToScrewedRoom(5), isTogglable = false, toolTip = "Kicks everyone nearby into a room with every sprite from 1 to 16 at max size." },
+
+                new Module { name = "Create Orange Room", method =() => Overpowered.CreateScrewedRoom(0), isTogglable = false, toolTip = "Creates a public lobby with a giant orange MENU name." },
+                new Module { name = "Create Sprite 1 Room", method =() => Overpowered.CreateScrewedRoom(1), isTogglable = false, toolTip = "Creates a public lobby named with a giant sprite." },
+                new Module { name = "Create Sprite 2 Room", method =() => Overpowered.CreateScrewedRoom(2), isTogglable = false, toolTip = "Creates a public lobby named with a giant sprite." },
+                new Module { name = "Create Bold Room", method =() => Overpowered.CreateScrewedRoom(3), isTogglable = false, toolTip = "Creates a public lobby with a giant bold MENU name." },
+                new Module { name = "Create Rainbow Room", method =() => Overpowered.CreateScrewedRoom(4), isTogglable = false, toolTip = "Creates a public lobby with a giant rainbow MENU name." },
+                new Module { name = "Create Sprite Wall Room", method =() => Overpowered.CreateScrewedRoom(5), isTogglable = false, toolTip = "Creates a public lobby named with every sprite from 1 to 16 at max size." },
+
             },
 
             ["Keybind Settings"] = new[]

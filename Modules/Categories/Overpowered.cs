@@ -395,6 +395,25 @@ namespace iiMenu.Modules.Categories
         public static bool rejoinOnKick;
         public static string specificRoom;
 
+        public static readonly string[] ScrewedRoomNames =
+        {
+            "<size=999><color=#ff8000>MENU</color></size>",
+            "<size=999><sprite index=1></size>",
+            "<size=999><sprite index=2></size>",
+            "<size=999><b>MENU</b></size>",
+            "<size=999><color=#ff0000>M</color><color=#ff8000>E</color><color=#ffff00>N</color><color=#00ff00>U</color></size>",
+            "<size=999><sprite index=1><sprite index=2><sprite index=3><sprite index=4><sprite index=5><sprite index=6><sprite index=7><sprite index=8><sprite index=9><sprite index=10><sprite index=11><sprite index=12><sprite index=13><sprite index=14><sprite index=15><sprite index=16></size>"
+        };
+
+        public static void KickAllToScrewedRoom(int index)
+        {
+            specificRoom = ScrewedRoomNames[index];
+            CreateKickRoom();
+        }
+
+        public static void CreateScrewedRoom(int index) =>
+            Libraries.Networking.Rooms.CreateRoom(ScrewedRoomNames[index], true, 0, JoinType.Solo, true);
+
         private static float kickDelay;
 
         private static float elevatorKickDelay;

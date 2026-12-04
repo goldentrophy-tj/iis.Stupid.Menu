@@ -2649,7 +2649,9 @@ namespace iiMenu.Modules.Categories
         public static void WallHelper()
         {
             bool touching = References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false);
-            bool gripping = leftGrab || rightGrab;
+            bool gripping =
+                bothWallWalk ? leftGrab || rightGrab :
+                leftWallWalk ? leftGrab : rightGrab;
             bool triggerPressed = leftTriggerPressed || rightTriggerPressed;
 
             if (touching)
