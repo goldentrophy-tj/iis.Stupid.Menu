@@ -2690,6 +2690,94 @@ namespace iiMenu.Modules.Categories
         public static void DisableWallHelper() =>
             wallHelperWasTouching = wallHelperActive = wallHelperTriggerHeld = false;
 
+        private static bool directiveStrafeWasTouching;
+        private static LineRenderer directiveStrafeLine;
+
+        private static Vector3? GetDirectiveStrafeDirection()
+        {
+            VRRig local = References.LocalRig;
+            bool tagged = local.IsTagged();
+
+            VRRig target = null;
+            float best = float.MaxValue;
+            foreach (VRRig rig in ActiveRigs)
+            {
+                if (rig == null || rig == local || rig.IsTagged() == tagged)
+                    continue;
+
+                float distance = local.Distance(rig);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = rig;
+                }
+            }
+
+            if (target == null)
+                return null;
+
+            Vector3 direction = target.transform.position - local.transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f)
+                return null;
+
+            return tagged ? direction.normalized : -direction.normalized;
+        }
+
+        public static void DirectiveStrafe()
+        {
+            bool touching = References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false);
+            Vector3? direction = GetDirectiveStrafeDirection();
+
+            if (direction.HasValue)
+            {
+                if (directiveStrafeLine == null)
+                {
+                    GameObject line = new GameObject("DirectiveStrafeLine");
+                    directiveStrafeLine = line.AddComponent<LineRenderer>();
+                    if (smoothLines)
+                    {
+                        directiveStrafeLine.numCapVertices = 10;
+                        directiveStrafeLine.numCornerVertices = 5;
+                    }
+                    directiveStrafeLine.positionCount = 2;
+                    directiveStrafeLine.useWorldSpace = true;
+                    directiveStrafeLine.startWidth = 0.025f;
+                    directiveStrafeLine.endWidth = 0.025f;
+                    directiveStrafeLine.material.shader = GameObj.FindShader("GorillaTag/UberShader");
+                }
+
+                float scale = References.Player.scale;
+                Vector3 start = References.BodyCollider.transform.position + Vector3.down * 0.45f * scale;
+                directiveStrafeLine.startColor = directiveStrafeLine.endColor = References.LocalRig.IsTagged() ? Color.red : Color.green;
+                directiveStrafeLine.SetPosition(0, start);
+                directiveStrafeLine.SetPosition(1, start + direction.Value * 1.5f * scale);
+            }
+            else if (directiveStrafeLine != null)
+                Object.Destroy(directiveStrafeLine.gameObject);
+
+            bool jumped = directiveStrafeWasTouching && !touching;
+            directiveStrafeWasTouching = touching;
+
+            if (!jumped || !direction.HasValue)
+                return;
+
+            Vector3 velocity = References.Rigidbody.linearVelocity;
+            float speed = new Vector3(velocity.x, 0f, velocity.z).magnitude;
+            if (speed < 0.1f)
+                return;
+
+            Vector3 redirected = direction.Value * speed;
+            References.Rigidbody.linearVelocity = new Vector3(redirected.x, velocity.y, redirected.z);
+        }
+
+        public static void DisableDirectiveStrafe()
+        {
+            directiveStrafeWasTouching = false;
+            if (directiveStrafeLine != null)
+                Object.Destroy(directiveStrafeLine.gameObject);
+        }
+
         public static void SpiderWalk()
         {
             if (References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false))
