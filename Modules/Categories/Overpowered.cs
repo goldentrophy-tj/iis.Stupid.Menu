@@ -473,21 +473,11 @@ namespace iiMenu.Modules.Categories
         }
 
         private static float antiReportLagDelay;
-
         public static float setMasterDelay;
-
         public static float rockDebounce;
-
         public static float slowDelay;
 
         public static float vibrateDelay;
-
-
-
-
-
-
-
 
         public static bool instantCreate;
         public static bool isRightHand;
