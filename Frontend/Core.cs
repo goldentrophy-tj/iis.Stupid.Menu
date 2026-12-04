@@ -991,6 +991,16 @@ namespace iiMenu.Frontend
                 {
                     case "Main": result = Manager.modules[Manager.CurrentCategoryName].Where(b => !skipButtons.Contains(b.name)); break;
                     case "Favorite Mods": result = favorites.Select(Manager.GetIndex).Where(b => b != null); break;
+                    case "New Mods":
+                        string newIndicator = $" {Bracket("green", "New")}";
+                        result = Manager.modules["New Mods"].Concat(
+                            Manager.modules.Where(category => category.Key != "Main" && category.Key != "New Mods")
+                                .SelectMany(category => category.Value)
+                                .Where(b => !b.label && !b.name.StartsWith("Exit ") &&
+                                    b.displayName != null && b.displayName.Contains(newIndicator) &&
+                                    (!b.detected || allowDetected) && (!b.legacy || allowLegacy))
+                                .Distinct());
+                        break;
                     case "Enabled Mods":
 
                         result = new[] { Manager.GetIndex("Exit Enabled Mods") }.Concat(
@@ -1896,7 +1906,7 @@ result = result.Where(b => b.legal || b.label);
                 if (MenuRetroTheme.Active != RetroStyle.None || MenuCircleLayout.Active || clickGUI || joystickMenu || annoyingMode || outlineMenu || CurrentPrompt != null || inTextInput || isSearching) return false;
 
                 string category = Manager.CurrentCategoryName;
-                if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods") return false;
+                if (category.Contains("Settings") || category == "Enabled Mods" || category == "Favorite Mods" || category == "New Mods") return false;
 
                 // A round button built transparent stays hidden for good, and a dynamic gradient is baked into the material, so both states have to agree
                 if (roundMenu && buttonColors[0].transparent != buttonColors[1].transparent) return false;
@@ -2001,6 +2011,9 @@ result = result.Where(b => b.legal || b.label);
         {
             get
             {
+                if (Manager.CurrentCategoryName == "New Mods")
+                    return GetModules().Length;
+
                 Module[] list = Manager.modules[Manager.CurrentCategoryName];
                 int count = list.Length;
 
