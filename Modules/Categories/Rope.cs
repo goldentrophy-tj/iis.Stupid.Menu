@@ -226,21 +226,24 @@ namespace iiMenu.Modules.Categories
                     .OrderBy(x => x.distance)
                     .First();
 
-                if (ClosestNode.distance > 5f)
+                bool needsToTeleport = ClosestNode.distance > 5f;
+                Vector3 oldPosition = References.LocalRig.transform.position;
+
+                if (needsToTeleport)
                 {
-                    if (RopeCoroutine != null)
-                        Coroutines.instance.StopCoroutine(RopeCoroutine);
-
-                    RopeCoroutine = Coroutines.instance.StartCoroutine(Overpowered.RopeEnableRig());
-
-                    References.LocalRig.enabled = false;
                     References.LocalRig.transform.position = ClosestNode.transform.position;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    SendSerialize(References.LocalRig.GetPhotonView());
                 }
 
-                if (Vector3.Distance(ServerPos, ClosestNode.transform.position) < 5f)
-                    ManagerRegistry.RopeSwingManager.SendSetVelocity_RPC(RopeId, ClosestNode.index, Velocity, true);
-                else
-                    RopeDelay = 0f;
+                ManagerRegistry.RopeSwingManager.SendSetVelocity_RPC(RopeId, ClosestNode.index, Velocity, true);
+
+                if (needsToTeleport)
+                {
+                    References.LocalRig.transform.position = oldPosition;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    SendSerialize(References.LocalRig.GetPhotonView());
+                }
 
                 RPCProtection();
             }

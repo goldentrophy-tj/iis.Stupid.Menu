@@ -19,17 +19,21 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using GorillaNetworking;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Patches.Netcode;
 using Photon.Pun;
+using System.Linq;
 using UnityEngine;
 using static iiMenu.Core.Security;
 using static iiMenu.Extensions.Vectors;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Settings;
+using static MelonLoader.Modules.MelonModule;
+using static Mono.Security.X509.X520;
 
 namespace iiMenu.Libraries.Networking
 {
@@ -39,6 +43,16 @@ namespace iiMenu.Libraries.Networking
         {
             get => PhotonNetwork.LocalPlayer.NickName;
             set => PhotonNetwork.LocalPlayer.NickName = value;
+        }
+
+        public static string UserId
+        {
+            get => PhotonNetwork.LocalPlayer.UserId;
+        }
+
+        public static int ActorNumber
+        {
+            get => PhotonNetwork.LocalPlayer.ActorNumber;
         }
 
         public static void SnapIfInstantTeleport()
@@ -121,6 +135,27 @@ namespace iiMenu.Libraries.Networking
             References.Tagger.UpdateColor(color.r, color.g, color.b);
             PlayerPrefs.Save();
 
+            bool needsToTeleport =
+                !GorillaComputer.instance.friendJoinCollider.playerIDsCurrentlyTouching.Contains(LocalPlayer.UserId)
+                && !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(LocalPlayer.ActorNumber);
+            Vector3 rigPosition = References.LocalRig.transform.position;
+
+            if (needsToTeleport)
+            {
+                SphereCollider collider = CosmeticWardrobeProximityDetector.wardrobeNearbyDetection
+                    .OrderBy(x => Vector3.Distance(
+                        References.LocalRig.rigContainer.HeadCollider.transform.position,
+                        x.transform.position))
+                    .FirstOrDefault();
+
+                if (collider != null)
+                {
+                    References.LocalRig.transform.position = collider.transform.position;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                }
+            }
+
             try
             {
                 switch (target)
@@ -134,6 +169,13 @@ namespace iiMenu.Libraries.Networking
                     case RpcTarget targets:
                         References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", targets, color.r, color.g, color.b);
                         break;
+                }
+
+                if (needsToTeleport)
+                {
+                    References.LocalRig.transform.position = rigPosition;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    Serialization.SendSerialize(References.LocalRig.GetPhotonView());
                 }
 
                 RPCProtection();

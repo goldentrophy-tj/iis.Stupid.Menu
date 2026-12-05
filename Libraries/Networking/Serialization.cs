@@ -49,6 +49,13 @@ namespace iiMenu.Libraries.Networking
             ServerSyncPos = References.LocalRig?.transform.position ?? ServerSyncPos;
             ServerSyncLeftHandPos = References.LocalRig?.leftHand?.rigTarget?.transform.position ?? ServerSyncLeftHandPos;
             ServerSyncRightHandPos = References.LocalRig?.rightHand?.rigTarget?.transform.position ?? ServerSyncRightHandPos;
+
+            if (References.LocalRig.justTeleportedSendsRemaining > 0)
+            {
+                ServerPos = ServerSyncPos;
+                ServerLeftHandPos = ServerSyncLeftHandPos;
+                ServerRightHandPos = ServerSyncRightHandPos;
+            }
         }
 
         public static readonly Dictionary<VRRig, int> playerPing = new Dictionary<VRRig, int>();

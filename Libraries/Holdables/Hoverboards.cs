@@ -130,6 +130,7 @@ namespace iiMenu.Libraries.Holdables
             Vector3 HoverboardPos = rig.headMesh.transform.TransformPoint(-0.3f, 0.1f, 0.3725f) + rig.LatestVelocity() * 0.5f;
             Quaternion HoverboardRotation = rig.headMesh.transform.rotation * Quaternion.Euler(angVel * (Mathf.Rad2Deg * 0.1f)) * Quaternion.Euler(0f, 90f, 270f);
 
+            References.LocalRig.justTeleportedSendsRemaining = 3;
             References.LocalRig.enabled = false;
             References.LocalRig.transform.position = HoverboardPos - Vector3.up * 0.5f;
 

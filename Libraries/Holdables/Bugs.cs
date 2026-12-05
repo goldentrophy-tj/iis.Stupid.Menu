@@ -138,16 +138,20 @@ namespace iiMenu.Libraries.Holdables
                 if (Vector3.SqrMagnitude(bugObject.transform.position - References.BodyCollider.transform.position) > 15f)
                 {
                     References.LocalRig.enabled = false;
-                    References.LocalRig.transform.position = bugObject.transform.position;
+                    if (Vector3.SqrMagnitude(bugObject.transform.position - References.LocalRig.transform.position) > 15f)
+                    {
+                        References.LocalRig.transform.position = bugObject.transform.position;
+                        References.LocalRig.justTeleportedSendsRemaining = 3;
+                        SendSerialize(References.LocalRig.GetPhotonView());
+                    }
+                    else
+                        References.LocalRig.transform.position = bugObject.transform.position;
 
                     if (BugCoroutine != null)
                         Coroutines.instance.StopCoroutine(BugCoroutine);
 
                     BugCoroutine = Coroutines.instance.StartCoroutine(ReturnRig());
                 }
-
-                if (Vector3.SqrMagnitude(bugObject.transform.position - ServerPos) > 15f)
-                    return null;
 
                 if (Time.time < getOwnershipDelay)
                     return null;

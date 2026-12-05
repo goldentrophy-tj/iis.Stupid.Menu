@@ -455,7 +455,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Slide Control Amount", 0, 20, 10, Movement.SetSlideControlAmount, v => (v / 10f).ToString("0.0"), "Controls how much slide grip is applied by Slide Control. 1.0 is perfect grip, 0.0 is the vanilla slide."),
 
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
-                new Module { name = "Instant Teleport", toolTip = "Instantly teleports your rig when teleporting."},
+                new Module { name = "Instant Teleport", method =() => References.LocalRig.justTeleportedSendsRemaining = 3, toolTip = "Instantly teleports your rig when teleporting."},
                 new Module { name = "Constant Noclip", toolTip = "Keeps your noclip activated even when not holding any buttons."},
                 new Module { name = "Legacy Spider Webs", aliases = new[] { "Legacy Spider Man" }, toolTip = "Makes the spider man webs use plain lines instead of rope physics."},
                 new Module { name = "Left Hand Wall Walk", method =() => Movement.leftWallWalk = true, disableMethod =() => Movement.leftWallWalk = false, toolTip = "Swaps the wall walk mod to your left hand."},

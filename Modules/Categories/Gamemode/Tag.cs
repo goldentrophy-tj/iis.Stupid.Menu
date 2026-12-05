@@ -111,6 +111,7 @@ namespace iiMenu.Modules.Categories.Gamemode
 
                             Vector3 positionArchive = References.LocalRig.transform.position;
                             References.LocalRig.transform.position = rig.rightHandTransform.transform.position;
+                            References.LocalRig.justTeleportedSendsRemaining = 3;
                             SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber, rig.GetPlayer().ActorNumber } });
 
                             RPCProtection();
@@ -555,6 +556,7 @@ namespace iiMenu.Modules.Categories.Gamemode
 
             Vector3 archiveRigPosition = References.LocalRig.transform.position;
             References.LocalRig.transform.position = GetVRRigFromPlayer(Target).transform.position;
+            References.LocalRig.justTeleportedSendsRemaining = 3;
 
             SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
             GameMode.ReportTag(Target);
@@ -643,6 +645,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                     continue;
 
                 References.LocalRig.transform.position = vrrig.transform.position;
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
                 GameMode.ReportTag(GetPlayerFromVRRig(vrrig));
             }
