@@ -236,7 +236,8 @@ namespace iiMenu.Modules.Categories
                     SendSerialize(References.LocalRig.GetPhotonView());
                 }
 
-                ManagerRegistry.RopeSwingManager.SendSetVelocity_RPC(RopeId, ClosestNode.index, Velocity, true);
+                if (Vector3.Distance(ServerPos, ClosestNode.transform.position) < 5f)
+                    ManagerRegistry.RopeSwingManager.SendSetVelocity_RPC(RopeId, ClosestNode.index, Velocity, true);
 
                 if (needsToTeleport)
                     References.LocalRig.transform.position = oldPosition;

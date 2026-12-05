@@ -51,11 +51,19 @@ namespace iiMenu.Libraries.Networking
             ServerSyncRightHandPos = References.LocalRig?.rightHand?.rigTarget?.transform.position ?? ServerSyncRightHandPos;
 
             if (References.LocalRig.justTeleportedSendsRemaining > 0)
-            {
-                ServerPos = ServerSyncPos;
-                ServerLeftHandPos = ServerSyncLeftHandPos;
-                ServerRightHandPos = ServerSyncRightHandPos;
-            }
+                Coroutines.instance.StartCoroutine(NextFrameSetPos());
+        }
+
+        public static IEnumerator NextFrameSetPos()
+        {
+            var _serverPos = ServerSyncPos;
+            var _serverLeftHandPos = ServerSyncLeftHandPos;
+            var _serverRightHandPos = ServerSyncRightHandPos;
+            yield return null;
+
+            ServerPos = _serverPos;
+            ServerLeftHandPos = _serverLeftHandPos;
+            ServerRightHandPos = _serverRightHandPos;
         }
 
         public static readonly Dictionary<VRRig, int> playerPing = new Dictionary<VRRig, int>();
