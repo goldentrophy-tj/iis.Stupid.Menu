@@ -2825,12 +2825,6 @@ namespace iiMenu.Modules
                 new Module { name = "Barrel Fling Towards All", method = Overpowered.BarrelFlingTowardsAll, isTogglable = false, toolTip = "Flings everyone in the room towards you with a barrel." },
                 new Module { name = "Barrel Punch Mod", method = Overpowered.BarrelPunchMod, isTogglable = false, toolTip = "Punches anyone near your hands with a barrel." },
 
-                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
-                new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
-
-                new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
-                new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
-
                 new Module { name = $"Anti Report {Bracket("green", "Voice Crash")}", method = Overpowered.AntiReportVoiceCrash, toolTip = "Instantly crashes whoever tries to report you.", settings = "Change Anti Report Distance"},
                 new Module { name = "Voice Crash Gun", method = Overpowered.VoiceCrashGun, toolTip = "Instantly crashes whoever your hand desires."},
                 new Module { name = "Voice Crash All", enableMethod = Overpowered.VoiceCrashAll, toolTip = "Instantly crashes everyone in the room."},
@@ -4776,7 +4770,11 @@ Every mod listed below has been removed from the menu, for one reason or another
 
 new ButtonInfo { name = "Lag Master Client", method = Overpowered.LagMasterClient, toolTip = "Lags the master client." },
 new ButtonInfo { name = "Lag Master Client Gun", method = Overpowered.LagMasterClientGun, toolTip = "Lags whoever your hand desires, if they are master client. Credits to EyeCantSee for this stupid idea." },
+//new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
+//new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
 
+//new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
+//new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
 new ButtonInfo { name = "Kick Master Client", enableMethod = () => Overpowered.kickCoroutine = Coroutines.instance.StartCoroutine(Overpowered.KickMasterClient()), method =() => { if (Overpowered.kickCoroutine == null) Toggle("Kick Master Client"); }, disableMethod =() => { ViewSerialization.OverrideSerialization = null; Overpowered.kickCoroutine = null; }, toolTip = "Kicks the master client from the room." },
 new ButtonInfo { name = "Kick Gun", method = Overpowered.KickGun, disableMethod =() => { ViewSerialization.OverrideSerialization = null; Overpowered.kickCoroutine = null; }, toolTip = "Kick whoever your hand desires, if they are master client. Credits to Rexon for making such a stupid mod." },
 new ButtonInfo { name = "Kick All", enableMethod = () => Overpowered.kickCoroutine = Coroutines.instance.StartCoroutine(Overpowered.KickAll()), method =() => { if (Overpowered.kickCoroutine == null) Toggle("Kick All"); }, disableMethod =() => { ViewSerialization.OverrideSerialization = null; Overpowered.kickCoroutine = null; }, toolTip = "Kicks everyone above you from the room." },
