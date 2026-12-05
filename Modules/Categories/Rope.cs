@@ -239,11 +239,7 @@ namespace iiMenu.Modules.Categories
                 ManagerRegistry.RopeSwingManager.SendSetVelocity_RPC(RopeId, ClosestNode.index, Velocity, true);
 
                 if (needsToTeleport)
-                {
                     References.LocalRig.transform.position = oldPosition;
-                    References.LocalRig.justTeleportedSendsRemaining = 3;
-                    SendSerialize(References.LocalRig.GetPhotonView());
-                }
 
                 RPCProtection();
             }
