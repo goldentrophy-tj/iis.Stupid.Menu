@@ -50,6 +50,7 @@ namespace iiMenu.Libraries.Networking
                 Serialization.SendSerialize(References.LocalRig.GetPhotonView());
                 References.LocalRig.transform.position = rigPos;
                 Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                RPCProtection();
             }
         }
 

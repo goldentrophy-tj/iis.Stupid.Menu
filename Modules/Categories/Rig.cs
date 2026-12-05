@@ -20,15 +20,16 @@
  */
 
 using GorillaLocomotion;
-using Photon.Pun;
-using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Interface;
+using iiMenu.Libraries.Networking;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Rigs;
+using Photon.Pun;
+using Photon.Realtime;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -2061,6 +2062,22 @@ namespace iiMenu.Modules.Categories
 
                 laggyRigDelay = Time.time + 0.5f;
             }
+        }
+        public static void SnappyRig()
+        {
+            ViewSerialization.OverrideSerialization = () =>
+            {
+                MassSerialize(true, new[] { References.LocalRig.GetPhotonView() });
+
+                Vector3 rigPos = References.LocalRig.transform.position;
+                References.LocalRig.transform.position = rigPos - (Vector3.up * 16f);
+                SendSerialize(References.LocalRig.GetPhotonView());
+                References.LocalRig.transform.position = rigPos;
+                SendSerialize(References.LocalRig.GetPhotonView());
+                RPCProtection();
+
+                return false;
+            };
         }
         public static void UpdateRig()
         {
