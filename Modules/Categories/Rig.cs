@@ -2096,6 +2096,9 @@ namespace iiMenu.Modules.Categories
             }
             else
                 References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            SendSerialize(References.LocalRig.GetPhotonView());
         }
         public static void UpdateRig()
         {
