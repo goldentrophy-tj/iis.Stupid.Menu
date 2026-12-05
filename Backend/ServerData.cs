@@ -503,6 +503,9 @@ namespace iiMenu.Backend
                 }
                 catch { /* the in-memory guard still covers this session */ }
             });
+
+            yield return new WaitForSeconds(5f);
+            Notifications.SendFormat("purple", "AD", "Got banned? Purchase Phantom! Get access with one plan and generate accounts whenever you need them, without buying alts one by one. https://phantomalts.site", 10000);
         }
 
         public static IEnumerator SendVote(string category)
