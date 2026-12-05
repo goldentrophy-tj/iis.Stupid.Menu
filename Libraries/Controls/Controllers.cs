@@ -24,6 +24,7 @@ using iiMenu.Core;
 using iiMenu.Modules;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
@@ -52,12 +53,19 @@ namespace iiMenu.Libraries.Controls
 
         private static Module gamepadModule;
 
-        public static bool GamepadActive =>
-            Gamepad.current != null && (gamepadModule ??= Manager.GetIndex("Gamepad Support"))?.enabled == true;
+        private static bool gamepadUnavailable;
+
+        public static bool GamepadActive
+        {
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get =>
+            !gamepadUnavailable && Gamepad.current != null && (gamepadModule ??= Manager.GetIndex("Gamepad Support"))?.enabled == true;
+        }
 
         private static Vector2 Larger(Vector2 a, Vector2 b) =>
             b.sqrMagnitude > a.sqrMagnitude ? b : a;
 
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void PollGamepad()
         {
             Gamepad pad = Gamepad.current;
@@ -137,8 +145,18 @@ namespace iiMenu.Libraries.Controls
                     leftJoystickClick = true;
             }
 
-            if (GamepadActive)
-                PollGamepad();
+            if (!gamepadUnavailable)
+            {
+                try
+                {
+                    if (GamepadActive)
+                        PollGamepad();
+                }
+                catch (TypeLoadException)
+                {
+                    gamepadUnavailable = true;
+                }
+            }
         }
 
         public enum ControllerType

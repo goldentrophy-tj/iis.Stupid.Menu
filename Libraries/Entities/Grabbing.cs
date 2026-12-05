@@ -125,10 +125,11 @@ namespace iiMenu.Libraries.Entities
                 return;
 
             VRRig rig = localRig.leftHandLink?.grabbedPlayer?.VRRig() ?? localRig.rightHandLink?.grabbedPlayer?.VRRig();
-            if (rig == null)
+            NetPlayer target = rig?.GetPlayer();
+            if (rig == null || target == null || rig.netView == null)
                 return;
 
-            rig.GetNetView().SendRPC("DroppedByPlayer", rig.GetPlayer(), rig.transform.up * 3f);
+            rig.GetNetView().SendRPC("DroppedByPlayer", target, rig.transform.up * 3f);
         }
 
         public static void ForceGrabGun()

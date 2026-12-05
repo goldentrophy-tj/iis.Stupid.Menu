@@ -3141,6 +3141,9 @@ namespace iiMenu.Modules.Categories
         }
         public static void Debug()
         {
+            if (PhotonNetwork.LocalPlayer == null)
+                return;
+
             string red = "<color=red>" + MathF.Floor(PlayerPrefs.GetFloat("redValue") * 255f) + "</color>";
             string green = ", <color=green>" + MathF.Floor(PlayerPrefs.GetFloat("greenValue") * 255f) + "</color>";
             string blue = ", <color=blue>" + MathF.Floor(PlayerPrefs.GetFloat("blueValue") * 255f) + "</color>";
@@ -3152,7 +3155,10 @@ namespace iiMenu.Modules.Categories
             Manager.GetIndex("DebugId").displayName = "<color=green>ID: </color>" + (hideId ? "Hidden" : PhotonNetwork.LocalPlayer.UserId);
             Manager.GetIndex("DebugClip").displayName = "<color=green>Clip: </color>" + (GUIUtility.systemCopyBuffer.Length > 25 ? GUIUtility.systemCopyBuffer[..25] : GUIUtility.systemCopyBuffer);
             Manager.GetIndex("DebugFps").displayName = "<b>" + lastDeltaTime + "</b> FPS <b>" + PhotonNetwork.GetPing() + "</b> Ping";
-            Manager.GetIndex("DebugRoomA").displayName = "<color=blue>" + ManagerRegistry.NetworkSystem.regionNames[ManagerRegistry.NetworkSystem.currentRegionIndex].ToUpper() + "</color> " + PhotonNetwork.PlayerList.Length + " Players";
+            string[] regions = ManagerRegistry.NetworkSystem.regionNames;
+            int regionIndex = ManagerRegistry.NetworkSystem.currentRegionIndex;
+            string region = regions != null && regionIndex >= 0 && regionIndex < regions.Length ? regions[regionIndex].ToUpper() : "UNKNOWN";
+            Manager.GetIndex("DebugRoomA").displayName = "<color=blue>" + region + "</color> " + PhotonNetwork.PlayerList.Length + " Players";
 
             string priv = Networking.InRoom ? ManagerRegistry.NetworkSystem.SessionIsPrivate ? "Private" : "Public" : "";
             Manager.GetIndex("DebugRoomB").displayName = "<color=blue>" + priv + "</color> " + (Networking.InRoom ? PhotonNetwork.CurrentRoom.Name : "Not in room");

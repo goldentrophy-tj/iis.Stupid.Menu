@@ -71,8 +71,16 @@ namespace iiMenu.Extensions
         public static VRRig GetVRRigFromPlayer(NetPlayer p) =>
             GorillaGameManager.StaticFindRigForPlayer(p);
 
-        public static NetPlayer GetPlayerFromVRRig(VRRig p) =>
-            p.Creator ?? ManagerRegistry.NetworkSystem.GetPlayer(ManagerRegistry.NetworkSystem.GetOwningPlayerID(p.rigSerializer.gameObject));
+        public static NetPlayer GetPlayerFromVRRig(VRRig p)
+        {
+            if (p == null)
+                return null;
+
+            if (p.Creator != null)
+                return p.Creator;
+
+            return p.rigSerializer == null ? null : ManagerRegistry.NetworkSystem.GetPlayer(ManagerRegistry.NetworkSystem.GetOwningPlayerID(p.rigSerializer.gameObject));
+        }
 
         public static NetPlayer GetPlayerFromID(string id) =>
             PhotonNetwork.PlayerList.FirstOrDefault(player => player.UserId == id);

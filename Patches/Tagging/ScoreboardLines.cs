@@ -37,7 +37,7 @@ namespace iiMenu.Patches.Tagging
 
         public static void Postfix(GorillaPlayerScoreboardLine __instance)
         {
-            if (enabled)
+            if (enabled && __instance.linePlayer != null)
             {
                 string targetName = Players.CleanPlayerName(__instance.linePlayer.NickName) + " ERR";
                 try

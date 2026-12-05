@@ -97,7 +97,7 @@ namespace iiMenu.Libraries.Interface
                     }
 
                     var stumpChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/TreeRoom")
-                                   .Where(x => x.name.Contains("UnityTempFile"))
+                                   .Where(x => x != null && x.name.Contains("UnityTempFile"))
                                    .ToList();
 
                     if (StumpLeaderboardIndex >= 0 && StumpLeaderboardIndex < stumpChildren.Count)
@@ -108,7 +108,7 @@ namespace iiMenu.Libraries.Interface
                     }
 
                     var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
-                        .Where(x => x.name.Contains("UnityTempFile"))
+                        .Where(x => x != null && x.name.Contains("UnityTempFile"))
                         .ToList();
 
                     if (ForestLeaderboardIndex >= 0 && ForestLeaderboardIndex < forestChildren.Count)
@@ -398,7 +398,7 @@ namespace iiMenu.Libraries.Interface
                     objectBoards.Clear();
 
                     var stumpChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/TreeRoom")
-                       .Where(x => x.name.Contains("UnityTempFile"))
+                       .Where(x => x != null && x.name.Contains("UnityTempFile"))
                        .ToList();
 
                     if (StumpLeaderboardIndex >= 0 && StumpLeaderboardIndex < stumpChildren.Count)
@@ -414,7 +414,7 @@ namespace iiMenu.Libraries.Interface
                     }
 
                     var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
-                        .Where(x => x.name.Contains("UnityTempFile"))
+                        .Where(x => x != null && x.name.Contains("UnityTempFile"))
                         .ToList();
 
                     if (ForestLeaderboardIndex >= 0 && ForestLeaderboardIndex < forestChildren.Count)
