@@ -102,11 +102,13 @@ namespace iiMenu.Modules.Categories
                 invisMonke = hit;
             if (invisMonke)
             {
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 References.LocalRig.enabled = false;
                 References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
             }
             if (hit && !lastHit2)
             {
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 invisMonke = !invisMonke;
                 if (invisMonke)
                     wasDisabledAlready = References.LocalRig.enabled;
@@ -2071,13 +2073,29 @@ namespace iiMenu.Modules.Categories
 
                 Vector3 rigPos = References.LocalRig.transform.position;
                 References.LocalRig.transform.position = rigPos - (Vector3.up * 16f);
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 SendSerialize(References.LocalRig.GetPhotonView());
                 References.LocalRig.transform.position = rigPos;
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 SendSerialize(References.LocalRig.GetPhotonView());
                 RPCProtection();
 
                 return false;
             };
+        }
+        private static bool lastFlash;
+        public static void FlashRig()
+        {
+            ghostException = true;
+            lastFlash = !lastFlash;
+            if (lastFlash)
+            {
+                VRRig.LocalRig.enabled = true;
+                References.LocalRig.PostTick();
+                References.LocalRig.enabled = false;
+            }
+            else
+                References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
         }
         public static void UpdateRig()
         {

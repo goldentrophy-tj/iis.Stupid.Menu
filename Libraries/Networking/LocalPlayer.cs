@@ -47,8 +47,10 @@ namespace iiMenu.Libraries.Networking
             {
                 Vector3 rigPos = References.LocalRig.transform.position;
                 References.LocalRig.transform.position = rigPos - (Vector3.up * 16f);
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 Serialization.SendSerialize(References.LocalRig.GetPhotonView());
                 References.LocalRig.transform.position = rigPos;
+                References.LocalRig.justTeleportedSendsRemaining = 3;
                 Serialization.SendSerialize(References.LocalRig.GetPhotonView());
                 RPCProtection();
             }
