@@ -22,10 +22,12 @@
 using GorillaNetworking;
 using iiMenu.Core;
 using iiMenu.Extensions;
+using iiMenu.Libraries.Core;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Patches.Netcode;
 using Photon.Pun;
+using System.Collections;
 using System.Linq;
 using UnityEngine;
 using static iiMenu.Core.Security;
@@ -126,35 +128,25 @@ namespace iiMenu.Libraries.Networking
             RPCProtection();
         }
 
-        public static void ChangeColor(Color color, object target = null)
+        private static Coroutine colorChangeCoroutine = null;
+        public static IEnumerator ChangeColorCoroutine(Color color, object target = null)
         {
-            PlayerPrefs.SetFloat("redValue", Mathf.Clamp(color.r, 0f, 1f));
-            PlayerPrefs.SetFloat("greenValue", Mathf.Clamp(color.g, 0f, 1f));
-            PlayerPrefs.SetFloat("blueValue", Mathf.Clamp(color.b, 0f, 1f));
-
-            References.Tagger.UpdateColor(color.r, color.g, color.b);
-            PlayerPrefs.Save();
-
-            bool needsToTeleport =
-                !GorillaComputer.instance.friendJoinCollider.playerIDsCurrentlyTouching.Contains(LocalPlayer.UserId)
-                && !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(LocalPlayer.ActorNumber);
             Vector3 rigPosition = References.LocalRig.transform.position;
+            SphereCollider collider = CosmeticWardrobeProximityDetector.wardrobeNearbyDetection
+                .OrderBy(x => Vector3.Distance(
+                    References.LocalRig.rigContainer.HeadCollider.transform.position,
+                    x.transform.position))
+                .FirstOrDefault();
 
-            if (needsToTeleport)
+            if (collider != null)
             {
-                SphereCollider collider = CosmeticWardrobeProximityDetector.wardrobeNearbyDetection
-                    .OrderBy(x => Vector3.Distance(
-                        References.LocalRig.rigContainer.HeadCollider.transform.position,
-                        x.transform.position))
-                    .FirstOrDefault();
-
-                if (collider != null)
-                {
-                    References.LocalRig.transform.position = collider.transform.position;
-                    References.LocalRig.justTeleportedSendsRemaining = 3;
-                    Serialization.SendSerialize(References.LocalRig.GetPhotonView());
-                }
+                References.LocalRig.transform.position = collider.transform.position;
+                References.LocalRig.justTeleportedSendsRemaining = 3;
+                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
             }
+            RPCProtection();
+
+            yield return null; yield return null;
 
             try
             {
@@ -171,11 +163,53 @@ namespace iiMenu.Libraries.Networking
                         break;
                 }
 
-                if (needsToTeleport)
+                References.LocalRig.transform.position = rigPosition;
+                References.LocalRig.justTeleportedSendsRemaining = 3;
+                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+
+                RPCProtection();
+            }
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
+
+            colorChangeCoroutine = null;
+            yield break;
+        }
+
+        public static void ChangeColor(Color color, object target = null)
+        {
+            PlayerPrefs.SetFloat("redValue", Mathf.Clamp(color.r, 0f, 1f));
+            PlayerPrefs.SetFloat("greenValue", Mathf.Clamp(color.g, 0f, 1f));
+            PlayerPrefs.SetFloat("blueValue", Mathf.Clamp(color.b, 0f, 1f));
+
+            References.Tagger.UpdateColor(color.r, color.g, color.b);
+            PlayerPrefs.Save();
+
+            bool needsToTeleport =
+               !GorillaComputer.instance.friendJoinCollider.playerIDsCurrentlyTouching.Contains(LocalPlayer.UserId)
+               && !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(LocalPlayer.ActorNumber);
+
+            if (needsToTeleport)
+            {
+                if (colorChangeCoroutine != null)
+                    return;
+
+                colorChangeCoroutine = Coroutines.instance.StartCoroutine(ChangeColorCoroutine(color, target));
+                return;
+            }
+
+            try
+            {
+                switch (target)
                 {
-                    References.LocalRig.transform.position = rigPosition;
-                    References.LocalRig.justTeleportedSendsRemaining = 3;
-                    Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                    case null:
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, color.r, color.g, color.b);
+                        break;
+                    case NetPlayer player:
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", player, color.r, color.g, color.b);
+                        break;
+                    case RpcTarget targets:
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", targets, color.r, color.g, color.b);
+                        break;
                 }
 
                 RPCProtection();
