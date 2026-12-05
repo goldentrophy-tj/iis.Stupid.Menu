@@ -1043,7 +1043,8 @@ namespace iiMenu.Modules.Categories
 
             foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal).Where(rig => !colorSpoofRigs.Contains(rig)))
             {
-                References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f));
+                Color color = Players.ActiveRigs.Where(x => !x.IsLocal()).ToArray().GetRandomItem().playerColor;
+                References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), color.r, color.g, color.b);
                 colorSpoofRigs.Add(rig);
             }
         }
