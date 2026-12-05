@@ -821,6 +821,20 @@ namespace iiMenu.Modules.Categories
             );
         }
 
+        public static void AntiReportVoiceCrash()
+        {
+            if (Time.time > antiReportFlingDelay)
+            {
+                Safety.AntiReport((vrrig, position) =>
+                {
+                    antiReportFlingDelay = Time.time + 0.1f;
+                    for (int i = 0; i < 2; i++)
+                        CrashTarget(new int[] { vrrig.GetPlayer().ActorNumber }, vrrig.GetPhotonView().ViewID);
+                    Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, they have been crashed.");
+                });
+            }
+        }
+
         // Detected
         public static void VoiceCrashGun()
         {

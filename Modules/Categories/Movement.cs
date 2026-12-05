@@ -2851,7 +2851,7 @@ namespace iiMenu.Modules.Categories
             if (zone == GTZone.none || zone == References.LocalRig.zoneEntity.currentZone)
                 TeleportPlayer(rig.headMesh.transform.position);
             else
-                Coroutines.RunCoroutine(TeleportToPlayerMap(rig, zone));
+                Coroutines.instance.StartCoroutine(TeleportToPlayerMap(rig, zone));
         }
 
         private static IEnumerator TeleportToPlayerMap(VRRig rig, GTZone zone)

@@ -2827,6 +2827,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
                 new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
 
+                new Module { name = $"Anti Report {Bracket("green", "Voice Crash")}", method = Overpowered.AntiReportVoiceCrash, toolTip = "Instantly crashes whoever tries to report you.", settings = "Change Anti Report Distance"},
                 new Module { name = "Voice Crash Gun", method = Overpowered.VoiceCrashGun, toolTip = "Instantly crashes whoever your hand desires."},
                 new Module { name = "Voice Crash All", enableMethod = Overpowered.VoiceCrashAll, toolTip = "Instantly crashes everyone in the room."},
 
