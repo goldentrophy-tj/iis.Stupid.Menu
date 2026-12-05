@@ -151,7 +151,7 @@ namespace iiMenu.Modules.Categories
             new Module { name = "Exit Animations", method = () => Manager.CurrentCategoryName = "Rig Mods", isTogglable = false, toolTip = "Returns you back to the rig mods." },
             new Module { name = "Stop Animation", method = StopCurrent, isTogglable = false, toolTip = "Stops the current animation." },
             Frontend.Classes.ButtonHelper.CreateNumeric("Animation Speed", 1, 40, 10, SetSpeed, value => $"{value * 10}%", "Speeds up or slows down animations in 10% steps. Applies immediately."),
-            new Module { name = "Loop Animations", enabled = true, enableMethod = () => Loop = true, disableMethod = () => Loop = false, toolTip = "Repeats animations until you stop them." },
+            new Module { name = "Disable Loop Animations", enableMethod = () => Loop = false, disableMethod = () => Loop = true, toolTip = "Stops animations from repeating. Animations loop by default." },
             new Module { name = $"Record Animation {Strings.Bracket("green", "LT")}", method = Record, toolTip = "Records your head and hands while you hold your <color=green>left trigger</color>, then saves it as an animation." },
             new Module { name = "Open Animations Folder", method = () => Files.Start(Files.GetGamePath() + $"/{Folder}"), isTogglable = false, toolTip = "Opens the folder your animations are stored in." },
             new Module { name = "Reload Animations", method = Reload, isTogglable = false, toolTip = "Reloads the animations folder." }

@@ -28,21 +28,18 @@ namespace iiMenu.Patches.Interface
     {
         public static bool SpoofFPS;
         public static bool SpoofTargetFPS;
-        public static bool SpoofPing;
         public static short FPS = 90;
         public static short TargetFPS = 90;
-        public static short Ping = 60;
 
         public static bool Prefix()
         {
-            if (SpoofFPS || SpoofTargetFPS || SpoofPing)
+            if (SpoofFPS || SpoofTargetFPS)
             {
                 if (SpoofFPS)
                     GTPlayerStats.FPS = FPS;
                 if (SpoofTargetFPS)
                     GTPlayerStats.TargetFPS = TargetFPS;
-                if (SpoofPing)
-                    GTPlayerStats.Ping = Ping;
+
                 return false;
             }
             return true;

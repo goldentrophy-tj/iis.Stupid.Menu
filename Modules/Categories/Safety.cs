@@ -982,6 +982,17 @@ namespace iiMenu.Modules.Categories
 
             previouslyInLobby = Networking.InRoom;
         }
+
+        public static int pingSpoofValue = 200;
+        public static void PingSpoof()
+        {
+            ViewSerialization.OverrideSerialization = () =>
+            {
+                MassSerialize(timeOffset: pingSpoofValue);
+                return false;
+            };
+        }
+
         public static void NameSpoof()
         {
             List<VRRig> toRemove = new List<VRRig>();

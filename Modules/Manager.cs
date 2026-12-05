@@ -788,7 +788,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "FPS Spoof", enableMethod =() => PlayerStats.SpoofFPS = true, disableMethod =() => PlayerStats.SpoofFPS = false, toolTip = "Makes your FPS appear different for other players.", settings = "Change FPS Spoof Value"},
                 new Module { name = "Target FPS Spoof", enableMethod =() => PlayerStats.SpoofTargetFPS = true, disableMethod =() => PlayerStats.SpoofTargetFPS = false, toolTip = "Makes your FPS appear different for other players.", settings = "Change Target FPS Spoof Value"},
-                new Module { name = "Ping Spoof", enableMethod =() => PlayerStats.SpoofPing = true, disableMethod =() => PlayerStats.SpoofPing = false, toolTip = "Makes your ping appear different for other players.", settings = "Change Ping Spoof Value"},
+                new Module { name = "Ping Spoof", enableMethod = Safety.PingSpoof, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes your ping appear different for other players.", settings = "Change Ping Spoof Value"},
 
                 new Module { name = "Name Spoof", method = Safety.NameSpoof, toolTip = "Changes your name on the leaderboard to something random, but not on your rig."},
                 new Module { name = "Color Spoof", method = Safety.ColorSpoof, toolTip = "Makes your color appear different to every player."},
@@ -3100,7 +3100,7 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Anti Report Distance", () => Safety.AntiReportRangeNames, Safety.antiReportRangeIndex, Safety.ApplyAntiReportRange, "Changes the distance threshold for the anti report mods."),
                 ButtonHelper.CreateNumeric("Change FPS Spoof Value", 1, 120, 90, v => PlayerStats.FPS = (short)v, v => v.ToString(), toolTip: "Changes the target FPS for the FPS Spoof mod."),
                 ButtonHelper.CreateNumeric("Change Target FPS Spoof Value", 1, 120, 90, v => PlayerStats.TargetFPS = (short)v, v => v.ToString(), toolTip: "Changes the target FPS used by the FPS Spoof mod."),
-                ButtonHelper.CreateNumeric("Change Ping Spoof Value", short.MinValue, short.MaxValue, 60, v => PlayerStats.Ping = (short)v, v => v.ToString(), toolTip: "Changes the target ping for the Ping Spoof mod."),
+                ButtonHelper.CreateNumeric("Change Ping Spoof Value", 1, 100, 90, v => Safety.pingSpoofValue = v*100, v => (v*100).ToString(), toolTip: "Changes the target ping for the Ping Spoof mod."),
 
                 new Module { name = "Hide Anti Cheat Report Reasons", enableMethod =() => SendReport.AntiCheatReasonHide = true, disableMethod =() => SendReport.AntiCheatReasonHide = false, toolTip = "Hides the reason for Show Anti Cheat Reports."},
 
@@ -3206,7 +3206,7 @@ namespace iiMenu.Modules
                 new Module { name = "Bots Launch Projectiles", enableMethod =() => PhotonBots.LaunchProjectiles = true, disableMethod =() => PhotonBots.LaunchProjectiles = false, toolTip = "The bots launch your selected projectile in the direction your right hand points.", legal = true},
                 ButtonHelper.CreateNumeric("Bot Projectile Delay", 1, 30, PhotonBots.FireDelay, v => PhotonBots.FireDelay = v, v => (v / 10f) + "s", "How long the bots wait between projectiles.", true),
 
-                new Module { name = "Bots Auto Join My Room", enableMethod =() => PhotonBots.AutoJoinRoom = true, disableMethod =() => PhotonBots.AutoJoinRoom = false, toolTip = "The bots join whatever room you are in.", legal = true, enabled = true},
+                new Module { name = "Disable Bots Auto Join My Room", enableMethod =() => PhotonBots.AutoJoinRoom = false, disableMethod =() => PhotonBots.AutoJoinRoom = true, toolTip = "Stops the bots from joining whatever room you are in. They join your room by default.", legal = true},
                 new Module { name = "Bots Join My Room", method = PhotonBots.JoinMyRoom, isTogglable = false, toolTip = "Sends the bots to your current room once.", legal = true},
                 new Module { name = "Bots Sync Join My Room", method = PhotonBots.SyncJoinMyRoom, isTogglable = false, toolTip = "Every bot leaves its room right away, then they all join your room at the same moment.", legal = true},
                 ButtonHelper.Create("Bot Emote", () => Movement.FortniteEmotes.EmoteNames, 0, i => PhotonBots.Emote = i, "Which Fortnite emote the bots play. The bots need the emote assets downloaded and always use traversal mode, so they keep moving while they emote.", true),
@@ -3220,8 +3220,8 @@ namespace iiMenu.Modules
                 new Module { name = "Bots Jumpscare Me", enableMethod =() => PhotonBots.JumpscareMe = true, disableMethod =() => PhotonBots.JumpscareMe = false, toolTip = "The bots put their faces right up in yours.", legal = true},
                 new Module { name = "Bots Teleport To Me", method = PhotonBots.TeleportBotsToMe, isTogglable = false, toolTip = "Teleports every bot to you.", legal = true},
 
-                new Module { name = "Bot Low Power Mode", enableMethod =() => PhotonBots.LowPowerBots = true, disableMethod =() => PhotonBots.LowPowerBots = false, toolTip = "On the bot clients: lowest graphics quality, nothing rendered to the screen and no game audio, so many bots can run on one machine.", legal = true, enabled = true},
-                new Module { name = "Bot 30 FPS Limit", enableMethod =() => PhotonBots.LimitBotFps = true, disableMethod =() => PhotonBots.LimitBotFps = false, toolTip = "On the bot clients: locks the game to 30 FPS.", legal = true, enabled = true},
+                new Module { name = "Disable Bot Low Power Mode", enableMethod =() => PhotonBots.LowPowerBots = false, disableMethod =() => PhotonBots.LowPowerBots = true, toolTip = "On the bot clients: stops the lowest graphics quality, no rendering and no game audio. Low power mode is on by default so many bots can run on one machine.", legal = true},
+                new Module { name = "Disable Bot 30 FPS Limit", enableMethod =() => PhotonBots.LimitBotFps = false, disableMethod =() => PhotonBots.LimitBotFps = true, toolTip = "On the bot clients: removes the 30 FPS lock. The lock is on by default.", legal = true},
                 new Module { name = "Bots Leave Room", method = PhotonBots.DisconnectBots, isTogglable = false, toolTip = "Makes the bots leave their room.", legal = true},
             },
 
@@ -3237,7 +3237,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("External Bot Count", 1, 10, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
                 ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
 
-                new Module { name = "External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = true, disableMethod =() => ExternalPhotonBots.JoinMyRoom = false, toolTip = "The bots join whatever room you are in instead of the configured room.", legal = true, enabled = true},
+                new Module { name = "Disable External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = false, disableMethod =() => ExternalPhotonBots.JoinMyRoom = true, toolTip = "Makes the bots join the configured room instead of whatever room you are in. They join your room by default.", legal = true},
 
                 ButtonHelper.Create("External Bot Mode", () => ExternalPhotonBots.ModeNames, ExternalPhotonBots.Mode, i => ExternalPhotonBots.Mode = i, "What the bots do around you: stay put, follow behind you, orbit you or walk towards you.", true),
                 ButtonHelper.CreateNumeric("External Bot Distance", 1, 20, ExternalPhotonBots.Radius, v => ExternalPhotonBots.Radius = v, v => v + "m", "How far from you the bots follow or orbit.", true),
