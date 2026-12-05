@@ -106,17 +106,6 @@ namespace iiMenu.Libraries.Networking
 
         public static void ChangeName(string PlayerName, bool noColor = false)
         {
-            if (!noColor)
-            {
-                try
-                {
-                    if (!References.Computer.friendJoinCollider.playerIDsCurrentlyTouching.Contains(PhotonNetwork
-                            .LocalPlayer.UserId) &&
-                        !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(PhotonNetwork.LocalPlayer.ActorNumber)) return;
-                    References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, References.LocalRig.playerColor.r, References.LocalRig.playerColor.g, References.LocalRig.playerColor.b);
-                }
-                catch (System.Exception swallowed) { Logs.Debug(swallowed); }
-            }
             References.Computer.currentName = PlayerName;
 
             References.Computer.SetLocalNameTagText(References.Computer.currentName);
@@ -125,6 +114,10 @@ namespace iiMenu.Libraries.Networking
             PlayerPrefs.Save();
 
             PhotonNetwork.LocalPlayer.NickName = PlayerName;
+
+            if (!noColor)
+                ChangeColor(References.LocalRig.playerColor);
+
             RPCProtection();
         }
 
