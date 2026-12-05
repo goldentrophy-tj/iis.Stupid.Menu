@@ -1666,7 +1666,7 @@ result = result.Where(b => b.legal || b.label);
             Destroy(menuTransform.gameObject);
         }
 
-        // Marks a button whose click animation is running. A newer click bumps id, which makes the older animation stop.
+        // Marks a button whose click animation is running. A newer click bumps it, which makes the older animation stop.
         public class ClickToken : MonoBehaviour
         {
             public int id;
