@@ -125,19 +125,23 @@ namespace iiMenu.Libraries.Networking
         public static IEnumerator ChangeColorCoroutine(Color color, object target = null)
         {
             Vector3 rigPosition = References.LocalRig.transform.position;
-            SphereCollider collider = CosmeticWardrobeProximityDetector.wardrobeNearbyDetection
-                .OrderBy(x => Vector3.Distance(
-                    References.LocalRig.rigContainer.HeadCollider.transform.position,
-                    x.transform.position))
-                .FirstOrDefault();
-
-            if (collider != null)
+            try
             {
-                References.LocalRig.transform.position = collider.transform.position;
-                References.LocalRig.justTeleportedSendsRemaining = 3;
-                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                SphereCollider collider = CosmeticWardrobeProximityDetector.wardrobeNearbyDetection
+                    .OrderBy(x => Vector3.Distance(
+                        References.LocalRig.rigContainer.HeadCollider.transform.position,
+                        x.transform.position))
+                    .FirstOrDefault();
+
+                if (collider != null)
+                {
+                    References.LocalRig.transform.position = collider.transform.position;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    Serialization.SendSerialize(References.LocalRig.netView?.GetView);
+                }
+                RPCProtection();
             }
-            RPCProtection();
+            catch (System.Exception swallowed) { Logs.Debug(swallowed); }
 
             yield return null; yield return null;
 
@@ -158,7 +162,7 @@ namespace iiMenu.Libraries.Networking
 
                 References.LocalRig.transform.position = rigPosition;
                 References.LocalRig.justTeleportedSendsRemaining = 3;
-                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                Serialization.SendSerialize(References.LocalRig.netView?.GetView);
 
                 RPCProtection();
             }
