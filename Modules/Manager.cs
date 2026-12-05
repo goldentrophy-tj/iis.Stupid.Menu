@@ -4753,7 +4753,7 @@ public class UpdateButtonText : MonoBehaviour
             targetButtonText += $" {Bracket(GorillaTagScripts.SubscriptionManager.IsLocalSubscribed() ? "green" : "yellow", "VIM")}";
 
         if (button.clientSided)
-            targetButtonText += $" {Bracket("cyan", "CS")}";
+            targetButtonText += $" {Bracket("#00FFFF", "CS")}";
 
         targetButtonText = FixTMProTags(targetButtonText);
         targetButtonText = FollowMenuSettings(targetButtonText, true);

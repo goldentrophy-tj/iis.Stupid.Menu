@@ -3198,7 +3198,7 @@ namespace iiMenu.Modules.Categories
                         VRRig rig = GetVRRigFromPlayer(player);
                         playerColor = $"#{ColorToHex(rig.playerColor)}";
                         if (rig.zoneEntity.currentZone != References.LocalRig.zoneEntity.currentZone)
-                            mapTag = " " + Bracket("cyan", Movement.GetRigMapName(rig));
+                            mapTag = " " + Bracket("#00FFFF", Movement.GetRigMapName(rig));
                     }
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
 
