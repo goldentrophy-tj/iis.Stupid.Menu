@@ -19,9 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using Photon.Pun;
 using iiMenu.Core;
+using iiMenu.Extensions;
+using iiMenu.Modules;
 using iiMenu.Modules.Categories;
+using iiMenu.Patches.Netcode;
+using Photon.Pun;
 using UnityEngine;
 using static iiMenu.Core.Security;
 using static iiMenu.Extensions.Vectors;
@@ -38,10 +41,24 @@ namespace iiMenu.Libraries.Networking
             set => PhotonNetwork.LocalPlayer.NickName = value;
         }
 
+        public static void SnapIfInstantTeleport()
+        {
+            if (Manager.GetIndex("Instant Teleport").enabled)
+            {
+                Vector3 rigPos = References.LocalRig.transform.position;
+                References.LocalRig.transform.position = rigPos - (Vector3.up * 16f);
+                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+                References.LocalRig.transform.position = rigPos;
+                Serialization.SendSerialize(References.LocalRig.GetPhotonView());
+            }
+        }
+
         public static void TeleportPlayer(Vector3 pos, bool keepVelocity = false)
         {
             References.Player.TeleportTo(World2Player(pos), References.Player.transform.rotation, keepVelocity);
             References.LocalRig.transform.position = pos;
+
+            SnapIfInstantTeleport();
 
             closePosition = Vector3.zero;
             Movement.lastPosition = Vector3.zero;
@@ -53,6 +70,8 @@ namespace iiMenu.Libraries.Networking
         public static void TeleportPlayer(Transform transform, bool matchDestinationRotation = true, bool maintainVelocity = true)
         {
             References.Player.TeleportTo(transform, matchDestinationRotation, maintainVelocity);
+            SnapIfInstantTeleport();
+
             closePosition = Vector3.zero;
             Movement.lastPosition = Vector3.zero;
             if (VRKeyboard == null) return;

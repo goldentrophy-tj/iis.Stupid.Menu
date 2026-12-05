@@ -44,7 +44,7 @@
   </Target>
   
   <!-- Copy to Plugins -->
-  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(CI)' != 'TRUE'">
+  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(IsMainProject)' == 'true' AND Exists('$(PluginsPath)')">
     <ItemGroup>
       <FilesToCopy Include="$(TargetPath)"/>
       <FilesToCopy Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')"/>

@@ -20,13 +20,13 @@
  */
 
 using GorillaExtensions;
-using Photon.Pun;
-using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
+using Photon.Pun;
+using Photon.Realtime;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -70,6 +70,21 @@ namespace iiMenu.Libraries.Holdables
                 hoverboardGunDelay = Time.time + 0.25f;
                 DropBoard(NewPointer.transform.position + Vector3.up, RandomQuaternion(), Vector3.zero, Vector3.zero, RandomColor());
             }, new GunLibrary.GunSettings { when = () => Time.time > hoverboardGunDelay });
+        }
+
+        public static void StealHoverboardSkinGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                RaycastHit Ray = GunData.Ray;
+
+                if (GetGunInput(true))
+                {
+                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
+                    if (gunTarget && !gunTarget.IsLocal())
+                        References.LocalRig.hoverboardVisual.boardSkinActorNumber = gunTarget.GetPlayer().ActorNumber;
+                }
+            });
         }
 
         public static void FastHoverboard()

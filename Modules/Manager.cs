@@ -455,6 +455,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Slide Control Amount", 0, 20, 10, Movement.SetSlideControlAmount, v => (v / 10f).ToString("0.0"), "Controls how much slide grip is applied by Slide Control. 1.0 is perfect grip, 0.0 is the vanilla slide."),
 
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
+                new Module { name = "Instant Teleport", toolTip = "Instantly teleports your rig when teleporting."},
                 new Module { name = "Constant Noclip", toolTip = "Keeps your noclip activated even when not holding any buttons."},
                 new Module { name = "Legacy Spider Webs", aliases = new[] { "Legacy Spider Man" }, toolTip = "Makes the spider man webs use plain lines instead of rope physics."},
                 new Module { name = "Left Hand Wall Walk", method =() => Movement.leftWallWalk = true, disableMethod =() => Movement.leftWallWalk = false, toolTip = "Swaps the wall walk mod to your left hand."},
@@ -2363,6 +2364,7 @@ namespace iiMenu.Modules
                 new Module { name = "Multiply Self Knockback", enableMethod =() => SelfKnockback.enabled = true, disableMethod =() => SelfKnockback.enabled = false, toolTip = "Multiplies your projectile knockback by an amount set in settings."},
                 new Module { name = "Fast Throw", method =() => { VelocityTracking.enabled = true; VelocityTracking.multipleFactor = 10f; }, disableMethod =() => VelocityTracking.enabled = false, toolTip = "Multiplies your throw factor by 10."},
                 new Module { name = "Slow Throw", method =() => { VelocityTracking.enabled = true; VelocityTracking.multipleFactor = 0.1f; }, disableMethod =() => VelocityTracking.enabled = false, toolTip = "Multiplies your throw factor by 0.1."},
+                new Module { name = "Steal Hoverboard Skin Gun", method = Hoverboards.StealHoverboardSkinGun, toolTip = "Lets you steal whoever your hand desires' skin of their hoverboard."},
                 new Module { name = "Fast Hoverboard", method = Hoverboards.FastHoverboard, disableMethod = Hoverboards.FixHoverboard, toolTip = "Makes your hoverboard go really fast."},
                 new Module { name = "Slow Hoverboard", method = Hoverboards.SlowHoverboard, disableMethod = Hoverboards.FixHoverboard, toolTip = "Makes your hoverboard go really slow."},
                 new Module { name = "Rainbow Hoverboard", method = Hoverboards.RainbowHoverboard, toolTip = "Changes your hoverboard's color to be rainbow."},
