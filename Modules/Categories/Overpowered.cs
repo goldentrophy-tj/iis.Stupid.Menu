@@ -3407,6 +3407,58 @@ namespace iiMenu.Modules.Categories
 
         #endregion
 
+        #region Exploit: Global Door Control (ChangeDoorState no sender check)
+
+        private static float doorControlDelay;
+        private static bool doorControlOpen = true;
+
+        /// <summary>
+        /// GTDoor.ChangeDoorState has no sender validation at all. Any client
+        /// can send it on any door's PhotonView to open or close every door in
+        /// the map for the whole room.
+        /// </summary>
+        public static void DoorsAll(bool open)
+        {
+            if (!Networking.InRoom || Time.time < doorControlDelay) return;
+
+            GTDoor[] doors = GetAllType<GTDoor>();
+            if (doors == null || doors.Length == 0) return;
+
+            doorControlDelay = Time.time + 0.1f;
+            GTDoor.DoorState state = open ? GTDoor.DoorState.Opening : GTDoor.DoorState.Closing;
+            foreach (GTDoor door in doors)
+            {
+                if (door == null || door.photonView == null) continue;
+                door.photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, state);
+            }
+
+            iiMenu.Core.Security.RPCProtection();
+        }
+
+        public static void DoorsOpenAll() => DoorsAll(true);
+        public static void DoorsCloseAll() => DoorsAll(false);
+
+        public static void DoorsSpam()
+        {
+            if (!Networking.InRoom || Time.time < doorControlDelay) return;
+
+            GTDoor[] doors = GetAllType<GTDoor>();
+            if (doors == null || doors.Length == 0) return;
+
+            doorControlDelay = Time.time + 0.05f;
+            doorControlOpen = !doorControlOpen;
+            GTDoor.DoorState state = doorControlOpen ? GTDoor.DoorState.Opening : GTDoor.DoorState.Closing;
+            foreach (GTDoor door in doors)
+            {
+                if (door == null || door.photonView == null) continue;
+                door.photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, state);
+            }
+
+            iiMenu.Core.Security.RPCProtection();
+        }
+
+        #endregion
+
         #region Exploit: Whack-a-Mole (WhackAMoleButtonPressed no permission check)
 
         private static float whackAMoleDelay;
