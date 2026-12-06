@@ -2785,6 +2785,11 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Critters Crash All", method = Overpowered.CrashLobby, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
                 new Module { name = "Critters Freeze Master", method = Overpowered.CrittersFreeze, isTogglable = false, toolTip = "Repeatedly crashes whoever owns the critters guard until nobody is left. Works without master client." },
 
+
+                new ButtonInfo { name = "Lag Master Client", method = Overpowered.LagMasterClient, toolTip = "Lags the master client." },
+                new ButtonInfo { name = "Lag Master Client Gun", method = Overpowered.LagMasterClientGun, toolTip = "Lags whoever your hand desires, if they are master client. Credits to EyeCantSee for this stupid idea." },
+                new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
+                new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
                 new Module { name = "Tag State Gun", method = Overpowered.TagStateGun, toolTip = "Corrupts the master client's last-tagged-by state for whoever your hand desires, no distance check." },
                 new Module { name = "Tag State All", method = Overpowered.TagStateAll, toolTip = "Corrupts the master client's last-tagged-by state for everyone in the room, no distance check." },
 
@@ -4768,10 +4773,7 @@ public class UpdateButtonText : MonoBehaviour
 The mod cemetary
 Every mod listed below has been removed from the menu, for one reason or another
 
-new ButtonInfo { name = "Lag Master Client", method = Overpowered.LagMasterClient, toolTip = "Lags the master client." },
-new ButtonInfo { name = "Lag Master Client Gun", method = Overpowered.LagMasterClientGun, toolTip = "Lags whoever your hand desires, if they are master client. Credits to EyeCantSee for this stupid idea." },
-//new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
-//new Module { name = "Projectile Lag All", method = Projectile.ProjectileLagAll, toolTip = "Lags everybody in the room using the balloon animal projectiles."},
+
 
 //new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
 //new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
