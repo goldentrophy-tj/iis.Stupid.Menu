@@ -828,8 +828,7 @@ namespace iiMenu.Modules.Categories
                 Safety.AntiReport((vrrig, position) =>
                 {
                     antiReportFlingDelay = Time.time + 0.1f;
-                    for (int i = 0; i < 2; i++)
-                        CrashTarget(new int[] { vrrig.GetPlayer().ActorNumber }, vrrig.GetPhotonView().ViewID);
+                    CrashTarget(new int[] { vrrig.GetPlayer().ActorNumber }, vrrig.GetPhotonView().ViewID);
                     Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, they have been crashed.");
                 });
             }
@@ -843,10 +842,7 @@ namespace iiMenu.Modules.Categories
                 RaycastHit Ray = GunData.Ray;
 
                 if (gunLocked && lockTarget != null)
-                {
-                    for (int i = 0; i < 2; i++)
-                        CrashTarget(new int[] { lockTarget.GetPlayer().ActorNumber }, lockTarget.GetPhotonView().ViewID);
-                }
+                    CrashTarget(new int[] { lockTarget.GetPlayer().ActorNumber }, lockTarget.GetPhotonView().ViewID);
 
                 if (GetGunInput(true))
                 {
