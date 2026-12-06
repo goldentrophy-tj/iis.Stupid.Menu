@@ -237,7 +237,7 @@ namespace iiMenu.Modules.Categories.Sound
             modules.Add(ButtonHelper.Create("MIDI Instrument", () => InstrumentNames, instrumentIndex,
                 i => instrumentIndex = i, "Changes which sound bank the MIDI uses."));
             modules.Add(ButtonHelper.CreateNumeric("MIDI Volume", 0, 100, volumePercent, v => volumePercent = v,
-                v => (v / 1000f).ToString("0.000"), "Changes the volume of the MIDI (max 0.1)."));
+                v => (v / 100f).ToString("0.##"), "Changes the volume of the MIDI (0 to 1, max 0.1 in game)."));
 
             try
             {
