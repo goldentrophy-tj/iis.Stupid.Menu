@@ -1629,6 +1629,8 @@ namespace iiMenu.Modules
 
                 new Module { name = "Echolocation", enableMethod = Echolocation.Enable, method = Echolocation.Update, disableMethod = Echolocation.Disable, toolTip = "Turns your screen black like a bat. Players are highlighted, and the world around sounds or movement lights up for a moment.", settings = "Change Echolocation Mode"},
 
+                new Module { name = "Force Friend", enableMethod =() => Friending.forceFriendEnabled = true, method = Friending.ForceFriend, disableMethod =() => Friending.forceFriendEnabled = false, toolTip = "Instantly friends anyone standing at the friend machine with you, without them pressing the button."},
+
                 new Module { name = "Upside Down Head", method = Fun.UpsideDownHead, disableMethod = Rig.FixHead, toolTip = "Flips your head upside down on the Z axis."},
                 new Module { name = "Backwards Head", method = Fun.BackwardsHead, disableMethod = Rig.FixHead, toolTip = "Rotates your head 180 degrees on the Y axis."},
                 new Module { name = "Sideways Head", method = Fun.SidewaysHead, disableMethod = Rig.FixHead, toolTip = "Rotates your head 90 degrees on the Y axis."},
@@ -3113,7 +3115,8 @@ namespace iiMenu.Modules
                 new Module { name = "Visualize Anti Report", method = Safety.VisualizeAntiReport, toolTip = "Visualizes the distance threshold for the anti report mods."},
                 new Module { name = "Smart Anti Report", enableMethod = Safety.EnableSmartAntiReport, disableMethod = Safety.DisableSmartAntiReport, toolTip = "Makes the anti report mods only activate in non-modded public lobbies."},
                 new Module { name = "Remember Reporters", method = Safety.FlagKnownReporters, enableMethod =() => Safety.rememberReporters = true, disableMethod =() => { Safety.rememberReporters = false; Safety.ClearReporterFlags(); }, toolTip = "Remembers who the anti report mods catch. When they are in a room again, their name turns red and you get a warning." },
-                new Module { name = "Anti Mute Button", enableMethod =() => Safety.antiMute = true, disableMethod =() => Safety.antiMute = false, toolTip = "Includes the mute button with the anti report mods." }
+                new Module { name = "Anti Mute Button", enableMethod =() => Safety.antiMute = true, disableMethod =() => Safety.antiMute = false, toolTip = "Includes the mute button with the anti report mods." },
+                new Module { name = "Anti Force Friend", enableMethod =() => iiMenu.Patches.Safety.AntiForceFriend.enabled = true, disableMethod =() => iiMenu.Patches.Safety.AntiForceFriend.enabled = false, toolTip = "Prevents modders from instantly friending you through the friend machine without your consent." }
             },
 
             ["Temporary Category"] = new Module[] { },
