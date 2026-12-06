@@ -188,7 +188,7 @@ namespace iiMenu.Modules.Categories.Sound
 
                 if (Networking.InRoom)
                 {
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, soundId, false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, soundId, false, 0.1f);
                     Security.RPCProtection();
                 }
                 else

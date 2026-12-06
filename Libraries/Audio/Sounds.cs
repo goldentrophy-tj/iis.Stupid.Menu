@@ -280,7 +280,7 @@ namespace iiMenu.Libraries.Audio
                     case int rpcId:
                         References.LocalRig.PlayHandTapLocal(rpcId, rightHand, buttonClickVolume / 10f);
                         if (iiMenu.Core.Networking.InRoom && serversidedButtonSounds)
-                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, rpcId, rightHand, buttonClickVolume / 10f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, rpcId, rightHand, Mathf.Clamp(buttonClickVolume / 10f, 0f, 0.1f));
                         RPCProtection();
                         break;
 

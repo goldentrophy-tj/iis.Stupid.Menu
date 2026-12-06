@@ -631,7 +631,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (Networking.InRoom)
                 {
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, true, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, true, 0.1f);
                     Security.RPCProtection();
                 }
                 else
@@ -641,7 +641,7 @@ namespace iiMenu.Modules.Categories
             {
                 if (Networking.InRoom)
                 {
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, sound, false, 0.1f);
                     Security.RPCProtection();
                 }
                 else
@@ -1171,7 +1171,7 @@ namespace iiMenu.Modules.Categories
                     if (Time.time > pressButtonDelay)
                     {
                         pressButtonDelay = Time.time + 0.1f;
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
                         Security.RPCProtection();
                     }
                 }
@@ -1217,7 +1217,7 @@ namespace iiMenu.Modules.Categories
             if (Time.time > pressButtonDelay)
             {
                 pressButtonDelay = Time.time + 0.1f;
-                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 999999f);
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
                 Security.RPCProtection();
             }
         }
@@ -3340,7 +3340,7 @@ namespace iiMenu.Modules.Categories
                         if (Time.time > Movement.soundSpamDelay)
                         {
                             Movement.soundSpamDelay = Time.time + 0.1f;
-                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), Random.Range(336, 338), false, 0.1f);
                         }
                     }
                     else
@@ -3353,7 +3353,7 @@ namespace iiMenu.Modules.Categories
                             };
 
                             Movement.soundSpamDelay = Time.time + 0.1f;
-                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 0.1f);
                         }
                     }
 
@@ -3444,7 +3444,7 @@ namespace iiMenu.Modules.Categories
                 if (Time.time > Movement.soundSpamDelay)
                 {
                     Movement.soundSpamDelay = Time.time + 0.1f;
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), Random.Range(336, 338), false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), Random.Range(336, 338), false, 0.1f);
                 }
             }
             else
@@ -3457,7 +3457,7 @@ namespace iiMenu.Modules.Categories
                     };
 
                     Movement.soundSpamDelay = Time.time + 0.1f;
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", randomRig.GetPhotonPlayer(), sounds[Random.Range(0, 1)], false, 0.1f);
                 }
             }
 

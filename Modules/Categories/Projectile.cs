@@ -1321,7 +1321,7 @@ namespace iiMenu.Modules.Categories
                             new Vector3(0f, -500f, 0f)
                         );
                         if (Networking.InRoom && References.LocalRig.fxSettings.CanCallNow((int)FXType.PlayHandTap))
-                            References.LocalRig.GetNetView().SendRPC("RPC_PlayHandTap", RpcTarget.All, 248, false, 999999f);
+                            References.LocalRig.GetNetView().SendRPC("RPC_PlayHandTap", RpcTarget.All, 248, false, 0.1f);
                     }
                 }
             }

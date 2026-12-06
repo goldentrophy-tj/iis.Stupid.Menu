@@ -1415,7 +1415,7 @@ namespace iiMenu.Modules.Categories
                     References.Rigidbody.linearVelocity += References.LeftHand.forward * 5f;
                     if (Networking.InRoom)
                     {
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 0.1f);
                     }
                     else
                         References.LocalRig.PlayHandTapLocal(89, true, 999999f);
@@ -1475,7 +1475,7 @@ namespace iiMenu.Modules.Categories
                     References.Rigidbody.linearVelocity += References.RightHand.forward * 5f;
                     if (Networking.InRoom)
                     {
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 0.1f);
                         RPCProtection();
                     }
                     else
@@ -1540,7 +1540,7 @@ namespace iiMenu.Modules.Categories
                     References.Rigidbody.linearVelocity += References.LeftHand.forward * 5f;
                     if (Networking.InRoom)
                     {
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, true, 0.1f);
                     }
                     else
                         References.LocalRig.PlayHandTapLocal(89, true, 999999f);
@@ -1599,7 +1599,7 @@ namespace iiMenu.Modules.Categories
                     References.Rigidbody.linearVelocity += References.RightHand.forward * 5f;
                     if (Networking.InRoom)
                     {
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 999999f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 89, false, 0.1f);
                         RPCProtection();
                     }
                     else
@@ -3172,7 +3172,7 @@ namespace iiMenu.Modules.Categories
                     {
                         TeleportPlayer(pearl.transform.position);
                         if (Networking.InRoom)
-                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 84, true, 999999f);
+                            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 84, true, 0.1f);
                         else
                             References.LocalRig.PlayHandTapLocal(84, true, 999999f);
 

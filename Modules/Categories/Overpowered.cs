@@ -2811,7 +2811,7 @@ namespace iiMenu.Modules.Categories
 
                 if (gunLocked && lockTarget != null)
                 {
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPlayer(), 111, false, 999999f);
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPlayer(), 111, false, 0.1f);
                     RPCProtection();
                 }
                 if (GetGunInput(true))
@@ -2840,7 +2840,7 @@ namespace iiMenu.Modules.Categories
         {
             if (rightTrigger > 0.5f)
             {
-                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, 111, false, 999999f);
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, 111, false, 0.1f);
             }
         }
 
