@@ -5144,14 +5144,18 @@ namespace iiMenu.Modules.Categories
                     originalMaterials[bodyRenderer] = originals;
                 }
 
-                Material[] materials = bodyRenderer.sharedMaterials;
+                Material[] materials = bodyRenderer.materials;
                 for (int i = 0; i < materials.Length; i++)
                     updateShader(materials[i], i == 0 ? vrrig.materialsToChangeTo[vrrig.setMatIndex] : originalMaterials[bodyRenderer][i], materials[i].color);
+                bodyRenderer.materials = materials;
 
                 Renderer faceRenderer = vrrig.myMouthFlap.targetFaceRenderer;
                 if (!originalMaterials.ContainsKey(faceRenderer))
                     originalMaterials[faceRenderer] = new[] { new Material(faceRenderer.material) };
-                updateShader(faceRenderer.sharedMaterial, originalMaterials[faceRenderer][0], Color.white, true);
+                Material[] faceMaterials = faceRenderer.materials;
+                for (int i = 0; i < faceMaterials.Length; i++)
+                    updateShader(faceMaterials[i], originalMaterials[faceRenderer][Math.Min(i, originalMaterials[faceRenderer].Length - 1)], Color.white, true);
+                faceRenderer.materials = faceMaterials;
 
                 if (Manager.GetIndex("Show Cosmetics").enabled)
                 {
@@ -5167,7 +5171,12 @@ namespace iiMenu.Modules.Categories
                                     originals[i] = new Material(renderer.sharedMaterials[i]);
                                 originalMaterials[renderer] = originals;
                             }
-                            updateShader(renderer.sharedMaterial, originalMaterials[renderer][0], renderer.sharedMaterial.color);
+
+                            Material[] chams = renderer.materials;
+                            Material[] src = originalMaterials[renderer];
+                            for (int i = 0; i < chams.Length; i++)
+                                updateShader(chams[i], src[Math.Min(i, src.Length - 1)], chams[i].color);
+                            renderer.materials = chams;
                         }
                     }
                 }
@@ -6944,6 +6953,18 @@ namespace iiMenu.Modules.Categories
             Transform face = rig.transform.Find("rig/head/gorillaface");
             if (face != null)
                 face.gameObject.SetActive(visible);
+
+            if (rig.cosmetics != null)
+            {
+                foreach (GameObject cosmetic in rig.cosmetics)
+                {
+                    if (cosmetic == null)
+                        continue;
+
+                    foreach (Renderer renderer in cosmetic.GetComponentsInChildren<Renderer>(true))
+                        renderer.enabled = visible;
+                }
+            }
         }
 
         public static void GOOMPS()

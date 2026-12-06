@@ -2313,6 +2313,23 @@ namespace iiMenu.Modules.Categories
         private const int CoverPieceType = 1858470402;
         private const string MonkeBlocksPath = "Environment Objects/MonkeBlocksRoomPersistent/";
 
+        private static readonly Dictionary<int, Vector3> coverPositions = new Dictionary<int, Vector3>();
+
+        /// <summary>Removes the cover blocks placed by <see cref="CoverObject"/> for that slot.</summary>
+        public static void UncoverObject(int n)
+        {
+            if (!coverPositions.TryGetValue(n, out Vector3 position))
+                return;
+
+            coverPositions.Remove(n);
+
+            foreach (BuilderPiece piece in GetAllType<BuilderPiece>()
+                .Where(piece => piece.gameObject.activeInHierarchy && !piece.isBuiltIntoTable && piece.pieceType == CoverPieceType)
+                .Where(piece => Vector3.Distance(piece.transform.position, position) < 1.5f)
+                .ToArray())
+                Blocks.RecyclePiece(piece, true, 2);
+        }
+
         /// <summary>
         /// Drops a frozen block over a monke blocks location, blocking it off. 0 entrance, 1 board,
         /// 2 computer, 3 gamemode changer, 4 size changers, 5 private plots, 6 elevator, 7 ShareMyBlocks.
@@ -2377,6 +2394,7 @@ namespace iiMenu.Modules.Categories
                     return;
             }
 
+            coverPositions[n] = position;
             iiMenu.Libraries.Entities.Blocks.CreatePiece(CoverPieceType, position, rotation, 0, overrideFreeze: true);
         }
 

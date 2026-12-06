@@ -412,8 +412,11 @@ namespace iiMenu.Extensions
 
         public static int GetTargetFPS(this VRRig rig) =>
             rig.rigContainer.PlayerStats.TargetFPS;
+        public static bool usePlayerStatsPing;
         public static int GetPing(this VRRig rig) =>
-            Mathf.Max(rig.rigContainer.PlayerStats.Ping, playerPing.TryGetValue(rig, out int ping) ? ping : PhotonNetwork.GetPing());
+            usePlayerStatsPing
+                ? rig.rigContainer.PlayerStats.Ping
+                : Mathf.Max(rig.rigContainer.PlayerStats.Ping, playerPing.TryGetValue(rig, out int ping) ? ping : PhotonNetwork.GetPing());
 
         public static int GetTruePing(this VRRig rig)
         {
