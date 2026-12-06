@@ -90,6 +90,7 @@ using Random = UnityEngine.Random;
 using Room = iiMenu.Modules.Categories.Room;
 using Security = iiMenu.Core.Security;
 using Soundboard = iiMenu.Modules.Categories.Sound.Soundboard;
+using MidiPlayer = iiMenu.Modules.Categories.Sound.MidiPlayer;
 using TextMeshPro = TMPro.TextMeshPro;
 
 namespace iiMenu.Modules
@@ -2655,6 +2656,8 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Sound Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
                 new Module { name = "Microphone Mods", method =() => CurrentCategoryName = "Microphone Mods", isTogglable = false, toolTip = "Opens the microphone mods."},
+
+                new Module { name = "MIDI Player", method =() => MidiPlayer.LoadMidiPlayer(), isTogglable = false, toolTip = "A networked MIDI player. Drop .mid files into your MIDI folder and play them for everyone." },
 
                 new Module { name = $"Bass Sound Spam {Bracket("green", "G")}", method =() => Audio.SoundSpam(68), toolTip = "Plays the loud drum sound when holding <color=green>grip</color>." },
                 new Module { name = $"Metal Sound Spam {Bracket("green", "G")}", method =() => Audio.SoundSpam(18), toolTip = "Plays the metal sound when holding <color=green>grip</color>." },

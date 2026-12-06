@@ -1,0 +1,368 @@
+/*
+ * ii's Stupid Menu  Modules/Categories/Sound/MidiPlayer.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using Photon.Pun;
+using iiMenu.Core;
+using iiMenu.Extensions;
+using iiMenu.Frontend.Classes;
+using iiMenu.Libraries.Core;
+using iiMenu.Libraries.Interface;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace iiMenu.Modules.Categories.Sound
+{
+    /// <summary>
+    /// A fully networked MIDI player that plays Standard MIDI Files through the
+    /// game's own hand tap / crystal / piano / drum sounds (RPC_PlayHandTap).
+    /// Drop .mid files into iisStupidMenu/MIDI and press Reload MIDIs.
+    /// </summary>
+    public static class MidiPlayer
+    {
+        #region Tables
+
+        // Piano bank: a complete chromatic octave, F2(41)..F3(53) -> indices 295..307.
+        private const int PianoLowNote = 41;
+        private const int PianoHighNote = 53;
+        private const int PianoLowIndex = 295;
+
+        // Crystal bank, corrected to its HEARD pitch (dominant 3rd harmonic):
+        // D# major, D#4(63)..D8(110) -> in-game index.
+        private static readonly Dictionary<int, int> CrystalMap = new Dictionary<int, int>
+        {
+            {63,40},{65,41},{67,42},{68,221},{70,43},{72,44},{74,217},
+            {75,45},{77,46},{79,47},{80,219},{82,48},{84,49},{86,216},
+            {87,50},{89,51},{91,52},{92,218},{94,53},{96,54},{98,214},
+            {99,224},{101,225},{103,226},{104,220},{106,227},{108,228},{110,215},
+        };
+
+        public enum Instrument { Piano, Auto, Crystal, Hybrid }
+        public static readonly string[] InstrumentNames = { "Piano", "Auto", "Crystal", "Hybrid" };
+
+        public static int instrumentIndex = 0;
+        public static int volumePercent = 100; // 0..100 -> 0..0.1
+
+        #endregion
+
+        #region State
+
+        public static string[] midiPaths = new string[0];
+        private static readonly Dictionary<string, List<MidiNote>> cache = new Dictionary<string, List<MidiNote>>();
+        private static Coroutine playCoroutine;
+        public static bool IsPlaying => playCoroutine != null;
+        public static string NowPlaying = "";
+
+        private static string MidiDir => Path.Combine(PluginInfo.BaseDirectory, "MIDI");
+
+        #endregion
+
+        #region Pitch resolution
+
+        private static int FoldPiano(int note)
+        {
+            while (note < PianoLowNote) note += 12;
+            while (note > PianoHighNote) note -= 12;
+            return note;
+        }
+
+        private static int ResolveCrystal(int note)
+        {
+            while (note < 63) note += 12;
+            while (note > 110) note -= 12;
+            if (CrystalMap.TryGetValue(note, out int idx))
+                return idx;
+            int best = -1, bestDist = int.MaxValue;
+            foreach (var kv in CrystalMap)
+            {
+                int d = Math.Abs(kv.Key - note);
+                if (d < bestDist) { bestDist = d; best = kv.Value; }
+            }
+            return best;
+        }
+
+        private static int Resolve(int note, Instrument inst)
+        {
+            switch (inst)
+            {
+                case Instrument.Crystal:
+                    return ResolveCrystal(note);
+                case Instrument.Auto:
+                    return note >= 63 ? ResolveCrystal(note) : PianoLowIndex + (FoldPiano(note) - PianoLowNote);
+                case Instrument.Hybrid:
+                    return CrystalMap.ContainsKey(note) ? CrystalMap[note] : PianoLowIndex + (FoldPiano(note) - PianoLowNote);
+                default:
+                    return PianoLowIndex + (FoldPiano(note) - PianoLowNote);
+            }
+        }
+
+        // General MIDI drum note -> in-game drum index (68-74).
+        private static int DrumIndex(int note)
+        {
+            if (note <= 35) return 71; // kick
+            if (note <= 40) return 69; // snare
+            if (note <= 50) return 68; // rack tom
+            if (note <= 59) return 72; // open hat
+            if (note <= 81) return 74; // bongo high
+            return 72;
+        }
+
+        // Silence before the attack, so we start the clip early and the
+        // transient lands on the beat.
+        private static float Lead(int index)
+        {
+            if (index >= 295 && index <= 307)
+                return index <= 299 ? 0.020f : 0.010f;
+            if (index == 68 || index == 69 || index == 70 || index == 71 || index == 72) return 0.051f;
+            if (index == 73 || index == 74) return 0.026f;
+            if (index == 224 || index == 225 || index == 226 || index == 227 || index == 228 || index == 215) return 0f;
+            return 0.060f; // base crystals
+        }
+
+        #endregion
+
+        #region Playback
+
+        public static void Stop()
+        {
+            if (playCoroutine != null)
+            {
+                Coroutines.instance.StopCoroutine(playCoroutine);
+                playCoroutine = null;
+            }
+            NowPlaying = "";
+        }
+
+        public static void Play(string name)
+        {
+            Stop();
+            if (!cache.TryGetValue(name, out List<MidiNote> notes) || notes == null || notes.Count == 0)
+            {
+                Notifications.SendFormat("red", "MIDI", "No notes in " + name);
+                return;
+            }
+
+            Instrument inst = (Instrument)Mathf.Clamp(instrumentIndex, 0, InstrumentNames.Length - 1);
+            float volume = Mathf.Clamp(volumePercent / 1000f, 0f, 0.1f);
+
+            var plan = new List<(double time, int index)>(notes.Count);
+            foreach (MidiNote n in notes)
+                plan.Add((n.time, n.drum ? DrumIndex(n.note) : Resolve(n.note, inst)));
+
+            float maxLead = 0f;
+            foreach (var p in plan)
+            {
+                float l = Lead(p.index);
+                if (l > maxLead) maxLead = l;
+            }
+
+            NowPlaying = name;
+            playCoroutine = Coroutines.instance.StartCoroutine(PlayRoutine(plan, volume, maxLead));
+        }
+
+        private static IEnumerator PlayRoutine(List<(double time, int index)> plan, float volume, float maxLead)
+        {
+            float start = Time.time + maxLead;
+            int i = 0;
+            int count = plan.Count;
+            while (i < count)
+            {
+                var p = plan[i];
+                float target = start + (float)p.time - Lead(p.index);
+                while (Time.time < target)
+                    yield return null;
+
+                SendNote(p.index, volume);
+                i++;
+            }
+
+            playCoroutine = null;
+            NowPlaying = "";
+        }
+
+        private static void SendNote(int index, float volume)
+        {
+            if (Networking.InRoom)
+            {
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, index, false, volume);
+                iiMenu.Core.Security.RPCProtection();
+            }
+            else
+            {
+                References.LocalRig?.PlayHandTapLocal(index, false, volume);
+            }
+        }
+
+        #endregion
+
+        #region Loading / category
+
+        public static void Reload()
+        {
+            cache.Clear();
+            LoadMidiPlayer();
+        }
+
+        public static void LoadMidiPlayer()
+        {
+            List<Module> modules = new List<Module>
+            {
+                new Module { name = "Exit MIDI Player", method = () => Manager.CurrentCategoryName = "Sound Mods", isTogglable = false, toolTip = "Returns you back to the sound mods.", legal = true },
+                new Module { name = "Stop MIDI", method = Stop, isTogglable = false, toolTip = "Stops the MIDI currently playing." },
+                new Module { name = "Reload MIDIs", method = Reload, isTogglable = false, toolTip = "Reloads every .mid file in your MIDI folder." },
+                new Module { name = "Open MIDI Folder", method = OpenMidiFolder, isTogglable = false, toolTip = "Opens the folder you drop .mid files into." },
+                new Module { name = "Get More MIDIs", method = LoadMidiLibrary, isTogglable = false, toolTip = "Opens a public MIDI library you can download songs from." },
+            };
+
+            modules.Add(ButtonHelper.Create("MIDI Instrument", () => InstrumentNames, instrumentIndex,
+                i => instrumentIndex = i, "Changes which sound bank the MIDI uses."));
+            modules.Add(ButtonHelper.CreateNumeric("MIDI Volume", 0, 100, volumePercent, v => volumePercent = v,
+                v => (v / 1000f).ToString("0.000"), "Changes the volume of the MIDI (max 0.1)."));
+
+            try
+            {
+                if (!Directory.Exists(MidiDir))
+                    Directory.CreateDirectory(MidiDir);
+
+                var found = new List<string>();
+                foreach (string ext in new[] { "*.mid", "*.midi" })
+                    found.AddRange(Directory.GetFiles(MidiDir, ext, SearchOption.AllDirectories));
+                found.Sort(StringComparer.OrdinalIgnoreCase);
+                midiPaths = found.ToArray();
+
+                foreach (string path in midiPaths)
+                {
+                    string name = Path.GetFileNameWithoutExtension(path);
+                    if (!cache.ContainsKey(name))
+                    {
+                        try { cache[name] = MidiFile.Parse(File.ReadAllBytes(path)); }
+                        catch (Exception e) { Logs.LogError($"MIDI parse failed for {name}: {e.Message}"); cache[name] = new List<MidiNote>(); }
+                    }
+
+                    int noteCount = cache[name].Count;
+                    string captured = name;
+                    modules.Add(new Module
+                    {
+                        name = "MidiPlayer_" + name.Hash(),
+                        displayName = $"{name}  ({noteCount})",
+                        method = () => Play(captured),
+                        isTogglable = false,
+                        toolTip = $"Plays {name} ({noteCount} notes)."
+                    });
+                }
+            }
+            catch (Exception e)
+            {
+                Notifications.SendFormat("red", "MIDI", "Failed to load MIDI folder: " + e.Message);
+            }
+
+            Manager.modules["MIDI Player"] = modules.ToArray();
+            Manager.CurrentCategoryName = "MIDI Player";
+        }
+
+        private static void OpenMidiFolder()
+        {
+            try
+            {
+                if (!Directory.Exists(MidiDir))
+                    Directory.CreateDirectory(MidiDir);
+                Files.Start(Path.GetFullPath(MidiDir));
+            }
+            catch (Exception e) { Logs.LogError(e.Message); }
+        }
+
+        public static void LoadMidiLibrary()
+        {
+            List<Module> modules = new List<Module>
+            {
+                new Module { name = "Exit MIDI Library", method = LoadMidiPlayer, isTogglable = false, toolTip = "Returns you back to the MIDI player.", legal = true }
+            };
+
+            try
+            {
+                var library = Valve.Newtonsoft.Json.Linq.JArray.Parse(
+                    iiMenu.Core.Security.GetHttp($"{PluginInfo.ServerResourcePath}/MIDI/MidiLibrary.json"));
+
+                foreach (var entry in library)
+                {
+                    string title = (string)entry["name"];
+                    string file = (string)entry["file"];
+                    if (string.IsNullOrEmpty(title) || string.IsNullOrEmpty(file))
+                        continue;
+
+                    string capturedFile = file;
+                    bool downloaded = File.Exists(Path.Combine(MidiDir, file));
+                    modules.Add(new Module
+                    {
+                        name = "MidiDownload_" + title.Hash(),
+                        displayName = downloaded ? $"{title}  (owned)" : title,
+                        method = () => DownloadMidi(title, capturedFile),
+                        isTogglable = false,
+                        toolTip = $"Downloads {title} to your MIDI folder."
+                    });
+                }
+            }
+            catch (Exception e)
+            {
+                Notifications.SendFormat("red", "MIDI", "Failed to load the MIDI library: " + e.Message);
+            }
+
+            Manager.modules["MIDI Library"] = modules.ToArray();
+            Manager.CurrentCategoryName = "MIDI Library";
+        }
+
+        public static void DownloadMidi(string name, string file)
+        {
+            if (name.Contains("..")) name = name.Replace("..", "");
+            if (file.Contains("..")) file = file.Replace("..", "");
+            if (name.Contains(":") || file.Contains(":"))
+                return;
+
+            if (!Directory.Exists(MidiDir))
+                Directory.CreateDirectory(MidiDir);
+
+            string filePath = Path.Combine(MidiDir, file);
+            string url = $"{PluginInfo.ServerResourcePath}/MIDI/{file}";
+            string capturedName = name;
+
+            Coroutines.instance.StartCoroutine(DownloadThenReload(url, filePath, file, capturedName));
+        }
+
+        private static IEnumerator DownloadThenReload(string url, string filePath, string fileName, string displayName)
+        {
+            yield return iiMenu.Libraries.Core.Assets.DownloadToFile(url, filePath, fileName);
+            if (File.Exists(filePath))
+            {
+                Notifications.SendFormat("green", "MIDI", "Downloaded " + displayName + ".");
+                cache.Clear();
+                LoadMidiLibrary();
+            }
+            else
+            {
+                Notifications.SendFormat("red", "MIDI", "Failed to download " + displayName + ".");
+            }
+        }
+
+        #endregion
+    }
+}
