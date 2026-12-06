@@ -125,18 +125,7 @@ namespace iiMenu.Libraries.Core
             return null;
         }
 
-        private static string ExpectedHash(string file)
-        {
-            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Bridges.hashes");
-            if (stream == null)
-                return null;
-
-            using StreamReader reader = new StreamReader(stream);
-            return reader.ReadToEnd()
-                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.Split('='))
-                .FirstOrDefault(parts => parts.Length == 2 && parts[0] == file)?[1];
-        }
+        private static string ExpectedHash(string file) => BridgeHashes.Get(file);
 
         private static bool HashMatches(byte[] data, string expected)
         {

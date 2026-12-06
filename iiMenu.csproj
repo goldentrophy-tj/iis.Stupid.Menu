@@ -611,15 +611,5 @@
     <Copy SourceFiles="$(BridgeOut)iiMenu.ComputerInterface.dll" DestinationFiles="$(BridgeDir)ComputerInterface.dll" Condition="'$(BuildCi)' == 'true'" />
     <Exec Command="dotnet build &quot;Bridges/BananaOS/iiMenu.BananaOS.csproj&quot; -c Release -o &quot;$(BridgeOut)&quot; -p:ModDll=&quot;$(BananaDll)&quot; -v:q -nologo" Condition="'$(BuildBanana)' == 'true'" />
     <Copy SourceFiles="$(BridgeOut)iiMenu.BananaOS.dll" DestinationFiles="$(BridgeDir)BananaOS.dll" Condition="'$(BuildBanana)' == 'true'" />
-    <ItemGroup>
-      <BridgeFile Include="$(BridgeDir)*.dll" />
-    </ItemGroup>
-    <GetFileHash Files="@(BridgeFile)" Algorithm="SHA256" HashEncoding="hex">
-      <Output TaskParameter="Items" ItemName="BridgeHashed" />
-    </GetFileHash>
-    <WriteLinesToFile File="$(IntermediateOutputPath)bridges.hashes" Lines="@(BridgeHashed->'%(Filename)%(Extension)=%(FileHash)')" Overwrite="true" />
-    <ItemGroup>
-      <EmbeddedResource Include="$(IntermediateOutputPath)bridges.hashes" LogicalName="Bridges.hashes" />
-    </ItemGroup>
   </Target>
 </Project>
