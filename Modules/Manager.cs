@@ -193,6 +193,7 @@ namespace iiMenu.Modules
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
                 new Module { name = "Flip Menu", enableMethod =() => flipMenu = true, disableMethod =() => flipMenu = false, toolTip = "Flips the menu to the back of your hand.", legal = true},
 
+                new Module { name = "ImGui Menu", enableMethod = Libraries.Interface.ImGuiLoader.Enable, disableMethod = Libraries.Interface.ImGuiLoader.Disable, toolTip = "Replaces the menu with a Dear ImGui window that is drawn in the world in VR and over the screen on PC. Downloads ImGui from nuget.org the first time it is enabled."},
                 new Module { name = "Click GUI", method = Modules.Categories.Settings.ClickGUI, enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
 
                 ButtonHelper.Create("Change Menu Shape", () => Modules.Categories.Settings.MenuShapeNames, menuShape, Modules.Categories.Settings.ApplyMenuShape, "Changes the shape of the menu background, just for fun. Round Menu overrides it.", true),
@@ -336,6 +337,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Gun Warning", enableMethod =() => disableGunWarning = true, disableMethod =() => disableGunWarning = false, toolTip = "Stops the warning that shows when more than one gun mod is enabled at once.", legal = true},
                 ButtonHelper.Create("Change Gun Pointer Shape", () => GunPointerShapeNames, gunPointerShape, ApplyGunPointerShape, "Changes the shape of the pointer at the end of every gun mod. Anything but the sphere slowly tumbles in place.", true),
                 ButtonHelper.CreateNumeric("Change Gun Line Width", 1, 40, 10, ApplyGunLineWidth, v => (v / 10f).ToString("0.0") + "x", "Changes how thick the line from your hand to the gun pointer is. 1.0x is the default.", legal: true),
+                ButtonHelper.Create("Change Gun Assist", () => GunAssistNames, gunAssistIndex, ApplyGunAssist, "After holding the gun for a few seconds, slowly pulls it toward the player closest to where you are aiming. The pull grows exponentially the longer you hold it. Higher settings start sooner and ramp faster.", true),
                 ButtonHelper.CreateNumeric("Change Gun Transparency", 1, 10, 10, ApplyGunTransparency, v => (v * 10) + "%", "Changes how opaque the gun pointer and line are. 100% is fully solid.", legal: true),
                 new Module { name = "Smooth Gun Pointer", enableMethod =() => SmoothGunPointer = true, disableMethod =() => SmoothGunPointer = false, toolTip = "Makes the ball at the end of every gun mod smoother.", legal = true},
                 new Module { name = "Disable Gun Pointer", enableMethod =() => disableGunPointer = true, disableMethod =() => disableGunPointer = false, toolTip = "Disables the ball at the end of every gun mod.", legal = true},

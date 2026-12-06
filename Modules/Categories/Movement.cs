@@ -1027,7 +1027,10 @@ namespace iiMenu.Modules.Categories
             if (UnityInput.GetKey(Key.DownArrow))
                 wasdPitch += turnSpeed * Time.deltaTime;
 
-            if (Mouse.current.rightButton.isPressed)
+            yaw += gamepadLook.x * turnSpeed * Time.deltaTime;
+            wasdPitch -= gamepadLook.y * turnSpeed * Time.deltaTime;
+
+            if (Mouse.current != null && Mouse.current.rightButton.isPressed)
             {
                 if (!wasdDragging)
                 {
@@ -1083,17 +1086,18 @@ namespace iiMenu.Modules.Categories
             if (UnityInput.GetKey(Key.S)) direction -= forward;
             if (UnityInput.GetKey(Key.D)) direction += right;
             if (UnityInput.GetKey(Key.A)) direction -= right;
+            direction += forward * gamepadMove.y + right * gamepadMove.x;
 
             if (direction != Vector3.zero)
-                BotAddVelocity(direction.normalized * BotChaseSpeed * (UnityInput.GetKey(Key.LeftShift) ? 2f : 1f));
+                BotAddVelocity(direction.normalized * BotChaseSpeed * (UnityInput.GetKey(Key.LeftShift) || gamepadSprint ? 2f : 1f));
 
-            if (UnityInput.GetKey(Key.Space) && Time.time > nextWalkJump)
+            if ((UnityInput.GetKey(Key.Space) || gamepadJump) && Time.time > nextWalkJump)
             {
                 nextWalkJump = Time.time + 0.6f;
                 BotAddVelocity(Vector3.up * 4f);
             }
 
-            SetRightHandHeld(Mouse.current.leftButton.isPressed);
+            SetRightHandHeld((Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab);
             ApplyHeldInput();
 
             Transform head = BotHead;
@@ -1119,7 +1123,9 @@ namespace iiMenu.Modules.Categories
             bool UpArrow = UnityInput.GetKey(Key.UpArrow);
             bool DownArrow = UnityInput.GetKey(Key.DownArrow);
 
-            if (stationary || W || A || S || D || Space || Ctrl)
+            bool padMoving = gamepadMove != Vector2.zero || gamepadVertical != 0f;
+
+            if (stationary || W || A || S || D || Space || Ctrl || padMoving)
                 References.Rigidbody.linearVelocity = Vector3.zero;
 
             if (!menu)
@@ -1127,7 +1133,7 @@ namespace iiMenu.Modules.Categories
                 WASDLook();
 
                 float speed = FlySpeed;
-                if (Shift)
+                if (Shift || gamepadSprint)
                     speed *= 2f;
                 else if (Alt)
                     speed /= 2;
@@ -1149,9 +1155,12 @@ namespace iiMenu.Modules.Categories
 
                 if (Ctrl)
                     References.Rigidbody.transform.position += new Vector3(0f, Time.deltaTime * -speed, 0f);
+
+                Transform padLook = References.Player.GetControllerTransform(false).parent;
+                References.Rigidbody.transform.position += (padLook.forward * gamepadMove.y + padLook.right * gamepadMove.x + Vector3.up * gamepadVertical) * (Time.deltaTime * speed);
             }
 
-            if (!W && !A && !S && !D && !Space && !Ctrl && lastPosition != Vector3.zero && stationary)
+            if (!W && !A && !S && !D && !Space && !Ctrl && !padMoving && lastPosition != Vector3.zero && stationary)
                 References.Rigidbody.transform.position = lastPosition;
             else
                 lastPosition = References.Rigidbody.transform.position;

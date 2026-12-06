@@ -57,6 +57,10 @@
     <Reference Include="Assembly-CSharp" Publicize="true">
       <HintPath>$(ProjectDir)References/Managed/Assembly-CSharp.dll</HintPath>
     </Reference>
+    <Reference Include="ImGui.NET">
+      <HintPath>$(ProjectDir)References/ImGui/ImGui.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="0Harmony">
       <HintPath>$(ProjectDir)References/core/0Harmony.dll</HintPath>
     </Reference>

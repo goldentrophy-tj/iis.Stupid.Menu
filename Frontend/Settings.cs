@@ -186,6 +186,7 @@ namespace iiMenu.Frontend
         public static bool openedwithright;
         public static bool oneHand;
         public static bool clickGUI;
+        public static bool imGuiMenu;
 
         public static int _pageSize = 8;
         public static int PageSize

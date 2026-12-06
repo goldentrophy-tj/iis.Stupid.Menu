@@ -4955,6 +4955,9 @@ exit 0";
 
         public static void EnableClickGUI()
         {
+            if (imGuiMenu)
+                Toggle("ImGui Menu");
+
             // an open search leaves the keyboard and filtered list behind, which traps you on the search results
             if (isSearching)
             {
@@ -5391,6 +5394,9 @@ exit 0";
 
         public static void UpdateSearch()
         {
+            if (imGuiMenu)
+                return;
+
             Transform searchBar = canvas.transform.Find("Main/ModuleTab/Search");
             TMP_InputField inputField = searchBar.GetComponent<TMP_InputField>();
 
@@ -5971,6 +5977,7 @@ exit 0";
                 Sounds.DefaultSoundpack,
                 Soundboard.disableLocalSoundboard.ToString(),
                 Movement.wallHelperStrengthIndex.ToString(),
+                iiMenu.Modules.Classes.GunLibrary.gunAssistIndex.ToString(),
             };
 
             string settingstext = string.Join(seperator, settings);
@@ -6270,6 +6277,9 @@ exit 0";
 
                 Movement.wallHelperStrengthIndex = int.Parse(data[73]);
                 RestoreCycle("Change Wall Helper Strength", Movement.wallHelperStrengthIndex);
+
+                iiMenu.Modules.Classes.GunLibrary.gunAssistIndex = int.Parse(data[74]);
+                RestoreCycle("Change Gun Assist", iiMenu.Modules.Classes.GunLibrary.gunAssistIndex);
             }
             catch (Exception e) { Logs.Log("Save file out of date: " + e); }
 

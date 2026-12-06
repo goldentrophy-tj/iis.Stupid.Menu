@@ -216,6 +216,11 @@ namespace iiMenu.Modules.Classes
                 Right = GunTransform.right;
             }
 
+            if (GiveGunTarget == null && !gunLocked)
+                Direction = AssistDirection(StartPosition, Direction);
+            else
+                assistStartTime = -1f;
+
             Physics.Raycast(StartPosition + Direction / 4f * (scaleWithPlayer ? References.Player.scale : 1f), Direction, out var Ray, 512f, overrideLayerMask ?? NoInvisLayerMask());
 
             if (shouldBePC)
@@ -487,6 +492,53 @@ namespace iiMenu.Modules.Classes
             }
 
             return (Ray, GunPointer);
+        }
+
+        public static int gunAssistIndex;
+        public static readonly string[] GunAssistNames = { "Off", "Low", "Medium", "High" };
+        private static readonly float[] GunAssistDelays = { 0f, 4f, 2.5f, 1.5f };
+        private static readonly float[] GunAssistRamps = { 0f, 6f, 4f, 2.5f };
+        public static void ApplyGunAssist(int index) => gunAssistIndex = Mathf.Clamp(index, 0, GunAssistNames.Length - 1);
+
+        private static float assistStartTime = -1f;
+        private static float assistLastTime;
+
+        private static Vector3 AssistDirection(Vector3 start, Vector3 direction)
+        {
+            if (gunAssistIndex <= 0)
+                return direction;
+
+            if (assistStartTime < 0f || Time.time - assistLastTime > 0.25f)
+                assistStartTime = Time.time;
+            assistLastTime = Time.time;
+
+            float progress = Mathf.Clamp01((Time.time - assistStartTime - GunAssistDelays[gunAssistIndex]) / GunAssistRamps[gunAssistIndex]);
+            if (progress <= 0f)
+                return direction;
+
+            VRRig closest = null;
+            Vector3 closestPoint = Vector3.zero;
+            float closestAngle = 45f;
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.IsLocal() || rig.headMesh == null)
+                    continue;
+
+                Vector3 point = rig.headMesh.transform.position - Vector3.up * 0.2f * rig.scaleFactor;
+                float angle = Vector3.Angle(direction, point - start);
+                if (angle < closestAngle)
+                {
+                    closestAngle = angle;
+                    closest = rig;
+                    closestPoint = point;
+                }
+            }
+
+            if (closest == null)
+                return direction;
+
+            float blend = (Mathf.Pow(8f, progress) - 1f) / 7f;
+            return Vector3.Slerp(direction, (closestPoint - start).normalized, blend);
         }
 
         private static VRRig _giveGunTarget;

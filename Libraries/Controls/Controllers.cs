@@ -51,6 +51,12 @@ namespace iiMenu.Libraries.Controls
         public static bool leftJoystickClick;
         public static bool rightJoystickClick;
 
+        public static Vector2 gamepadMove;
+        public static Vector2 gamepadLook;
+        public static float gamepadVertical;
+        public static bool gamepadSprint;
+        public static bool gamepadJump;
+
         private static Module gamepadModule;
 
         private static bool gamepadUnavailable;
@@ -65,6 +71,9 @@ namespace iiMenu.Libraries.Controls
         private static Vector2 Larger(Vector2 a, Vector2 b) =>
             b.sqrMagnitude > a.sqrMagnitude ? b : a;
 
+        private static Vector2 ApplyDeadzone(Vector2 value) =>
+            value.sqrMagnitude < 0.0225f ? Vector2.zero : value;
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void PollGamepad()
         {
@@ -72,6 +81,11 @@ namespace iiMenu.Libraries.Controls
 
             leftJoystick = Larger(Larger(leftJoystick, pad.leftStick.ReadValue()), pad.dpad.ReadValue());
             rightJoystick = Larger(rightJoystick, pad.rightStick.ReadValue());
+            gamepadMove = ApplyDeadzone(pad.leftStick.ReadValue());
+            gamepadLook = ApplyDeadzone(pad.rightStick.ReadValue());
+            gamepadVertical = pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
+            gamepadSprint = pad.leftStickButton.isPressed;
+            gamepadJump = pad.buttonSouth.isPressed;
             leftJoystickClick |= pad.leftStickButton.isPressed;
             rightJoystickClick |= pad.rightStickButton.isPressed;
 
@@ -144,6 +158,10 @@ namespace iiMenu.Libraries.Controls
                 else
                     leftJoystickClick = true;
             }
+
+            gamepadMove = gamepadLook = Vector2.zero;
+            gamepadVertical = 0f;
+            gamepadSprint = gamepadJump = false;
 
             if (!gamepadUnavailable)
             {

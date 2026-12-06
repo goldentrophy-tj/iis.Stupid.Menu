@@ -68,11 +68,12 @@ namespace iiMenu.Frontend
 
             if (clickGUI)
             {
-                menu = LoadObject<GameObject>("ClickGUI");
+                menu = imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
                 menuLayout = null;
                 menu.transform.localScale *= (menuScale * (scaleWithPlayer ? References.Player.scale : 1f));
 
-                Modules.Categories.Settings.InitializeClickGUI();
+                if (!imGuiMenu)
+                    Modules.Categories.Settings.InitializeClickGUI();
 
                 RecenterMenu();
 
