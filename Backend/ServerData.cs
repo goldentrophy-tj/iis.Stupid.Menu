@@ -66,6 +66,7 @@ namespace iiMenu.Backend
 
         private static float DataLoadTime = -1f;
         private static float ReloadTime = -1f;
+        private static float AuthTimeout = -1f;
 
         private static int LoadAttempts;
 
@@ -91,6 +92,7 @@ namespace iiMenu.Backend
             }
 
             DataLoadTime = Time.time + 5f;
+            AuthTimeout = Time.time + 30f;
 
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += OnJoinRoom;
 
@@ -101,9 +103,14 @@ namespace iiMenu.Backend
                 LastPollAnswered = File.ReadAllText($"{PluginInfo.BaseDirectory}/LastPollAnswered.txt");
         }
 
+        // Wait for full authentication (connected to master), but do not block forever:
+        // after 30 seconds load the data anyway even if the player never authenticated.
+        private static bool ReadyToLoad =>
+            References.Computer.isConnectedToMaster || (AuthTimeout > 0f && Time.time >= AuthTimeout);
+
         public void Update()
         {
-            if (DataLoadTime > 0f && Time.time > DataLoadTime && References.Computer.isConnectedToMaster)
+            if (DataLoadTime > 0f && Time.time > DataLoadTime && ReadyToLoad)
             {
                 DataLoadTime = Time.time + 5f;
 
@@ -129,7 +136,7 @@ namespace iiMenu.Backend
             }
             else
             {
-                if (References.Computer.isConnectedToMaster)
+                if (ReadyToLoad)
                     ReloadTime = Time.time + 5f;
             }
         }
