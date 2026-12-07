@@ -54,7 +54,7 @@ namespace iiMenu.Backend
     public class Telemetry : MonoBehaviour
     {
         #region Constants
-        private const string Endpoint = ServerData.ServerEndpoint;
+        private static string Endpoint => ServerData.ServerEndpoint;
         private const float EventWindow = 60f;
         private const int MaxEvents = 600;
         private const int MaxLogBytes = 48 * 1024;

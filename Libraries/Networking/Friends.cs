@@ -1472,7 +1472,8 @@ namespace iiMenu.Libraries.Networking
 
         public class FriendWebSocket : MonoBehaviour
         {
-            public readonly string FriendWebsocket = $"{ServerData.ServerWebsocket}";
+            // Read dynamically so a mirror switch is picked up on the next reconnect.
+            public string FriendWebsocket => ServerData.ServerWebsocket;
 
             public ClientWebSocket ws;
             public CancellationTokenSource cts;
