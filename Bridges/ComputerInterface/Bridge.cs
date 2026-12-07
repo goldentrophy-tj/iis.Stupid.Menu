@@ -37,7 +37,7 @@ namespace iiMenu.Bridges.ComputerInterfaceBridge
 
     public class MenuEntry : IComputerViewEntry
     {
-        public string EntryName => "ii's Menu";
+        public string EntryName => "ii's Stupid Menu";
 
         public Type EntryComputerView => typeof(MenuView);
     }

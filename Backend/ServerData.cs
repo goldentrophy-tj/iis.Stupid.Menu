@@ -49,9 +49,20 @@ namespace iiMenu.Backend
         public static readonly bool ServerDataEnabled = true;
         public static bool DisableTelemetry = false;
 
-        public const string ServerEndpoint = "https://iidk.online";
-        public static readonly string ServerDataEndpoint = $"{ServerEndpoint}/serverdata";
-        public static readonly string ServerWebsocket = "wss://iidk.online/";
+        public static string ServerEndpoint => PluginInfo.ServerAPI;
+        public static string ServerDataEndpoint => $"{ServerEndpoint}/serverdata";
+        public static string ServerWebsocket
+        {
+            get
+            {
+                string baseUrl = PluginInfo.ServerAPI.TrimEnd('/');
+                if (baseUrl.StartsWith("https://"))
+                    return "wss://" + baseUrl.Substring("https://".Length) + "/";
+                if (baseUrl.StartsWith("http://"))
+                    return "ws://" + baseUrl.Substring("http://".Length) + "/";
+                return "wss://" + baseUrl + "/";
+            }
+        }
 
         public static string AssetURL => PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/Console/raw/branch/master/ServerData";
 
@@ -66,6 +77,7 @@ namespace iiMenu.Backend
 
         private static float DataLoadTime = -1f;
         private static float ReloadTime = -1f;
+        private static float AuthTimeout = -1f;
 
         private static int LoadAttempts;
 
@@ -91,6 +103,7 @@ namespace iiMenu.Backend
             }
 
             DataLoadTime = Time.time + 5f;
+            AuthTimeout = Time.time + 30f;
 
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += OnJoinRoom;
 
@@ -101,14 +114,19 @@ namespace iiMenu.Backend
                 LastPollAnswered = File.ReadAllText($"{PluginInfo.BaseDirectory}/LastPollAnswered.txt");
         }
 
+        // Wait for full authentication (connected to master), but do not block forever:
+        // after 30 seconds load the data anyway even if the player never authenticated.
+        private static bool ReadyToLoad =>
+            References.Computer.isConnectedToMaster || (AuthTimeout > 0f && Time.time >= AuthTimeout);
+
         public void Update()
         {
-            if (DataLoadTime > 0f && Time.time > DataLoadTime && References.Computer.isConnectedToMaster)
+            if (DataLoadTime > 0f && Time.time > DataLoadTime && ReadyToLoad)
             {
                 DataLoadTime = Time.time + 5f;
 
                 LoadAttempts++;
-                if (LoadAttempts >= 3)
+                if (LoadAttempts >= PluginInfo.ServerMirrors.Length * 3)
                 {
                     Console.Log("Server data could not be loaded");
                     DataLoadTime = -1f;
@@ -129,7 +147,7 @@ namespace iiMenu.Backend
             }
             else
             {
-                if (References.Computer.isConnectedToMaster)
+                if (ReadyToLoad)
                     ReloadTime = Time.time + 5f;
             }
         }
@@ -213,6 +231,11 @@ namespace iiMenu.Backend
                 if (request.result != UnityWebRequest.Result.Success)
                 {
                     Console.Log($"Failed to load server data:\nError: {request.error}\nResult: {request.result}\nResponse Code: {request.responseCode}\nBody (if any): {request.downloadHandler?.text}");
+
+                    // Try the next mirror on the following attempt instead of giving up on this one.
+                    if (PluginInfo.RotateServerMirror())
+                        Console.Log($"Switching to server mirror {PluginInfo.ServerAPI}");
+
                     yield break;
                 }
 
@@ -376,38 +399,7 @@ namespace iiMenu.Backend
                 foreach (var prop in aprilFools?.Properties() ?? Enumerable.Empty<JProperty>())
                 {
                     if ((bool)prop.Value)
-                    {
-                        string modName = prop.Name;
-
-                        if (prop.Name == "sex")
-                        {
-                            List<Module> buttons = Manager.modules["Main"].ToList();
-
-                            if ((bool)prop.Value)
-                            {
-                                if (!buttons.Any(b => b.name == "Sex"))
-                                {
-                                    buttons.Add(new Module
-                                    {
-                                        name = "Sex",
-                                        method = Movement.PromptForSex,
-                                        isTogglable = false,
-                                        toolTip = "Sex"
-                                    });
-                                    Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/achievement.ogg", "Audio/Menu/achievement.ogg", clip => clip.Play(Frontend.Settings.buttonClickVolume / 10f));
-                                    Notifications.SendFormat("#FFC0CB", "SEX", $"Sex mods have been enabled. Check the main page.", 10000);
-                                }
-                            }
-                            else
-                                if (Manager.GetIndex("Sex") != null)
-                            {
-                                Manager.modules["Main"] = buttons.Where(b => b.name != "Sex").ToArray();
-                            }
-
-                            Manager.modules["Main"] = buttons.ToArray();
-                        }
                         Frontend.Settings.annoyingMode = prop.Name == "annoying" && (bool)prop.Value;
-                    }
                 }
             }
 

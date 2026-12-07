@@ -100,23 +100,17 @@ namespace iiMenu.Libraries.Interface
                                    .Where(x => x != null && x.name.Contains("UnityTempFile"))
                                    .ToList();
 
-                    if (StumpLeaderboardIndex >= 0 && StumpLeaderboardIndex < stumpChildren.Count)
-                    {
-                        var stumpBoard = stumpChildren[StumpLeaderboardIndex];
-                        if (stumpBoard != null && instance.stumpMaterial != null)
-                            stumpBoard.GetComponent<Renderer>().material = instance.stumpMaterial;
-                    }
+                    GameObject stumpBoard = FindBoard(stumpChildren, "stump", StumpLeaderboardIndex);
+                    if (stumpBoard != null && instance.stumpMaterial != null)
+                        stumpBoard.GetComponent<Renderer>().material = instance.stumpMaterial;
 
                     var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
                         .Where(x => x != null && x.name.Contains("UnityTempFile"))
                         .ToList();
 
-                    if (ForestLeaderboardIndex >= 0 && ForestLeaderboardIndex < forestChildren.Count)
-                    {
-                        var forestBoard = forestChildren[ForestLeaderboardIndex];
-                        if (forestBoard != null && instance.forestMaterial != null)
-                            forestBoard.GetComponent<Renderer>().material = instance.forestMaterial;
-                    }
+                    GameObject forestBoard = FindBoard(forestChildren, "forest", ForestLeaderboardIndex);
+                    if (forestBoard != null && instance.forestMaterial != null)
+                        forestBoard.GetComponent<Renderer>().material = instance.forestMaterial;
 
                     foreach (GameObject board in instance.objectBoards.Values)
                         Destroy(board);
@@ -376,6 +370,27 @@ namespace iiMenu.Libraries.Interface
             return parent == null ? new List<GameObject>() : parent.transform.Children().ToList();
         }
 
+        private static readonly HashSet<string> dumpedCandidates = new HashSet<string>();
+
+        // Fingerprint match, else legacy index (never saved from the guess).
+        private static GameObject FindBoard(List<GameObject> candidates, string scene, int fallbackIndex)
+        {
+            GameObject board = BoardFinder.Match(candidates, scene);
+            if (board != null)
+            {
+                BoardFinder.RememberVerified(board, scene);
+                return board;
+            }
+
+            if (dumpedCandidates.Add(scene))
+                BoardFinder.LogCandidates(candidates, scene);
+
+            if (fallbackIndex >= 0 && fallbackIndex < candidates.Count)
+                return candidates[fallbackIndex];
+
+            return null;
+        }
+
         public void ReloadBoards() =>
             hasFoundAllBoards = false;
 
@@ -401,32 +416,26 @@ namespace iiMenu.Libraries.Interface
                        .Where(x => x != null && x.name.Contains("UnityTempFile"))
                        .ToList();
 
-                    if (StumpLeaderboardIndex >= 0 && StumpLeaderboardIndex < stumpChildren.Count)
+                    GameObject stumpBoard = FindBoard(stumpChildren, "stump", StumpLeaderboardIndex);
+                    if (stumpBoard != null)
                     {
-                        var stumpBoard = stumpChildren[StumpLeaderboardIndex];
-                        if (stumpBoard != null)
-                        {
-                            if (stumpMaterial == null)
-                                stumpMaterial = stumpBoard.GetComponent<Renderer>().material;
+                        if (stumpMaterial == null)
+                            stumpMaterial = stumpBoard.GetComponent<Renderer>().material;
 
-                            stumpBoard.GetComponent<Renderer>().sharedMaterial = BoardMaterial;
-                        }
+                        stumpBoard.GetComponent<Renderer>().sharedMaterial = BoardMaterial;
                     }
 
                     var forestChildren = ChildrenOf("Environment Objects/LocalObjects_Prefab/Forest")
                         .Where(x => x != null && x.name.Contains("UnityTempFile"))
                         .ToList();
 
-                    if (ForestLeaderboardIndex >= 0 && ForestLeaderboardIndex < forestChildren.Count)
+                    GameObject forestBoard = FindBoard(forestChildren, "forest", ForestLeaderboardIndex);
+                    if (forestBoard != null)
                     {
-                        var forestBoard = forestChildren[ForestLeaderboardIndex];
-                        if (forestBoard != null)
-                        {
-                            if (forestMaterial == null)
-                                forestMaterial = forestBoard.GetComponent<Renderer>().material;
+                        if (forestMaterial == null)
+                            forestMaterial = forestBoard.GetComponent<Renderer>().material;
 
-                            forestBoard.GetComponent<Renderer>().sharedMaterial = BoardMaterial;
-                        }
+                        forestBoard.GetComponent<Renderer>().sharedMaterial = BoardMaterial;
                     }
 
                     foreach (GorillaNetworkJoinTrigger joinTrigger in ManagerRegistry.PhotonNetworkController.allJoinTriggers)

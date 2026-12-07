@@ -20,6 +20,7 @@
  */
 
 using BepInEx.Bootstrap;
+using iiMenu.Backend;
 using iiMenu.Core;
 using iiMenu.Modules;
 using Module = iiMenu.Modules.Module;
@@ -44,6 +45,9 @@ namespace iiMenu.Libraries.Core
         private static bool computerInterfaceDone;
         private static bool bananaOSDone;
         private static ExternalMenus runner;
+
+        // Bridges stay enabled by default; the "Disable Bridge Menus" mod turns this off.
+        public static bool BridgesEnabled = true;
 
         private static readonly Dictionary<string, Assembly> bridges = new Dictionary<string, Assembly>();
         private static readonly HashSet<string> fetching = new HashSet<string>();
@@ -71,9 +75,18 @@ namespace iiMenu.Libraries.Core
 
         private static IEnumerator Inject()
         {
+            // Never inject before preferences are loaded: a saved "Disable Bridge Menus"
+            // must be applied to BridgesEnabled first, or a bridge could load against
+            // the user's choice.
             for (int i = 0; i < 300 && !(computerInterfaceDone && bananaOSDone); i++)
             {
                 yield return new WaitForSeconds(1f);
+
+                if (!Preferences.hasLoadedPreferences)
+                    continue;
+
+                if (!BridgesEnabled)
+                    continue;
 
                 if (!computerInterfaceDone)
                     computerInterfaceDone = Attempt("ComputerInterface", "ComputerInterface.Behaviors.Main", InjectComputerInterface);

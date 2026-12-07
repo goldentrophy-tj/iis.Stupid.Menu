@@ -51,7 +51,7 @@ namespace iiMenu.Patches.Safety.Web
                 {
                     using (HttpClient client = new HttpClient())
                     {
-                        string json = await client.GetStringAsync("https://iidk.online/bannedurls");
+                        string json = await client.GetStringAsync($"{iiMenu.PluginInfo.ServerAPI}/bannedurls");
                         var parsed = JsonConvert.DeserializeObject<BanResponse>(json);
 
                         if (parsed?.banned != null)

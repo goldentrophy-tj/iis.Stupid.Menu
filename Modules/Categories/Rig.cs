@@ -2083,12 +2083,11 @@ namespace iiMenu.Modules.Categories
                 return false;
             };
         }
-        private static bool lastFlash;
+        
         public static void FlashRig()
         {
             ghostException = true;
-            lastFlash = !lastFlash;
-            if (lastFlash)
+            if ((Time.frameCount % 2) == 1)
             {
                 VRRig.LocalRig.enabled = true;
                 References.LocalRig.PostTick();
@@ -2098,6 +2097,18 @@ namespace iiMenu.Modules.Categories
                 References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
 
             References.LocalRig.justTeleportedSendsRemaining = 3;
+            SendSerialize(References.LocalRig.GetPhotonView());
+        }
+        public static void DoubleRig()
+        {
+            ghostException = true;
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+            SendSerialize(References.LocalRig.GetPhotonView());
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position += References.BodyCollider.transform.right * ((Time.frameCount % 2) == 1 ? 0.5f : -0.5f);
             SendSerialize(References.LocalRig.GetPhotonView());
         }
         public static void UpdateRig()
@@ -2252,8 +2263,7 @@ namespace iiMenu.Modules.Categories
         private static Quaternion ragdollTurnRotation;
         private static Vector3 ragdollForward;
         private static VRRig ragdollRig;
-        private static bool ragdollWasEnabled, ragdollPressed, ragdollPrompting, ragdollDownloading;
-        private static int ragdollRequest;
+        private static bool ragdollWasEnabled, ragdollPressed;
         private static Coroutine ragdollUICoroutine;
         private static iiMenu.Libraries.Audio.Voices.Clip ragdollVoiceClip;
         private static float ragdollSoundEnd;
@@ -2269,82 +2279,40 @@ namespace iiMenu.Modules.Categories
         {
             ragdollPressed = RagdollButtonHeld;
             if (ragdollBundle != null) return;
-            if (System.IO.File.Exists(RagdollBundlePath) && LoadRagdollBundle()) return;
 
-            Manager.GetIndex(RagdollModuleName).SetEnabled(false);
-            if (ragdollPrompting || ragdollDownloading) return;
-            ragdollPrompting = true;
-            int request = ++ragdollRequest;
-            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(AskForRagdollDownload(request));
+            bool downloaded = Libraries.Core.AssetBundleLoader.IsDownloaded(RagdollBundlePath);
+            if (!downloaded)
+                Manager.GetIndex(RagdollModuleName).SetEnabled(false);
+
+            Libraries.Core.AssetBundleLoader.Ensure(RagdollBundleUrl, RagdollBundlePath, "Ragdoll assets", OnRagdollBundle, 120, ValidateRagdoll);
         }
 
-        private static System.Collections.IEnumerator AskForRagdollDownload(int request)
+        private static void OnRagdollBundle(AssetBundle bundle)
         {
-            long size = 399762;
-            using (var head = UnityEngine.Networking.UnityWebRequest.Head(RagdollBundleUrl))
+            if (bundle == null)
             {
-                head.timeout = 10;
-                yield return head.SendWebRequest();
-                if (long.TryParse(head.GetResponseHeader("Content-Length"), out long length) && length > 0)
-                    size = length;
-            }
-            if (request != ragdollRequest) yield break;
-            Frontend.Prompts.Prompt($"Download the Ragdoll assets? ({size / 1024f:0} KB)",
-                () =>
-                {
-                    if (request == ragdollRequest)
-                        iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadRagdoll(request));
-                },
-                () => { if (request == ragdollRequest) ragdollPrompting = false; });
-        }
-
-        private static System.Collections.IEnumerator DownloadRagdoll(int request)
-        {
-            if (ragdollDownloading) yield break;
-            ragdollDownloading = true;
-            try
-            {
-                Notifications.SendFormat("yellow", "RAGDOLL", "Downloading ragdoll assets...");
-                yield return iiMenu.Libraries.Core.Assets.DownloadToFile(
-                    RagdollBundleUrl, RagdollBundlePath, "ragdoll", 120);
-                if (request != ragdollRequest) yield break;
-                if (System.IO.File.Exists(RagdollBundlePath) && LoadRagdollBundle())
-                {
-                    ragdollPressed = RagdollButtonHeld;
-                    Manager.GetIndex(RagdollModuleName).SetEnabled(true);
-                    Notifications.SendFormat("green", "RAGDOLL", "Ready! Click the right joystick or press keyboard B to ragdoll.");
-                }
-                else
-                    Notifications.SendFormat("red", "RAGDOLL", "Could not load the download. Enable Ragdoll Rig to retry.");
+                Manager.GetIndex(RagdollModuleName).SetEnabled(false);
+                Notifications.SendFormat("red", "RAGDOLL", "Could not load the download. Enable Ragdoll Rig to retry.");
                 Frontend.Core.ReloadMenu();
+                return;
             }
-            finally
-            {
-                ragdollDownloading = false;
-                ragdollPrompting = false;
-            }
+
+            ragdollBundle = bundle;
+            ragdollPrefab = bundle.LoadAsset<GameObject>("ragdoll");
+            ragdollPressed = RagdollButtonHeld;
+            Manager.GetIndex(RagdollModuleName).SetEnabled(true);
+            Notifications.SendFormat("green", "RAGDOLL", "Ready! Click the right joystick or press keyboard B to ragdoll.");
+            Frontend.Core.ReloadMenu();
         }
 
-        private static bool LoadRagdollBundle()
+        private static bool ValidateRagdoll(AssetBundle bundle)
         {
-            try
-            {
-                ragdollBundle = AssetBundle.LoadFromFile(System.IO.Path.GetFullPath(RagdollBundlePath));
-                ragdollPrefab = ragdollBundle != null ? ragdollBundle.LoadAsset<GameObject>("ragdoll") : null;
-                Transform body = ragdollPrefab != null ? ragdollPrefab.transform.Find("Stand/Gorilla Rig/body") : null;
-                if (body != null && body.GetComponent<Rigidbody>() != null &&
-                    body.Find("head") != null &&
-                    body.Find("shoulder.L/upper_arm.L/forearm.L/hand.L") != null &&
-                    body.Find("shoulder.R/upper_arm.R/forearm.R/hand.R") != null)
-                    return true;
-            }
-            catch (System.Exception exception) { Logs.LogError("Ragdoll assets: " + exception); }
-            if (ragdollBundle != null) ragdollBundle.Unload(true);
-            ragdollBundle = null;
-            ragdollPrefab = null;
-            try { System.IO.File.Delete(RagdollBundlePath); }
-            catch (System.Exception exception) { Logs.Debug(exception); }
-            return false;
+            GameObject prefab = bundle.LoadAsset<GameObject>("ragdoll");
+            Transform body = prefab != null ? prefab.transform.Find("Stand/Gorilla Rig/body") : null;
+            return body != null && body.GetComponent<Rigidbody>() != null &&
+                body.Find("head") != null &&
+                body.Find("shoulder.L/upper_arm.L/forearm.L/hand.L") != null &&
+                body.Find("shoulder.R/upper_arm.R/forearm.R/hand.R") != null;
         }
 
         public static void RagdollRig()
@@ -2559,8 +2527,7 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableRagdollRig()
         {
-            ++ragdollRequest;
-            ragdollPrompting = false;
+            Libraries.Core.AssetBundleLoader.Forget(RagdollBundlePath);
             ragdollPressed = false;
             StopRagdoll();
         }
