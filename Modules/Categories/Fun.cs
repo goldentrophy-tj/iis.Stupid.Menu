@@ -261,6 +261,9 @@ namespace iiMenu.Modules.Categories
 
         public static float colorChangerDelay;
 
+        public static float colorChangeDebounce = 0.05f;
+        public static int colorDelayIndex = 5;
+
         public static int colorChangeType;
         public static bool strobeColor;
 
@@ -2405,6 +2408,12 @@ namespace iiMenu.Modules.Categories
             nameCycleDebounce = index / 2f;
         }
 
+        public static void ApplyColorDelay(int index)
+        {
+            colorDelayIndex = index;
+            colorChangeDebounce = index / 100f;
+        }
+
         public static void GoldenNameTag(bool isGolden)
         {
             References.LocalRig.ShowGoldNameTag = isGolden;
@@ -2480,7 +2489,7 @@ namespace iiMenu.Modules.Categories
         {
             if (Time.time > colorChangerDelay)
             {
-                colorChangerDelay = Time.time + 0.05f;
+                colorChangerDelay = Time.time + colorChangeDebounce;
                 strobeColor = !strobeColor;
                 ChangeColor(strobeColor ? Color.white : Color.black);
             }
@@ -2490,7 +2499,7 @@ namespace iiMenu.Modules.Categories
         {
             if (Time.time > colorChangerDelay)
             {
-                colorChangerDelay = Time.time + 0.05f;
+                colorChangerDelay = Time.time + colorChangeDebounce;
                 ChangeColor(RandomColor());
             }
         }
@@ -2499,7 +2508,7 @@ namespace iiMenu.Modules.Categories
         {
             if (Time.time > colorChangerDelay)
             {
-                colorChangerDelay = Time.time + 0.05f;
+                colorChangerDelay = Time.time + colorChangeDebounce;
                 float h = Time.frameCount / 180f % 1f;
                 ChangeColor(Color.HSVToRGB(h, 1f, 1f));
             }
@@ -2509,7 +2518,7 @@ namespace iiMenu.Modules.Categories
         {
             if (Time.time > colorChangerDelay)
             {
-                colorChangerDelay = Time.time + 0.5f;
+                colorChangerDelay = Time.time + colorChangeDebounce;
                 colorChangeType++;
                 if (colorChangeType > 3)
                     colorChangeType = 0;

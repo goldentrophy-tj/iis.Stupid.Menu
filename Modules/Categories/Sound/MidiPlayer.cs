@@ -62,6 +62,7 @@ namespace iiMenu.Modules.Categories.Sound
 
         public static int instrumentIndex = 0;
         public static int volumePercent = 100; // 0..100 -> 0..0.1
+        public static bool loopMidis;
 
         #endregion
 
@@ -182,19 +183,25 @@ namespace iiMenu.Modules.Categories.Sound
 
         private static IEnumerator PlayRoutine(List<(double time, int index)> plan, float volume, float maxLead)
         {
-            float start = Time.time + maxLead;
-            int i = 0;
-            int count = plan.Count;
-            while (i < count)
+            do
             {
-                var p = plan[i];
-                float target = start + (float)p.time - Lead(p.index);
-                while (Time.time < target)
-                    yield return null;
+                float start = Time.time + maxLead;
+                int i = 0;
+                int count = plan.Count;
+                while (i < count)
+                {
+                    var p = plan[i];
+                    float target = start + (float)p.time - Lead(p.index);
+                    while (Time.time < target)
+                        yield return null;
 
-                SendNote(p.index, volume);
-                i++;
-            }
+                    SendNote(p.index, volume);
+                    i++;
+                }
+
+                if (loopMidis)
+                    yield return null;
+            } while (loopMidis);
 
             playCoroutine = null;
             NowPlaying = "";
@@ -211,6 +218,19 @@ namespace iiMenu.Modules.Categories.Sound
             {
                 References.LocalRig?.PlayHandTapLocal(index, false, volume);
             }
+        }
+
+        // Plays a single MIDI note immediately, used by the Piano category.
+        public static void PlayNote(int note, int instIndex, float volume)
+        {
+            Instrument inst = (Instrument)Mathf.Clamp(instIndex, 0, InstrumentNames.Length - 1);
+            SendNote(Resolve(note, inst), Mathf.Clamp(volume, 0f, 0.1f));
+        }
+
+        public static string NoteName(int note)
+        {
+            string[] names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+            return names[note % 12] + (note / 12 - 1);
         }
 
         #endregion
@@ -238,6 +258,7 @@ namespace iiMenu.Modules.Categories.Sound
                 i => instrumentIndex = i, "Changes which sound bank the MIDI uses."));
             modules.Add(ButtonHelper.CreateNumeric("MIDI Volume", 0, 100, volumePercent, v => volumePercent = v,
                 v => (v / 100f).ToString("0.##"), "Changes the volume of the MIDI (0 to 1, max 0.1 in game)."));
+            modules.Add(new Module { name = "Loop MIDIs", enableMethod = () => loopMidis = true, disableMethod = () => loopMidis = false, toolTip = "Loops the MIDI when it reaches the end." });
 
             try
             {

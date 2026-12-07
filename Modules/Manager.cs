@@ -91,6 +91,7 @@ using Room = iiMenu.Modules.Categories.Room;
 using Security = iiMenu.Core.Security;
 using Soundboard = iiMenu.Modules.Categories.Sound.Soundboard;
 using MidiPlayer = iiMenu.Modules.Categories.Sound.MidiPlayer;
+using Piano = iiMenu.Modules.Categories.Sound.Piano;
 using TextMeshPro = TMPro.TextMeshPro;
 
 namespace iiMenu.Modules
@@ -2546,10 +2547,10 @@ namespace iiMenu.Modules
                 new Module { name = "Random Name Cycle", method = Fun.RandomNameCycle, toolTip = "Sets your name on a loop to a bunch of random characters.", settings = "Change Cycle Delay" },
                 new Module { name = "Custom Name Cycle", enableMethod = Fun.EnableCustomNameCycle, method =() => Fun.NameCycle(Fun.names), toolTip = "Sets your name on a loop to whatever's in the file.", settings = "Change Cycle Delay" },
                 new Module { name = "Animated Name", method = Fun.AnimatedName, disableMethod =() => { ChangeName(Fun.name); Fun.name = null;  }, toolTip = "Animates your current username." },
-                new Module { name = "Flash Color", method = Fun.FlashColor, toolTip = "Makes your character flash." },
-                new Module { name = "Strobe Color", method = Fun.StrobeColor, toolTip = "Makes your character random colors." },
-                new Module { name = "Rainbow Color", method = Fun.RainbowColor, toolTip = "Makes your character rainbow." },
-                new Module { name = "Hard Rainbow Color", method = Fun.HardRainbowColor, toolTip = "Makes your character flash from red, green, blue, and magenta." },
+                new Module { name = "Flash Color", method = Fun.FlashColor, toolTip = "Makes your character flash.", settings = "Change Color Delay" },
+                new Module { name = "Strobe Color", method = Fun.StrobeColor, toolTip = "Makes your character random colors.", settings = "Change Color Delay" },
+                new Module { name = "Rainbow Color", method = Fun.RainbowColor, toolTip = "Makes your character rainbow.", settings = "Change Color Delay" },
+                new Module { name = "Hard Rainbow Color", method = Fun.HardRainbowColor, toolTip = "Makes your character flash from red, green, blue, and magenta.", settings = "Change Color Delay" },
                 new Module { name = "Become \"goldentrophy\"", method =() => Fun.BecomePlayer("goldentrophy", new Color32(255, 128, 0, 255)), isTogglable = false, toolTip = "Sets your name to \"goldentrophy\" and color to orange." },
                 new Module { name = "Become \"NOESCAPE\"", method =() => Fun.BecomePlayer("NOESCAPE", Color.black), isTogglable = false, toolTip = "Sets your name to \"NOESCAPE\" and color to black." },
                 new Module { name = "Become \"H1D3\"", method =() => Fun.BecomePlayer("H1D3", Color.black), isTogglable = false, toolTip = "Sets your name to \"H1D3\" and color to black." },
@@ -2658,6 +2659,8 @@ namespace iiMenu.Modules
                 new Module { name = "Microphone Mods", method =() => CurrentCategoryName = "Microphone Mods", isTogglable = false, toolTip = "Opens the microphone mods."},
 
                 new Module { name = "MIDI Player", method =() => MidiPlayer.LoadMidiPlayer(), isTogglable = false, toolTip = "A networked MIDI player. Drop .mid files into your MIDI folder and play them for everyone." },
+
+                new Module { name = "Piano", method =() => Piano.LoadPiano(), isTogglable = false, toolTip = "A playable piano. Tap a note to play it for everyone." },
 
                 new Module { name = $"Bass Sound Spam {Bracket("green", "G")}", method =() => Audio.SoundSpam(68), toolTip = "Plays the loud drum sound when holding <color=green>grip</color>." },
                 new Module { name = $"Metal Sound Spam {Bracket("green", "G")}", method =() => Audio.SoundSpam(18), toolTip = "Plays the metal sound when holding <color=green>grip</color>." },
@@ -3337,6 +3340,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Identity & Cosmetic Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings page."},
 
                 ButtonHelper.CreateNumeric("Change Cycle Delay", 1, 4, Fun.cycleSpeedIndex, Fun.ApplyCycleDelay, v => (v / 2f).ToString(), "Changes the delay on name cycle mods.", overlapText: "Change Name Cycle Delay"),
+                ButtonHelper.CreateNumeric("Change Color Delay", 1, 100, Fun.colorDelayIndex, Fun.ApplyColorDelay, v => (v / 100f).ToString("0.00"), "Changes the delay on flash, strobe, and rainbow color mods.", overlapText: "Change Color Delay"),
 
             },
 
