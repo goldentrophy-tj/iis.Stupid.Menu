@@ -36,7 +36,7 @@ namespace iiMenu.Modules.Categories.Sound
     /// <summary>
     /// A fully networked MIDI player that plays Standard MIDI Files through the
     /// game's own hand tap / crystal / piano / drum sounds (RPC_PlayHandTap).
-    /// Drop .mid, .mod, .xm or .tk files into iisStupidMenu/MIDI and press Reload MIDIs.
+    /// Drop .mid, .mod, .xm, .it, .mptm, .s3m or .med files into iisStupidMenu/MIDI and press Reload MIDIs.
     /// </summary>
     public static class MidiPlayer
     {
@@ -288,8 +288,8 @@ namespace iiMenu.Modules.Categories.Sound
             {
                 new Module { name = "Exit MIDI Player", method = () => Manager.CurrentCategoryName = "Sound Mods", isTogglable = false, toolTip = "Returns you back to the sound mods.", legal = true },
                 new Module { name = "Stop MIDI", method = Stop, isTogglable = false, toolTip = "Stops the MIDI currently playing." },
-                new Module { name = "Reload MIDIs", method = Reload, isTogglable = false, toolTip = "Reloads every MIDI and tracker (.mod/.xm/.tk) file in your MIDI folder." },
-                new Module { name = "Open MIDI Folder", method = OpenMidiFolder, isTogglable = false, toolTip = "Opens the folder you drop .mid, .mod, .xm and .tk files into." },
+                new Module { name = "Reload MIDIs", method = Reload, isTogglable = false, toolTip = "Reloads every MIDI and tracker (.mod/.xm/.it/.mptm/.s3m/.med) file in your MIDI folder." },
+                new Module { name = "Open MIDI Folder", method = OpenMidiFolder, isTogglable = false, toolTip = "Opens the folder you drop .mid, .mod, .xm, .it, .mptm, .s3m and .med files into." },
                 new Module { name = "Get More MIDIs", method = LoadMidiLibrary, isTogglable = false, toolTip = "Opens a public MIDI library you can download songs from." },
             };
 
@@ -306,7 +306,7 @@ namespace iiMenu.Modules.Categories.Sound
                     Directory.CreateDirectory(MidiDir);
 
                 var found = new List<string>();
-                foreach (string ext in new[] { "*.mid", "*.midi", "*.mod", "*.xm", "*.tk" })
+                foreach (string ext in new[] { "*.mid", "*.midi", "*.mod", "*.xm", "*.it", "*.mptm", "*.s3m", "*.med" })
                     found.AddRange(Directory.GetFiles(MidiDir, ext, SearchOption.AllDirectories));
                 found.Sort(StringComparer.OrdinalIgnoreCase);
                 midiPaths = found.ToArray();

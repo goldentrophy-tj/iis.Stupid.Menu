@@ -27,13 +27,13 @@ namespace iiMenu.Libraries.Core
     /// <summary>
     /// Extracts note onsets (time in seconds, MIDI-like note number) from tracker
     /// modules so they can be played by the same engine as Standard MIDI Files.
-    /// Supports FastTracker II .xm and ProTracker-family .mod modules, including
-    /// the TakeTracker ".tk" variants and any file whose magic identifies it as one.
-    /// Samples are ignored; only the pattern note data is used.
+    /// Supports FastTracker II .xm, ProTracker-family .mod, Impulse Tracker .it
+    /// (and OpenMPT .mptm, which shares the IT layout), Scream Tracker 3 .s3m and
+    /// OctaMED MMD0/1 .med. Samples are ignored; only the pattern note data is used.
     /// </summary>
     public static class TrackerFile
     {
-        // ProTracker periods for octave 1..3 (C-1..B-3), used to recover a note
+        // ProTracker periods for octave 0..2 (C-0..B-2), used to recover a note
         // number from the MOD effect cell.
         private static readonly int[] ModPeriods =
         {
@@ -54,11 +54,22 @@ namespace iiMenu.Libraries.Core
                 if (data.Length >= 4 && data[0] == 'M' && data[1] == 'T' && data[2] == 'h' && data[3] == 'd')
                     return notes;
 
-                // FastTracker II / .xm
                 if (StartsWith(data, "Extended Module"))
                     return ParseXM(data);
 
-                // ProTracker family / .mod / TakeTracker .tk
+                // Impulse Tracker / OpenMPT .it and .mptm
+                if (StartsWith(data, "IMPM"))
+                    return ParseIT(data);
+
+                // Scream Tracker 3
+                if (data.Length >= 48 && StartsWith(data, "SCRM", 44) && data[29] == 0x10)
+                    return ParseS3M(data);
+
+                // OctaMED MMD0/MMD1
+                if (StartsWith(data, "MMD0") || StartsWith(data, "MMD1"))
+                    return ParseMED(data);
+
+                // ProTracker family (.mod)
                 if (data.Length >= 1084)
                 {
                     string sig = Ascii(data, 1080, 4);
@@ -73,6 +84,283 @@ namespace iiMenu.Libraries.Core
                 return notes;
             }
         }
+
+        #region IT / MPTM
+
+        private static List<MidiNote> ParseIT(byte[] d)
+        {
+            var notes = new List<MidiNote>();
+
+            int ordnum = ReadU16LE(d, 32);
+            int insnum = ReadU16LE(d, 34);
+            int smpnum = ReadU16LE(d, 36);
+            int patnum = ReadU16LE(d, 38);
+            int speed = d[50];
+            int bpm = d[51];
+            if (speed <= 0) speed = 6;
+            if (bpm < 32) bpm = 125;
+
+            const int orderBase = 192;
+            int insPtrBase = orderBase + ordnum;
+            int smpPtrBase = insPtrBase + insnum * 4;
+            int patPtrBase = smpPtrBase + smpnum * 4;
+
+            double time = 0.0;
+            var mask = new byte[64];
+
+            for (int order = 0; order < ordnum && order < 256; order++)
+            {
+                int pattern = d[orderBase + order];
+                if (pattern >= patnum || pattern == 254 || pattern == 255)
+                    continue;
+
+                int po = ReadU32LE(d, patPtrBase + pattern * 4);
+                if (po <= 0 || po + 8 > d.Length)
+                {
+                    time += RowSeconds(speed, bpm) * 64.0;
+                    continue;
+                }
+
+                int len = ReadU16LE(d, po);
+                int rows = ReadU16LE(d, po + 2);
+
+                int p = po + 8;
+                int end = po + 8 + len;
+                if (end > d.Length) end = d.Length;
+                Array.Clear(mask, 0, mask.Length);
+
+                int row = 0;
+                while (row < rows && p < end)
+                {
+                    int b = d[p++];
+                    if (b == 0)
+                    {
+                        time += RowSeconds(speed, bpm);
+                        row++;
+                        continue;
+                    }
+
+                    int c = (b - 1) & 63;
+                    if ((b & 0x80) != 0 && p < end)
+                        mask[c] = (byte)(d[p++] & 0x0F);
+
+                    int note = -1;
+                    if ((mask[c] & 0x01) != 0 && p < end)
+                    {
+                        int nb = d[p++];
+                        if (nb <= 119) // 254 cut, 255 off, >119 fade
+                            note = nb;
+                    }
+                    if ((mask[c] & 0x02) != 0) p++; // instrument
+                    if ((mask[c] & 0x04) != 0) p++; // volume
+                    if ((mask[c] & 0x08) != 0 && p + 1 < end)
+                    {
+                        int fx = d[p++];
+                        int fxp = d[p++];
+                        if (fx == 1 && fxp > 0) speed = fxp;      // A: set speed
+                        else if (fx == 20 && fxp >= 32) bpm = fxp; // T: set tempo
+                    }
+
+                    if (note >= 0)
+                        notes.Add(new MidiNote(time, 12 + note, false));
+                }
+            }
+
+            notes.Sort((a, b) => a.time.CompareTo(b.time));
+            return notes;
+        }
+
+        #endregion
+
+        #region S3M
+
+        private static List<MidiNote> ParseS3M(byte[] d)
+        {
+            var notes = new List<MidiNote>();
+
+            int ordnum = ReadU16LE(d, 32);
+            int insnum = ReadU16LE(d, 34);
+            int patnum = ReadU16LE(d, 36);
+            int speed = d[49];
+            int bpm = d[50];
+            if (speed <= 0) speed = 6;
+            if (bpm < 32) bpm = 125;
+
+            const int orderBase = 96;
+            int insParapBase = orderBase + ordnum;
+            int patParapBase = insParapBase + insnum * 2;
+
+            double time = 0.0;
+
+            for (int order = 0; order < ordnum && order < 256; order++)
+            {
+                int pattern = d[orderBase + order];
+                if (pattern >= 0xFE || pattern >= patnum)
+                    continue;
+
+                int po = ReadU16LE(d, patParapBase + pattern * 2) * 16;
+                if (po <= 0 || po + 2 > d.Length)
+                {
+                    time += RowSeconds(speed, bpm) * 64.0;
+                    continue;
+                }
+
+                int len = ReadU16LE(d, po) - 2;
+                int p = po + 2;
+                int end = po + 2 + len;
+                if (end > d.Length) end = d.Length;
+
+                int row = 0;
+                while (row < 64 && p < end)
+                {
+                    int b = d[p++];
+                    if (b == 0) // end of row
+                    {
+                        time += RowSeconds(speed, bpm);
+                        row++;
+                        continue;
+                    }
+
+                    int note = -1;
+                    if ((b & 0x20) != 0 && p + 1 < end)
+                    {
+                        int n = d[p++];
+                        p++; // instrument
+                        if (n != 255 && n != 254)
+                        {
+                            int octave = (n >> 4) & 0x0F;
+                            int low = n & 0x0F;
+                            if (low >= 1 && low <= 12)
+                                note = octave * 12 + (low - 1) + 12;
+                        }
+                    }
+                    if ((b & 0x40) != 0 && p < end) p++; // volume
+                    if ((b & 0x80) != 0 && p + 1 < end)
+                    {
+                        int fx = d[p++];
+                        int fxp = d[p++];
+                        if (fx == 1) speed = fxp;                    // A: set speed
+                        else if (fx == 20 && fxp >= 0x20) bpm = fxp; // T: set tempo
+                    }
+
+                    if (note >= 0)
+                        notes.Add(new MidiNote(time, note, false));
+                }
+            }
+
+            notes.Sort((a, b) => a.time.CompareTo(b.time));
+            return notes;
+        }
+
+        #endregion
+
+        #region MED
+
+        private static readonly int[] MedTemposCompat = { 195, 97, 65, 49, 39, 32, 28, 24, 22, 20 };
+        private static readonly int[] MedTempos8Ch = { 179, 164, 152, 141, 131, 123, 116, 110, 104, 99 };
+
+        private static int ConvertMedTempo(int tempo, bool bpmOn, bool med8)
+        {
+            if (tempo > 0)
+            {
+                if (med8)
+                {
+                    int t = tempo > 10 ? 10 : tempo;
+                    return MedTempos8Ch[t - 1];
+                }
+                if (tempo <= 10 && !bpmOn)
+                    return MedTemposCompat[tempo - 1];
+            }
+            return tempo;
+        }
+
+        // OctaMED MMD0/MMD1. Big-endian pointers. Time is scaled by the MED
+        // time factor exactly the way libxmp does (4/bpmlen when not in BPM mode).
+        private static List<MidiNote> ParseMED(byte[] d)
+        {
+            var notes = new List<MidiNote>();
+
+            int song = ReadBE32(d, 8);
+            int blockarr = ReadBE32(d, 16);
+            if (song <= 0 || song + 788 > d.Length)
+                return notes;
+
+            int numblocks = ReadBE16(d, song + 504);
+            int songlen = ReadBE16(d, song + 506);
+            if (songlen <= 0 || songlen > 256)
+                songlen = Math.Min(256, Math.Max(0, songlen));
+
+            int deftempo = ReadBE16(d, song + 764);
+            int playtransp = (sbyte)d[song + 766];
+            int flags = d[song + 767];
+            int flags2 = d[song + 768];
+            int tempo2 = d[song + 769];
+
+            bool med8 = (flags & 0x40) != 0;
+            bool bpmOn = (flags2 & 0x20) != 0;
+            int bpmlen = 1 + (flags2 & 0x1F);
+
+            int bpm = ConvertMedTempo(deftempo, bpmOn, med8);
+            int speed = tempo2 <= 0 ? 6 : tempo2;
+            double timeFactor = bpmOn ? 1.0 : 4.0 / bpmlen;
+
+            double time = 0.0;
+
+            for (int order = 0; order < songlen; order++)
+            {
+                int block = d[song + 508 + order];
+                if (block >= numblocks)
+                    continue;
+
+                int blockOffset = ReadBE32(d, blockarr + block * 4);
+                if (blockOffset == 0 || blockOffset + 8 > d.Length)
+                {
+                    time += MedRowSeconds(speed, bpm, timeFactor) * 64.0;
+                    continue;
+                }
+
+                int numtracks = ReadBE16(d, blockOffset);
+                int lines = ReadBE16(d, blockOffset + 2);
+                int rows = lines + 1;
+                if (rows < 1) rows = 1;
+                if (numtracks < 1) numtracks = 1;
+
+                int data = blockOffset + 8;
+                if (data + rows * numtracks * 4 > d.Length)
+                    break;
+
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int k = 0; k < numtracks; k++)
+                    {
+                        int off = data + (r * numtracks + k) * 4;
+                        int nb = d[off] & 0x7F;
+                        int fxt = d[off + 2];
+                        int fxp = d[off + 3];
+
+                        if (nb != 0)
+                        {
+                            int midi = nb + 12 + playtransp;
+                            if (midi >= 0 && midi <= 127)
+                                notes.Add(new MidiNote(time, midi, false));
+                        }
+
+                        if (fxt == 0x0F && fxp >= 0x20 && fxp <= 0xE0) // F: set tempo (BPM); ignore sentinels like 0x00/0xF8/0xFF
+                            bpm = fxp;
+                    }
+
+                    time += MedRowSeconds(speed, bpm, timeFactor);
+                }
+            }
+
+            notes.Sort((a, b) => a.time.CompareTo(b.time));
+            return notes;
+        }
+
+        private static double MedRowSeconds(int speed, int bpm, double timeFactor) =>
+            bpm <= 0 ? 0.0 : speed * (2.5 / bpm) * timeFactor;
+
+        #endregion
 
         #region MOD
 
@@ -126,7 +414,7 @@ namespace iiMenu.Libraries.Core
                     }
 
                     if (changed) { speed = newSpeed; bpm = newBpm; }
-                    time += speed * 2.5 / bpm;
+                    time += RowSeconds(speed, bpm);
                 }
             }
 
@@ -160,12 +448,8 @@ namespace iiMenu.Libraries.Core
                     return true;
             }
 
-            // NNCH / NNCN (e.g. 10CH, 16CN) and TakeTracker TDZr.
             if ((sig[0] >= '0' && sig[0] <= '9') && (sig[1] >= '0' && sig[1] <= '9') &&
                 (sig[2] == 'C') && (sig[3] == 'H' || sig[3] == 'N'))
-                return true;
-
-            if (sig.StartsWith("TDZ") && sig[3] >= '1' && sig[3] <= '9')
                 return true;
 
             return false;
@@ -192,9 +476,6 @@ namespace iiMenu.Libraries.Core
                 if (count > 0 && count <= 64)
                     return count;
             }
-
-            if (sig.StartsWith("TDZ") && sig[3] >= '1' && sig[3] <= '9')
-                return sig[3] - '0';
 
             return 4;
         }
@@ -328,7 +609,7 @@ namespace iiMenu.Libraries.Core
                         bpm = tempo.Value;
                     }
 
-                    time += speed * 2.5 / bpm;
+                    time += RowSeconds(speed, bpm);
                 }
             }
 
@@ -340,11 +621,16 @@ namespace iiMenu.Libraries.Core
 
         #region Helpers
 
-        private static bool StartsWith(byte[] d, string text)
+        private static double RowSeconds(int speed, int bpm) =>
+            bpm <= 0 ? 0.0 : speed * 2.5 / bpm;
+
+        private static bool StartsWith(byte[] d, string text) => StartsWith(d, text, 0);
+
+        private static bool StartsWith(byte[] d, string text, int offset)
         {
-            if (d.Length < text.Length) return false;
+            if (d.Length < offset + text.Length) return false;
             for (int i = 0; i < text.Length; i++)
-                if (d[i] != (byte)text[i])
+                if (d[offset + i] != (byte)text[i])
                     return false;
             return true;
         }
@@ -363,6 +649,12 @@ namespace iiMenu.Libraries.Core
 
         private static int ReadU32LE(byte[] d, int p) =>
             (p + 3 < d.Length) ? (d[p] | (d[p + 1] << 8) | (d[p + 2] << 16) | (d[p + 3] << 24)) : 0;
+
+        private static int ReadBE16(byte[] d, int p) =>
+            (p + 1 < d.Length) ? ((d[p] << 8) | d[p + 1]) : 0;
+
+        private static int ReadBE32(byte[] d, int p) =>
+            (p + 3 < d.Length) ? ((d[p] << 24) | (d[p + 1] << 16) | (d[p + 2] << 8) | d[p + 3]) : 0;
 
         #endregion
     }
