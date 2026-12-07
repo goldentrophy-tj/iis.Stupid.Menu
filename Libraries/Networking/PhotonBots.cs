@@ -22,6 +22,7 @@ using Photon.Pun;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Entities;
+using iiMenu.Libraries.Networking.Bots;
 using iiMenu.Modules.Categories;
 using iiMenu.Patches.Rigs;
 using System;
@@ -49,6 +50,7 @@ namespace iiMenu.Libraries.Networking
     {
         public const int Port = 17321;
         private const string MicProcessor = "PhotonBotsMic";
+        private const string LevelProcessor = "PhotonBotsLevel";
 
         public static readonly string[] ModeNames = { "Idle", "Follow", "Orbit", "Walk Towards" };
 
@@ -58,6 +60,8 @@ namespace iiMenu.Libraries.Networking
         public static int WalkSpeed = 4;
         public static int FireDelay = 5;
         public static bool CopyMicrophone;
+        public static bool MicVisualizer;
+        public static int VisualizerStrength = 5;
         public static bool LaunchProjectiles;
         public static bool AutoJoinRoom = true;
         public static bool LowPowerBots = true;
@@ -65,13 +69,46 @@ namespace iiMenu.Libraries.Networking
         public static int Emote;
         public static int EmoteVolume = 5;
         public static int MicVolume = 10;
+        public static int SerializationRate = 10;
+        public static bool SnappySerialization;
+        public static bool SpinBot;
+        public static int SpinSpeed = 10;
+        private static float spinAngle;
+
+        // Per-slot overrides used by BotApi (IBot.MoveTo / LookAt). Keyed by slot index.
+        public static readonly Dictionary<int, Vector3> SlotTargets = new Dictionary<int, Vector3>();
+        public static readonly Dictionary<int, Quaternion> SlotRotations = new Dictionary<int, Quaternion>();
+
+        private static Vector3[] BuildSlotTargets()
+        {
+            if (SlotTargets.Count == 0) return null;
+            int max = 0;
+            foreach (int k in SlotTargets.Keys) if (k > max) max = k;
+            Vector3[] arr = new Vector3[max + 1];
+            for (int i = 0; i <= max; i++)
+                arr[i] = SlotTargets.TryGetValue(i, out Vector3 v) ? v : new Vector3(float.NaN, 0f, 0f);
+            return arr;
+        }
+
+        private static Quaternion[] BuildSlotRotations()
+        {
+            if (SlotRotations.Count == 0) return null;
+            int max = 0;
+            foreach (int k in SlotRotations.Keys) if (k > max) max = k;
+            Quaternion[] arr = new Quaternion[max + 1];
+            for (int i = 0; i <= max; i++)
+                arr[i] = SlotRotations.TryGetValue(i, out Quaternion q) ? q : Quaternion.identity;
+            return arr;
+        }
         public static bool SpazArms;
         public static bool SpazRig;
         public static bool JumpscareMe;
         private static int emoteIndex = -1, emoteSeq, tpSeq;
+        private static volatile float currentMicLevel;
 
         public static bool Enabled { get; private set; }
         public static bool IsMain => XRSettings.isDeviceActive;
+        public static int ConnectedCount { get; private set; }
 
         [Serializable]
         private class State
@@ -84,6 +121,14 @@ namespace iiMenu.Libraries.Networking
             public Vector3 headForward;
             public int mode, radius, orbitSpeed, walkSpeed, fireDelay, projectile;
             public int emote, emoteSeq, tpSeq, emoteVolume, micVolume;
+            public float micLevel;
+            public int grab;
+            public Vector3 grabPos;
+            public int serializationRate;
+            public bool snappy;
+            public bool spin;
+            public Vector3[] slotTargets;
+            public Quaternion[] slotRotations;
             public bool fire, mic, spazArms, spazRig, jumpscare;
             public string room;
         }
@@ -119,6 +164,7 @@ namespace iiMenu.Libraries.Networking
         {
             if (!Enabled) return;
             Enabled = false;
+            ConnectedCount = 0;
 
             Host.Stop();
             Bot.Stop();
@@ -130,6 +176,7 @@ namespace iiMenu.Libraries.Networking
 
         public static void Tick()
         {
+            BotManager.Refresh();
             if (!Enabled) return;
 
             if (IsMain)
@@ -173,6 +220,17 @@ namespace iiMenu.Libraries.Networking
         {
             Voices voices = Voices.Get();
             voices.PostProcessors.Remove(MicProcessor);
+            voices.PostProcessors.Remove(LevelProcessor);
+        }
+
+        // Feeds the microphone visualizer: a smoothed, normalized loudness of the
+        // local player's mic, pushed to the bots so they can bob with your voice.
+        private static void SampleMicLevel(float[] buffer)
+        {
+            float sum = 0f;
+            for (int i = 0; i < buffer.Length; i++) sum += buffer[i] * buffer[i];
+            float rms = buffer.Length > 0 ? Mathf.Sqrt(sum / buffer.Length) : 0f;
+            currentMicLevel = Mathf.Lerp(currentMicLevel, Mathf.Clamp01(rms * 4f), 0.4f);
         }
         #endregion
 
@@ -442,8 +500,11 @@ namespace iiMenu.Libraries.Networking
 
             public static void Tick()
             {
+                BotGrab.Tick();
+
                 int count;
                 lock (connections) count = connections.Count;
+                ConnectedCount = count;
 
                 if (count != lastCount)
                 {
@@ -456,6 +517,14 @@ namespace iiMenu.Libraries.Networking
                     : count == 0 ? "No bots connected, launch the menu on PC" : $"{count} bot{(count == 1 ? "" : "s")} connected");
 
                 Voices voices = Voices.Get();
+                if (MicVisualizer || CopyMicrophone)
+                    voices.PostProcessors[LevelProcessor] = SampleMicLevel;
+                else
+                {
+                    voices.PostProcessors.Remove(LevelProcessor);
+                    currentMicLevel = 0f;
+                }
+
                 if (CopyMicrophone && count > 0)
                 {
                     voices.PostProcessors[MicProcessor] = TapMicrophone;
@@ -494,6 +563,7 @@ namespace iiMenu.Libraries.Networking
                     headForward = References.HeadCollider.transform.forward,
                     emote = emoteIndex, emoteSeq = emoteSeq, tpSeq = tpSeq,
                     emoteVolume = EmoteVolume, micVolume = MicVolume,
+                    micLevel = currentMicLevel,
                     spazArms = SpazArms, spazRig = SpazRig, jumpscare = JumpscareMe,
                     aimPos = hand.position,
                     aim = hand.forward,
@@ -501,6 +571,13 @@ namespace iiMenu.Libraries.Networking
                     projectile = Projectile.ProjectileMode,
                     fire = LaunchProjectiles,
                     mic = CopyMicrophone,
+                    grab = BotGrab.InternalGrab ? BotGrab.Mode : 0,
+                    grabPos = BotGrab.Position,
+                    serializationRate = SerializationRate,
+                    snappy = SnappySerialization,
+                    spin = SpinBot,
+                    slotTargets = BuildSlotTargets(),
+                    slotRotations = BuildSlotRotations(),
                     room = Room ?? (AutoJoinRoom && PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : null)
                 };
 
@@ -534,6 +611,8 @@ namespace iiMenu.Libraries.Networking
             private static bool spazRigApplied;
             private static int rigOverride;
             private static SyncJoin pendingSync;
+            private static int appliedSerializationRate = -1;
+            private static float nextSnappy;
 
             private static readonly List<float> micQueue = new List<float>();
             private static float readPos;
@@ -810,6 +889,19 @@ namespace iiMenu.Libraries.Networking
 
                 ApplyOptions(s);
                 Move(s);
+
+                if (s.snappy && Time.unscaledTime >= nextSnappy)
+                {
+                    nextSnappy = Time.unscaledTime + 1f / Mathf.Clamp(s.serializationRate, 10, 30);
+                    Serialization.SendSnappyRig(References.LocalRig);
+                }
+
+                if (s.spin && References.LocalRig != null)
+                {
+                    spinAngle = (spinAngle + Mathf.Clamp(SpinSpeed, 1, 20) * 28f * Time.deltaTime) % 360f;
+                    References.LocalRig.transform.rotation = Quaternion.Euler(0f, spinAngle, 0f);
+                }
+
                 Fire(s);
                 OverrideRig(s);
             }
@@ -834,6 +926,13 @@ namespace iiMenu.Libraries.Networking
             {
                 micGain = Mathf.Clamp(s.micVolume, 0, 20) / 10f;
                 FortniteEmotes.SetVolume(s.emoteVolume);
+
+                int rate = Mathf.Clamp(s.serializationRate, 10, 30);
+                if (rate != appliedSerializationRate)
+                {
+                    appliedSerializationRate = rate;
+                    PhotonNetwork.SerializationRate = rate;
+                }
 
                 if (!optionsSynced)
                 {
@@ -920,6 +1019,26 @@ namespace iiMenu.Libraries.Networking
                 Vector3 target = current;
                 Vector3 right = Vector3.Cross(Vector3.up, s.forward);
 
+                // BotApi per-slot override (sent from the host) wins over grab and modes.
+                if (s.slotTargets != null && slot.i < s.slotTargets.Length)
+                {
+                    Vector3 st = s.slotTargets[slot.i];
+                    if (!float.IsNaN(st.x))
+                    {
+                        LocalPlayer.TeleportPlayer(st, true);
+                        if (s.slotRotations != null && slot.i < s.slotRotations.Length && References.LocalRig != null)
+                            References.LocalRig.transform.rotation = s.slotRotations[slot.i];
+                        return;
+                    }
+                }
+
+                if (s.grab != 0)
+                {
+                    Vector3 offset = right * ((slot.i - (n - 1) / 2f) * 0.7f);
+                    LocalPlayer.TeleportPlayer(s.grabPos + offset, true);
+                    return;
+                }
+
                 switch (s.mode)
                 {
                     case 1:
@@ -937,13 +1056,20 @@ namespace iiMenu.Libraries.Networking
                             target = current + flat.normalized * Mathf.Min(flat.magnitude, s.walkSpeed * Time.deltaTime);
                         break;
                     default:
-                        return;
+                        break;
                 }
+
+                bool bob = MicVisualizer && s.micLevel > 0.005f;
+                if (s.mode == 0 && !bob)
+                    return;
 
                 if (s.mode == 3)
                     target.y = current.y;
                 else
                     target = Vector3.Lerp(current, target, 1f - Mathf.Exp(-8f * Time.deltaTime));
+
+                if (bob)
+                    target.y += s.micLevel * Mathf.Max(1, VisualizerStrength) * 0.2f;
 
                 LocalPlayer.TeleportPlayer(target, s.mode == 3);
             }

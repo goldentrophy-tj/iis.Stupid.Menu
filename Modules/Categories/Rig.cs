@@ -2083,12 +2083,11 @@ namespace iiMenu.Modules.Categories
                 return false;
             };
         }
-        private static bool lastFlash;
+        
         public static void FlashRig()
         {
             ghostException = true;
-            lastFlash = !lastFlash;
-            if (lastFlash)
+            if ((Time.frameCount % 2) == 1)
             {
                 VRRig.LocalRig.enabled = true;
                 References.LocalRig.PostTick();
@@ -2098,6 +2097,18 @@ namespace iiMenu.Modules.Categories
                 References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
 
             References.LocalRig.justTeleportedSendsRemaining = 3;
+            SendSerialize(References.LocalRig.GetPhotonView());
+        }
+        public static void DoubleRig()
+        {
+            ghostException = true;
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+            SendSerialize(References.LocalRig.GetPhotonView());
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position += References.BodyCollider.transform.right * ((Time.frameCount % 2) == 1 ? 0.5f : -0.5f);
             SendSerialize(References.LocalRig.GetPhotonView());
         }
         public static void UpdateRig()

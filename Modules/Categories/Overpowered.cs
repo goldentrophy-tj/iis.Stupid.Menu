@@ -35,6 +35,8 @@ using iiMenu.Patches.Safety.RPC;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice;
+using Photon.Voice.PUN;
+using Photon.Voice.Unity;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -2424,8 +2426,259 @@ namespace iiMenu.Modules.Categories
                 photonPeer = ManagerRegistry.NetworkingClient.LoadBalancingPeer,
                 usedTransportProtocol = ConnectionProtocol.Udp
             };
-            ManagerRegistry.NetworkSystem.ReturnToSinglePlayer();
+
+            // Spy Room swaps the PUN transport while connected, so the game's network state machine is left
+            // stuck (it still thinks it is in the room). ReturnToSinglePlayer would then hang on its state
+            // check, skip SinglePlayerStarted, and leave every rig frozen. Force a clean teardown instead.
+            if (PhotonNetwork.InRoom || PhotonNetwork.NetworkClientState != ClientState.Disconnected)
+                PhotonNetwork.Disconnect();
+
+            if (ManagerRegistry.NetworkSystem is NetworkSystemPUN networkSystemPun)
+                networkSystemPun.ResetSystem();
+
+            VRRigCache.Instance?.OnLeftRoom();
         }
+
+        #region Wiretap Room
+        public static bool wiretapping;
+        private static readonly List<GameObject> wiretapSpeakers = new List<GameObject>();
+        private static Coroutine wiretapCoroutine;
+        private static bool wiretapPrevAutoConnect;
+        private static bool wiretapPrevAutoLeave;
+        private static bool wiretapPrevTransmit;
+
+        public static void PromptWiretapRoom()
+        {
+            PromptText("What room would you like to wiretap? This joins only its voice room, not the game room.", () => StartWiretap(keyboardInput.ToUpper()), () => Manager.Toggle("Wiretap Room"), "Done", "Cancel");
+        }
+
+        public static void StartWiretap(string roomCode)
+        {
+            if (wiretapping)
+                return;
+
+            if (string.IsNullOrWhiteSpace(roomCode))
+            {
+                Notifications.SendFormat("red", "ERROR", "You must enter a room code.");
+                Manager.Toggle("Wiretap Room");
+                return;
+            }
+
+            PhotonVoiceNetwork voice = ManagerRegistry.PhotonVoiceNetwork;
+            if (voice == null)
+            {
+                Notifications.SendFormat("red", "ERROR", "The voice client is not available.");
+                Manager.Toggle("Wiretap Room");
+                return;
+            }
+
+            if (!voice.Client.InRoom)
+                DestroyWiretapSpeakers();
+
+            wiretapping = true;
+            wiretapPrevAutoConnect = voice.AutoConnectAndJoin;
+            wiretapPrevAutoLeave = voice.AutoLeaveAndDisconnect;
+            voice.AutoConnectAndJoin = false;
+            voice.AutoLeaveAndDisconnect = false;
+
+            if (voice.PrimaryRecorder != null)
+            {
+                wiretapPrevTransmit = voice.PrimaryRecorder.TransmitEnabled;
+                voice.PrimaryRecorder.TransmitEnabled = false;
+            }
+
+            // The remote voice userData is a PhotonView id from the target's own PUN room, which we are not in,
+            // so the default factory finds nothing. A bare speaker links and plays the stream regardless.
+            voice.SpeakerFactory = (playerId, voiceId, userData) => CreateWiretapSpeaker(voice, playerId, voiceId);
+
+            if (wiretapCoroutine != null)
+                Coroutines.instance.StopCoroutine(wiretapCoroutine);
+            wiretapCoroutine = Coroutines.instance.StartCoroutine(WiretapJoinRoutine(voice, roomCode + PhotonVoiceNetwork.VoiceRoomNameSuffix));
+
+            Notifications.SendFormat("purple", "WIRETAP", $"Connecting to the voice room of {roomCode}...");
+        }
+
+        public static void StopWiretap()
+        {
+            if (!wiretapping)
+                return;
+
+            wiretapping = false;
+
+            if (wiretapCoroutine != null)
+            {
+                Coroutines.instance.StopCoroutine(wiretapCoroutine);
+                wiretapCoroutine = null;
+            }
+
+            PhotonVoiceNetwork voice = ManagerRegistry.PhotonVoiceNetwork;
+            if (voice == null)
+            {
+                DestroyWiretapSpeakers();
+                return;
+            }
+
+            voice.SpeakerFactory = null;
+
+            if (voice.PrimaryRecorder != null)
+                voice.PrimaryRecorder.TransmitEnabled = wiretapPrevTransmit;
+
+            voice.AutoConnectAndJoin = wiretapPrevAutoConnect;
+            voice.AutoLeaveAndDisconnect = wiretapPrevAutoLeave;
+
+            wiretapCoroutine = Coroutines.instance.StartCoroutine(RestoreVoiceRoutine(voice));
+
+            Notifications.SendFormat("red", "WIRETAP", "Stopped wiretapping.");
+        }
+
+        // Called when the game tears down its voice object (leaving the PUN room or returning to single player).
+        // The wiretap voice client is that object, so the tap is already dead; just clear our state and the toggle.
+        public static void HandleWiretapLost()
+        {
+            if (!wiretapping)
+                return;
+
+            wiretapping = false;
+
+            if (wiretapCoroutine != null)
+            {
+                Coroutines.instance.StopCoroutine(wiretapCoroutine);
+                wiretapCoroutine = null;
+            }
+
+            wiretapSpeakers.Clear();
+
+            Module module = Manager.GetIndex("Wiretap Room");
+            if (module != null && module.enabled)
+                module.enabled = false;
+
+            Notifications.SendFormat("red", "WIRETAP", "Wiretap stopped because the voice client was reset.");
+        }
+
+        private static Speaker CreateWiretapSpeaker(PhotonVoiceNetwork voice, int playerId, byte voiceId)
+        {
+            GameObject speakerObject = new GameObject($"Wiretap Speaker {playerId}/{voiceId}");
+            speakerObject.transform.SetParent(voice.transform, false);
+
+            Speaker speaker = speakerObject.AddComponent<Speaker>();
+            speaker.OnRemoteVoiceRemoveAction = removed =>
+            {
+                if (removed != null && removed.gameObject != null)
+                {
+                    wiretapSpeakers.Remove(removed.gameObject);
+                    UnityEngine.Object.Destroy(removed.gameObject);
+                }
+            };
+
+            AudioSource source = speakerObject.GetComponent<AudioSource>();
+            source.spatialBlend = 0f;
+            source.playOnAwake = false;
+
+            wiretapSpeakers.Add(speakerObject);
+            return speaker;
+        }
+
+        private static void DestroyWiretapSpeakers()
+        {
+            foreach (GameObject speaker in wiretapSpeakers)
+                if (speaker != null)
+                    UnityEngine.Object.Destroy(speaker);
+            wiretapSpeakers.Clear();
+        }
+
+        private static IEnumerator WiretapJoinRoutine(PhotonVoiceNetwork voice, string voiceRoomName)
+        {
+            if (voice.Client.LoadBalancingPeer.PeerState == PeerStateValue.Disconnected)
+            {
+                AppSettings settings = new AppSettings();
+                PhotonNetwork.PhotonServerSettings.AppSettings.CopyTo(settings);
+                if (!string.IsNullOrEmpty(PhotonNetwork.CloudRegion))
+                    settings.FixedRegion = PhotonNetwork.CloudRegion;
+
+                if (PhotonNetwork.AuthValues != null)
+                    voice.Client.AuthValues = PhotonNetwork.AuthValues.CopyTo(new AuthenticationValues());
+                voice.Client.AuthMode = PhotonNetwork.NetworkingClient.AuthMode;
+                voice.Client.EncryptionMode = PhotonNetwork.NetworkingClient.EncryptionMode;
+                voice.Client.SerializationProtocol = PhotonNetwork.NetworkingClient.SerializationProtocol;
+
+                voice.ConnectUsingSettings(settings);
+            }
+
+            float deadline = Time.time + 10f;
+            while (wiretapping && voice.ClientState != ClientState.ConnectedToMasterServer && voice.ClientState != ClientState.Joined && Time.time < deadline)
+                yield return null;
+            if (!wiretapping)
+                yield break;
+
+            if (voice.Client.InRoom)
+            {
+                voice.Client.OpLeaveRoom(false);
+                deadline = Time.time + 10f;
+                while (wiretapping && voice.Client.InRoom && Time.time < deadline)
+                    yield return null;
+                if (!wiretapping)
+                    yield break;
+            }
+
+            deadline = Time.time + 10f;
+            while (wiretapping && voice.ClientState != ClientState.ConnectedToMasterServer && Time.time < deadline)
+                yield return null;
+            if (!wiretapping)
+                yield break;
+
+            if (!voice.Client.OpJoinRoom(new EnterRoomParams { RoomName = voiceRoomName }))
+            {
+                Notifications.SendFormat("red", "ERROR", "Could not join that voice room. Check the code.");
+                yield break;
+            }
+
+            deadline = Time.time + 10f;
+            while (wiretapping && !voice.Client.InRoom && Time.time < deadline)
+                yield return null;
+
+            if (!wiretapping)
+                yield break;
+
+            if (voice.Client.InRoom)
+                Notifications.SendFormat("green", "WIRETAP", $"Listening to voice room {voiceRoomName.Substring(0, voiceRoomName.Length - PhotonVoiceNetwork.VoiceRoomNameSuffix.Length)}.");
+            else
+                Notifications.SendFormat("red", "ERROR", "Could not join that voice room. Check the code.");
+        }
+
+        private static IEnumerator RestoreVoiceRoutine(PhotonVoiceNetwork voice)
+        {
+            float deadline = Time.time + 15f;
+
+            // Let any in-flight join settle before leaving, otherwise the leave can be ignored.
+            while (Time.time < deadline && (voice.ClientState == ClientState.Joining || voice.ClientState == ClientState.JoiningLobby ||
+                   voice.ClientState == ClientState.ConnectingToMasterServer || voice.ClientState == ClientState.ConnectingToGameServer))
+                yield return null;
+
+            if (voice.Client.InRoom)
+            {
+                voice.Client.OpLeaveRoom(false);
+                while (voice.Client.InRoom && Time.time < deadline)
+                    yield return null;
+            }
+
+            DestroyWiretapSpeakers();
+
+            if (PhotonNetwork.InRoom)
+            {
+                while (voice.ClientState != ClientState.ConnectedToMasterServer && voice.ClientState != ClientState.Disconnected && Time.time < deadline)
+                    yield return null;
+
+                if (voice.ClientState == ClientState.ConnectedToMasterServer)
+                    voice.Client.OpJoinOrCreateRoom(new EnterRoomParams
+                    {
+                        RoomName = PhotonNetwork.CurrentRoom.Name + PhotonVoiceNetwork.VoiceRoomNameSuffix,
+                        RoomOptions = new RoomOptions { IsVisible = false, PublishUserId = true }
+                    });
+            }
+            else if (voice.Client.IsConnected)
+                voice.Disconnect();
+        }
+        #endregion
 
         public static void ShuttleFollowCommand(Player player)
         {

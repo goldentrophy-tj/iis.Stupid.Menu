@@ -94,10 +94,9 @@ namespace iiMenu.Modules.Categories.Regional
                 {
                     References.LocalRig.enabled = false;
 
-                    References.LocalRig.transform.position = NewPointer.transform.position + (Vector3.up * (Time.frameCount % 2 == 1 ? 10f : -10f));
-                    SendSerialize(References.LocalRig.GetPhotonView());
-
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
                     References.LocalRig.transform.position = NewPointer.transform.position + (Vector3.up * (Time.frameCount % 2 == 1 ? 10f : 0f));
+                    SendSerialize(References.LocalRig.GetPhotonView());
                 }
                 else
                     References.LocalRig.enabled = true;

@@ -19,7 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 using iiMenu.Core;
+using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Core;
+using iiMenu.Libraries.Networking.Bots;
 using iiMenu.Modules;
 using System;
 using System.Collections;
@@ -61,6 +63,41 @@ namespace iiMenu.Libraries.Networking
         public static string Room = "MOD";
         public static string Nickname = "gorilla{RAND(4)}";
         public static bool JoinMyRoom = true;
+
+        public static bool CopyMicrophone;
+        public static bool MicVisualizer;
+        public static int VisualizerStrength = 5;
+        public static int Emote;
+        public static int EmoteVolume = 5;
+        public static int MicVolume = 10;
+        public static int SerializationRate = 10;
+        public static bool SnappySerialization;
+        public static bool SpinBot;
+        public static int SpinSpeed = 10;
+
+        // Per-slot overrides used by BotApi (IBot.MoveTo / LookAt), sent to the engine.
+        public static readonly Dictionary<int, Vector3> SlotTargets = new Dictionary<int, Vector3>();
+        public static readonly Dictionary<int, Quaternion> SlotRotations = new Dictionary<int, Quaternion>();
+
+        private static int emoteIndex = -1, emoteSeq;
+        private static volatile float currentMicLevel;
+
+        private const string LevelProcessor = "ExtBotsLevel";
+        private const string MicProcessor = "ExtBotsMic";
+        private static readonly List<byte> pendingAudio = new List<byte>();
+        private static float micPhase;
+
+        public static void PlayEmote()
+        {
+            emoteIndex = Emote;
+            emoteSeq++;
+        }
+
+        public static void StopEmote()
+        {
+            emoteIndex = -1;
+            emoteSeq++;
+        }
 
         private static string lastRoom;
 
@@ -240,6 +277,17 @@ namespace iiMenu.Libraries.Networking
             public string room;
             public int botCount, region;
             public string nickname;
+            public int emote, emoteSeq, emoteVolume, micVolume, visualizer, visualizerStrength;
+            public float micLevel;
+            public int grab;
+            public Vector3 grabPos;
+            public int serializationRate;
+            public bool snappy;
+            public bool spin;
+            public int spinSpeed;
+            public bool mic;
+            public Vector3[] slotTargets;
+            public Quaternion[] slotRotations;
         }
 
         private static string CurrentState()
@@ -265,8 +313,42 @@ namespace iiMenu.Libraries.Networking
                 mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
                 room = room,
                 botCount = BotCount, region = Region,
-                nickname = Nickname
+                nickname = Nickname,
+                emote = emoteIndex, emoteSeq = emoteSeq, emoteVolume = EmoteVolume, micVolume = MicVolume,
+                visualizer = MicVisualizer ? VisualizerStrength : 0, visualizerStrength = VisualizerStrength,
+                micLevel = currentMicLevel,
+                grab = BotGrab.ExternalGrab ? BotGrab.Mode : 0,
+                grabPos = BotGrab.Position,
+                serializationRate = SerializationRate,
+                snappy = SnappySerialization,
+                spin = SpinBot,
+                spinSpeed = SpinSpeed,
+                mic = CopyMicrophone,
+                slotTargets = BuildSlotArray(SlotTargets),
+                slotRotations = BuildRotArray(SlotRotations)
             });
+        }
+
+        private static Vector3[] BuildSlotArray(Dictionary<int, Vector3> source)
+        {
+            if (source.Count == 0) return null;
+            int max = 0;
+            foreach (int k in source.Keys) if (k > max) max = k;
+            Vector3[] arr = new Vector3[max + 1];
+            for (int i = 0; i <= max; i++)
+                arr[i] = source.TryGetValue(i, out Vector3 v) ? v : new Vector3(float.NaN, 0f, 0f);
+            return arr;
+        }
+
+        private static Quaternion[] BuildRotArray(Dictionary<int, Quaternion> source)
+        {
+            if (source.Count == 0) return null;
+            int max = 0;
+            foreach (int k in source.Keys) if (k > max) max = k;
+            Quaternion[] arr = new Quaternion[max + 1];
+            for (int i = 0; i <= max; i++)
+                arr[i] = source.TryGetValue(i, out Quaternion q) ? q : Quaternion.identity;
+            return arr;
         }
         #endregion
 
@@ -401,8 +483,54 @@ namespace iiMenu.Libraries.Networking
             }
 
             StopEngine();
+            RemoveProcessors();
             while (incoming.TryDequeue(out _)) { }
             SetStatus(null);
+        }
+
+        private static void RemoveProcessors()
+        {
+            Voices voices = Voices.Get();
+            voices.PostProcessors.Remove(LevelProcessor);
+            voices.PostProcessors.Remove(MicProcessor);
+            currentMicLevel = 0f;
+            lock (pendingAudio) pendingAudio.Clear();
+        }
+
+        // Feeds the microphone visualizer: smoothed loudness of the local player's mic.
+        private static void SampleMicLevel(float[] buffer)
+        {
+            float sum = 0f;
+            for (int i = 0; i < buffer.Length; i++) sum += buffer[i] * buffer[i];
+            float rms = buffer.Length > 0 ? Mathf.Sqrt(sum / buffer.Length) : 0f;
+            currentMicLevel = Mathf.Lerp(currentMicLevel, Mathf.Clamp01(rms * 4f), 0.4f);
+        }
+
+        // Captures the local mic as 16 kHz mono s16 so the engine can relay it.
+        private static void TapMicrophone(float[] buffer)
+        {
+            Voices voices = Voices.Get();
+            int channels = Mathf.Max(1, voices.Channels);
+            float step = voices.OutputRate / 16000f;
+
+            lock (pendingAudio)
+            {
+                if (pendingAudio.Count > 16000 * 2)
+                    pendingAudio.Clear();
+
+                for (int i = 0; i + channels <= buffer.Length; i += channels)
+                {
+                    micPhase += 1f;
+                    if (micPhase < step) continue;
+                    micPhase -= step;
+
+                    float sample = 0f;
+                    for (int c = 0; c < channels; c++) sample += buffer[i + c];
+                    short pcm = (short)(Mathf.Clamp(sample / channels, -1f, 1f) * 32767f);
+                    pendingAudio.Add((byte)pcm);
+                    pendingAudio.Add((byte)(pcm >> 8));
+                }
+            }
         }
 
         private static void LaunchEngine()
@@ -640,7 +768,39 @@ namespace iiMenu.Libraries.Networking
         #region Tick
         public static void Tick()
         {
-            if (!Enabled) return;
+            if (!Enabled) { BotManager.Refresh(); return; }
+
+            BotGrab.Tick();
+
+            Voices voices = Voices.Get();
+            if (MicVisualizer || CopyMicrophone)
+                voices.PostProcessors[LevelProcessor] = SampleMicLevel;
+            else
+            {
+                voices.PostProcessors.Remove(LevelProcessor);
+                currentMicLevel = 0f;
+            }
+
+            if (CopyMicrophone)
+            {
+                voices.PostProcessors[MicProcessor] = TapMicrophone;
+                byte[] chunk = null;
+                lock (pendingAudio)
+                {
+                    if (pendingAudio.Count >= 640)
+                    {
+                        chunk = pendingAudio.ToArray();
+                        pendingAudio.Clear();
+                    }
+                }
+                if (chunk != null)
+                    Broadcast("{\"t\":\"mic\",\"d\":\"" + Convert.ToBase64String(chunk) + "\"}");
+            }
+            else
+            {
+                voices.PostProcessors.Remove(MicProcessor);
+                lock (pendingAudio) pendingAudio.Clear();
+            }
 
             while (incoming.TryDequeue(out string message))
                 Handle(message);

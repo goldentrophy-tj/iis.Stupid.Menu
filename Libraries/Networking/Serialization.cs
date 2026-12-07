@@ -104,6 +104,37 @@ namespace iiMenu.Libraries.Networking
                 SendSerialize(view, null, timeOffset, delay);
         }
 
+        // Snappy rig serialization: forces the remote rig to snap instead of
+        // interpolating. Send the rig 4 m below its real position with the
+        // just-teleported flag set, then immediately send it at the real position
+        // with the flag set again. The large jump plus the flag makes receivers
+        // teleport the rig straight to us.
+        public static void SendSnappyRig(VRRig rig)
+        {
+            if (!iiMenu.Core.Networking.InRoom || rig == null || rig.netView == null)
+                return;
+
+            PhotonView view = rig.netView.GetView;
+            if (view == null)
+                return;
+
+            Vector3 desired = rig.transform.position;
+            try
+            {
+                rig.justTeleportedSendsRemaining = 3;
+                rig.transform.position = desired - new Vector3(0f, 4f, 0f);
+                SendSerialize(view);
+
+                rig.justTeleportedSendsRemaining = 3;
+                rig.transform.position = desired;
+                SendSerialize(view);
+            }
+            finally
+            {
+                rig.transform.position = desired;
+            }
+        }
+
         public static void SendSerialize(PhotonView pv, RaiseEventOptions options = null, int timeOffset = 0, float delay = 0f)
         {
             if (!iiMenu.Core.Networking.InRoom)
@@ -165,8 +196,7 @@ namespace iiMenu.Libraries.Networking
             serializeViewBatch.Clear();
         }
 
-        public static IEnumerator SerializationDelay(Action action, float delay)
-        {
+        public static IEnumerator SerializationDelay(Action action, float delay)        {
             yield return new WaitForSeconds(delay);
             action?.Invoke();
         }
