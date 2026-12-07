@@ -24,11 +24,13 @@ using Photon.Pun;
 using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
+using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Tagging;
 using System;
+using System.Collections;
 using System.Linq;
 using UnityEngine;
 using static iiMenu.Core.Security;
@@ -554,12 +556,30 @@ namespace iiMenu.Modules.Categories.Gamemode
             if (!References.LocalRig.IsTagged() || Target.VRRig().IsTagged())
                 return;
 
+            Coroutines.instance.StartCoroutine(InstantTagCoroutine(GetVRRigFromPlayer(Target)));
+        }
+
+        // Teleport the rig onto the target, send the teleported position, then wait for the
+        // master to receive it before reporting the tag. Reporting in the same frame as the
+        // teleport fails because the master still validates against our old position.
+        public static IEnumerator InstantTagCoroutine(VRRig targetRig)
+        {
+            if (targetRig == null || !References.LocalRig.IsTagged() || targetRig.IsTagged())
+                yield break;
+
             Vector3 archiveRigPosition = References.LocalRig.transform.position;
-            References.LocalRig.transform.position = GetVRRigFromPlayer(Target).transform.position;
+            References.LocalRig.transform.position = targetRig.transform.position;
             References.LocalRig.justTeleportedSendsRemaining = 3;
 
             SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
-            GameMode.ReportTag(Target);
+
+            // Hold the teleported position for two frames so the master registers it, then
+            // only report the tag if the server position is actually within range.
+            yield return null;
+            yield return null;
+
+            if (targetRig != null && ValidateTag(targetRig))
+                GameMode.ReportTag(targetRig.GetPlayer());
 
             References.LocalRig.transform.position = archiveRigPosition;
 
@@ -637,17 +657,28 @@ namespace iiMenu.Modules.Categories.Gamemode
                 return;
             }
 
+            Coroutines.instance.StartCoroutine(InstantTagAllCoroutine());
+        }
+
+        private static IEnumerator InstantTagAllCoroutine()
+        {
             Vector3 archiveRigPosition = References.LocalRig.transform.position;
 
-            foreach (var vrrig in Players.ActiveRigs)
+            foreach (VRRig vrrig in Players.ActiveRigs.ToArray())
             {
-                if (!(!vrrig.IsTagged()))
+                if (vrrig == null || vrrig.IsTagged() || !References.LocalRig.IsTagged())
                     continue;
 
                 References.LocalRig.transform.position = vrrig.transform.position;
                 References.LocalRig.justTeleportedSendsRemaining = 3;
                 SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
-                GameMode.ReportTag(GetPlayerFromVRRig(vrrig));
+
+                // Wait for the master to receive the teleported position before reporting.
+                yield return null;
+                yield return null;
+
+                if (vrrig != null && ValidateTag(vrrig))
+                    GameMode.ReportTag(GetPlayerFromVRRig(vrrig));
             }
 
             References.LocalRig.transform.position = archiveRigPosition;
