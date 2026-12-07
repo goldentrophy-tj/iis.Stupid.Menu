@@ -122,7 +122,8 @@ namespace iiMenu.Libraries.Networking
         }
 
         private static Coroutine colorChangeCoroutine = null;
-        public static IEnumerator ChangeColorCoroutine(Color color, object target = null)
+        private static Color targetColor;
+        public static IEnumerator ChangeColorCoroutine(object target = null)
         {
             Vector3 rigPosition = References.LocalRig.transform.position;
             try
@@ -150,13 +151,13 @@ namespace iiMenu.Libraries.Networking
                 switch (target)
                 {
                     case null:
-                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, targetColor.r, targetColor.g, targetColor.b);
                         break;
                     case NetPlayer player:
-                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", player, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", player, targetColor.r, targetColor.g, targetColor.b);
                         break;
                     case RpcTarget targets:
-                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", targets, color.r, color.g, color.b);
+                        References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", targets, targetColor.r, targetColor.g, targetColor.b);
                         break;
                 }
 
@@ -187,10 +188,12 @@ namespace iiMenu.Libraries.Networking
 
             if (needsToTeleport)
             {
+                targetColor = color;
+
                 if (colorChangeCoroutine != null)
                     return;
 
-                colorChangeCoroutine = Coroutines.instance.StartCoroutine(ChangeColorCoroutine(color, target));
+                colorChangeCoroutine = Coroutines.instance.StartCoroutine(ChangeColorCoroutine(target));
                 return;
             }
 
