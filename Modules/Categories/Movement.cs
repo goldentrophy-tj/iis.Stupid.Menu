@@ -5149,10 +5149,9 @@ namespace iiMenu.Modules.Categories
 
             private const string BundleUrl = "https://tianjo.cc/goldentrophy/FortniteEmoteWheel/raw/branch/master/Resources/fn";
             private const string BundleFile = "fn";
-            private const long DownloadSize = 21457837;
 
             private static string BundlePath => $"{PluginInfo.BaseDirectory}/{BundleFile}";
-            public static bool IsDownloaded => File.Exists(BundlePath);
+            public static bool IsDownloaded => iiMenu.Libraries.Core.AssetBundleLoader.IsDownloaded(BundlePath);
 
             private enum Fingers { None, RightMiddle, BothMiddle, AllFour }
 
@@ -5369,8 +5368,6 @@ namespace iiMenu.Modules.Categories
                 return modules.ToArray();
             }
 
-            private static bool prompting, downloading;
-
             public static void Open()
             {
                 if (IsDownloaded)
@@ -5379,11 +5376,7 @@ namespace iiMenu.Modules.Categories
                     return;
                 }
 
-                if (!prompting && !downloading)
-                {
-                    prompting = true;
-                    AskToDownload();
-                }
+                iiMenu.Libraries.Core.AssetBundleLoader.Ensure(BundleUrl, BundlePath, "Fortnite Emotes assets", OnBundleReady, 900);
             }
 
             private static bool EnsureDownloaded(int index)
@@ -5396,33 +5389,18 @@ namespace iiMenu.Modules.Categories
                 return false;
             }
 
-            private static void AskToDownload() =>
-                Frontend.Prompts.Prompt(
-                    $"Download the Fortnite Emotes assets? ({FormatSize(DownloadSize)})",
-                    () => Coroutines.instance.StartCoroutine(Download()),
-                    () => prompting = false);
-
-            private static string FormatSize(long bytes) =>
-                bytes >= 1024 * 1024 ? $"{bytes / 1048576f:0.0} MB" : $"{bytes / 1024f:0} KB";
-
-            private static IEnumerator Download()
+            private static void OnBundleReady(AssetBundle loaded)
             {
-                downloading = true;
-                Notifications.SendFormat("yellow", "EMOTES", "Downloading the emote assets, please wait.");
-
-                yield return iiMenu.Libraries.Core.Assets.DownloadToFile(BundleUrl, BundlePath, BundleFile, 900);
-
-                downloading = false;
-                prompting = false;
-
-                if (IsDownloaded)
+                if (loaded == null)
                 {
-                    Notifications.SendFormat("green", "FORTNITE EMOTES", "Download finished.");
-                    Manager.CurrentCategoryName = Category;
-                    Frontend.Core.ReloadMenu();
-                }
-                else
                     Notifications.SendFormat("red", "FORTNITE EMOTES", "The download failed. Try again later.");
+                    return;
+                }
+
+                bundle = loaded;
+                Notifications.SendFormat("green", "FORTNITE EMOTES", "Download finished.");
+                Manager.CurrentCategoryName = Category;
+                Frontend.Core.ReloadMenu();
             }
 
             private static AssetBundle bundle;
@@ -5433,19 +5411,10 @@ namespace iiMenu.Modules.Categories
                 if (bundle != null)
                     return true;
 
-                try
-                {
-                    bundle = AssetBundle.LoadFromFile(Path.GetFullPath(BundlePath));
-                }
-                catch (Exception exception)
-                {
-                    Logs.LogError("Could not load the emote assets: " + exception.Message);
-                }
-
+                bundle = iiMenu.Libraries.Core.AssetBundleLoader.Load(BundlePath);
                 if (bundle != null)
                     return true;
 
-                try { File.Delete(BundlePath); } catch (Exception swallowed) { Logs.Debug(swallowed); }
                 Notifications.SendFormat("red", "ERROR", "The emote assets are broken and were removed. Open Fortnite Emotes again to download them.");
                 return false;
             }
