@@ -115,7 +115,7 @@ namespace iiMenu.Libraries.Networking
 
             PhotonNetwork.LocalPlayer.NickName = PlayerName;
 
-            if (!noColor)
+            if (!noColor && colorChangeCoroutine == null)
                 ChangeColor(References.LocalRig.playerColor);
 
             RPCProtection();
