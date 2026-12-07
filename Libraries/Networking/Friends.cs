@@ -780,8 +780,6 @@ namespace iiMenu.Libraries.Networking
         public IEnumerator UpdateFriendsList()
         {
             using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/getfriends", "GET");
-            byte[] bodyRaw = Encoding.UTF8.GetBytes("{}");
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("X-Iis-Key", FriendKey);
