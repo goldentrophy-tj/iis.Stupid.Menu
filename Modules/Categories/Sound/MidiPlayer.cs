@@ -63,6 +63,14 @@ namespace iiMenu.Modules.Categories.Sound
         public static int instrumentIndex = 0;
         public static int volumePercent = 100; // 0..100 -> 0..0.1
         public static bool loopMidis;
+        public static bool networkThrottle = true;
+
+        // The game's hand-tap pool floods above ~10 taps per second, and MonkeAgent
+        // reports RPC floods past 50 calls/sec, so stay well under and give melody
+        // priority over drums. Drums are capped so they can never starve the notes.
+        private const float ThrottleWindow = 1f;
+        private const int MaxTapsPerSecond = 10;
+        private const int MaxDrumTapsPerSecond = 4;
 
         #endregion
 
@@ -183,6 +191,10 @@ namespace iiMenu.Modules.Categories.Sound
 
         private static IEnumerator PlayRoutine(List<(double time, int index)> plan, float volume, float maxLead)
         {
+            var sendTimes = new Queue<float>();
+            var drumTimes = new Queue<float>();
+            bool throttle = networkThrottle && Networking.InRoom;
+
             do
             {
                 float start = Time.time + maxLead;
@@ -195,7 +207,11 @@ namespace iiMenu.Modules.Categories.Sound
                     while (Time.time < target)
                         yield return null;
 
-                    SendNote(p.index, volume);
+                    if (!throttle)
+                        SendNote(p.index, volume, false);
+                    else if (AllowSend(p.index, sendTimes, drumTimes))
+                        SendNote(p.index, volume, true);
+
                     i++;
                 }
 
@@ -207,9 +223,32 @@ namespace iiMenu.Modules.Categories.Sound
             NowPlaying = "";
         }
 
-        private static void SendNote(int index, float volume)
+        // Keeps networked sends under the hand-tap budget. Melody always wins the
+        // available slots; drums are capped so a drum fill cannot flood the melody.
+        private static bool AllowSend(int index, Queue<float> sendTimes, Queue<float> drumTimes)
         {
-            if (Networking.InRoom)
+            float now = Time.time;
+            while (sendTimes.Count > 0 && sendTimes.Peek() < now - ThrottleWindow) sendTimes.Dequeue();
+            while (drumTimes.Count > 0 && drumTimes.Peek() < now - ThrottleWindow) drumTimes.Dequeue();
+
+            if (sendTimes.Count >= MaxTapsPerSecond)
+                return false;
+
+            bool drum = IsDrum(index);
+            if (drum && drumTimes.Count >= MaxDrumTapsPerSecond)
+                return false;
+
+            sendTimes.Enqueue(now);
+            if (drum)
+                drumTimes.Enqueue(now);
+            return true;
+        }
+
+        private static bool IsDrum(int index) => index >= 68 && index <= 74;
+
+        private static void SendNote(int index, float volume, bool networked)
+        {
+            if (networked && Networking.InRoom)
             {
                 References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, index, false, volume);
                 iiMenu.Core.Security.RPCProtection();
@@ -224,7 +263,7 @@ namespace iiMenu.Modules.Categories.Sound
         public static void PlayNote(int note, int instIndex, float volume)
         {
             Instrument inst = (Instrument)Mathf.Clamp(instIndex, 0, InstrumentNames.Length - 1);
-            SendNote(Resolve(note, inst), Mathf.Clamp(volume, 0f, 0.1f));
+            SendNote(Resolve(note, inst), Mathf.Clamp(volume, 0f, 0.1f), true);
         }
 
         public static string NoteName(int note)
@@ -259,6 +298,7 @@ namespace iiMenu.Modules.Categories.Sound
             modules.Add(ButtonHelper.CreateNumeric("MIDI Volume", 0, 100, volumePercent, v => volumePercent = v,
                 v => (v / 100f).ToString("0.##"), "Changes the volume of the MIDI (0 to 1, max 0.1 in game)."));
             modules.Add(new Module { name = "Loop MIDIs", enableMethod = () => loopMidis = true, disableMethod = () => loopMidis = false, toolTip = "Loops the MIDI when it reaches the end." });
+            modules.Add(new Module { name = "Network Throttle", enabled = networkThrottle, enableMethod = () => networkThrottle = true, disableMethod = () => networkThrottle = false, toolTip = "Keeps networked playback under the game's hand tap limit, prioritizing melody over drums. Turn off to play every note locally only, so others won't hear it." });
 
             try
             {
