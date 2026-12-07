@@ -85,7 +85,6 @@ namespace iiMenu.Modules.Categories
 
         private static Color baseColor = Color.white;
 
-        // Runs each frame while the "Rig Color Exploit" module is enabled.
         public static void ApplyPreset()
         {
             if (!PresetActive)
@@ -100,7 +99,6 @@ namespace iiMenu.Modules.Categories
             Restore();
         }
 
-        // Runs each frame while the "Neon Rig Color" module is enabled.
         public static void ApplyNeon()
         {
             if (!NeonActive)
@@ -123,7 +121,6 @@ namespace iiMenu.Modules.Categories
             Restore();
         }
 
-        // Captures the player's real color so neon scales from it, not from a prior effect.
         public static void CaptureBaseColor()
         {
             baseColor = References.LocalRig != null ? References.LocalRig.playerColor : Color.white;
@@ -135,9 +132,6 @@ namespace iiMenu.Modules.Categories
             if (rig == null)
                 return;
 
-            // Write ONLY the local body material instance color. This never touches
-            // playerColor, SetColor, or anything InitializeNoobMaterial re-reads, so
-            // the effect can't leak into a networked send.
             if (rig.bodyRenderer != null)
             {
                 rig.bodyRenderer.EnsureInstantiatedMaterial();
