@@ -36,7 +36,7 @@ namespace iiMenu.Modules.Categories.Sound
     /// <summary>
     /// A fully networked MIDI player that plays Standard MIDI Files through the
     /// game's own hand tap / crystal / piano / drum sounds (RPC_PlayHandTap).
-    /// Drop .mid files into iisStupidMenu/MIDI and press Reload MIDIs.
+    /// Drop .mid, .mod, .xm or .tk files into iisStupidMenu/MIDI and press Reload MIDIs.
     /// </summary>
     public static class MidiPlayer
     {
@@ -288,8 +288,8 @@ namespace iiMenu.Modules.Categories.Sound
             {
                 new Module { name = "Exit MIDI Player", method = () => Manager.CurrentCategoryName = "Sound Mods", isTogglable = false, toolTip = "Returns you back to the sound mods.", legal = true },
                 new Module { name = "Stop MIDI", method = Stop, isTogglable = false, toolTip = "Stops the MIDI currently playing." },
-                new Module { name = "Reload MIDIs", method = Reload, isTogglable = false, toolTip = "Reloads every .mid file in your MIDI folder." },
-                new Module { name = "Open MIDI Folder", method = OpenMidiFolder, isTogglable = false, toolTip = "Opens the folder you drop .mid files into." },
+                new Module { name = "Reload MIDIs", method = Reload, isTogglable = false, toolTip = "Reloads every MIDI and tracker (.mod/.xm/.tk) file in your MIDI folder." },
+                new Module { name = "Open MIDI Folder", method = OpenMidiFolder, isTogglable = false, toolTip = "Opens the folder you drop .mid, .mod, .xm and .tk files into." },
                 new Module { name = "Get More MIDIs", method = LoadMidiLibrary, isTogglable = false, toolTip = "Opens a public MIDI library you can download songs from." },
             };
 
@@ -306,7 +306,7 @@ namespace iiMenu.Modules.Categories.Sound
                     Directory.CreateDirectory(MidiDir);
 
                 var found = new List<string>();
-                foreach (string ext in new[] { "*.mid", "*.midi" })
+                foreach (string ext in new[] { "*.mid", "*.midi", "*.mod", "*.xm", "*.tk" })
                     found.AddRange(Directory.GetFiles(MidiDir, ext, SearchOption.AllDirectories));
                 found.Sort(StringComparer.OrdinalIgnoreCase);
                 midiPaths = found.ToArray();
@@ -316,7 +316,14 @@ namespace iiMenu.Modules.Categories.Sound
                     string name = Path.GetFileNameWithoutExtension(path);
                     if (!cache.ContainsKey(name))
                     {
-                        try { cache[name] = MidiFile.Parse(File.ReadAllBytes(path)); }
+                        try
+                        {
+                            byte[] bytes = File.ReadAllBytes(path);
+                            List<MidiNote> parsed = MidiFile.Parse(bytes);
+                            if (parsed.Count == 0)
+                                parsed = TrackerFile.Parse(bytes);
+                            cache[name] = parsed;
+                        }
                         catch (Exception e) { Logs.LogError($"MIDI parse failed for {name}: {e.Message}"); cache[name] = new List<MidiNote>(); }
                     }
 
