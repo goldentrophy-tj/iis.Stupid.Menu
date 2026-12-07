@@ -29,7 +29,7 @@ namespace iiMenu.Libraries.Core
     internal static class BridgeHashes
     {
         public const string BananaOS = "3BEF60285CD2E6722F807AFD7CD6DC9583DCDC2586137C26029701DB1BD993D4";
-        public const string ComputerInterface = "6CD14DD6A414ADCE046D081CC9476B32CAE67463AFBF98E7B0E523471F13AE2F";
+        public const string ComputerInterface = "BE38B10056C33FCE99436FA96BBA17A653BA99D2AD4FF7DAC16874BBE4D77079";
 
         public static string Get(string file)
         {
