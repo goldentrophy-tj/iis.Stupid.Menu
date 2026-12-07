@@ -186,10 +186,10 @@ namespace iiMenu.Libraries.Networking
                !GorillaComputer.instance.friendJoinCollider.playerIDsCurrentlyTouching.Contains(LocalPlayer.UserId)
                && !CosmeticWardrobeProximityDetector.IsUserNearWardrobe(LocalPlayer.ActorNumber);
 
+            targetColor = color;
+
             if (needsToTeleport)
             {
-                targetColor = color;
-
                 if (colorChangeCoroutine != null)
                     return;
 
