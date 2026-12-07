@@ -63,7 +63,7 @@ namespace iiMenu.Modules.Categories.Sound
         public static int instrumentIndex = 0;
         public static int volumePercent = 100; // 0..100 -> 0..0.1
         public static bool loopMidis;
-        public static bool networkThrottle = true;
+        public static bool disableNetworkThrottle = false;
 
         // The game's hand-tap pool floods above ~10 taps per second, and MonkeAgent
         // reports RPC floods past 50 calls/sec, so stay well under and give melody
@@ -193,7 +193,7 @@ namespace iiMenu.Modules.Categories.Sound
         {
             var sendTimes = new Queue<float>();
             var drumTimes = new Queue<float>();
-            bool throttle = networkThrottle && Networking.InRoom;
+            bool throttle = !disableNetworkThrottle && Networking.InRoom;
 
             do
             {
@@ -298,7 +298,7 @@ namespace iiMenu.Modules.Categories.Sound
             modules.Add(ButtonHelper.CreateNumeric("MIDI Volume", 0, 100, volumePercent, v => volumePercent = v,
                 v => (v / 100f).ToString("0.##"), "Changes the volume of the MIDI (0 to 1, max 0.1 in game)."));
             modules.Add(new Module { name = "Loop MIDIs", enableMethod = () => loopMidis = true, disableMethod = () => loopMidis = false, toolTip = "Loops the MIDI when it reaches the end." });
-            modules.Add(new Module { name = "Network Throttle", enabled = networkThrottle, enableMethod = () => networkThrottle = true, disableMethod = () => networkThrottle = false, toolTip = "Keeps networked playback under the game's hand tap limit, prioritizing melody over drums. Turn off to play every note locally only, so others won't hear it." });
+            modules.Add(new Module { name = "Disable Network Throttle", enableMethod = () => disableNetworkThrottle = true, disableMethod = () => disableNetworkThrottle = false, toolTip = "Turns off the hand tap limit and plays every note locally only, so others won't hear it." });
 
             try
             {
