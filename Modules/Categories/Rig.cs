@@ -2104,6 +2104,10 @@ namespace iiMenu.Modules.Categories
         {
             ghostException = true;
 
+            References.LocalRig.enabled = true;
+            References.LocalRig.PostTick();
+            References.LocalRig.enabled = false;
+
             Vector3 defaultPos = References.LocalRig.transform.position;
 
             References.LocalRig.justTeleportedSendsRemaining = 3;
@@ -2117,6 +2121,10 @@ namespace iiMenu.Modules.Categories
         public static void DoubleOrbitRig()
         {
             ghostException = true;
+
+            References.LocalRig.enabled = true;
+            References.LocalRig.PostTick();
+            References.LocalRig.enabled = false;
 
             Vector3 defaultPos = References.LocalRig.transform.position;
 
