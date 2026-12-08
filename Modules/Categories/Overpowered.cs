@@ -2923,6 +2923,172 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        #region Player-target gun variants
+        // One-shot versions of the gun mods that act on a specific player, used by the Players tab.
+
+        public static void BarrelFlingPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, Vector3.up * 15000, Random.rotation, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
+        }
+
+        public static void BarrelObliteratePlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, rig.bodyTransform.up * int.MaxValue, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
+        }
+
+        public static void BarrelCrashPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, rig.bodyTransform.up * 10000f, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
+        }
+
+        public static void BarrelKickPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            Vector3 targetDirection = new Vector3(-71.33718f, 101.4977f, -93.09029f) - rig.headMesh.transform.position;
+            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + (rig.headMesh.transform.position - new Vector3(-71.33718f, 101.4977f, -93.09029f)).normalized * 0.1f, targetDirection.normalized * 50f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
+        }
+
+        public static void CityKickPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + (rig.transform.position - new Vector3(-71.14215f, 13.73829f, -95.17883f)).normalized * 0.1f, (new Vector3(-71.14215f, 13.73829f, -95.17883f) - rig.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
+        }
+
+        public static void StumpKickPlayer(NetPlayer player)
+        {
+            if (!References.Computer.friendJoinCollider.playerIDsCurrentlyTouching.Contains(player.UserId))
+            {
+                Notifications.SendFormat("red", "ERROR", "The player must be in stump.");
+                return;
+            }
+
+            if (!ManagerRegistry.NetworkSystem.SessionIsPrivate)
+            {
+                Notifications.SendFormat("red", "ERROR", "You must be in a private room.");
+                return;
+            }
+
+            Coroutines.instance.StartCoroutine(StumpKickDelay(() =>
+            {
+                ManagerRegistry.PhotonNetworkController.shuffler = Random.Range(0, 99).ToString().PadLeft(2, '0') + Random.Range(0, 99999999).ToString().PadLeft(8, '0');
+                ManagerRegistry.PhotonNetworkController.keyStr = Random.Range(0, 99999999).ToString().PadLeft(8, '0');
+
+                NearbyFollowCommand(References.Computer.friendJoinCollider, NetPlayerToPlayer(player));
+                RPCProtection();
+            }, () =>
+            {
+                CreateKickRoom();
+            }));
+        }
+
+        public static void ElevatorKickPlayer(NetPlayer player)
+        {
+            if (PhotonNetwork.IsMasterClient)
+                SendTimedRPC(ManagerRegistry.GRElevatorManager.photonView, -750, "RemoteActivateTeleport", new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } }, (int)ManagerRegistry.GRElevatorManager.currentLocation, 3, GRElevatorManager.LowestActorNumberInElevator());
+            else
+                ManagerRegistry.GRElevatorManager.SendRPC("RemoteElevatorButtonPress", RpcTarget.MasterClient, new[] { 3, (int)ManagerRegistry.GRElevatorManager.currentLocation });
+
+            RPCProtection();
+        }
+
+        public static void BreakAudioPlayer(NetPlayer target)
+        {
+            References.MyRigView?.SendRPC("RPC_PlayHandTap", target, 111, false, 0.1f);
+            RPCProtection();
+        }
+
+        public static void SetMasterClientPlayer(NetPlayer target)
+        {
+            if (Time.time > setMasterDelay)
+            {
+                PhotonNetwork.SetMasterClient(NetPlayerToPlayer(target));
+                setMasterDelay = Time.time + 5f;
+            }
+        }
+
+        public static void FakeKickPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            Coroutines.instance.StartCoroutine(FakeLeaveRoutine(rig, target));
+        }
+
+        public static void FakeCrashPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            Coroutines.instance.StartCoroutine(FakeCrashRoutine(rig, target));
+        }
+
+        public static void FakeFreezePlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            Coroutines.instance.StartCoroutine(FakeFreezeRoutine(rig, target));
+        }
+
+        public static void GuardianGrabPlayer(NetPlayer target)
+        {
+            if (!IsGuardian(Networking.LocalPlayer))
+            {
+                Notifications.SendFormat("red", "ERROR", "You must be guardian.");
+                return;
+            }
+
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            GetNetworkViewFromVRRig(rig).SendRPC("GrabbedByPlayer", RpcTarget.Others, true, false, false);
+            RPCProtection();
+        }
+
+        public static void GuardianReleasePlayer(NetPlayer target)
+        {
+            if (!IsGuardian(Networking.LocalPlayer))
+            {
+                Notifications.SendFormat("red", "ERROR", "You must be guardian.");
+                return;
+            }
+
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            GetNetworkViewFromVRRig(rig).SendRPC("DroppedByPlayer", RpcTarget.Others, new Vector3(0f, 0f, 0f));
+            RPCProtection();
+        }
+
+        public static void GuardianFlingPlayer(NetPlayer target)
+        {
+            SetVelocityPlayer(target, new Vector3(0f, 19.9f, 0f));
+            RPCProtection();
+        }
+
+        public static void GuardianSpazPlayer(NetPlayer target)
+        {
+            SetVelocityPlayer(target, RandomVector3(50f));
+            RPCProtection();
+        }
+
+        public static void GuardianPhysicalFreezePlayer(NetPlayer target)
+        {
+            SetVelocityPlayer(target, Vector3.zero);
+            RPCProtection();
+        }
+
+        public static void CrashPlayer(NetPlayer target)
+        {
+            VRRig rig = GetVRRigFromPlayer(target);
+            if (rig == null) return;
+            TryCrashTarget(rig);
+        }
+        #endregion
+
         private static float snowballOverloadDelay;
 
         public static void EffectOverload()

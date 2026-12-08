@@ -115,6 +115,8 @@ namespace iiMenu.Libraries.Networking
             public string photonAppId;
             public string photonVoiceAppId;
             public string photonAppVersion;
+            public string photonVoiceAppVersion;
+            public string photonAuthAppVersion;
             public string playfabTitleId;
             public string authApiBase;
             public string mothershipBase;
@@ -142,6 +144,8 @@ namespace iiMenu.Libraries.Networking
                 photonAppId = PhotonAuthenticatorSettings.PunAppId,
                 photonVoiceAppId = PhotonAuthenticatorSettings.VoiceAppId,
                 photonAppVersion = NetworkSystemConfig.AppVersion,
+                photonVoiceAppVersion = NetworkSystemConfig.AppVersion,
+                photonAuthAppVersion = NetworkSystemConfig.AppVersion,
                 playfabTitleId = PlayFabAuthenticatorSettings.TitleId,
                 authApiBase = PlayFabAuthenticatorSettings.AuthApiBaseUrl,
                 mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
@@ -156,9 +160,9 @@ namespace iiMenu.Libraries.Networking
         private static string ExternalDir => $"{PluginInfo.BaseDirectory}/PhotonBots/External";
         private static string ConfigPath => $"{ExternalDir}/config.json";
         private static string AccountsDir => $"{ExternalDir}/Accounts";
-        private static string EngineScript => $"{ExternalDir}/node/index.js";
+        private static string EngineScript => $"{ExternalDir}/BotEngine.exe";
         private static string EngineZipPath => $"{ExternalDir}/engine.zip";
-        private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/ExternalBotsEngine.zip";
+        private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/BotEngine.zip";
 
         private static void EnsureUserFiles()
         {
@@ -367,18 +371,27 @@ namespace iiMenu.Libraries.Networking
 
             EnsureUserFiles();
 
-            EnsureNode(() =>
+            EnsureEngine(() =>
             {
-                if (!Enabled) return; // user disabled while checking
+                if (!Enabled) return; // user disabled while downloading
 
-                EnsureEngine(() =>
-                {
-                    if (!Enabled) return; // user disabled while downloading
-
-                    StartHost();
-                    LaunchEngine();
-                });
+                StartHost();
+                LaunchEngine();
             });
+        }
+
+        private static string ResolveRoom()
+        {
+            if (JoinMyRoom && Photon.Pun.PhotonNetwork.InRoom)
+                return Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+            return string.IsNullOrEmpty(Room) ? "MOD" : Room;
+        }
+
+        private static string ResolveRegion()
+        {
+            int idx = Mathf.Clamp(Region, 0, RegionNames.Length - 1);
+            string r = RegionNames[idx];
+            return r == "Auto" ? "us" : r;
         }
 
         #region node.js check
@@ -546,57 +559,51 @@ namespace iiMenu.Libraries.Networking
             // refresh config with live game values before every launch
             try { File.WriteAllText(ConfigPath, JsonUtility.ToJson(BuildConfig(), true)); } catch { }
 
-            Coroutines.instance.StartCoroutine(InstallDependencies(() =>
+            try
             {
-                if (!Enabled) return; // user disabled while installing
-
-                try
+                engine = new Process
                 {
-                    engine = new Process
+                    StartInfo = new ProcessStartInfo
                     {
-                        StartInfo = new ProcessStartInfo
-                        {
-                            FileName = "node",
-                            Arguments = $"\"{EngineScript}\" --external {Port} --config \"{ConfigPath}\" --accounts \"{AccountsDir}\"",
-                            WorkingDirectory = ExternalDir,
-                            UseShellExecute = false,
-                            CreateNoWindow = true,
-                            RedirectStandardOutput = true,
-                            RedirectStandardError = true
-                        },
-                        EnableRaisingEvents = true
-                    };
-                    engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
-                    engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
-                    engine.Exited += delegate
-                    {
-                        if (!Enabled) return;
-
-                        // died within seconds: node started but the engine could not run
-                        if (Time.realtimeSinceStartup < engineStartTime + 5f)
-                        {
-                            Logs.LogError("External Photon Bots: engine exited immediately, node.js may be broken or out of date");
-                            PromptSingle(
-                                "External Photon Bots: the bot engine exited immediately. Node.js may be broken or out of date. Open node.org to reinstall it, then restart the game.",
-                                () => Files.OpenURL("https://nodejs.org"),
-                                "Open node.org");
-                            SetStatus("Engine failed to start");
-                        }
-                        else
-                            SetStatus("Engine exited, restart it");
-                    };
-                    engineStartTime = Time.realtimeSinceStartup;
-                    engine.Start();
-                    engine.BeginOutputReadLine();
-                    engine.BeginErrorReadLine();
-                }
-                catch (Exception e)
+                        FileName = EngineScript,
+                        Arguments = $"--external {Port} --config \"{ConfigPath}\" --accounts \"{AccountsDir}\"",
+                        WorkingDirectory = ExternalDir,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    },
+                    EnableRaisingEvents = true
+                };
+                engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
+                engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
+                engine.Exited += delegate
                 {
-                    Logs.LogError($"External Photon Bots: could not start node: {e.Message}");
-                    SetStatus("node.js not found");
-                    engine = null;
-                }
-            }));
+                    if (!Enabled) return;
+
+                    if (Time.realtimeSinceStartup < engineStartTime + 5f)
+                    {
+                        Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
+                        PromptSingle(
+                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
+                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
+                            "Open .NET download");
+                        SetStatus("Engine failed to start (.NET 8?)");
+                    }
+                    else
+                        SetStatus("Engine exited, restart it");
+                };
+                engineStartTime = Time.realtimeSinceStartup;
+                engine.Start();
+                engine.BeginOutputReadLine();
+                engine.BeginErrorReadLine();
+            }
+            catch (Exception e)
+            {
+                Logs.LogError($"External Photon Bots: could not start engine: {e.Message}");
+                SetStatus("Engine not found");
+                engine = null;
+            }
         }
 
         #region npm dependencies
@@ -692,7 +699,7 @@ namespace iiMenu.Libraries.Networking
         public static void RestartEngine()
         {
             StopEngine();
-            EnsureNode(() => EnsureEngine(LaunchEngine));
+            EnsureEngine(LaunchEngine);
         }
 
         private static async System.Threading.Tasks.Task AcceptLoop(CancellationToken token)

@@ -3353,6 +3353,114 @@ namespace iiMenu.Modules.Categories
                     displayName = $"Guardian Crash {targetName}",
                     method =() => Overpowered.GuardianCrashPlayer(player),
                     toolTip = $"Crashes {targetName}."
+                },
+                new Module {
+                    name = "Guardian Fling Player",
+                    displayName = $"Guardian Fling {targetName}",
+                    method =() => Overpowered.GuardianFlingPlayer(player),
+                    toolTip = $"Flings {targetName} upward."
+                },
+                new Module {
+                    name = "Guardian Spaz Player",
+                    displayName = $"Guardian Spaz {targetName}",
+                    method =() => Overpowered.GuardianSpazPlayer(player),
+                    toolTip = $"Spazzes {targetName} around."
+                },
+                new Module {
+                    name = "Guardian Freeze Player",
+                    displayName = $"Guardian Freeze {targetName}",
+                    method =() => Overpowered.GuardianPhysicalFreezePlayer(player),
+                    toolTip = $"Freezes {targetName} in place."
+                },
+                new Module {
+                    name = "Guardian Grab Player",
+                    displayName = $"Guardian Grab {targetName}",
+                    method =() => Overpowered.GuardianGrabPlayer(player),
+                    toolTip = $"Grabs {targetName}. Requires guardian."
+                },
+                new Module {
+                    name = "Guardian Release Player",
+                    displayName = $"Guardian Release {targetName}",
+                    method =() => Overpowered.GuardianReleasePlayer(player),
+                    toolTip = $"Drops {targetName}. Requires guardian."
+                },
+                new Module {
+                    name = "Barrel Fling Player",
+                    displayName = $"Barrel Fling {targetName}",
+                    method =() => Overpowered.BarrelFlingPlayer(player),
+                    toolTip = $"Flings {targetName} with barrels."
+                },
+                new Module {
+                    name = "Barrel Obliterate Player",
+                    displayName = $"Barrel Obliterate {targetName}",
+                    method =() => Overpowered.BarrelObliteratePlayer(player),
+                    toolTip = $"Obliterates {targetName} with barrels."
+                },
+                new Module {
+                    name = "Barrel Crash Player",
+                    displayName = $"Barrel Crash {targetName}",
+                    method =() => Overpowered.BarrelCrashPlayer(player),
+                    toolTip = $"Crashes {targetName} with barrels."
+                },
+                new Module {
+                    name = "Barrel Kick Player",
+                    displayName = $"Barrel Kick {targetName}",
+                    method =() => Overpowered.BarrelKickPlayer(player),
+                    toolTip = $"Kicks {targetName} to the stump with barrels."
+                },
+                new Module {
+                    name = "City Kick Player",
+                    displayName = $"City Kick {targetName}",
+                    method =() => Overpowered.CityKickPlayer(player),
+                    toolTip = $"Kicks {targetName} to the city with barrels."
+                },
+                new Module {
+                    name = "Stump Kick Player",
+                    displayName = $"Stump Kick {targetName}",
+                    method =() => Overpowered.StumpKickPlayer(player),
+                    toolTip = $"Kicks {targetName} out of stump. Requires a private room."
+                },
+                new Module {
+                    name = "Elevator Kick Player",
+                    displayName = $"Elevator Kick {targetName}",
+                    method =() => Overpowered.ElevatorKickPlayer(player),
+                    toolTip = $"Kicks {targetName} out of the elevator."
+                },
+                new Module {
+                    name = "Break Audio Player",
+                    displayName = $"Break Audio {targetName}",
+                    method =() => Overpowered.BreakAudioPlayer(player),
+                    toolTip = $"Breaks the audio of {targetName}."
+                },
+                new Module {
+                    name = "Set Master Client Player",
+                    displayName = $"Set Master {targetName}",
+                    method =() => Overpowered.SetMasterClientPlayer(player),
+                    toolTip = $"Makes {targetName} the master client."
+                },
+                new Module {
+                    name = "Fake Kick Player",
+                    displayName = $"Fake Kick {targetName}",
+                    method =() => Overpowered.FakeKickPlayer(player),
+                    toolTip = $"Makes {targetName} appear to leave the game. This mod is client sided."
+                },
+                new Module {
+                    name = "Fake Crash Player",
+                    displayName = $"Fake Crash {targetName}",
+                    method =() => Overpowered.FakeCrashPlayer(player),
+                    toolTip = $"Makes {targetName} appear to crash, then leave the game. This mod is client sided."
+                },
+                new Module {
+                    name = "Fake Freeze Player",
+                    displayName = $"Fake Freeze {targetName}",
+                    method =() => Overpowered.FakeFreezePlayer(player),
+                    toolTip = $"Makes {targetName} appear frozen in place. This mod is client sided."
+                },
+                new Module {
+                    name = "Critter Crash Player",
+                    displayName = $"Critter Crash {targetName}",
+                    method =() => Overpowered.CrashPlayer(player),
+                    toolTip = $"Crashes {targetName} using the critters. Requires master client."
                 }
             };
 
