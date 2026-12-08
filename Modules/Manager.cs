@@ -1052,6 +1052,7 @@ namespace iiMenu.Modules
                 new Module { name = "Smooth Rig", method =() => PhotonNetwork.SerializationRate = 30, disableMethod =() => PhotonNetwork.SerializationRate = 10, toolTip = "Sends your rig 30 times a second while every other networked object stays at 10."},
                 new Module { name = "Snappy Rig", enableMethod = Rig.SnappyRig, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Sends your rig 30 times a second while every other networked object stays at 10."},
                 new Module { name = "Flash Rig", method = Rig.FlashRig, disableMethod = Rig.EnableRig, toolTip = "Flashes your rig rapidly."},
+                new Module { name = "Double Rig", method = Rig.DoubleRig, disableMethod = Rig.EnableRig, toolTip = "Flashes your rig rapidly in two positions at once, making it look like there are two of you."},
                 new Module { name = $"Update Rig {Bracket("green", "A")}", method = Rig.UpdateRig, disableMethod = Rig.EnableRig, toolTip = "Freezes your rig in place. Whenever you click <color=green>A</color>, your rig will update."},
                 new Module { name = "Freeze Rig Limbs", method = Rig.FreezeRigLimbs, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Makes your hands and head freeze on your rig, but not your body."},
                 new Module { name = "Freeze Rig Body", method = Rig.FreezeRigBody, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Makes your body freeze on your rig, but not your hands and head."},
