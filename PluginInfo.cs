@@ -26,11 +26,10 @@ namespace iiMenu
         public const string GUID = "org.iidk.gorillatag.iimenu";
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
-        public const string BuildTimestamp = "2026-12-08T01:28:20Z";
+        public const string BuildTimestamp = "2026-12-08T21:26:57Z";
 
 
-
-        public const string Version = "2.0.1.0";
+        public const string Version = "2.0.0.0";
 
         public const string BaseDirectory =
 #if LEGAL || LEGAL_DEBUG
@@ -39,29 +38,7 @@ namespace iiMenu
             "iisStupidMenu";
 #endif
 
-        // Mirror base URLs for the API and websocket, in failover order. Some ISPs block
-        // the primary because of an old false-positive malware report, so the menu falls
-        // back through this list when a mirror cannot be reached.
-        public static readonly string[] ServerMirrors =
-        {
-            "https://iidk.online",
-            "https://iidk.space"
-        };
-
-        private static int serverMirrorIndex;
-
-        public static string ServerAPI => ServerMirrors[serverMirrorIndex];
-
-        // Advances to the next mirror, wrapping around. Returns false if there is nothing to rotate to.
-        public static bool RotateServerMirror()
-        {
-            if (ServerMirrors.Length <= 1)
-                return false;
-
-            serverMirrorIndex = (serverMirrorIndex + 1) % ServerMirrors.Length;
-            return true;
-        }
-
+        public const string ServerAPI = "https://iidk.online";
         public static string GitMaster = "https://tianjo.cc/goldentrophy/iis.Stupid.Menu";
         public static string DonateMaster = "https://patreon.com/iiDk";
         public static string DiscordInvite = "https://discord.gg/iidk2";

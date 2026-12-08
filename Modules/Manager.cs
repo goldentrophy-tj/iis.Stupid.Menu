@@ -1542,6 +1542,7 @@ namespace iiMenu.Modules
                 new Module { name = "Visualize Map Triggers", method = Visual.VisualizeMapTriggers, toolTip = "Visualizes the map loading and unloading triggers."},
 
                 new Module { name = "Name Tags", method = Visual.NameTags, disableMethod = Visual.DisableNameTags, toolTip = "Gives players name tags above their heads that show their nickname.", legal = true},
+                new Module { name = "Fortnite Name Tags", method = Visual.FortniteNameTags, disableMethod = Visual.DisableFortniteNameTags, clientSided = true, toolTip = "Shows compact white player names with a blue teammate dot and dark shadow, inspired by Fortnite. Only visible to you.", legal = true},
                 new Module { name = "Velocity Name Tags", method = Visual.VelocityTags, disableMethod = Visual.DisableVelocityTags, toolTip = "Gives players name tags above their heads that show their velocity."},
                 new Module { name = "FPS Name Tags", method = Visual.FPSTags, disableMethod = Visual.DisableFPSTags, toolTip = "Gives players name tags above their heads that show their FPS."},
                 new Module { name = "Target FPS Name Tags", method = Visual.TargetFPSTags, disableMethod = Visual.DisableTargetFPSTags, toolTip = "Gives players name tags above their heads that show their maximum FPS."},

@@ -2546,6 +2546,75 @@ namespace iiMenu.Modules.Categories
             return anchor.position + anchor.up * (GetIndicatorDistance(rig) * rig.scaleFactor);
         }
 
+        private static readonly Dictionary<VRRig, GameObject> fortniteNameTags = new Dictionary<VRRig, GameObject>();
+        private static Material fortniteNameTagMaterial;
+
+        public static void FortniteNameTags()
+        {
+            PruneRigObjects(fortniteNameTags);
+            if (References.MainCamera == null) return;
+
+            foreach (var rig in Players.ActiveRigs)
+            {
+                if (rig.isLocal && !selfNameTag)
+                {
+                    if (fortniteNameTags.TryGetValue(rig, out GameObject hiddenTag))
+                        hiddenTag.SetActive(false);
+                    continue;
+                }
+
+                bool created = !fortniteNameTags.TryGetValue(rig, out GameObject tag);
+                if (created)
+                {
+                    tag = CreateNameTag("iiMenu_FortniteNameTag");
+                    fortniteNameTags.Add(rig, tag);
+                    TextMeshPro text = tag.GetComponent<TextMeshPro>();
+                    text.font = LiberationSans != null ? LiberationSans : TMP_Settings.defaultFontAsset;
+                    text.fontStyle = FontStyles.Bold;
+                    text.fontSize = 3.6f;
+                    text.color = Color.white;
+                    text.textWrappingMode = TextWrappingModes.NoWrap;
+                    text.overflowMode = TextOverflowModes.Overflow;
+                    text.richText = true;
+                    if (fortniteNameTagMaterial == null)
+                    {
+                        fortniteNameTagMaterial = new Material(text.fontSharedMaterial);
+                        fortniteNameTagMaterial.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0f, 0f, 0f, 0.85f));
+                        fortniteNameTagMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.12f);
+                        fortniteNameTagMaterial.EnableKeyword("UNDERLAY_ON");
+                        fortniteNameTagMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.75f));
+                        fortniteNameTagMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.5f);
+                        fortniteNameTagMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.5f);
+                        fortniteNameTagMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.25f);
+                    }
+                    text.fontSharedMaterial = fortniteNameTagMaterial;
+                    text.extraPadding = true;
+                    text.UpdateMeshPadding();
+                }
+
+                tag.SetActive(true);
+                TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
+                if (created || NameTagOptimize())
+                {
+                    var player = GetPlayerFromVRRig(rig);
+                    string playerName = CleanPlayerName(player?.NickName ?? "Player", 24)
+                        .Replace("\n", " ").Replace("\r", " ");
+                    tmp.SafeSetText($"<color=#59CBE8>•</color>  {playerName}");
+                }
+                PlaceNameTag(tag, tmp, rig);
+            }
+        }
+
+        public static void DisableFortniteNameTags()
+        {
+            foreach (GameObject tag in fortniteNameTags.Values)
+                Object.Destroy(tag);
+            fortniteNameTags.Clear();
+            if (fortniteNameTagMaterial != null)
+                Object.Destroy(fortniteNameTagMaterial);
+            fortniteNameTagMaterial = null;
+        }
+
         public static void NameTags()
         {
             PruneRigObjects(nametags);
