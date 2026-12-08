@@ -2087,7 +2087,6 @@ namespace iiMenu.Modules
                 new Module { name = "Loud Microphone", method =() => Microphone.SetMicrophoneAmplification(VoiceRecorder.enabled ? 5f : 16f), disableMethod =() => Microphone.SetMicrophoneAmplification(1), toolTip = "Makes your microphone really loud."},
 
                 new Module { name = "Mute Microphone", method =() => Microphone.MuteMicrophone(true), disableMethod =() => Microphone.MuteMicrophone(false), toolTip = "Disables your microphone.", legal = true},
-                new Module { name = "Anti Mute", enableMethod =() => AntiMute.enabled = true, disableMethod =() => AntiMute.enabled = false, toolTip = "Sends your voice directly to every player, bypassing their mute."},
                 new Module { name = "Reload Microphone", aliases = new[] { "Restart Microphone" }, method = Microphone.ReloadMicrophone, isTogglable = false,  toolTip = "Restarts / fixes your microphone.", legal = true},
 
                 new Module { name = "Voice Changers", method =() => CurrentCategoryName = "Voice Changers", isTogglable = false, toolTip = "Brings you into a category with voice changers."},
@@ -2881,8 +2880,6 @@ namespace iiMenu.Modules
                 new Module { name = "Barrel Punch Mod", method = Overpowered.BarrelPunchMod, isTogglable = false, toolTip = "Punches anyone near your hands with a barrel." },
 
                 new Module { name = $"Anti Report {Bracket("green", "Voice Crash")}", method = Overpowered.AntiReportVoiceCrash, toolTip = "Instantly crashes whoever tries to report you.", settings = "Change Anti Report Distance"},
-                new Module { name = "Voice Crash Gun", method = Overpowered.VoiceCrashGun, toolTip = "Instantly crashes whoever your hand desires."},
-                new Module { name = "Voice Crash All", enableMethod = Overpowered.VoiceCrashAll, toolTip = "Instantly crashes everyone in the room."},
 
                 new Module { name = "Delay Ban Gun", method = Overpowered.DelayBanGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans whoever your hand desires."},
                 new Module { name = "Delay Ban All", enableMethod = Overpowered.DelayBanAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans everyone in the room."},

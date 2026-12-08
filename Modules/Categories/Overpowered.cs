@@ -817,7 +817,7 @@ namespace iiMenu.Modules.Categories
             return null;
         }
 
-        private static void SendVoiceCrash(RaiseEventOptions raiseOptions, int rigViewId)
+        public static void SendVoiceCrash(RaiseEventOptions raiseOptions, int rigViewId)
         {
             RaiseEventOptions voiceTargets = ToVoiceTargets(raiseOptions);
             if (voiceTargets == null)
@@ -922,49 +922,6 @@ namespace iiMenu.Modules.Categories
                     CrashTarget(new int[] { vrrig.GetPlayer().ActorNumber }, vrrig.GetPhotonView().ViewID);
                     Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, they have been crashed.");
                 });
-            }
-        }
-
-        // Detected
-        public static void VoiceCrashGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                    CrashTarget(new int[] { lockTarget.GetPlayer().ActorNumber }, lockTarget.GetPhotonView().ViewID);
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        // Detected
-        public static void VoiceCrashAll()
-        {
-            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
-            {
-                VRRig rig = GetVRRigFromPlayer(player);
-                if (rig != null)
-                    SendVoiceCrash(new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } }, rig.GetPhotonView().ViewID);
             }
         }
 

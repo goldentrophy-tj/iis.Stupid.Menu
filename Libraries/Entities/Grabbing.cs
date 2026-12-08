@@ -90,6 +90,7 @@ namespace iiMenu.Libraries.Entities
             }
 
             References.LocalRig.enabled = false;
+            References.LocalRig.justTeleportedSendsRemaining = 3;
             References.LocalRig.transform.position = rig.syncPos;
 
             var localLink = isLeftHand ? References.LocalRig.leftHandLink : References.LocalRig.rightHandLink;
@@ -104,6 +105,8 @@ namespace iiMenu.Libraries.Entities
                 {
                     localLink.TentacleTryCreateLink(remoteLink);
                     References.LocalRig.transform.position = targetTransform;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+
                     Notifications.SendFormat("purple", "MENU", "Tried to grab " + rig.GetPlayer().NickName + ".");
                     grabDelay = remoteLink.rejectGrabsUntilTimestamp > Time.time ? remoteLink.rejectGrabsUntilTimestamp : Time.time + 1f;
                 }
@@ -174,6 +177,7 @@ namespace iiMenu.Libraries.Entities
                         if (!lockTarget.IsNear())
                         {
                             References.LocalRig.enabled = false;
+                            References.LocalRig.justTeleportedSendsRemaining = 3;
                             References.LocalRig.transform.position = lockTarget.transform.position;
                         }
                         else if (!References.LocalRig.enabled)
@@ -212,13 +216,21 @@ namespace iiMenu.Libraries.Entities
 
         public static void GrabFlingAll()
         {
-            if (!References.LocalRig.IsBeingHeld() && !lockTarget.IsNear())
+            if (!References.LocalRig.IsBeingHeld())
             {
-                References.LocalRig.enabled = false;
-                References.LocalRig.transform.position = lockTarget.transform.position;
-                References.LocalRig.rightHandLink.TentacleTryCreateLink(lockTarget.rightHandLink);
+                VRRig target = GetTargetPlayer();
+                if (target == null || !target.Active())
+                    return;
+
+                if (!target.IsNear())
+                {
+                    References.LocalRig.enabled = false;
+                    References.LocalRig.justTeleportedSendsRemaining = 3;
+                    References.LocalRig.transform.position = target.transform.position;
+                    References.LocalRig.rightHandLink.TentacleTryCreateLink(target.rightHandLink);
+                }
             }
-            else if (References.LocalRig.IsBeingHeld())
+            else
             {
                 FlingOnGrab();
                 if (!References.LocalRig.enabled)
