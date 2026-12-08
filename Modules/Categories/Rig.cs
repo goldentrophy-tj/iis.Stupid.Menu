@@ -30,6 +30,7 @@ using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Rigs;
 using Photon.Pun;
 using Photon.Realtime;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -2089,7 +2090,7 @@ namespace iiMenu.Modules.Categories
             ghostException = true;
             if ((Time.frameCount % 2) == 1)
             {
-                VRRig.LocalRig.enabled = true;
+                References.LocalRig.enabled = true;
                 References.LocalRig.PostTick();
                 References.LocalRig.enabled = false;
             }
@@ -2103,12 +2104,28 @@ namespace iiMenu.Modules.Categories
         {
             ghostException = true;
 
+            Vector3 defaultPos = References.LocalRig.transform.position;
+
             References.LocalRig.justTeleportedSendsRemaining = 3;
             References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
             SendSerialize(References.LocalRig.GetPhotonView());
 
             References.LocalRig.justTeleportedSendsRemaining = 3;
-            References.LocalRig.transform.position += References.BodyCollider.transform.right * ((Time.frameCount % 2) == 1 ? 0.5f : -0.5f);
+            References.LocalRig.transform.position = defaultPos + References.BodyCollider.transform.right * ((Time.frameCount % 2) == 1 ? 0.5f : -0.5f);
+            SendSerialize(References.LocalRig.GetPhotonView());
+        }
+        public static void DoubleOrbitRig()
+        {
+            ghostException = true;
+
+            Vector3 defaultPos = References.LocalRig.transform.position;
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+            SendSerialize(References.LocalRig.GetPhotonView());
+
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position = defaultPos + ((Time.frameCount % 2) == 1 ? new Vector3(MathF.Cos((float)Time.frameCount / 30), 1, MathF.Sin((float)Time.frameCount / 30)) : Vector3.zero);
             SendSerialize(References.LocalRig.GetPhotonView());
         }
         public static void UpdateRig()
