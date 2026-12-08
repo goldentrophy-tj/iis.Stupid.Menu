@@ -2881,8 +2881,6 @@ namespace iiMenu.Modules
                 new Module { name = "Barrel Fling Towards All", method = Overpowered.BarrelFlingTowardsAll, isTogglable = false, toolTip = "Flings everyone in the room towards you with a barrel." },
                 new Module { name = "Barrel Punch Mod", method = Overpowered.BarrelPunchMod, isTogglable = false, toolTip = "Punches anyone near your hands with a barrel." },
 
-                new Module { name = $"Anti Report {Bracket("green", "Voice Crash")}", method = Overpowered.AntiReportVoiceCrash, toolTip = "Instantly crashes whoever tries to report you.", settings = "Change Anti Report Distance"},
-
                 new Module { name = "Delay Ban Gun", method = Overpowered.DelayBanGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans whoever your hand desires."},
                 new Module { name = "Delay Ban All", enableMethod = Overpowered.DelayBanAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Delay bans everyone in the room."},
 
