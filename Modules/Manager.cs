@@ -3292,7 +3292,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit External Photon Bots", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
 
-                new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. First use asks to download the engine (~2 MB) from the menu server. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
+                new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
                 new Module { name = "External Photon Bots Status", label = true, displayName = "External Photon Bots are off", legal = true},
 
                 new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join?", () => ExternalPhotonBots.Room = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
