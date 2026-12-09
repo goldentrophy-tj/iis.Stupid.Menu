@@ -136,13 +136,32 @@ namespace iiMenu.Libraries.Networking
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
         private static EngineConfig BuildConfig()
         {
+            // Prefer the LIVE client's actual values: Photon partitions matchmaking by AppVersion,
+            // and a mismatch puts the bot in a different pool where it just creates its own copy of
+            // the room (actor=1). NetworkSystemConfig.AppVersion can differ from what the running
+            // Photon client is actually using, so read the client directly and fall back only if it
+            // is not up yet.
+            string appId = PhotonAuthenticatorSettings.PunAppId;
+            string appVersion = NetworkSystemConfig.AppVersion;
+
+            try
+            {
+                var lbc = Photon.Pun.PhotonNetwork.NetworkingClient;
+                if (lbc != null)
+                {
+                    if (!string.IsNullOrEmpty(lbc.AppId)) appId = lbc.AppId;
+                    if (!string.IsNullOrEmpty(lbc.AppVersion)) appVersion = lbc.AppVersion;
+                }
+            }
+            catch { }
+
             return new EngineConfig
             {
-                photonAppId = PhotonAuthenticatorSettings.PunAppId,
+                photonAppId = appId,
                 photonVoiceAppId = PhotonAuthenticatorSettings.VoiceAppId,
-                photonAppVersion = NetworkSystemConfig.AppVersion,
-                photonVoiceAppVersion = NetworkSystemConfig.AppVersion,
-                photonAuthAppVersion = NetworkSystemConfig.AppVersion,
+                photonAppVersion = appVersion,
+                photonVoiceAppVersion = appVersion,
+                photonAuthAppVersion = appVersion,
                 playfabTitleId = PlayFabAuthenticatorSettings.TitleId,
                 authApiBase = PlayFabAuthenticatorSettings.AuthApiBaseUrl,
                 mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
@@ -659,9 +678,11 @@ namespace iiMenu.Libraries.Networking
             // refresh config with live game values before every launch
             try { File.WriteAllText(ConfigPath, JsonUtility.ToJson(BuildConfig(), true)); } catch { }
 
+            engineExitPending = false;
+
             try
             {
-                engine = new Process
+                Process proc = new Process
                 {
                     StartInfo = new ProcessStartInfo
                     {
@@ -675,13 +696,15 @@ namespace iiMenu.Libraries.Networking
                     },
                     EnableRaisingEvents = true
                 };
-                engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
-                engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
-                engine.Exited += delegate
+                proc.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
+                proc.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
+                proc.Exited += delegate
                 {
                     // Fires on a .NET thread, never touch Unity APIs here. Tick() handles it on the main thread.
-                    engineExitPending = true;
+                    // Ignore an old engine exiting after a restart replaced it, or we'd falsely prompt.
+                    if (ReferenceEquals(engine, proc)) engineExitPending = true;
                 };
+                engine = proc;
                 engineStartTime = Time.realtimeSinceStartup;
                 engine.Start();
                 engine.BeginOutputReadLine();
