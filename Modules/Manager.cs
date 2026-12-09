@@ -3321,8 +3321,14 @@ namespace iiMenu.Modules
                 new Module { name = "External Bots Snappy Serialization", enableMethod =() => ExternalPhotonBots.SnappySerialization = true, disableMethod =() => ExternalPhotonBots.SnappySerialization = false, toolTip = "Makes the external bots snap to their position instead of sliding. Sends each update 4 meters below, then at the real spot.", legal = true },
                 new Module { name = "External Bots Spin Bot", enableMethod =() => ExternalPhotonBots.SpinBot = true, disableMethod =() => ExternalPhotonBots.SpinBot = false, toolTip = "Makes the external bot rigs spin around continuously.", legal = true },
                 ButtonHelper.CreateNumeric("External Bot Spin Speed", 1, 20, ExternalPhotonBots.SpinSpeed, v => ExternalPhotonBots.SpinSpeed = v, null, "How fast the external bots spin.", true),
+                new Module { name = "External Bots Copy My Movement", enableMethod =() => { ExternalPhotonBots.CopyMovement = true; ExternalPhotonBots.CopyMovementTrail = false; }, disableMethod =() => ExternalPhotonBots.CopyMovement = false, toolTip = "Makes the external bots mirror your exact position and facing as you move.", legal = true },
+                new Module { name = "External Bots Copy My Movement Trail", enableMethod =() => { ExternalPhotonBots.CopyMovementTrail = true; ExternalPhotonBots.CopyMovement = false; }, disableMethod =() => ExternalPhotonBots.CopyMovementTrail = false, toolTip = "Makes the external bots follow your path, each one further behind than the last so they form a trail.", legal = true },
+                ButtonHelper.CreateNumeric("External Bot Trail Spacing", 1, 20, ExternalPhotonBots.TrailDelay, v => ExternalPhotonBots.TrailDelay = v, v => $"{v * 100}ms", "How far apart in time each bot is behind the one before it in the trail.", true),
+                new Module { name = "Teleport External Bots To Me", method = ExternalPhotonBots.TeleportBotsToMe, isTogglable = false, toolTip = "Snaps all of the external bots to your position at once.", legal = true },
 
                 new Module { name = "Restart External Bot Engine", method = ExternalPhotonBots.RestartEngine, isTogglable = false, toolTip = "Kills and relaunches the node engine, for example after adding accounts to the Accounts folder.", legal = true},
+                new Module { name = "Open External Bots Accounts Folder", method = ExternalPhotonBots.OpenAccountsFolder, isTogglable = false, toolTip = "Opens the folder where you drop bot account files.", legal = true},
+                new Module { name = "Reload External Bots Accounts", method = ExternalPhotonBots.ReloadAccounts, isTogglable = false, toolTip = "Restarts the engine so it picks up accounts you added or removed.", legal = true},
                 new Module { name = "External Bots Leave Room", method = ExternalPhotonBots.Disable, isTogglable = false, toolTip = "Stops the engine and makes the bots leave.", legal = true},
             },
 

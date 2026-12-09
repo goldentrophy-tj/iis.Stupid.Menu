@@ -75,12 +75,15 @@ namespace iiMenu.Libraries.Networking
         public static bool SnappySerialization;
         public static bool SpinBot;
         public static int SpinSpeed = 10;
+        public static bool CopyMovement;
+        public static bool CopyMovementTrail;
+        public static int TrailDelay = 5;
 
         // Per-slot overrides used by BotApi (IBot.MoveTo / LookAt), sent to the engine.
         public static readonly Dictionary<int, Vector3> SlotTargets = new Dictionary<int, Vector3>();
         public static readonly Dictionary<int, Quaternion> SlotRotations = new Dictionary<int, Quaternion>();
 
-        private static int emoteIndex = -1, emoteSeq;
+        private static int emoteIndex = -1, emoteSeq, tpSeq;
         private static volatile float currentMicLevel;
 
         private const string LevelProcessor = "ExtBotsLevel";
@@ -99,6 +102,8 @@ namespace iiMenu.Libraries.Networking
             emoteIndex = -1;
             emoteSeq++;
         }
+
+        public static void TeleportBotsToMe() => tpSeq++;
 
         private static string lastRoom;
 
@@ -292,6 +297,10 @@ namespace iiMenu.Libraries.Networking
             public int spinSpeed;
             public bool mic;
             public bool hqMic;
+            public bool copyMovement;
+            public bool copyMovementTrail;
+            public int trailDelay;
+            public int tpSeq;
             public Vector3[] slotTargets;
             public Quaternion[] slotRotations;
         }
@@ -331,6 +340,10 @@ namespace iiMenu.Libraries.Networking
                 spinSpeed = SpinSpeed,
                 mic = CopyMicrophone,
                 hqMic = HighQualityMicrophone,
+                copyMovement = CopyMovement,
+                copyMovementTrail = CopyMovementTrail,
+                trailDelay = TrailDelay,
+                tpSeq = tpSeq,
                 slotTargets = BuildSlotArray(SlotTargets),
                 slotRotations = BuildRotArray(SlotRotations)
             });
@@ -712,6 +725,14 @@ namespace iiMenu.Libraries.Networking
             StopEngine();
             EnsureEngine(LaunchEngine);
         }
+
+        public static void OpenAccountsFolder()
+        {
+            Directory.CreateDirectory(AccountsDir);
+            Files.Start(AccountsDir);
+        }
+
+        public static void ReloadAccounts() => RestartEngine();
 
         private static async System.Threading.Tasks.Task AcceptLoop(CancellationToken token)
         {
