@@ -73,6 +73,9 @@ namespace iiMenu.Libraries.Networking
         public static int MicVolume = 10;
         public static int SerializationRate = 10;
         public static bool SnappySerialization;
+        // How the bots report ping/fps/target-fps in their body: 0 = match mine, 1 = all zero, 2 = random.
+        public static readonly string[] StatsModeNames = { "Match Mine", "Zero", "Random" };
+        public static int StatsMode;
         public static bool SpinBot;
         public static int SpinSpeed = 10;
         public static bool CopyMovement;
@@ -199,7 +202,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "9";
+        private const string EngineVersion = "11";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -370,6 +373,10 @@ namespace iiMenu.Libraries.Networking
             public Vector3 grabPos;
             public int serializationRate;
             public bool snappy;
+            public int statsMode;
+            public int myPing;
+            public int myFps;
+            public int myTargetFps;
             public bool spin;
             public int spinSpeed;
             public bool mic;
@@ -426,6 +433,10 @@ namespace iiMenu.Libraries.Networking
                 grabPos = BotGrab.Position,
                 serializationRate = SerializationRate,
                 snappy = SnappySerialization,
+                statsMode = StatsMode,
+                myPing = Photon.Pun.PhotonNetwork.GetPing(),
+                myFps = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)),
+                myTargetFps = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value),
                 spin = SpinBot,
                 spinSpeed = SpinSpeed,
                 mic = CopyMicrophone,

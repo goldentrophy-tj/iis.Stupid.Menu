@@ -3319,6 +3319,7 @@ namespace iiMenu.Modules
                 new Module { name = "External Bots Grab And Throw", enableMethod =() => BotGrab.ExternalGrab = true, disableMethod =() => BotGrab.ExternalGrab = false, toolTip = "Hold your right grip to pick the external bots up with your hand, then let go to throw them. The throw physics are calculated on your client.", legal = true },
                 ButtonHelper.CreateNumeric("External Bot Serialization Rate", 1, 30, ExternalPhotonBots.SerializationRate, v => ExternalPhotonBots.SerializationRate = v, v => v + "/s", "How many times per second the external bot rigs are sent to other players.", true),
                 new Module { name = "External Bots Snappy Serialization", enableMethod =() => ExternalPhotonBots.SnappySerialization = true, disableMethod =() => ExternalPhotonBots.SnappySerialization = false, toolTip = "Makes the external bots snap to their position instead of sliding. Sends each update 4 meters below, then at the real spot.", legal = true },
+                ButtonHelper.Create("External Bot Ping & FPS", () => ExternalPhotonBots.StatsModeNames, ExternalPhotonBots.StatsMode, i => ExternalPhotonBots.StatsMode = i, "What ping and FPS the bots report in their body: match yours, all zero, or valid random values.", true),
                 new Module { name = "External Bots Spin Bot", enableMethod =() => ExternalPhotonBots.SpinBot = true, disableMethod =() => ExternalPhotonBots.SpinBot = false, toolTip = "Makes the external bot rigs spin around continuously.", legal = true },
                 ButtonHelper.CreateNumeric("External Bot Spin Speed", 1, 20, ExternalPhotonBots.SpinSpeed, v => ExternalPhotonBots.SpinSpeed = v, null, "How fast the external bots spin.", true),
                 new Module { name = "External Bots Copy My Movement", enableMethod =() => { ExternalPhotonBots.CopyMovement = true; ExternalPhotonBots.CopyMovementTrail = false; }, disableMethod =() => ExternalPhotonBots.CopyMovement = false, toolTip = "Makes the external bots mirror your exact position and facing as you move.", legal = true },
@@ -4689,6 +4690,8 @@ namespace iiMenu.Modules
     }
 }
 
+namespace iiMenu.Modules
+{
 public class UpdateButtonText : MonoBehaviour
 {
     public Module button;
@@ -4848,6 +4851,7 @@ public class UpdateButtonText : MonoBehaviour
 
         return targetButtonText;
     }
+}
 }
 
 /*
