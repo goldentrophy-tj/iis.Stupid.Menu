@@ -3907,13 +3907,6 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             }
-
-            GameObject cherryBlossoms = GetObject("Environment Objects/LocalObjects_Prefab/Forest/UnityTempFile-27660f060fbe5c449995964e7f219762 (combined by EdMeshCombiner)");
-            if (cherryBlossoms != null)
-            {
-                cherryBlossoms.SetActive(false);
-                leaves.Add(cherryBlossoms);
-            }
         }
 
         public static void DisableRemoveLeaves()
