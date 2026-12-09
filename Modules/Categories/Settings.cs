@@ -2538,6 +2538,22 @@ namespace iiMenu.Modules.Categories
                     new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
                 }
             },
+            new ThemeDefinition
+            {
+                Name = "Scarface",
+                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) },
+                ButtonColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(20, 20, 20, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(195, 12, 22, 255)) }
+                },
+                TextColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(225, 18, 28, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(225, 18, 28, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) }
+                }
+            },
         };
 
         public static int ThemeCount => Themes.Count;

@@ -763,6 +763,7 @@ namespace iiMenu.Frontend
             }
 
             MenuRetroTheme.Apply();
+            iiMenu.Frontend.Classes.MenuScarfaceTheme.Attach(menuBackground);
 
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);

@@ -7002,6 +7002,8 @@ namespace iiMenu.Modules.Categories
         }
 
         private static readonly HashSet<VRRig> goompsHidden = new HashSet<VRRig>();
+        private static readonly Dictionary<VRRig, Dictionary<Renderer, bool>> goompsRenderers = new Dictionary<VRRig, Dictionary<Renderer, bool>>();
+        private static readonly List<Renderer> goompsRendererBuffer = new List<Renderer>();
         private static float goompsRadius = 0.65f;
 
         public static void SetGOOMPSRadius(int v) =>
@@ -7009,6 +7011,14 @@ namespace iiMenu.Modules.Categories
 
         private static void SetGOOMPSVisibility(VRRig rig, bool visible)
         {
+            if (visible && goompsRenderers.TryGetValue(rig, out var savedRenderers))
+            {
+                foreach (var entry in savedRenderers)
+                    if (entry.Key != null)
+                        entry.Key.forceRenderingOff = entry.Value;
+                goompsRenderers.Remove(rig);
+            }
+
             if (rig == null)
                 return;
 
@@ -7023,16 +7033,37 @@ namespace iiMenu.Modules.Categories
             if (face != null)
                 face.gameObject.SetActive(visible);
 
-            if (rig.cosmetics != null)
+            if (!visible)
             {
-                foreach (GameObject cosmetic in rig.cosmetics)
+                if (!goompsRenderers.TryGetValue(rig, out var renderers))
                 {
-                    if (cosmetic == null)
-                        continue;
-
-                    foreach (Renderer renderer in cosmetic.GetComponentsInChildren<Renderer>(true))
-                        renderer.enabled = visible;
+                    renderers = new Dictionary<Renderer, bool>();
+                    goompsRenderers.Add(rig, renderers);
                 }
+
+                rig.GetComponentsInChildren(true, goompsRendererBuffer);
+                HideGOOMPSRenderers(renderers);
+                if (rig.cosmetics != null)
+                {
+                    foreach (GameObject cosmetic in rig.cosmetics)
+                    {
+                        if (cosmetic == null) continue;
+                        cosmetic.GetComponentsInChildren(true, goompsRendererBuffer);
+                        HideGOOMPSRenderers(renderers);
+                    }
+                }
+                goompsRendererBuffer.Clear();
+            }
+        }
+
+        private static void HideGOOMPSRenderers(Dictionary<Renderer, bool> renderers)
+        {
+            foreach (Renderer renderer in goompsRendererBuffer)
+            {
+                if (renderer == null) continue;
+                if (!renderers.ContainsKey(renderer))
+                    renderers.Add(renderer, renderer.forceRenderingOff);
+                renderer.forceRenderingOff = true;
             }
         }
 
@@ -7061,10 +7092,11 @@ namespace iiMenu.Modules.Categories
 
                 bool inside = Vector3.Distance(rig.transform.position, origin) < goompsRadius;
 
-                if (inside && goompsHidden.Add(rig))
+                if (inside)
                 {
+                    bool newlyHidden = goompsHidden.Add(rig);
                     SetGOOMPSVisibility(rig, false);
-                    if (noise)
+                    if (newlyHidden && noise)
                         local.tagSound.PlayOneShot(local.clipToPlay[5]);
                 }
                 else if (!inside && goompsHidden.Remove(rig))
