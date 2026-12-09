@@ -317,6 +317,21 @@ namespace iiMenu.Frontend
                 title.font = activeFont;
                 title.text = translate ? "ii's Stupid Menu²" : "<b>ii's Stupid Menu²</b>";
 
+                bool templateNamed = templateMenuName != null && !doCustomName;
+                templateResolvedName = null;
+                if (templateNamed)
+                {
+                    int pageIndex = pageScrolling ? pageOffset : pageNumber;
+                    title.text = templateMenuName
+                        .Replace("{v}", (int.Parse(PluginInfo.Version.Replace(".", "")) / 1000f).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))
+                        .Replace("{fps}", lastDeltaTime.ToString())
+                        .Replace("{p1}", (pageIndex + 1).ToString())
+                        .Replace("{p}", pageIndex.ToString());
+                }
+
+                if (templateNamed)
+                    templateResolvedName = NoRichtextTags(title.text);
+
                 if (doCustomName)
                     title.text = FormatMenuName(customMenuName);
 
@@ -344,7 +359,7 @@ namespace iiMenu.Frontend
 
                 title.text = Strings.FollowMenuSettings(title.text, !doCustomName, true);
 
-                if (!noPageNumber)
+                if (!noPageNumber && !(templateNamed && templateMenuName.Contains("{p")))
                     title.text += $" {Strings.Bracket("white", ((pageScrolling ? pageOffset : pageNumber) + 1).ToString())}";
 
                 if (gradientTitle)
@@ -356,9 +371,21 @@ namespace iiMenu.Frontend
                             new GradientColorKey(BrightenColor(buttonColors[0].GetColor(0)), 1f)
                         });
 
+                else if (templateTitleGradient != null)
+                    title.text = RichtextGradient(NoRichtextTags(title.text), templateTitleGradient);
+
+                if (templateNamed && templateMenuName.Contains("{fps}"))
+                {
+                    templateTitle = title;
+                    templateTitleBase = title.text;
+                    templateTitleToken = lastDeltaTime.ToString();
+                }
+                else
+                    templateTitle = null;
+
                 if (animatedTitle)
                 {
-                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : "ii's Stupid Menu²";
+                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : templateNamed ? NoRichtextTags(title.text) : "ii's Stupid Menu²";
                     int length = (int)Mathf.PingPong(Time.time / 0.25f, targetString.Length);
                     title.text = length > 0 ? targetString[..length] : "";
                 }
@@ -498,10 +525,64 @@ namespace iiMenu.Frontend
                 FollowMenuSettings(fps);
             }
 
-            float hkbStartTime = -0.3f;
-            if (!disableDisconnectButton)
+            if (templateFooter != null)
             {
-                AddButton(-0.3f, -1, Manager.GetIndex("Disconnect"));
+                TextMeshPro footer = new GameObject { transform = { parent = canvasObj.transform } }.AddComponent<TextMeshPro>();
+                footer.font = activeFont;
+                bool footerFlip = templateFooter.StartsWith("^");
+                footer.text = footerFlip ? templateFooter.Substring(1) : templateFooter;
+                footer.AddComponent<UIColors>().colors = textColors[0];
+                footer.fontSize = 1;
+                footer.SafeSetFontStyle(activeFontStyle);
+                footer.SafeSetAlignment(TextAlignmentOptions.Center);
+                footer.SafeSetOverflowMode(TextOverflowModes.Overflow);
+                footer.enableAutoSizing = true;
+                footer.fontSizeMin = 0;
+                RectTransform footerTransform = footer.GetComponent<RectTransform>();
+                footerTransform.sizeDelta = new Vector2(0.28f, 0.02f);
+                footerTransform.localPosition = new Vector3(0.06f, 0f, -0.18f);
+                footerTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, footerFlip ? 270f : 90f));
+
+                if (hideTextOnCamera)
+                    footerTransform.gameObject.layer = 19;
+
+                FollowMenuSettings(footer);
+            }
+
+            float hkbStartTime = -0.3f;
+            bool hideTopDisconnect = (templateQuirks & (QuirkCenterDisconnect | QuirkSearchTop)) != 0;
+            if (!disableDisconnectButton && !hideTopDisconnect)
+            {
+                if ((templateQuirks & QuirkSideDisconnect) != 0)
+                {
+                    templateButtonColor = new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 0, 0, 255)) };
+                    templateButtonHeight = 1.7f;
+                    AddButton(((templateQuirks & QuirkDisconnectRow2) != 0 ? 1 : 2) * ButtonDistance, -1, Manager.GetIndex("Disconnect"), thinMenu ? -1.05f : -1.35f);
+                    templateButtonHeight = 1f;
+                    templateButtonColor = null;
+                }
+                else if ((templateQuirks & QuirkJokerTabs) != 0)
+                {
+                    templateButtonWidth = 0.4f;
+                    AddButton(-0.3f, -1, Manager.GetIndex("Disconnect"), thinMenu ? 0.27f : 0.39f);
+                    AddButton(-0.3f, -1, new Module { name = "Global Return", displayName = "Back", isTogglable = false, legal = true }, thinMenu ? -0.27f : -0.39f);
+                    templateButtonWidth = 1f;
+                    hkbStartTime -= ButtonDistance;
+                }
+                else
+                {
+                    if (pageButtonType == 10)
+                        templateButtonWidth = 0.5f;
+                    AddButton(-0.3f, -1, Manager.GetIndex("Disconnect"));
+                    templateButtonWidth = 1f;
+                    hkbStartTime -= ButtonDistance;
+                }
+            }
+
+            if ((templateQuirks & QuirkSearchTop) != 0 && !isSearching && !disableSearchButton)
+            {
+                searchBarModule ??= new Module { name = "Search", displayName = "Search...", method = Modules.Categories.Settings.Search, isTogglable = false, legal = true };
+                AddButton(-0.3f, -1, searchBarModule);
                 hkbStartTime -= ButtonDistance;
             }
 
@@ -522,16 +603,32 @@ namespace iiMenu.Frontend
             }
 
             // Search button
-            if (!disableSearchButton)
+            if (!disableSearchButton && !((templateQuirks & QuirkSearchBar) != 0 && !isSearching))
             {
                 AddSearchButton();
-                if (!disableReturnButton && Manager.CurrentCategoryName != "Main")
+                if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
                     AddReturnButton(true);
             }
             else
             {
-                if (!disableReturnButton && Manager.CurrentCategoryName != "Main")
+                if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
                     AddReturnButton(false);
+            }
+
+            if ((templateQuirks & QuirkSideIcons) != 0)
+                AddTemplateSideIcons();
+
+            if ((templateQuirks & QuirkIconRow) != 0)
+                AddTemplateIconRow();
+
+            if ((templateQuirks & QuirkBottomHome) != 0)
+                AddButton((_pageSize - 1) * ButtonDistance, -1, new Module { name = "Global Return", displayName = "Home", isTogglable = false, legal = true });
+
+            if ((templateQuirks & QuirkSideHome) != 0)
+            {
+                templateButtonWidth = 0.45f;
+                AddButton(0.95f, -1, new Module { name = "Global Return", displayName = "Home", isTogglable = false, legal = true }, thinMenu ? -0.3f : -0.45f);
+                templateButtonWidth = 1f;
             }
 
             if (enableDebugButton)
@@ -694,6 +791,10 @@ namespace iiMenu.Frontend
                     if (Manager.GetIndex("Alphabetize Menu").enabled || isSearching)
                         renderButtons = AlphabetizeModules(renderButtons);
 
+                    bool searchBarRow = (templateQuirks & QuirkSearchBar) != 0 && (templateQuirks & QuirkSearchTop) == 0 && !isSearching && !disableSearchButton;
+                    if (searchBarRow)
+                        buttonIndexOffset += 1;
+
                     int perColumn = PageSize - buttonIndexOffset;
                     int pageSpan = perColumn * (DoubleMenuActive ? 2 : 1);
 
@@ -711,6 +812,12 @@ namespace iiMenu.Frontend
                         int row = DoubleMenuActive ? i % perColumn : i;
                         float columnY = DoubleMenuActive ? (column == 0 ? DoubleMenuColumnY : -DoubleMenuColumnY) : 0f;
                         AddButton((row + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i], columnY);
+                    }
+
+                    if (searchBarRow)
+                    {
+                        searchBarModule ??= new Module { name = "Search", displayName = "Search...", method = Modules.Categories.Settings.Search, isTogglable = false, legal = true };
+                        AddButton(buttonOffset * ButtonDistance, -1, searchBarModule);
                     }
 
                     lastRenderButtons = renderButtons;
@@ -918,7 +1025,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.parent = menuLayout;
                 buttonObject.transform.localRotation = Quaternion.identity;
 
-                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f, ButtonSize * 0.8f) : new Vector3(0.09f, 1.3f, ButtonSize * 0.8f);
+                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f * templateButtonWidth, ButtonSize * 0.8f * templateButtonHeight) : new Vector3(0.09f, 1.3f * templateButtonWidth, ButtonSize * 0.8f * templateButtonHeight);
 
                 if (longMenu && buttonIndex >= PageSize)
                 {
@@ -974,6 +1081,14 @@ namespace iiMenu.Frontend
                     hasSettingsButton = true;
                 }
 
+                if ((templateQuirks & QuirkHeart) != 0 && buttonIndex > -1 && !checkMode && !hasSettingsButton && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null)
+                {
+                    buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
+                    buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
+
+                    RenderFavoriteButton(method, offset, columnY);
+                }
+
                 bool shouldSwap = swapButtonColors && buttonIndex < 0;
 
                 bool pinged = Modules.Categories.Settings.IsPingedSetting(method.name);
@@ -983,7 +1098,7 @@ namespace iiMenu.Frontend
                 else if (lastClickedName != method.name)
                 {
                     ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
-                    colorChanger.colors = buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
+                    colorChanger.colors = templateButtonColor ?? buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
                     if (Button != null)
                         Button.appliedColors = colorChanger.colors;
 
@@ -1209,10 +1324,17 @@ namespace iiMenu.Frontend
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
             buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f - StretchLength) : new Vector3(0.56f, -0.7f, -0.58f - StretchLength);
 
-            if (offcenteredPosition)
+            if (pageButtonType == 8)
+            {
+                float retRow = (_pageSize - 1) * ButtonDistance;
+                buttonObject.transform.localScale = new Vector3(0.09f, (thinMenu ? 0.9f : 1.3f) * 0.34f, ButtonSize * 0.8f);
+                buttonObject.transform.localPosition = new Vector3(0.56f, 0f, 0.28f - retRow);
+            }
+            else if (offcenteredPosition)
                 buttonObject.transform.localPosition += new Vector3(0f, 0.16f, 0f);
 
-            buttonObject.AddComponent<ButtonCollider>().relatedText = "Global Return";
+            bool centerDisconnect = pageButtonType == 8 && (templateQuirks & QuirkCenterDisconnect) != 0;
+            buttonObject.AddComponent<ButtonCollider>().relatedText = centerDisconnect ? "Disconnect" : "Global Return";
 
             if (lastClickedName != "Global Return")
             {
@@ -1232,7 +1354,7 @@ namespace iiMenu.Frontend
                 }
             }.AddComponent<Image>();
 
-            bool home = Modules.Categories.Settings.ShowHomeButton;
+            bool home = Modules.Categories.Settings.ShowHomeButton && !centerDisconnect;
             if (home)
             {
                 if (homeIcon == null)
@@ -1259,6 +1381,8 @@ namespace iiMenu.Frontend
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
             imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            if (pageButtonType == 8)
+                imageTransform.localPosition = new Vector3(.064f, 0f, 0.109f - (_pageSize - 1) * ButtonDistance / 2.55f);
 
             if (offcenteredPosition)
                 imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
@@ -1313,6 +1437,83 @@ namespace iiMenu.Frontend
             }
 
             RenderIncrementalText(increment, offset, columnY: columnY);
+        }
+
+        private static readonly Dictionary<string, Texture2D> iconTextures = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<string, Material> iconMaterials = new Dictionary<string, Material>();
+        private static Module searchBarModule;
+
+        public static void CreateIconButton(string relatedText, string icon, Vector2 position, float columnY, Vector3 scale, string settingsFor = null, string favoriteFor = null, int iconColorIndex = 1)
+        {
+            GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            if (!UI.IsKeyboardActive())
+                buttonObject.layer = 2;
+
+            buttonObject.GetComponent<BoxCollider>().isTrigger = true;
+            buttonObject.transform.parent = menuLayout;
+            buttonObject.transform.localRotation = Quaternion.identity;
+
+            buttonObject.transform.localScale = scale;
+            buttonObject.transform.localPosition = new Vector3(0.56f, position.x + columnY, position.y);
+
+            ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
+            button.relatedText = relatedText;
+            button.settingsFor = settingsFor;
+            button.favoriteFor = favoriteFor;
+
+            ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
+            colorChanger.colors = buttonColors[0];
+
+            FollowMenuSettings(buttonObject);
+
+            Image iconImage = new GameObject
+            {
+                transform =
+                {
+                    parent = canvasObj.transform
+                }
+            }.AddComponent<Image>();
+
+            if (!iconTextures.TryGetValue(icon, out Texture2D texture) || texture == null)
+                iconTextures[icon] = texture = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
+
+            if (!iconMaterials.TryGetValue(icon, out Material material) || material == null)
+                iconMaterials[icon] = material = new Material(iconImage.material);
+
+            iconImage.material = material;
+            iconImage.material.SetTexture("_MainTex", texture);
+            iconImage.AddComponent<UIColors>().colors = textColors[iconColorIndex];
+
+            RectTransform imageTransform = iconImage.GetComponent<RectTransform>();
+            float size = 0.03f * (scale.z / 0.08f);
+            imageTransform.sizeDelta = new Vector2(size, size);
+            imageTransform.localPosition = new Vector3(.064f, position.x * 0.3f + columnY * menuLayout.localScale.y, position.y / 2.6f + 0.0033f);
+            imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+
+            if (hideTextOnCamera)
+                imageTransform.gameObject.layer = 19;
+
+            FollowMenuSettings(iconImage);
+        }
+
+        public static void RenderFavoriteButton(Module method, float offset, float columnY = 0f) =>
+            CreateIconButton(method.name + " Favorite", "heart", new Vector2(thinMenu ? -0.399f : -0.599f, 0.28f - offset), columnY,
+                new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f), favoriteFor: method.name, iconColorIndex: favorites.Contains(method.name) ? 2 : 1);
+
+        public static void AddTemplateSideIcons()
+        {
+            (string target, string icon)[] icons = { ("Join Discord", "discord"), ("Settings", "settings"), ("Disconnect", "return"), ("Search", "search") };
+            float top = menuBackground.transform.localPosition.z + menuBackground.transform.localScale.z / 2f;
+            float sideY = -(menuBackground.transform.localScale.y / 2f + 0.07f);
+            for (int i = 0; i < icons.Length; i++)
+                CreateIconButton(icons[i].target, icons[i].icon, new Vector2(sideY, top - 0.045f - i * 0.1f), 0f, new Vector3(0.09f, 0.102f, 0.08f));
+        }
+
+        public static void AddTemplateIconRow()
+        {
+            (string target, string icon)[] icons = { ("Global Return", "home"), ("Search", "search"), ("Enabled Mods", "star"), ("Disconnect", "return") };
+            for (int i = 0; i < icons.Length; i++)
+                CreateIconButton(icons[i].target, icons[i].icon, new Vector2(0.84f - i * 0.18f, -0.58f - StretchLength), 0f, new Vector3(0.09f, 0.15f, 0.08f));
         }
 
         public static void RenderSettingsButton(Module method, float offset, float columnY = 0f)
@@ -1444,6 +1645,68 @@ namespace iiMenu.Frontend
                     );
                     break;
 
+                case 8:
+                    {
+                        float w = thinMenu ? 0.9f : 1.3f;
+                        float rowOffset = (_pageSize - 1) * ButtonDistance;
+                        float bz = 0.28f - rowOffset, tz = 0.109f - rowOffset / 2.55f;
+                        CreatePageButtonPair(
+                            "PreviousPage", "NextPage",
+                            new Vector3(0.09f, 0.3f * w, ButtonSize * 0.8f),
+                            new Vector3(0.56f, 0.35f * w, bz),
+                            new Vector3(0.56f, -0.35f * w, bz),
+                            new Vector3(0.064f, 0.35f * w * 0.3f, tz),
+                            new Vector3(0.064f, -0.35f * w * 0.3f, tz),
+                            templatePageColor ?? Gradient,
+                            new Vector2(0.06f, 0.03f)
+                        );
+                    }
+                    break;
+
+                case 10:
+                    {
+                        float w = thinMenu ? 0.9f : 1.3f;
+                        CreatePageButtonPair(
+                            "PreviousPage", "NextPage",
+                            new Vector3(0.09f, 0.23f * w, ButtonSize * 0.8f),
+                            new Vector3(0.56f, 0.385f * w, 0.58f),
+                            new Vector3(0.56f, -0.385f * w, 0.58f),
+                            new Vector3(0.064f, 0.385f * w * 0.3f, 0.2266f),
+                            new Vector3(0.064f, -0.385f * w * 0.3f, 0.2266f),
+                            Gradient
+                        );
+                    }
+                    break;
+
+                case 11:
+                    {
+                        float w = thinMenu ? 0.9f : 1.3f;
+                        float r1 = (_pageSize - 2) * ButtonDistance, r2 = (_pageSize - 1) * ButtonDistance;
+                        CreatePageButtonPair(
+                            "PreviousPage", "NextPage",
+                            new Vector3(0.09f, w, ButtonSize * 0.8f),
+                            new Vector3(0.56f, 0f, 0.28f - r1),
+                            new Vector3(0.56f, 0f, 0.28f - r2),
+                            new Vector3(0.064f, 0f, 0.109f - r1 / 2.55f),
+                            new Vector3(0.064f, 0f, 0.109f - r2 / 2.55f),
+                            Gradient
+                        );
+                    }
+                    break;
+
+                case 9:
+                    CreatePageButtonPair(
+                        "PreviousPage", "NextPage",
+                        new Vector3(0.09f, 0.38f, 0.08f),
+                        new Vector3(0.56f, -0.13f, -0.58f - StretchLength),
+                        new Vector3(0.56f, -0.355f, -0.58f - StretchLength),
+                        new Vector3(0.064f, -0.13f * 0.3f, (-0.58f - StretchLength) / 2.6f),
+                        new Vector3(0.064f, -0.355f * 0.3f, (-0.58f - StretchLength) / 2.6f),
+                        Gradient,
+                        new Vector2(0.06f, 0.03f)
+                    );
+                    break;
+
                 case 7:
                     float fullHeight = menuBackground.transform.localScale.z;
                     float fullCenter = menuBackground.transform.localPosition.z;
@@ -1482,6 +1745,9 @@ namespace iiMenu.Frontend
                 prevButtonPos.y *= 2f; nextButtonPos.y *= 2f;
                 prevTextPos.y *= 2f; nextTextPos.y *= 2f;
             }
+
+            if (templatePageColor != null)
+                color = templatePageColor;
 
             AdvancedAddButton(prevButtonName, buttonScale, prevButtonPos, prevTextPos, color, textSize, 0);
             AdvancedAddButton(nextButtonName, buttonScale, nextButtonPos, nextTextPos, color, textSize, 1);

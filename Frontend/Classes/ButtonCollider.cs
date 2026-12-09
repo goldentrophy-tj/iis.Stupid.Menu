@@ -32,6 +32,7 @@ namespace iiMenu.Frontend.Classes
     {
         public string relatedText;
         public string settingsFor;
+        public string favoriteFor;
 
         public bool incremental;
         public bool positive;
@@ -68,6 +69,16 @@ namespace iiMenu.Frontend.Classes
             if (!string.IsNullOrEmpty(settingsFor))
             {
                 Modules.Categories.Settings.OpenSettingsFor(settingsFor);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(favoriteFor))
+            {
+                if (!favorites.Remove(favoriteFor))
+                    favorites.Add(favoriteFor);
+
+                Backend.Preferences.Save();
+                iiMenu.Frontend.Core.ReloadMenu();
                 return;
             }
 

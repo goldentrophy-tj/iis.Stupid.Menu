@@ -570,6 +570,9 @@ namespace iiMenu.Backend
                 }
                 catch (Exception e) { Logs.Log("Error restoring misc settings: " + e.Message); }
 
+                try { Modules.Categories.Settings.ApplyMenuTemplate(Modules.Categories.Settings.menuTemplateIndex); }
+                catch (Exception e) { Logs.Log("Error applying menu template: " + e.Message); }
+
                 try
                 {
                     if (data.customTheme != null && Manager.GetIndex("Custom Menu Theme")?.enabled == true)

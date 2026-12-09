@@ -195,6 +195,9 @@ namespace iiMenu.Frontend
                     FollowMenuSettings(fpsCount);
                 }
 
+                if (templateTitle != null && templateTitleBase != null)
+                    templateTitle.text = templateTitleBase.Replace(templateTitleToken, lastDeltaTime.ToString());
+
                 if (potatoTime != null)
                 {
                     if (1f / Time.unscaledDeltaTime < 15f)
@@ -236,10 +239,13 @@ namespace iiMenu.Frontend
 
                 if (animatedTitle && title != null)
                 {
-                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : "ii's Stupid Menu";
+                    string targetString = doCustomName ? NoRichtextTags(FormatMenuName(customMenuName)) : templateResolvedName ?? "ii's Stupid Menu";
                     int length = (int)Mathf.PingPong(Time.time / 0.25f, targetString.Length + 1);
                     title.text = length > 0 ? targetString[..length] : "";
                 }
+
+                if ((templateQuirks & QuirkTitleFade) != 0 && title != null)
+                    title.text = $"<alpha=#{(int)(255f * (0.5f + 0.5f * Mathf.Sin(Time.time * 2f))):X2}>" + NoRichtextTags(title.text);
 
                 if (gradientTitle && title != null)
                     title.text = RichtextGradient(NoRichtextTags(title.text),
@@ -982,7 +988,7 @@ namespace iiMenu.Frontend
             if (pingCount)
                 text += $" | Ping: {(PhotonNetwork.IsConnected ? PhotonNetwork.GetPing().ToString() : "N/A")}";
 
-            return text;
+            return templateSubtitle != null ? templateSubtitle.Replace("{fps}", text) : text;
         }
 
         public static Module[] GetModules()

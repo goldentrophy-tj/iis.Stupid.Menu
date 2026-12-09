@@ -89,7 +89,10 @@ namespace iiMenu.Frontend
             new[] {"-", "+"},
             new[] {"", ""},
             new[] {"v", "ʌ"},
-            new[] { "v\nv\nv\nv\nv\nv", "ʌ\nʌ\nʌ\nʌ\nʌ\nʌ" }
+            new[] { "v\nv\nv\nv\nv\nv", "ʌ\nʌ\nʌ\nʌ\nʌ\nʌ" },
+            new[] {"<<<<<<", ">>>>>>"},
+            new[] {"«-----", "-----»"},
+            new[] {"<< Prev", "Next >>"}
         };
 
         public static int themeType = 0;
@@ -196,19 +199,34 @@ namespace iiMenu.Frontend
         public static bool oneHand;
         public static bool clickGUI;
         public static bool imGuiMenu;
+        public static string templateMenuName;
+        public static int templateQuirks;
+        public const int QuirkHeart = 1, QuirkSearchBar = 2, QuirkSideDisconnect = 4, QuirkSideIcons = 8, QuirkLeave = 16, QuirkSideHome = 32, QuirkIconRow = 64, QuirkBlueDisconnect = 128, QuirkGradientBrackets = 256, QuirkSearchTop = 512, QuirkCenterDisconnect = 1024, QuirkJokerTabs = 2048, QuirkBottomHome = 4096, QuirkTitleFade = 8192, QuirkDisconnectRow2 = 16384;
+        public static string templateSubtitle;
+        public static UnityEngine.GradientColorKey[] templateTitleGradient;
+        public static iiMenu.Frontend.Colors.ExtGradient templatePageColor;
+        public static GradientColorKey[] templateBracketGradient;
+        public static string templateFooter;
+        public static TMPro.TextMeshPro templateTitle;
+        public static string templateTitleBase, templateTitleToken;
+        public static float templateButtonWidth = 1f, templateButtonHeight = 1f;
+        public static string templateResolvedName;
+        public static iiMenu.Frontend.Colors.ExtGradient templateButtonColor;
 
         public static int _pageSize = 8;
         public static int PageSize
         {
-            get => _pageSize - buttonOffset;
+            get => _pageSize - buttonOffset - BottomRows;
             set => _pageSize = value;
         }
+
+        public static int BottomRows => pageButtonType == 8 ? 1 : pageButtonType == 11 ? 2 : (templateQuirks & QuirkBottomHome) != 0 ? 1 : 0;
 
         public static float StretchLength => stretchMenuSize ? (_pageSize - 8) * 0.1f : 0f;
 
         public static float ButtonDistance
         {
-            get => stretchMenuSize ? 0.1f : 0.8f / (PageSize + buttonOffset);
+            get => stretchMenuSize ? 0.1f : 0.8f / _pageSize;
         }
 
         public static float ButtonSize => lockButtonSize ? 0.1f : ButtonDistance;

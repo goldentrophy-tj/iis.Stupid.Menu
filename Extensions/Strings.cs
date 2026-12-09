@@ -152,6 +152,8 @@ namespace iiMenu.Extensions
             Bracket(color, tag);
 
         public static string Bracket(string color, string text) =>
-            $"<color=grey>[</color><color={color}>{text}</color><color=grey>]</color>";
+            iiMenu.Frontend.Settings.templateBracketGradient != null
+                ? RichtextGradient("[" + NoRichtextTags(text) + "]", iiMenu.Frontend.Settings.templateBracketGradient)
+                : $"<color=grey>[</color><color={color}>{text}</color><color=grey>]</color>";
     }
 }
