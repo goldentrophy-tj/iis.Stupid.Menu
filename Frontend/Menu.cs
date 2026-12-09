@@ -709,7 +709,7 @@ namespace iiMenu.Frontend
                     {
                         int column = DoubleMenuActive ? i / perColumn : 0;
                         int row = DoubleMenuActive ? i % perColumn : i;
-                        float columnY = DoubleMenuActive ? (column == 0 ? -DoubleMenuColumnY : DoubleMenuColumnY) : 0f;
+                        float columnY = DoubleMenuActive ? (column == 0 ? DoubleMenuColumnY : -DoubleMenuColumnY) : 0f;
                         AddButton((row + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i], columnY);
                     }
 
