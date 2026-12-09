@@ -132,6 +132,9 @@ namespace iiMenu.Frontend
 
             menuBackground.transform.localScale = thinMenu ? new Vector3(0.1f, 1f, 1f) : new Vector3(0.1f, 1.5f, 1f);
 
+            if (DoubleMenuActive)
+                menuBackground.transform.localScale += new Vector3(0f, menuBackground.transform.localScale.y, 0f);
+
             if (stretchMenuSize)
             {
                 menuBackground.transform.localScale += new Vector3(0f, 0f, StretchLength);
@@ -691,16 +694,24 @@ namespace iiMenu.Frontend
                     if (Manager.GetIndex("Alphabetize Menu").enabled || isSearching)
                         renderButtons = AlphabetizeModules(renderButtons);
 
+                    int perColumn = PageSize - buttonIndexOffset;
+                    int pageSpan = perColumn * (DoubleMenuActive ? 2 : 1);
+
                     if (!longMenu)
                         renderButtons = renderButtons
-                            .Skip(pageNumber * (PageSize - buttonIndexOffset) + pageOffset)
-                            .Take(PageSize - buttonIndexOffset)
+                            .Skip(pageNumber * pageSpan + pageOffset)
+                            .Take(pageSpan)
                             .ToArray();
 
                     Libraries.Networking.MenuNetworking.CapturePage(renderButtons);
 
                     for (int i = 0; i < renderButtons.Length; i++)
-                        AddButton((i + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i]);
+                    {
+                        int column = DoubleMenuActive ? i / perColumn : 0;
+                        int row = DoubleMenuActive ? i % perColumn : i;
+                        float columnY = DoubleMenuActive ? (column == 0 ? -DoubleMenuColumnY : DoubleMenuColumnY) : 0f;
+                        AddButton((row + buttonIndexOffset + buttonOffset) * ButtonDistance, i, renderButtons[i], columnY);
+                    }
 
                     lastRenderButtons = renderButtons;
                 }
@@ -885,7 +896,7 @@ namespace iiMenu.Frontend
             }
         }
 
-        public static void AddButton(float offset, int buttonIndex, Module method)
+        public static void AddButton(float offset, int buttonIndex, Module method, float columnY = 0f)
         {
             bool shouldCreate = false;
             bool hasSettingsButton = false;
@@ -914,7 +925,7 @@ namespace iiMenu.Frontend
                     menuBackground.transform.localPosition += new Vector3(0f, 0f, -0.05f);
                 }
 
-                buttonObject.transform.localPosition = new Vector3(0.56f, 0f, 0.28f - offset);
+                buttonObject.transform.localPosition = new Vector3(0.56f, columnY, 0.28f - offset);
                 if (checkMode && buttonIndex > -1)
                 {
                     // The Checkbox Theorem ; TO BE THE SQUARE, YOU MUST circumvent the inconvenient menu localScale parameter
@@ -922,7 +933,7 @@ namespace iiMenu.Frontend
                     // 0.08 x Y = 0.102
 
                     buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-                    buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f, 0.28f - offset) : new Vector3(0.56f, 0.599f, 0.28f - offset);
+                    buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f + columnY, 0.28f - offset) : new Vector3(0.56f, 0.599f + columnY, 0.28f - offset);
                 }
 
                 ButtonCollider Button = buttonObject.AddComponent<ButtonCollider>();
@@ -939,16 +950,16 @@ namespace iiMenu.Frontend
                             Button.incremental = true;
                             Button.positive = false;
 
-                            RenderIncrementalText(false, offset);
-                            RenderIncrementalButton(true, offset, buttonIndex, method);
+                            RenderIncrementalText(false, offset, columnY: columnY);
+                            RenderIncrementalButton(true, offset, buttonIndex, method, columnY);
                         }
                         else
                         {
                             buttonObject.transform.localScale -= new Vector3(0f, 0.254f, 0f);
                             UnityEngine.Object.Destroy(Button);
 
-                            RenderIncrementalButton(false, offset, buttonIndex, method);
-                            RenderIncrementalButton(true, offset, buttonIndex, method);
+                            RenderIncrementalButton(false, offset, buttonIndex, method, columnY);
+                            RenderIncrementalButton(true, offset, buttonIndex, method, columnY);
                         }
                     }
                 }
@@ -958,7 +969,7 @@ namespace iiMenu.Frontend
                     buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
                     buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
 
-                    RenderSettingsButton(method, offset);
+                    RenderSettingsButton(method, offset, columnY);
                     hasSettingsButton = true;
                 }
 
@@ -1000,7 +1011,7 @@ namespace iiMenu.Frontend
 
             UpdateButtonText updater = buttonText.gameObject.AddComponent<UpdateButtonText>();
             updater.hasSettingsButton = hasSettingsButton;
-            updater.Init(method, buttonIndex, offset);
+            updater.Init(method, buttonIndex, offset, columnY);
             updater.UpdateText();
         }
 
@@ -1266,7 +1277,7 @@ namespace iiMenu.Frontend
             FollowMenuSettings(returnImage);
         }
 
-        public static void RenderIncrementalButton(bool increment, float offset, int buttonIndex, Module method)
+        public static void RenderIncrementalButton(bool increment, float offset, int buttonIndex, Module method, float columnY = 0f)
         {
             if (!method.label)
             {
@@ -1279,7 +1290,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.localRotation = Quaternion.identity;
 
                 buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, ButtonSize * 0.8f);
-                buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f, 0.28f - offset) : new Vector3(0.56f, 0.599f, 0.28f - offset);
+                buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f + columnY, 0.28f - offset) : new Vector3(0.56f, 0.599f + columnY, 0.28f - offset);
 
                 ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
                 button.relatedText = method.name;
@@ -1287,7 +1298,7 @@ namespace iiMenu.Frontend
                 button.positive = increment;
 
                 if (increment)
-                    buttonObject.transform.localPosition = new Vector3(buttonObject.transform.localPosition.x, -buttonObject.transform.localPosition.y, buttonObject.transform.localPosition.z);
+                    buttonObject.transform.localPosition = new Vector3(buttonObject.transform.localPosition.x, -buttonObject.transform.localPosition.y + 2f * columnY, buttonObject.transform.localPosition.z);
 
                 if (lastClickedName != method.name + (increment ? "+" : "-"))
                 {
@@ -1300,10 +1311,10 @@ namespace iiMenu.Frontend
                 FollowMenuSettings(buttonObject);
             }
 
-            RenderIncrementalText(increment, offset);
+            RenderIncrementalText(increment, offset, columnY: columnY);
         }
 
-        public static void RenderSettingsButton(Module method, float offset)
+        public static void RenderSettingsButton(Module method, float offset, float columnY = 0f)
         {
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
@@ -1314,7 +1325,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f, 0.28f - offset) : new Vector3(0.56f, -0.599f, 0.28f - offset);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f + columnY, 0.28f - offset) : new Vector3(0.56f, -0.599f + columnY, 0.28f - offset);
 
             ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
             button.relatedText = method.name + " Settings";
@@ -1345,7 +1356,7 @@ namespace iiMenu.Frontend
 
             RectTransform imageTransform = settingsImage.GetComponent<RectTransform>();
             imageTransform.sizeDelta = new Vector2(.03f * 0.9f, .03f * 0.9f);
-            imageTransform.localPosition = new Vector3(.064f, thinMenu ? -0.12f : -0.18f, .111f - offset / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, (thinMenu ? -0.12f : -0.18f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             if (hideTextOnCamera)
@@ -1354,7 +1365,7 @@ namespace iiMenu.Frontend
             FollowMenuSettings(settingsImage);
         }
 
-        public static void RenderIncrementalText(bool increment, float offset, string overrideText = null)
+        public static void RenderIncrementalText(bool increment, float offset, string overrideText = null, float columnY = 0f)
         {
             TextMeshPro buttonText = new GameObject
             {
@@ -1384,7 +1395,7 @@ namespace iiMenu.Frontend
             if (hideTextOnCamera)
                 textTransform.gameObject.layer = 19;
 
-            textTransform.localPosition = thinMenu ? new Vector3(.064f, increment ? -0.12f : 0.12f, .111f - offset / 2.6f) : new Vector3(.064f, increment ? -0.18f : 0.18f, .111f - offset / 2.6f);
+            textTransform.localPosition = thinMenu ? new Vector3(.064f, (increment ? -0.12f : 0.12f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f) : new Vector3(.064f, (increment ? -0.18f : 0.18f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
             textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(buttonText);
@@ -1464,6 +1475,13 @@ namespace iiMenu.Frontend
 
         public static void CreatePageButtonPair(string prevButtonName, string nextButtonName, Vector3 buttonScale, Vector3 prevButtonPos, Vector3 nextButtonPos, Vector3 prevTextPos, Vector3 nextTextPos, ExtGradient color, Vector2? textSize = null)
         {
+            if (DoubleMenuActive)
+            {
+                // The menu is twice as wide, so push the page buttons out to the new edges
+                prevButtonPos.y *= 2f; nextButtonPos.y *= 2f;
+                prevTextPos.y *= 2f; nextTextPos.y *= 2f;
+            }
+
             AdvancedAddButton(prevButtonName, buttonScale, prevButtonPos, prevTextPos, color, textSize, 0);
             AdvancedAddButton(nextButtonName, buttonScale, nextButtonPos, nextTextPos, color, textSize, 1);
         }

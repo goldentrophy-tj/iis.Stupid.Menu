@@ -229,6 +229,7 @@ namespace iiMenu.Modules
                 new Module { name = "Settings Button", enableMethod =() => settingsButton = true, disableMethod =() => settingsButton = false, toolTip = "Adds a button next to mods that have settings which takes you straight to them.", legal = true},
                 new Module { name = "Confirm Disconnect", toolTip = "Asks you to confirm before the disconnect button at the top of the menu disconnects you.", legal = true},
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
+                new Module { name = "Double Menu", enableMethod =() => doubleMenu = true, disableMethod =() => doubleMenu = false, toolTip = "Doubles the width of the menu and shows two pages of buttons side by side. The second page's buttons sit to the right of the current page's.", legal = true},
                 new Module { name = "Disable Favorite Keybind", enableMethod =() => Manager.disableFavoritingKeybind = true, disableMethod =() => Manager.disableFavoritingKeybind = false, toolTip = "Makes it so toggling a button while holding left grip does nothing.", legal = true},
                 new Module { name = "Alphabetize Menu", toolTip = "Alphabetizes the entire menu.", legal = true},
                 new Module { name = "Incremental Boost", enableMethod =() => incrementalBoost = true, disableMethod =() => incrementalBoost = false, toolTip = "Allows you to increment faster by holding down your <color=green>grip</color>.", legal = true},
@@ -4644,7 +4645,7 @@ namespace iiMenu.Modules
             return others.ToArray();
         }
 
-        public static int LastPage => Math.Max(0, (DisplayedItemCount + PageSize - 1) / PageSize - 1);
+        public static int LastPage => Math.Max(0, (DisplayedItemCount + MenuPageSpan - 1) / MenuPageSpan - 1);
         public static bool incrementalBoost;
         public static bool OverwriteKeybinds;
         public static bool disableFavoritingKeybind;
@@ -4686,6 +4687,7 @@ public class UpdateButtonText : MonoBehaviour
     public Module button;
     public int buttonIndex;
     public float offset;
+    public float columnY;
     public bool hasSettingsButton;
 
     private TextMeshPro tmp;
@@ -4693,11 +4695,12 @@ public class UpdateButtonText : MonoBehaviour
     private bool initialized;
     private string lastRendered;
 
-    public void Init(Module b, int idx, float off)
+    public void Init(Module b, int idx, float off, float colY = 0f)
     {
         button = b;
         buttonIndex = idx;
         offset = off;
+        columnY = colY;
 
         EnsureReferences();
         ApplyLayout();
@@ -4718,7 +4721,7 @@ public class UpdateButtonText : MonoBehaviour
         textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonSize / 0.1f));
         if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
         if (hideTextOnCamera) textTransform.gameObject.layer = 19;
-        textTransform.localPosition = new Vector3(.064f, 0, .111f - offset / 2.6f);
+        textTransform.localPosition = new Vector3(.064f, columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
         textTransform.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
         tmp.font = activeFont;

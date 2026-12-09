@@ -535,7 +535,7 @@ namespace iiMenu.Frontend
                     {
                         if (js.y > 0.5f)
                         {
-                            pageOffset = Mathf.Clamp(pageOffset - 1, 0, DisplayedItemCount - PageSize);
+                            pageOffset = Mathf.Clamp(pageOffset - 1, 0, DisplayedItemCount - MenuPageSpan);
 
                             shouldReload = true;
                             scrollDelay = Time.time + 0.1f;
@@ -543,7 +543,7 @@ namespace iiMenu.Frontend
 
                         if (js.y < -0.5f)
                         {
-                            pageOffset = Mathf.Clamp(pageOffset + 1, 0, DisplayedItemCount - PageSize);
+                            pageOffset = Mathf.Clamp(pageOffset + 1, 0, DisplayedItemCount - MenuPageSpan);
 
                             shouldReload = true;
                             scrollDelay = Time.time + 0.1f;
@@ -1883,7 +1883,7 @@ result = result.Where(b => b.legal || b.label);
 
             bool[] flags =
             {
-                thinMenu, longMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
+                thinMenu, longMenu, doubleMenu, stretchMenuSize, lockButtonSize, settingsButton, hideTitle, flipMenu, shinyMenu,
                 crystallizeMenu, outlineMenu, particleNetwork, menuSnow, outlineText, underlineText, strikethroughText, smallCapsText,
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
