@@ -3299,7 +3299,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join?", () => ExternalPhotonBots.Room = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
                 new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => ExternalPhotonBots.Nickname = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
-                ButtonHelper.CreateNumeric("External Bot Count", 1, 10, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
+                ButtonHelper.CreateNumeric("External Bot Count", 1, 20, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
                 ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
 
                 new Module { name = "Disable External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = false, disableMethod =() => ExternalPhotonBots.JoinMyRoom = true, toolTip = "Makes the bots join the configured room instead of whatever room you are in. They join your room by default.", legal = true},
