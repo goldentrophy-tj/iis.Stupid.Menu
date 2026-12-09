@@ -2090,7 +2090,10 @@ namespace iiMenu.Modules
                 new Module { name = "Legacy Microphone", enableMethod =() => { VoiceRecorder.enabled = false; Microphone.ReloadMicrophone();  }, disableMethod =() => { VoiceRecorder.enabled = true; Microphone.ReloadMicrophone(); }, toolTip = "Reverts the microphone system into using the legacy input switcher. This is generally not recommended unless you know what you are doing.", legal = true },
                 new Module { name = "Low Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(6000, 4000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really bad quality."},
                 new Module { name = "High Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(30000, 24000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really high quality."},
-                new Module { name = "Loud Microphone", method =() => Microphone.SetMicrophoneAmplification(VoiceRecorder.enabled ? 5f : 16f), disableMethod =() => Microphone.SetMicrophoneAmplification(1), toolTip = "Makes your microphone really loud."},
+                ButtonHelper.CreateNumeric("Microphone Gain", 1, 16, 1, v => Microphone.SetMicrophoneAmplification(v), v => v <= 1 ? "None" : $"{v}x", "Amplifies your microphone. None leaves it unchanged.", true),
+                ButtonHelper.CreateNumeric("Microphone Bass", -12, 12, 0, v => Microphone.SetMicrophoneBass(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the low frequencies of your microphone.", true),
+                ButtonHelper.CreateNumeric("Microphone Treble", -12, 12, 0, v => Microphone.SetMicrophoneTreble(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the high frequencies of your microphone.", true),
+                new Module { name = "Microphone Limiter", enableMethod =() => Microphone.SetMicrophoneLimiter(true), disableMethod =() => Microphone.SetMicrophoneLimiter(false), toolTip = "Levels and limits your microphone so it stays clear and loud without clipping."},
 
                 new Module { name = "Mute Microphone", method =() => Microphone.MuteMicrophone(true), disableMethod =() => Microphone.MuteMicrophone(false), toolTip = "Disables your microphone.", legal = true},
                 new Module { name = "Reload Microphone", aliases = new[] { "Restart Microphone" }, method = Microphone.ReloadMicrophone, isTogglable = false,  toolTip = "Restarts / fixes your microphone.", legal = true},
@@ -3594,10 +3597,7 @@ namespace iiMenu.Modules
                 new Module { name = "Echo Microphone", enableMethod =() => Fun.EchoMicrophone(true), disableMethod =() => Fun.EchoMicrophone(false), toolTip = "Makes your microphone echo."},
                 new Module { name = "Glitchy Microphone", enableMethod =() => Fun.GlitchyMicrophone(true), disableMethod =() => Fun.GlitchyMicrophone(false), toolTip = "Makes your microphone glitchy."},
                 new Module { name = "Laggy Microphone", enableMethod =() => Fun.LaggyMicrophone(true), disableMethod =() => Fun.LaggyMicrophone(false), toolTip = "Makes your microphone laggy."},
-                new Module { name = "Very High Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(2f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone very very high pitched."},
-                new Module { name = "High Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(1.5f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone high pitched."},
-                new Module { name = "Low Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(0.8f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone low pitched."},
-                new Module { name = "Very Low Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(0.5f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone very very low pitched."},
+                ButtonHelper.CreateNumeric("Microphone Pitch", 50, 200, 100, v => Fun.SetMicrophonePitch(v / 100f), v => (v / 100f).ToString("0.00") + "x", "Changes the pitch of your microphone. 1.00x is normal.", true),
             },
 
             ["Sound Properties"] = new[]

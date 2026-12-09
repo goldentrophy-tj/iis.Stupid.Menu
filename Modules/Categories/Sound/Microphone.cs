@@ -103,39 +103,170 @@ namespace iiMenu.Modules.Categories.Sound
         }
         public static void SetMicrophoneAmplification(float gain)
         {
+            if (VoiceRecorder.enabled)
+            {
+                Voices.Get().Gain = gain;
+                return;
+            }
+
             if (!Networking.InRoom)
                 return;
 
-            if (VoiceRecorder.enabled)
-                Voices.Get().Gain = gain;
+            Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
+
+            if (gain > 1f)
+            {
+                MicAmplifier microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicAmplifier>();
+                microphoneAmplifier.AmplificationFactor = gain;
+                microphoneAmplifier.BoostValue = gain;
+            }
             else
             {
-                Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
-
-                if (gain > 1)
+                MicAmplifier microphoneAmplifier = mic.gameObject.GetComponent<MicAmplifier>();
+                if (microphoneAmplifier != null)
                 {
-                    if (mic.gameObject.GetComponent<MicAmplifier>() != null)
-                        return;
-
-                    MicAmplifier microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicAmplifier>();
-                    microphoneAmplifier.AmplificationFactor = 16;
-                    microphoneAmplifier.BoostValue = 16;
+                    microphoneAmplifier.enabled = false;
+                    Object.Destroy(microphoneAmplifier);
                 }
-                else
-                {
-                    if (mic.gameObject.GetComponent<MicAmplifier>())
-                    {
-                        if (mic.gameObject.GetComponent<MicAmplifier>() == null)
-                            return;
+            }
 
-                        MicAmplifier microphoneAmplifier = mic.gameObject.GetComponent<MicAmplifier>();
-                        microphoneAmplifier.enabled = false;
-                        Object.Destroy(mic.gameObject.GetComponent<MicAmplifier>());
+            Coroutines.instance.StartCoroutine(DelayReloadMicrophone());
+        }
+        public class Biquad
+        {
+            private float b0, b1, b2, a1, a2, z1, z2;
+
+            public float Process(float x)
+            {
+                float y = b0 * x + z1;
+                z1 = b1 * x - a1 * y + z2;
+                z2 = b2 * x - a2 * y;
+                return y;
+            }
+
+            private void Set(double B0, double B1, double B2, double A0, double A1, double A2)
+            {
+                b0 = (float)(B0 / A0); b1 = (float)(B1 / A0); b2 = (float)(B2 / A0);
+                a1 = (float)(A1 / A0); a2 = (float)(A2 / A0);
+            }
+
+            public void LowShelf(double fs, double f, double db)
+            {
+                if (f < 20 || f > fs * 0.45 || Math.Abs(db) < 0.05) { Reset(); return; }
+                double A = Math.Pow(10, db / 40), w = 2 * Math.PI * f / fs, cs = Math.Cos(w), sA = Math.Sqrt(A);
+                double al = Math.Sin(w) / 2 * Math.Sqrt(2);
+                Set(A * ((A + 1) - (A - 1) * cs + 2 * sA * al), 2 * A * ((A - 1) - (A + 1) * cs), A * ((A + 1) - (A - 1) * cs - 2 * sA * al),
+                    (A + 1) + (A - 1) * cs + 2 * sA * al, -2 * ((A - 1) + (A + 1) * cs), (A + 1) + (A - 1) * cs - 2 * sA * al);
+            }
+
+            public void HighShelf(double fs, double f, double db)
+            {
+                if (f < 20 || f > fs * 0.45 || Math.Abs(db) < 0.05) { Reset(); return; }
+                double A = Math.Pow(10, db / 40), w = 2 * Math.PI * f / fs, cs = Math.Cos(w), sA = Math.Sqrt(A);
+                double al = Math.Sin(w) / 2 * Math.Sqrt(2);
+                Set(A * ((A + 1) + (A - 1) * cs + 2 * sA * al), -2 * A * ((A - 1) + (A + 1) * cs), A * ((A + 1) + (A - 1) * cs - 2 * sA * al),
+                    (A + 1) - (A - 1) * cs + 2 * sA * al, 2 * ((A - 1) - (A + 1) * cs), (A + 1) - (A - 1) * cs - 2 * sA * al);
+            }
+
+            public void Reset()
+            {
+                b0 = 1f; b1 = b2 = a1 = a2 = z1 = z2 = 0f;
+            }
+        }
+        public static int MicrophoneBass;
+        public static int MicrophoneTreble;
+        private static readonly Biquad[] bassFilters = { new Biquad(), new Biquad() };
+        private static readonly Biquad[] trebleFilters = { new Biquad(), new Biquad() };
+        public static void SetMicrophoneBass(int db)
+        {
+            MicrophoneBass = db;
+            ApplyMicrophoneEq();
+        }
+        public static void SetMicrophoneTreble(int db)
+        {
+            MicrophoneTreble = db;
+            ApplyMicrophoneEq();
+        }
+        private static void ApplyMicrophoneEq()
+        {
+            if (!VoiceRecorder.enabled)
+                return;
+
+            int rate = Voices.Get().SamplingRate;
+            for (int c = 0; c < bassFilters.Length; c++)
+            {
+                bassFilters[c].LowShelf(rate, 200, MicrophoneBass);
+                trebleFilters[c].HighShelf(rate, Math.Min(6000, rate * 0.3), MicrophoneTreble);
+            }
+
+            if (MicrophoneBass != 0)
+                Voices.Get().PostProcessors["Bass"] = buffer => ApplyBiquad(buffer, bassFilters);
+            else
+                Voices.Get().PostProcessors.Remove("Bass");
+
+            if (MicrophoneTreble != 0)
+                Voices.Get().PostProcessors["Treble"] = buffer => ApplyBiquad(buffer, trebleFilters);
+            else
+                Voices.Get().PostProcessors.Remove("Treble");
+        }
+        private static void ApplyBiquad(float[] buffer, Biquad[] filters)
+        {
+            int channels = Voices.Get().Channels;
+            for (int i = 0; i < buffer.Length; i++)
+                buffer[i] = filters[i % channels].Process(buffer[i]);
+        }
+        public static void SetMicrophoneLimiter(bool on)
+        {
+            if (!VoiceRecorder.enabled)
+            {
+                if (on)
+                {
+                    Notifications.SendFormat("red", "ERROR", "Microphone Limiter does not work with the Legacy Microphone system.", 4000);
+                    Manager.GetIndex("Microphone Limiter").SetEnabled(false);
+                }
+                return;
+            }
+
+            if (!on)
+            {
+                Voices.Get().PostProcessors.Remove("Limiter");
+                return;
+            }
+
+            if (Voices.Get().PostProcessors.ContainsKey("Limiter"))
+                return;
+
+            int rate = Voices.Get().SamplingRate;
+            int channels = Voices.Get().Channels;
+            float attack = Mathf.Exp(-1f / (0.005f * rate));
+            float release = Mathf.Exp(-1f / (0.120f * rate));
+            const float targetRms = 0.12f;
+            const float maxBoost = 6f;
+            const float ceiling = 0.95f;
+            float env = 0f;
+            float gainEnv = 1f;
+
+            Voices.Get().PostProcessors["Limiter"] = buffer =>
+            {
+                for (int i = 0; i < buffer.Length; i += channels)
+                {
+                    float peak = 0f;
+                    for (int c = 0; c < channels && i + c < buffer.Length; c++)
+                        peak = Mathf.Max(peak, Mathf.Abs(buffer[i + c]));
+
+                    env = peak + (env - peak) * (peak > env ? attack : release);
+
+                    float wanted = env > 0.0001f ? targetRms / env : maxBoost;
+                    wanted = Mathf.Clamp(wanted, 1f, maxBoost);
+                    gainEnv = wanted + (gainEnv - wanted) * (wanted < gainEnv ? attack : release);
+
+                    for (int c = 0; c < channels && i + c < buffer.Length; c++)
+                    {
+                        float v = buffer[i + c] * gainEnv;
+                        buffer[i + c] = (float)Math.Tanh(v / ceiling) * ceiling;
                     }
                 }
-
-                Coroutines.instance.StartCoroutine(DelayReloadMicrophone());
-            }
+            };
         }
         public static void MuteMicrophone(bool mute)
         {

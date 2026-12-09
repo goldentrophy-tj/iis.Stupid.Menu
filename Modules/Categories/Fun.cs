@@ -1864,38 +1864,39 @@ namespace iiMenu.Modules.Categories
 
         public static void SetMicrophonePitch(float pitch)
         {
+            if (VoiceRecorder.enabled)
+            {
+                Voices.Get().Pitch = pitch;
+                return;
+            }
+
             if (!Networking.InRoom)
                 return;
 
-            if (VoiceRecorder.enabled)
-                Voices.Get().Pitch = pitch;
+            Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
+
+            if (!Mathf.Approximately(pitch, 1f))
+            {
+                MicPitchShifter pitchShifter = mic.gameObject.GetComponent<MicPitchShifter>();
+                if (pitchShifter != null && Mathf.Approximately(pitchShifter.PitchFactor, pitch))
+                    return;
+
+                MicPitchShifter microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicPitchShifter>();
+                microphoneAmplifier.PitchFactor = pitch;
+            }
             else
             {
-                Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
-
-                if (!Mathf.Approximately(pitch, 1f))
+                if (mic.gameObject.GetComponent<MicPitchShifter>())
                 {
-                    MicPitchShifter pitchShifter = mic.gameObject.GetComponent<MicPitchShifter>();
-                    if (pitchShifter != null && Mathf.Approximately(pitchShifter.PitchFactor, pitch))
-                        return;
-
-                    MicPitchShifter microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicPitchShifter>();
-                    microphoneAmplifier.PitchFactor = pitch;
+                    MicPitchShifter microphoneAmplifier = mic.gameObject.GetComponent<MicPitchShifter>();
+                    microphoneAmplifier.enabled = false;
+                    Object.Destroy(mic.gameObject.GetComponent<MicPitchShifter>());
                 }
                 else
-                {
-                    if (mic.gameObject.GetComponent<MicPitchShifter>())
-                    {
-                        MicPitchShifter microphoneAmplifier = mic.gameObject.GetComponent<MicPitchShifter>();
-                        microphoneAmplifier.enabled = false;
-                        Object.Destroy(mic.gameObject.GetComponent<MicPitchShifter>());
-                    }
-                    else
-                        return;
-                }
-
-                Coroutines.instance.StartCoroutine(Microphone.DelayReloadMicrophone());
+                    return;
             }
+
+            Coroutines.instance.StartCoroutine(Microphone.DelayReloadMicrophone());
         }
 
         public static void ProcessFrameBuffer(float[] data) =>
