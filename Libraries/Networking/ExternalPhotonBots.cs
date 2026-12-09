@@ -80,6 +80,23 @@ namespace iiMenu.Libraries.Networking
         public static readonly string[] ColorModeNames = { "Default", "Copy My Color", "Theme Gradient" };
         public static int ColorMode;
         public static bool CopyMyName;
+
+        // Bumping RefreshSeq tells the engine to re-push color/nickname to bots that are already in
+        // the room (via the instant-teleport re-serialize), instead of only applying at spawn.
+        public static int RefreshSeq;
+        public static void RefreshAppearance() => RefreshSeq++;
+
+        private static int cachedColorRpcIndex = -2;
+        public static int ColorRpcIndex
+        {
+            get
+            {
+                if (cachedColorRpcIndex != -2) return cachedColorRpcIndex;
+                try { cachedColorRpcIndex = Photon.Pun.PhotonNetwork.PhotonServerSettings.RpcList.IndexOf("RPC_InitializeNoobMaterial"); }
+                catch { cachedColorRpcIndex = -1; }
+                return cachedColorRpcIndex;
+            }
+        }
         public static bool SpinBot;
         public static int SpinSpeed = 10;
         public static bool CopyMovement;
@@ -207,7 +224,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "12";
+        private const string EngineVersion = "13";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -407,6 +424,8 @@ namespace iiMenu.Libraries.Networking
             public float colorB;
             public float[] colorGradient;
             public int colorMode;
+            public int refreshSeq;
+            public int colorRpcIndex;
         }
 
         private static string CurrentState()
@@ -509,7 +528,9 @@ namespace iiMenu.Libraries.Networking
                 rHandRot = rHandRot,
                 colorR = myColor.r, colorG = myColor.g, colorB = myColor.b,
                 colorGradient = gradient,
-                colorMode = ColorMode
+                colorMode = ColorMode,
+                refreshSeq = RefreshSeq,
+                colorRpcIndex = ColorRpcIndex
             });
         }
 
