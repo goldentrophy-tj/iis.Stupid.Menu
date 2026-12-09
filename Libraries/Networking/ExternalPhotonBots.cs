@@ -286,6 +286,7 @@ namespace iiMenu.Libraries.Networking
             public Vector3 forward;
             public int mode, radius, orbitSpeed, walkSpeed;
             public string room;
+            public string regionName;
             public int botCount, region;
             public string nickname;
             public int emote, emoteSeq, emoteVolume, micVolume, visualizer, visualizerStrength;
@@ -312,10 +313,16 @@ namespace iiMenu.Libraries.Networking
             forward.y = 0f;
 
             string room = Room;
+            string regionName = null;
             if (JoinMyRoom)
             {
                 if (Photon.Pun.PhotonNetwork.InRoom)
+                {
                     room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+                    // The bot must join the same region as us or the identical room name lands in a
+                    // different room instance. Use our live cloud region, not the us-default.
+                    regionName = Photon.Pun.PhotonNetwork.CloudRegion;
+                }
                 else if (lastRoom != null)
                     room = lastRoom;
             }
@@ -328,6 +335,7 @@ namespace iiMenu.Libraries.Networking
                 forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward,
                 mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
                 room = room,
+                regionName = regionName,
                 botCount = BotCount, region = Region,
                 nickname = Nickname,
                 emote = emoteIndex, emoteSeq = emoteSeq, emoteVolume = EmoteVolume, micVolume = MicVolume,
