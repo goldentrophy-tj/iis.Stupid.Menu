@@ -65,6 +65,7 @@ namespace iiMenu.Libraries.Networking
         public static bool JoinMyRoom = true;
 
         public static bool CopyMicrophone;
+        public static bool HighQualityMicrophone;
         public static bool MicVisualizer;
         public static int VisualizerStrength = 5;
         public static int Emote;
@@ -290,6 +291,7 @@ namespace iiMenu.Libraries.Networking
             public bool spin;
             public int spinSpeed;
             public bool mic;
+            public bool hqMic;
             public Vector3[] slotTargets;
             public Quaternion[] slotRotations;
         }
@@ -328,6 +330,7 @@ namespace iiMenu.Libraries.Networking
                 spin = SpinBot,
                 spinSpeed = SpinSpeed,
                 mic = CopyMicrophone,
+                hqMic = HighQualityMicrophone,
                 slotTargets = BuildSlotArray(SlotTargets),
                 slotRotations = BuildRotArray(SlotRotations)
             });
@@ -519,16 +522,17 @@ namespace iiMenu.Libraries.Networking
             currentMicLevel = Mathf.Lerp(currentMicLevel, Mathf.Clamp01(rms * 4f), 0.4f);
         }
 
-        // Captures the local mic as 16 kHz mono s16 so the engine can relay it.
+        // Captures the local mic as 16 kHz (or 24 kHz when high quality) mono s16 so the engine can relay it.
         private static void TapMicrophone(float[] buffer)
         {
             Voices voices = Voices.Get();
             int channels = Mathf.Max(1, voices.Channels);
-            float step = voices.OutputRate / 16000f;
+            int captureRate = HighQualityMicrophone ? 24000 : 16000;
+            float step = voices.OutputRate / (float)captureRate;
 
             lock (pendingAudio)
             {
-                if (pendingAudio.Count > 16000 * 2)
+                if (pendingAudio.Count > captureRate * 2)
                     pendingAudio.Clear();
 
                 for (int i = 0; i + channels <= buffer.Length; i += channels)
