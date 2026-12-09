@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  PluginInfo.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -26,7 +26,7 @@ namespace iiMenu
         public const string GUID = "org.iidk.gorillatag.iimenu";
         public const string Name = "ii's Stupid Menu^2";
         public const string Description = "Created by @crimsoncauldron with love <3";
-        public const string BuildTimestamp = "2026-12-08T22:00:53Z";
+        public const string BuildTimestamp = "2026-12-09T00:18:11Z";
 
 
 

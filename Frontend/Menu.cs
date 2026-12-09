@@ -49,6 +49,7 @@ using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
 using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
 using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
 using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
 using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
 using Season = iiMenu.Frontend.Classes.Season;
@@ -1249,6 +1250,16 @@ namespace iiMenu.Frontend
 
             if (offcenteredPosition)
                 imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
+
+            if (MenuRetroTheme.Active != RetroStyle.None)
+            {
+                // Retro themes move the Start (Search) button to the left end of the taskbar, so put the
+                // return button just past the right edge of the taskbar instead of shifted toward the middle.
+                float targetY = -(menuBackground.transform.localScale.y / 2f + 0.08f);
+                float deltaY = targetY - buttonObject.transform.localPosition.y;
+                buttonObject.transform.localPosition = new Vector3(buttonObject.transform.localPosition.x, targetY, buttonObject.transform.localPosition.z);
+                imageTransform.localPosition += new Vector3(0f, deltaY * 0.2991453f, 0f);
+            }
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
