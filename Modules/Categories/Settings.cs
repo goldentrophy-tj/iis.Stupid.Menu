@@ -2562,7 +2562,7 @@ namespace iiMenu.Modules.Categories
             SimpleTheme("NXO", new Color32(25, 10, 60, 255), null, new Color32(5, 5, 10, 255), new Color32(70, 30, 150, 255)),
             SimpleTheme("Joker", new Color32(0, 0, 0, 255), null, new Color32(0, 0, 0, 255), new Color32(70, 70, 70, 255)),
             SimpleTheme("Solstice", new Color32(110, 92, 125, 255), null, new Color32(42, 32, 52, 255), new Color32(95, 55, 135, 255)),
-            SimpleTheme("Untitled", new Color32(16, 16, 16, 255), null, new Color32(22, 22, 22, 255), new Color32(80, 28, 40, 255)),
+            SimpleTheme("Untitled", new Color32(18, 12, 28, 255), null, new Color32(22, 14, 36, 255), new Color32(90, 45, 140, 255)),
             SimpleTheme("Old Untitled", new Color32(30, 31, 62, 255), null, new Color32(52, 54, 100, 255), new Color32(95, 98, 175, 255)),
             SimpleTheme("Orbit", new Color32(28, 8, 52, 255), null, new Color32(75, 25, 140, 255), new Color32(135, 55, 215, 255)),
             new ThemeDefinition
@@ -2633,7 +2633,7 @@ namespace iiMenu.Modules.Categories
         public static readonly string[] AnimationTypeNames = { "Linear", "Cubic", "Elastic", "Bounce", "Back", "Swirl", "Sine", "Expo" };
 
         // Titles for Change Page Type so the grip and trigger types are not a surprise.
-        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides", "Bottom Bar", "Bottom Right", "Top Flanks", "Bottom Rows" };
+        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides", "Bottom Bar", "Bottom Right", "Top Flanks", "Bottom Rows", "Bottom Pair" };
 
         public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
         public static int outlineColorInt;
@@ -4142,7 +4142,7 @@ exit 0";
                 case "Gold": return new (string, object)[] { ("Change Menu Theme", "Classic ShibaGT Gold"), ("Lock Button Size", true), ("Change Page Type", 2), ("Change Page Size", 6), ("Disable FPS Counter", true), ("@Quirks", 4), ("@Name", "ShibaGT Gold - Page {p1} - Fps {fps}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Cyclone": return new (string, object)[] { ("Change Menu Theme", "Cyclone"), ("Dynamic Gradients", true), ("Lock Button Size", true), ("Change Page Type", 2), ("Change Page Size", 8), ("@Footer", "^Menu Devs"), ("@Name", "Cyclone Reborn V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
                 case "Banana": return new (string, object)[] { ("Change Menu Theme", "Banana"), ("Change Page Type", 11), ("Change Arrow Type", 13), ("Change Page Size", 9), ("Disable FPS Counter", true), ("Disable Page Number", true), ("@Name", "Banana Menu V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Hamburbur": return new (string, object)[] { ("Change Menu Theme", "Hamburbur"), ("Change Page Type", 2), ("Round Menu", true), ("Outline Menu", true), ("Animated Title", true), ("Home Button", true), ("Change Page Size", 9), ("@Name", "hamburbur"), ("Change Font Type", 2), ("Change Font Style Type", 0) };
+                case "Hamburbur": return new (string, object)[] { ("Change Menu Theme", "Hamburbur"), ("Change Page Type", 2), ("Round Menu", true), ("Outline Menu", true), ("Animated Title", true), ("Home Button", true), ("Change Page Size", 9), ("@Name", "hamburbur"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
                 case "Dark": return new (string, object)[] { ("Change Menu Theme", "Dark"), ("Lock Button Size", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Quirks", 4), ("@Footer", "By iiDk\n<color=#2f6bff>[invite]</color>"), ("@Name", "ShibaGTs DARK Menu v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Spectral": return new (string, object)[] { ("Change Menu Theme", "Spectral"), ("Round Menu", true), ("Change Page Type", 7), ("Home Button", false), ("@Quirks", 32 | 128 | 256), ("@TitleGradient", "ff4fd8,a35cff,5a8cff"), ("@Subtitle", "Made By iiDk | {fps}"), ("@Name", "Spectral Menu"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Wyvern": return new (string, object)[] { ("Change Menu Theme", "Wyvern Dark"), ("Round Menu", true), ("Change Rounding Amount", 15), ("Change Page Type", 8), ("Lock Button Size", true), ("Change Page Size", 8), ("Disable Search Button", true), ("Disable FPS Counter", true), ("Disable Menu Title", true), ("@Quirks", 1024), ("@PageColor", "2575f5"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
@@ -4151,7 +4151,7 @@ exit 0";
                 case "AZ": return new (string, object)[] { ("Change Menu Theme", "AZ Menu"), ("Change Page Type", 2), ("Change Arrow Type", 14), ("Change Page Size", 6), ("Lock Button Size", true), ("@PageColor", "6e6e6e"), ("@Quirks", 4 | 16384), ("@Name", "-AZ Menu V{v}-"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Joker": return new (string, object)[] { ("Change Menu Theme", "Joker"), ("@Quirks", 16 | 2048), ("Outline Menu", true), ("Change Outline Color", "White"), ("Change Page Type", 1), ("Change Page Size", 5), ("@Subtitle", "----------------- {fps}"), ("@Name", "JOKER CLIENT"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
                 case "Solstice": return new (string, object)[] { ("Change Menu Theme", "Solstice"), ("Round Menu", true), ("Outline Menu", true), ("Double Menu", true), ("Disable Search Button", true), ("Disable Return Button", true), ("Change Page Type", 9), ("Lock Button Size", true), ("Change Page Size", 4), ("@Quirks", 64), ("@Name", "Solstice"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Untitled": return new (string, object)[] { ("Change Menu Theme", "Untitled"), ("@Quirks", 2), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Red"), ("Change Page Type", 7), ("Change Page Size", 5), ("@Name", "Untitled Menu"), ("Change Font Type", 1), ("Change Font Style Type", 3) };
+                case "Untitled": return new (string, object)[] { ("Change Menu Theme", "Untitled"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Change Page Size", 7), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "<align=left>{fps}<pos=80%>page {p1}"), ("@Name", "Untitled"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
                 case "Old Wyvern": return new (string, object)[] { ("Change Menu Theme", "wyvern"), ("Dynamic Gradients", true), ("Change Page Type", 2), ("Change Arrow Type", 6), ("Lock Button Size", true), ("Change Page Size", 10), ("@Name", "Wyvern v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Orbit": return new (string, object)[] { ("Change Menu Theme", "Orbit"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Black"), ("Change Page Type", 2), ("Change Arrow Type", 12), ("Change Page Size", 8), ("@Name", "ØRBIT V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
                 case "Old Untitled": return new (string, object)[] { ("Change Menu Theme", "Old Untitled"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 8), ("@Name", "Untitled Menu"), ("Change Font Type", 1), ("Change Font Style Type", 3) };
@@ -4214,7 +4214,7 @@ exit 0";
                     if (value is string hexes)
                     {
                         string[] parts = hexes.Split(',');
-                        templateTitleGradient = parts.Reverse().Select((hex, index) => new GradientColorKey(Color.white * 0f + (ColorUtility.TryParseHtmlString("#" + hex, out Color c) ? c : Color.white), parts.Length == 1 ? 0f : index / (float)(parts.Length - 1))).ToArray();
+                        templateTitleGradient = parts.Select((hex, index) => new GradientColorKey(Color.white * 0f + (ColorUtility.TryParseHtmlString("#" + hex, out Color c) ? c : Color.white), parts.Length == 1 ? 0f : index / (float)(parts.Length - 1))).ToArray();
                     }
                     continue;
                 }
@@ -4249,7 +4249,7 @@ exit 0";
 
             Module disconnect = Manager.GetIndex("Disconnect");
             if (disconnect != null)
-                disconnect.displayName = (templateQuirks & QuirkBlueDisconnect) != 0 ? "<color=#4fb4ff>Disconnect</color>" : (templateQuirks & QuirkSideDisconnect) != 0 ? "<color=white>Disconnect</color>" : (templateQuirks & 16) != 0 ? "Leave" : null;
+                disconnect.displayName = (templateQuirks & QuirkNarrowDisconnect) != 0 ? "DISCONNECT" : (templateQuirks & QuirkBlueDisconnect) != 0 ? "<color=#4fb4ff>Disconnect</color>" : (templateQuirks & QuirkSideDisconnect) != 0 ? "<color=white>Disconnect</color>" : (templateQuirks & 16) != 0 ? "Leave" : null;
 
             if (Time.frameCount != loadingPreferencesFrame && menu != null)
                 ReloadMenu();

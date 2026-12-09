@@ -136,6 +136,20 @@ namespace iiMenu.Extensions
             return sb.ToString();
         }
 
+        public static string SpanGradient(string input, GradientColorKey[] Colors)
+        {
+            richtextGradientGradient ??= new Gradient();
+            richtextGradientGradient.colorKeys = Colors;
+
+            var sb = new System.Text.StringBuilder(input.Length * 24);
+            for (int i = 0; i < input.Length; i++)
+            {
+                Color characterColor = richtextGradientGradient.Evaluate(input.Length <= 1 ? 0f : i / (float)(input.Length - 1));
+                sb.Append("<color=#").Append(ColorToHex(characterColor)).Append('>').Append(input[i]).Append("</color>");
+            }
+            return sb.ToString();
+        }
+
         public static string GetSHA256(string input)
         {
             using SHA256 sha256 = SHA256.Create();
@@ -153,7 +167,7 @@ namespace iiMenu.Extensions
 
         public static string Bracket(string color, string text) =>
             iiMenu.Frontend.Settings.templateBracketGradient != null
-                ? RichtextGradient("[" + NoRichtextTags(text) + "]", iiMenu.Frontend.Settings.templateBracketGradient)
+                ? SpanGradient("[" + NoRichtextTags(text) + "]", iiMenu.Frontend.Settings.templateBracketGradient)
                 : $"<color=grey>[</color><color={color}>{text}</color><color=grey>]</color>";
     }
 }

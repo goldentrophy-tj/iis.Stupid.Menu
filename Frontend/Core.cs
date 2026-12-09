@@ -988,7 +988,19 @@ namespace iiMenu.Frontend
             if (pingCount)
                 text += $" | Ping: {(PhotonNetwork.IsConnected ? PhotonNetwork.GetPing().ToString() : "N/A")}";
 
-            return templateSubtitle != null ? templateSubtitle.Replace("{fps}", text) : text;
+            string beta = "";
+            if ((templateQuirks & QuirkLeftRows) != 0)
+            {
+#if DEBUG
+                bool isBeta = true;
+#else
+                bool isBeta = PluginInfo.BetaBuild;
+#endif
+                if (isBeta)
+                    beta = "      " + SpanGradient("Beta", new[] { new GradientColorKey(new Color(1f, 0.1f, 0.1f), 0f), new GradientColorKey(new Color(1f, 0.75f, 0f), 0.34f), new GradientColorKey(new Color(0.2f, 1f, 0.3f), 0.67f), new GradientColorKey(new Color(0.2f, 0.7f, 1f), 1f) });
+            }
+
+            return templateSubtitle != null ? templateSubtitle.Replace("{fps}", text + beta).Replace("{p1}", ((pageScrolling ? pageOffset : pageNumber) + 1).ToString()) : text;
         }
 
         public static Module[] GetModules()

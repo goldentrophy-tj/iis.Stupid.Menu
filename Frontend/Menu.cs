@@ -372,7 +372,7 @@ namespace iiMenu.Frontend
                         });
 
                 else if (templateTitleGradient != null)
-                    title.text = RichtextGradient(NoRichtextTags(title.text), templateTitleGradient);
+                    title.text = SpanGradient(NoRichtextTags(title.text), templateTitleGradient);
 
                 if (templateNamed && templateMenuName.Contains("{fps}"))
                 {
@@ -571,7 +571,7 @@ namespace iiMenu.Frontend
                 }
                 else
                 {
-                    if (pageButtonType == 10)
+                    if (pageButtonType == 10 || (templateQuirks & QuirkNarrowDisconnect) != 0)
                         templateButtonWidth = 0.5f;
                     AddButton(-0.3f, -1, Manager.GetIndex("Disconnect"));
                     templateButtonWidth = 1f;
@@ -581,7 +581,8 @@ namespace iiMenu.Frontend
 
             if ((templateQuirks & QuirkSearchTop) != 0 && !isSearching && !disableSearchButton)
             {
-                searchBarModule ??= new Module { name = "Search", displayName = "Search...", method = Modules.Categories.Settings.Search, isTogglable = false, legal = true };
+                searchBarModule ??= new Module { name = "Search", displayName = (templateQuirks & QuirkLeftRows) != 0 ? "<color=#8a8a99>search...</color>" : "Search...", method = Modules.Categories.Settings.Search, isTogglable = false, legal = true };
+                searchBarModule.displayName = (templateQuirks & QuirkLeftRows) != 0 ? "<color=#8a8a99>search...</color>" : "Search...";
                 AddButton(-0.3f, -1, searchBarModule);
                 hkbStartTime -= ButtonDistance;
             }
@@ -817,6 +818,7 @@ namespace iiMenu.Frontend
                     if (searchBarRow)
                     {
                         searchBarModule ??= new Module { name = "Search", displayName = "Search...", method = Modules.Categories.Settings.Search, isTogglable = false, legal = true };
+                        searchBarModule.displayName = (templateQuirks & QuirkLeftRows) != 0 ? "<color=#8a8a99>search...</color>" : "Search...";
                         AddButton(buttonOffset * ButtonDistance, -1, searchBarModule);
                     }
 
@@ -1127,6 +1129,7 @@ namespace iiMenu.Frontend
 
             UpdateButtonText updater = buttonText.gameObject.AddComponent<UpdateButtonText>();
             updater.hasSettingsButton = hasSettingsButton;
+            updater.widthScale = templateButtonWidth;
             updater.Init(method, buttonIndex, offset, columnY);
             updater.UpdateText();
         }
@@ -1674,6 +1677,24 @@ namespace iiMenu.Frontend
                             new Vector3(0.064f, 0.385f * w * 0.3f, 0.2266f),
                             new Vector3(0.064f, -0.385f * w * 0.3f, 0.2266f),
                             Gradient
+                        );
+                    }
+                    break;
+
+                case 12:
+                    {
+                        float w = thinMenu ? 0.9f : 1.3f;
+                        float rowOffset = (_pageSize - 1) * ButtonDistance;
+                        float bz = 0.28f - rowOffset, tz = 0.109f - rowOffset / 2.55f;
+                        CreatePageButtonPair(
+                            "PreviousPage", "NextPage",
+                            new Vector3(0.09f, 0.4f * w, ButtonSize * 0.8f),
+                            new Vector3(0.56f, 0.24f * w, bz),
+                            new Vector3(0.56f, -0.24f * w, bz),
+                            new Vector3(0.064f, 0.24f * w * 0.3f, tz),
+                            new Vector3(0.064f, -0.24f * w * 0.3f, tz),
+                            templatePageColor ?? Gradient,
+                            new Vector2(0.06f, 0.03f)
                         );
                     }
                     break;

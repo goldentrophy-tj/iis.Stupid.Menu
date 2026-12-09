@@ -92,7 +92,8 @@ namespace iiMenu.Frontend
             new[] { "v\nv\nv\nv\nv\nv", "ʌ\nʌ\nʌ\nʌ\nʌ\nʌ" },
             new[] {"<<<<<<", ">>>>>>"},
             new[] {"«-----", "-----»"},
-            new[] {"<< Prev", "Next >>"}
+            new[] {"<< Prev", "Next >>"},
+            new[] {"‹ PREV", "NEXT ›"}
         };
 
         public static int themeType = 0;
@@ -201,7 +202,7 @@ namespace iiMenu.Frontend
         public static bool imGuiMenu;
         public static string templateMenuName;
         public static int templateQuirks;
-        public const int QuirkHeart = 1, QuirkSearchBar = 2, QuirkSideDisconnect = 4, QuirkSideIcons = 8, QuirkLeave = 16, QuirkSideHome = 32, QuirkIconRow = 64, QuirkBlueDisconnect = 128, QuirkGradientBrackets = 256, QuirkSearchTop = 512, QuirkCenterDisconnect = 1024, QuirkJokerTabs = 2048, QuirkBottomHome = 4096, QuirkTitleFade = 8192, QuirkDisconnectRow2 = 16384;
+        public const int QuirkHeart = 1, QuirkSearchBar = 2, QuirkSideDisconnect = 4, QuirkSideIcons = 8, QuirkLeave = 16, QuirkSideHome = 32, QuirkIconRow = 64, QuirkBlueDisconnect = 128, QuirkGradientBrackets = 256, QuirkSearchTop = 512, QuirkCenterDisconnect = 1024, QuirkJokerTabs = 2048, QuirkBottomHome = 4096, QuirkTitleFade = 8192, QuirkDisconnectRow2 = 16384, QuirkLeftRows = 32768, QuirkNarrowDisconnect = 65536;
         public static string templateSubtitle;
         public static UnityEngine.GradientColorKey[] templateTitleGradient;
         public static iiMenu.Frontend.Colors.ExtGradient templatePageColor;
@@ -220,7 +221,7 @@ namespace iiMenu.Frontend
             set => _pageSize = value;
         }
 
-        public static int BottomRows => pageButtonType == 8 ? 1 : pageButtonType == 11 ? 2 : (templateQuirks & QuirkBottomHome) != 0 ? 1 : 0;
+        public static int BottomRows => pageButtonType == 8 ? 1 : pageButtonType == 11 ? 2 : pageButtonType == 12 ? 1 : (templateQuirks & QuirkBottomHome) != 0 ? 1 : 0;
 
         public static float StretchLength => stretchMenuSize ? (_pageSize - 8) * 0.1f : 0f;
 

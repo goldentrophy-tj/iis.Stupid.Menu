@@ -237,7 +237,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Menu Scale", 2, 30, 10, Modules.Categories.Settings.ApplyMenuScale, v => (v / 10f).ToString(), "Changes the scale of the menu.", legal: true),
                 ButtonHelper.CreateNumeric("Change Page Size", 4, 16, _pageSize, Modules.Categories.Settings.ApplyPageSize, v => v.ToString(), "Changes the amount of rows per page, from 4 to 16. Search uses one row for the query. The Modern theme is still capped at 8 rows.", legal: true),
                 ButtonHelper.CreateNumeric("Change Character Distance", 0, 15, characterDistance, Modules.Categories.Settings.ApplyCharacterDistance, v => (v + 1).ToString(), "Changes the distance between characters on the menu.", legal: true),
-                ButtonHelper.CreateNumeric("Change Page Type", 1, 11, pageButtonType, Modules.Categories.Settings.ApplyPageType, v => v + " - " + Modules.Categories.Settings.PageTypeNames[v - 1], "Changes the type of page buttons. Grips and Triggers change the page with your grips or triggers instead of buttons.", legal: true),
+                ButtonHelper.CreateNumeric("Change Page Type", 1, 12, pageButtonType, Modules.Categories.Settings.ApplyPageType, v => v + " - " + Modules.Categories.Settings.PageTypeNames[v - 1], "Changes the type of page buttons. Grips and Triggers change the page with your grips or triggers instead of buttons.", legal: true),
                 new Module { name = "Checkbox Buttons", enableMethod =() => checkMode = true, disableMethod =() => checkMode = false, toolTip = "Turns the buttons into checkboxes.", legal = true},
                 new Module { name = "Disable Incremental Buttons", enableMethod =() => incrementalButtons = false, disableMethod =() => incrementalButtons = true, toolTip = "Disables the buttons with the increment and decrement buttons next to it.", legal = true},
                 new Module { name = "Disable Disconnect Button", enableMethod =() => disableDisconnectButton = true, disableMethod =() => disableDisconnectButton = false, toolTip = "Disables the disconnect button at the top of the menu.", legal = true},
@@ -4709,6 +4709,7 @@ public class UpdateButtonText : MonoBehaviour
     private bool initialized;
     private string lastRendered;
 
+    public float widthScale = 1f;
     public void Init(Module b, int idx, float off, float colY = 0f)
     {
         button = b;
@@ -4733,6 +4734,7 @@ public class UpdateButtonText : MonoBehaviour
         RectTransform textTransform = tmp.rectTransform;
         textTransform.localPosition = Vector3.zero;
         textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonSize / 0.1f));
+        textTransform.sizeDelta = new Vector2(textTransform.sizeDelta.x * widthScale, textTransform.sizeDelta.y);
         if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
         if (hideTextOnCamera) textTransform.gameObject.layer = 19;
         textTransform.localPosition = new Vector3(.064f, columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
@@ -4742,7 +4744,9 @@ public class UpdateButtonText : MonoBehaviour
         tmp.spriteAsset = ButtonSpriteSheet;
         tmp.richText = true;
         tmp.fontSize = 1;
-        tmp.alignment = checkMode ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+        bool leftRow = (templateQuirks & QuirkLeftRows) != 0 && buttonIndex > -1 && !(button != null && button.incremental && incrementalButtons);
+        if (leftRow) textTransform.sizeDelta = new Vector2((thinMenu ? 0.9f : 1.3f) * 0.27f, textTransform.sizeDelta.y * 0.65f);
+        tmp.alignment = checkMode || leftRow ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
         tmp.fontStyle = activeFontStyle;
         tmp.enableAutoSizing = true;
         tmp.fontSizeMin = 0;
@@ -4788,6 +4792,9 @@ public class UpdateButtonText : MonoBehaviour
     private string ButtonText()
     {
         string targetButtonText = button.RenderName;
+
+        if ((templateQuirks & QuirkLeftRows) != 0 && buttonIndex > -1 && Manager.modules.ContainsKey(button.name) && button.name != Manager.CurrentCategoryName)
+            targetButtonText += "<pos=92%>›";
 
         if (button.detected)
             targetButtonText = $"<color=red>{targetButtonText}</color>";
