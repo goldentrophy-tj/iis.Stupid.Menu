@@ -111,6 +111,7 @@ namespace iiMenu.Libraries.Networking
 
         private static Process engine;
         private static float engineStartTime;
+        private static volatile bool engineExitPending;
 
         private static bool downloadAsked;
 
@@ -163,11 +164,11 @@ namespace iiMenu.Libraries.Networking
         #endregion
 
         #region Files
-        private static string ExternalDir => $"{PluginInfo.BaseDirectory}/PhotonBots/External";
-        private static string ConfigPath => $"{ExternalDir}/config.json";
-        private static string AccountsDir => $"{ExternalDir}/Accounts";
-        private static string EngineScript => $"{ExternalDir}/BotEngine.exe";
-        private static string EngineZipPath => $"{ExternalDir}/engine.zip";
+        private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
+        private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
+        private static string AccountsDir => Path.Combine(ExternalDir, "Accounts");
+        private static string EngineScript => Path.Combine(ExternalDir, "BotEngine.exe");
+        private static string EngineZipPath => Path.Combine(ExternalDir, "engine.zip");
         private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/BotEngine.zip";
 
         private static void EnsureUserFiles()
@@ -603,19 +604,8 @@ namespace iiMenu.Libraries.Networking
                 engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
                 engine.Exited += delegate
                 {
-                    if (!Enabled) return;
-
-                    if (Time.realtimeSinceStartup < engineStartTime + 5f)
-                    {
-                        Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
-                        PromptSingle(
-                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
-                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
-                            "Open .NET download");
-                        SetStatus("Engine failed to start (.NET 8?)");
-                    }
-                    else
-                        SetStatus("Engine exited, restart it");
+                    // Fires on a .NET thread, never touch Unity APIs here. Tick() handles it on the main thread.
+                    engineExitPending = true;
                 };
                 engineStartTime = Time.realtimeSinceStartup;
                 engine.Start();
@@ -843,6 +833,25 @@ namespace iiMenu.Libraries.Networking
 
             while (incoming.TryDequeue(out string message))
                 Handle(message);
+
+            if (engineExitPending)
+            {
+                engineExitPending = false;
+                if (Enabled)
+                {
+                    if (Time.realtimeSinceStartup < engineStartTime + 5f)
+                    {
+                        Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
+                        PromptSingle(
+                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
+                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
+                            "Open .NET download");
+                        SetStatus("Engine failed to start (.NET 8?)");
+                    }
+                    else
+                        SetStatus("Engine exited, restart it");
+                }
+            }
 
             if (Time.unscaledTime < nextSend) return;
             nextSend = Time.unscaledTime + 0.1f;
