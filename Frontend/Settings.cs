@@ -99,6 +99,15 @@ namespace iiMenu.Frontend
 
         public static bool thinMenu = true;
         public static bool longMenu;
+        public static bool doubleMenu;
+        // Double Menu only makes sense for the flat layout, so circle, diamond and the retro themes keep it off
+        public static bool DoubleMenuActive => doubleMenu && !longMenu &&
+            iiMenu.Frontend.Classes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.RetroStyle.None &&
+            !iiMenu.Frontend.Classes.MenuCircleLayout.Active;
+        // Half the width of one column when Double Menu splits the menu into two side-by-side pages
+        public static float DoubleMenuColumnY => DoubleMenuActive ? (thinMenu ? 0.5f : 0.75f) : 0f;
+        // Buttons shown per page, doubled when two pages sit side by side
+        public static int MenuPageSpan => PageSize * (DoubleMenuActive ? 2 : 1);
         public static bool stretchMenuSize;
         public static bool lockButtonSize;
         public static bool settingsButton;

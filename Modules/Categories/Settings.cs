@@ -2906,7 +2906,7 @@ namespace iiMenu.Modules.Categories
                 names = Manager.Alphabetize(names);
 
             int index = Math.Max(0, Array.IndexOf(names, setting));
-            pageNumber = longMenu ? 0 : index / PageSize;
+            pageNumber = longMenu ? 0 : index / MenuPageSpan;
             pageOffset = 0;
 
             pingedSetting = setting;

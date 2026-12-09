@@ -65,6 +65,7 @@ namespace iiMenu.Libraries.Networking
         public static bool JoinMyRoom = true;
 
         public static bool CopyMicrophone;
+        public static bool HighQualityMicrophone;
         public static bool MicVisualizer;
         public static int VisualizerStrength = 5;
         public static int Emote;
@@ -72,14 +73,41 @@ namespace iiMenu.Libraries.Networking
         public static int MicVolume = 10;
         public static int SerializationRate = 10;
         public static bool SnappySerialization;
+        // How the bots report ping/fps/target-fps in their body: 0 = match mine, 1 = all zero, 2 = random.
+        public static readonly string[] StatsModeNames = { "Match Mine", "Zero", "Random" };
+        public static int StatsMode;
+        // Bot color: 0 = default grey, 1 = copy my color, 2 = theme gradient (spread across bots).
+        public static readonly string[] ColorModeNames = { "Default", "Copy My Color", "Theme Gradient" };
+        public static int ColorMode;
+        public static bool CopyMyName;
+
+        // Bumping RefreshSeq tells the engine to re-push color/nickname to bots that are already in
+        // the room (via the instant-teleport re-serialize), instead of only applying at spawn.
+        public static int RefreshSeq;
+        public static void RefreshAppearance() => RefreshSeq++;
+
+        private static int cachedColorRpcIndex = -2;
+        public static int ColorRpcIndex
+        {
+            get
+            {
+                if (cachedColorRpcIndex != -2) return cachedColorRpcIndex;
+                try { cachedColorRpcIndex = Photon.Pun.PhotonNetwork.PhotonServerSettings.RpcList.IndexOf("RPC_InitializeNoobMaterial"); }
+                catch { cachedColorRpcIndex = -1; }
+                return cachedColorRpcIndex;
+            }
+        }
         public static bool SpinBot;
         public static int SpinSpeed = 10;
+        public static bool CopyMovement;
+        public static bool CopyMovementTrail;
+        public static int TrailDelay = 5;
 
         // Per-slot overrides used by BotApi (IBot.MoveTo / LookAt), sent to the engine.
         public static readonly Dictionary<int, Vector3> SlotTargets = new Dictionary<int, Vector3>();
         public static readonly Dictionary<int, Quaternion> SlotRotations = new Dictionary<int, Quaternion>();
 
-        private static int emoteIndex = -1, emoteSeq;
+        private static int emoteIndex = -1, emoteSeq, tpSeq;
         private static volatile float currentMicLevel;
 
         private const string LevelProcessor = "ExtBotsLevel";
@@ -99,14 +127,18 @@ namespace iiMenu.Libraries.Networking
             emoteSeq++;
         }
 
+        public static void TeleportBotsToMe() => tpSeq++;
+
         private static string lastRoom;
 
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
         private static Process engine;
         private static float engineStartTime;
+        private static volatile bool engineExitPending;
 
         private static bool downloadAsked;
+        private static bool updatingEngine;
 
         #region Game values (fetched live from the running game, never hardcoded)
         [Serializable]
@@ -128,40 +160,78 @@ namespace iiMenu.Libraries.Networking
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
         private static EngineConfig BuildConfig()
         {
-            string steamAppId = null;
+            // Photon partitions matchmaking by AppVersion; a mismatch puts the bot in a different
+            // pool where it creates its own copy of the room (actor=1). The authoritative value is
+            // PhotonServerSettings.AppSettings.AppVersion (what PUN actually connects with, full
+            // "...._2.40" suffix). lbc.AppVersion and NetworkSystemConfig.AppVersion can be missing
+            // the suffix depending on connect timing, so prefer AppSettings.
+            string appId = PhotonAuthenticatorSettings.PunAppId;
+            string appVersion = NetworkSystemConfig.AppVersion;
+
             try
             {
-                // steam_appid.txt shipped next to the game executable
-                string exeDir = Path.GetDirectoryName(UnityEngine.Application.dataPath);
-                string idFile = exeDir != null ? Path.Combine(exeDir, "steam_appid.txt") : null;
-                if (idFile != null && File.Exists(idFile))
-                    steamAppId = File.ReadAllText(idFile).Trim();
+                var serverSettings = Photon.Pun.PhotonNetwork.PhotonServerSettings;
+                if (serverSettings != null && serverSettings.AppSettings != null && !string.IsNullOrEmpty(serverSettings.AppSettings.AppVersion))
+                    appVersion = serverSettings.AppSettings.AppVersion;
+
+                var lbc = Photon.Pun.PhotonNetwork.NetworkingClient;
+                if (lbc != null && !string.IsNullOrEmpty(lbc.AppId))
+                    appId = lbc.AppId;
             }
             catch { }
 
             return new EngineConfig
             {
-                photonAppId = PhotonAuthenticatorSettings.PunAppId,
+                photonAppId = appId,
                 photonVoiceAppId = PhotonAuthenticatorSettings.VoiceAppId,
-                photonAppVersion = NetworkSystemConfig.AppVersion,
-                photonVoiceAppVersion = NetworkSystemConfig.AppVersion,
-                photonAuthAppVersion = NetworkSystemConfig.AppVersion,
+                photonAppVersion = appVersion,
+                photonVoiceAppVersion = appVersion,
+                photonAuthAppVersion = appVersion,
                 playfabTitleId = PlayFabAuthenticatorSettings.TitleId,
                 authApiBase = PlayFabAuthenticatorSettings.AuthApiBaseUrl,
                 mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
                 mothershipEnvId = MothershipClientApiUnity.EnvironmentId,
                 mothershipDeploymentId = MothershipClientApiUnity.DeploymentId,
-                steamAppId = steamAppId ?? "1533390"
+                steamAppId = SteamAppId
             };
+        }
+
+        private static string cachedSteamAppId;
+        private static string SteamAppId
+        {
+            get
+            {
+                if (cachedSteamAppId != null) return cachedSteamAppId;
+                cachedSteamAppId = "1533390";
+                try
+                {
+                    // steam_appid.txt shipped next to the game executable
+                    string exeDir = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+                    string idFile = exeDir != null ? Path.Combine(exeDir, "steam_appid.txt") : null;
+                    if (idFile != null && File.Exists(idFile))
+                    {
+                        string v = File.ReadAllText(idFile).Trim();
+                        if (!string.IsNullOrEmpty(v)) cachedSteamAppId = v;
+                    }
+                }
+                catch { }
+                return cachedSteamAppId;
+            }
         }
         #endregion
 
         #region Files
-        private static string ExternalDir => $"{PluginInfo.BaseDirectory}/PhotonBots/External";
-        private static string ConfigPath => $"{ExternalDir}/config.json";
-        private static string AccountsDir => $"{ExternalDir}/Accounts";
-        private static string EngineScript => $"{ExternalDir}/BotEngine.exe";
-        private static string EngineZipPath => $"{ExternalDir}/engine.zip";
+        // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
+        // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
+        // so fixes actually reach players who already have an older engine on disk.
+        private const string EngineVersion = "13";
+
+        private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
+        private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
+        private static string AccountsDir => Path.Combine(ExternalDir, "Accounts");
+        private static string EngineScript => Path.Combine(ExternalDir, "BotEngine.exe");
+        private static string EngineZipPath => Path.Combine(ExternalDir, "engine.zip");
+        private static string EngineVersionPath => Path.Combine(ExternalDir, "engine.version");
         private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/BotEngine.zip";
 
         private static void EnsureUserFiles()
@@ -196,11 +266,35 @@ namespace iiMenu.Libraries.Networking
         #region Engine download (prompt first, like the sound/video assets)
         public static bool EngineInstalled => File.Exists(EngineScript);
 
+        private static bool EngineUpToDate
+        {
+            get
+            {
+                try
+                {
+                    return File.Exists(EngineVersionPath) &&
+                           File.ReadAllText(EngineVersionPath).Trim() == EngineVersion;
+                }
+                catch { return false; }
+            }
+        }
+
         private static void EnsureEngine(Action onReady)
         {
-            if (EngineInstalled)
+            if (EngineInstalled && EngineUpToDate)
             {
                 onReady();
+                return;
+            }
+
+            // Installed but stale: update silently, no prompt. A missing engine prompts first.
+            if (EngineInstalled)
+            {
+                if (!updatingEngine)
+                {
+                    updatingEngine = true;
+                    Coroutines.instance.StartCoroutine(DownloadEngine(onReady));
+                }
                 return;
             }
 
@@ -223,7 +317,7 @@ namespace iiMenu.Libraries.Networking
 
         private static IEnumerator DownloadEngine(Action onReady)
         {
-            SetStatus("Downloading engine...");
+            SetStatus(EngineInstalled ? "Updating engine..." : "Downloading engine...");
 
             EnsureUserFiles();
             Directory.CreateDirectory(ExternalDir);
@@ -234,6 +328,7 @@ namespace iiMenu.Libraries.Networking
             {
                 SetStatus("Engine download failed");
                 downloadAsked = false;
+                updatingEngine = false;
                 yield break;
             }
 
@@ -245,7 +340,18 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     using (ZipArchive archive = ZipFile.OpenRead(EngineZipPath))
-                        archive.ExtractToDirectory(ExternalDir);
+                    {
+                        foreach (ZipArchiveEntry entry in archive.Entries)
+                        {
+                            if (string.IsNullOrEmpty(entry.Name))
+                                continue; // directory entry
+                            string dest = Path.GetFullPath(Path.Combine(ExternalDir, entry.FullName));
+                            if (!dest.StartsWith(ExternalDir + Path.DirectorySeparatorChar) && dest != ExternalDir)
+                                continue; // zip-slip guard
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            entry.ExtractToFile(dest, true); // overwrite the old engine in place
+                        }
+                    }
                 }
                 catch (Exception e)
                 {
@@ -258,6 +364,7 @@ namespace iiMenu.Libraries.Networking
                 yield return null;
 
             try { File.Delete(EngineZipPath); } catch { }
+            updatingEngine = false;
 
             if (!File.Exists(EngineScript))
             {
@@ -279,6 +386,7 @@ namespace iiMenu.Libraries.Networking
             public Vector3 forward;
             public int mode, radius, orbitSpeed, walkSpeed;
             public string room;
+            public string regionName;
             public int botCount, region;
             public string nickname;
             public int emote, emoteSeq, emoteVolume, micVolume, visualizer, visualizerStrength;
@@ -287,11 +395,37 @@ namespace iiMenu.Libraries.Networking
             public Vector3 grabPos;
             public int serializationRate;
             public bool snappy;
+            public int statsMode;
+            public int myPing;
+            public int myFps;
+            public int myTargetFps;
             public bool spin;
             public int spinSpeed;
             public bool mic;
+            public bool hqMic;
+            public bool copyMovement;
+            public bool copyMovementTrail;
+            public int trailDelay;
+            public int tpSeq;
             public Vector3[] slotTargets;
             public Quaternion[] slotRotations;
+            public EngineConfig config;
+            public bool hold;
+            public bool poseValid;
+            public Vector3 bodyPos;
+            public Quaternion bodyRot;
+            public Quaternion headRot;
+            public Vector3 lHandPos;
+            public Quaternion lHandRot;
+            public Vector3 rHandPos;
+            public Quaternion rHandRot;
+            public float colorR;
+            public float colorG;
+            public float colorB;
+            public float[] colorGradient;
+            public int colorMode;
+            public int refreshSeq;
+            public int colorRpcIndex;
         }
 
         private static string CurrentState()
@@ -300,24 +434,67 @@ namespace iiMenu.Libraries.Networking
             forward.y = 0f;
 
             string room = Room;
+            string regionName = null;
+            bool hold = false;
             if (JoinMyRoom)
             {
                 if (Photon.Pun.PhotonNetwork.InRoom)
+                {
                     room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+                    // The bot must join the same region as us or the identical room name lands in a
+                    // different room instance. CloudRegion comes back like "us/*" (region/zone), so
+                    // send just the region part.
+                    regionName = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
+                }
                 else if (lastRoom != null)
                     room = lastRoom;
+                else
+                    hold = true; // not in a room yet: don't spawn into the placeholder room
             }
             if (Photon.Pun.PhotonNetwork.InRoom)
                 lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
 
+            VRRig rig = References.LocalRig;
+            bool poseValid = rig != null;
+            Vector3 bodyPos = rig != null ? rig.transform.position : References.BodyCollider.transform.position;
+            Quaternion bodyRot = rig != null ? rig.transform.rotation : Quaternion.identity;
+            Quaternion headRot = rig != null ? rig.head.rigTarget.localRotation : Quaternion.identity;
+            Vector3 lHandPos = rig != null ? rig.leftHand.rigTarget.localPosition : new Vector3(-0.18f, 0.9f, 0.15f);
+            Quaternion lHandRot = rig != null ? rig.leftHand.rigTarget.localRotation : Quaternion.identity;
+            Vector3 rHandPos = rig != null ? rig.rightHand.rigTarget.localPosition : new Vector3(0.18f, 0.9f, 0.15f);
+            Quaternion rHandRot = rig != null ? rig.rightHand.rigTarget.localRotation : Quaternion.identity;
+
+            string nick = Nickname;
+            if (CopyMyName && Photon.Pun.PhotonNetwork.LocalPlayer != null && !string.IsNullOrEmpty(Photon.Pun.PhotonNetwork.LocalPlayer.NickName))
+                nick = Photon.Pun.PhotonNetwork.LocalPlayer.NickName;
+
+            Color myColor = rig != null ? rig.playerColor : new Color(0.5f, 0.6f, 0.7f);
+            float[] gradient = null;
+            if (ColorMode == 2)
+            {
+                GradientColorKey[] keys = iiMenu.Frontend.Settings.buttonColors[1].colors;
+                if (keys != null && keys.Length > 0)
+                {
+                    gradient = new float[keys.Length * 4];
+                    for (int i = 0; i < keys.Length; i++)
+                    {
+                        gradient[i * 4 + 0] = keys[i].time;
+                        gradient[i * 4 + 1] = keys[i].color.r;
+                        gradient[i * 4 + 2] = keys[i].color.g;
+                        gradient[i * 4 + 3] = keys[i].color.b;
+                    }
+                }
+            }
+
             return JsonUtility.ToJson(new State
             {
-                pos = References.BodyCollider.transform.position,
+                pos = bodyPos,
                 forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward,
                 mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
                 room = room,
+                regionName = regionName,
                 botCount = BotCount, region = Region,
-                nickname = Nickname,
+                nickname = nick,
                 emote = emoteIndex, emoteSeq = emoteSeq, emoteVolume = EmoteVolume, micVolume = MicVolume,
                 visualizer = MicVisualizer ? VisualizerStrength : 0, visualizerStrength = VisualizerStrength,
                 micLevel = currentMicLevel,
@@ -325,12 +502,44 @@ namespace iiMenu.Libraries.Networking
                 grabPos = BotGrab.Position,
                 serializationRate = SerializationRate,
                 snappy = SnappySerialization,
+                statsMode = StatsMode,
+                myPing = Photon.Pun.PhotonNetwork.GetPing(),
+                myFps = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)),
+                myTargetFps = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value),
                 spin = SpinBot,
                 spinSpeed = SpinSpeed,
                 mic = CopyMicrophone,
+                hqMic = HighQualityMicrophone,
+                copyMovement = CopyMovement,
+                copyMovementTrail = CopyMovementTrail,
+                trailDelay = TrailDelay,
+                tpSeq = tpSeq,
                 slotTargets = BuildSlotArray(SlotTargets),
-                slotRotations = BuildRotArray(SlotRotations)
+                slotRotations = BuildRotArray(SlotRotations),
+                config = BuildConfig(),
+                hold = hold,
+                poseValid = poseValid,
+                bodyPos = bodyPos,
+                bodyRot = bodyRot,
+                headRot = headRot,
+                lHandPos = lHandPos,
+                lHandRot = lHandRot,
+                rHandPos = rHandPos,
+                rHandRot = rHandRot,
+                colorR = myColor.r, colorG = myColor.g, colorB = myColor.b,
+                colorGradient = gradient,
+                colorMode = ColorMode,
+                refreshSeq = RefreshSeq,
+                colorRpcIndex = ColorRpcIndex
             });
+        }
+
+        /// <summary>CloudRegion is "us/*" (region/zone); the bot needs just the region ("us").</summary>
+        private static string NormalizeRegion(string region)
+        {
+            if (string.IsNullOrEmpty(region)) return region;
+            int slash = region.IndexOf('/');
+            return slash > 0 ? region.Substring(0, slash) : region;
         }
 
         private static Vector3[] BuildSlotArray(Dictionary<int, Vector3> source)
@@ -482,6 +691,13 @@ namespace iiMenu.Libraries.Networking
         public static void Disable()
         {
             if (!Enabled) return;
+            Shutdown();
+        }
+
+        // Unconditional teardown: stops the host and the engine even when Enabled is already false,
+        // so a lingering engine process can never outlive the game.
+        public static void Shutdown()
+        {
             Enabled = false;
 
             try { cts?.Cancel(); } catch { }
@@ -519,16 +735,17 @@ namespace iiMenu.Libraries.Networking
             currentMicLevel = Mathf.Lerp(currentMicLevel, Mathf.Clamp01(rms * 4f), 0.4f);
         }
 
-        // Captures the local mic as 16 kHz mono s16 so the engine can relay it.
+        // Captures the local mic as 16 kHz (or 24 kHz when high quality) mono s16 so the engine can relay it.
         private static void TapMicrophone(float[] buffer)
         {
             Voices voices = Voices.Get();
             int channels = Mathf.Max(1, voices.Channels);
-            float step = voices.OutputRate / 16000f;
+            int captureRate = HighQualityMicrophone ? 24000 : 16000;
+            float step = voices.OutputRate / (float)captureRate;
 
             lock (pendingAudio)
             {
-                if (pendingAudio.Count > 16000 * 2)
+                if (pendingAudio.Count > captureRate * 2)
                     pendingAudio.Clear();
 
                 for (int i = 0; i + channels <= buffer.Length; i += channels)
@@ -559,9 +776,11 @@ namespace iiMenu.Libraries.Networking
             // refresh config with live game values before every launch
             try { File.WriteAllText(ConfigPath, JsonUtility.ToJson(BuildConfig(), true)); } catch { }
 
+            engineExitPending = false;
+
             try
             {
-                engine = new Process
+                Process proc = new Process
                 {
                     StartInfo = new ProcessStartInfo
                     {
@@ -575,24 +794,15 @@ namespace iiMenu.Libraries.Networking
                     },
                     EnableRaisingEvents = true
                 };
-                engine.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
-                engine.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
-                engine.Exited += delegate
+                proc.OutputDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.Log($"[ExtBots] {e.Data}"); };
+                proc.ErrorDataReceived += delegate (object _, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Logs.LogError($"[ExtBots] {e.Data}"); };
+                proc.Exited += delegate
                 {
-                    if (!Enabled) return;
-
-                    if (Time.realtimeSinceStartup < engineStartTime + 5f)
-                    {
-                        Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
-                        PromptSingle(
-                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
-                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
-                            "Open .NET download");
-                        SetStatus("Engine failed to start (.NET 8?)");
-                    }
-                    else
-                        SetStatus("Engine exited, restart it");
+                    // Fires on a .NET thread, never touch Unity APIs here. Tick() handles it on the main thread.
+                    // Ignore an old engine exiting after a restart replaced it, or we'd falsely prompt.
+                    if (ReferenceEquals(engine, proc)) engineExitPending = true;
                 };
+                engine = proc;
                 engineStartTime = Time.realtimeSinceStartup;
                 engine.Start();
                 engine.BeginOutputReadLine();
@@ -701,6 +911,14 @@ namespace iiMenu.Libraries.Networking
             StopEngine();
             EnsureEngine(LaunchEngine);
         }
+
+        public static void OpenAccountsFolder()
+        {
+            Directory.CreateDirectory(AccountsDir);
+            Files.Start(AccountsDir);
+        }
+
+        public static void ReloadAccounts() => RestartEngine();
 
         private static async System.Threading.Tasks.Task AcceptLoop(CancellationToken token)
         {
@@ -811,6 +1029,25 @@ namespace iiMenu.Libraries.Networking
 
             while (incoming.TryDequeue(out string message))
                 Handle(message);
+
+            if (engineExitPending)
+            {
+                engineExitPending = false;
+                if (Enabled)
+                {
+                    if (Time.realtimeSinceStartup < engineStartTime + 5f)
+                    {
+                        Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
+                        PromptSingle(
+                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
+                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
+                            "Open .NET download");
+                        SetStatus("Engine failed to start (.NET 8?)");
+                    }
+                    else
+                        SetStatus("Engine exited, restart it");
+                }
+            }
 
             if (Time.unscaledTime < nextSend) return;
             nextSend = Time.unscaledTime + 0.1f;

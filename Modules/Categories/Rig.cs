@@ -70,6 +70,7 @@ namespace iiMenu.Modules.Categories
         private static bool weepingAngelFrozen;
         public static Vector3? startPosition;
         public static Vector3 stillBeybladeStartPos = Vector3.zero;
+        public static int SpinBotSpeed = 180;
         public static readonly Dictionary<VRRig, Vector3> followPositions = new Dictionary<VRRig, Vector3>();
         public static void ResetRig()
         {
@@ -645,7 +646,7 @@ namespace iiMenu.Modules.Categories
             }
         }
         public static void TorsoPatch_VRRigLateUpdate() =>
-            References.LocalRig.transform.rotation *= Quaternion.Euler(0f, Time.time * 180f % 360f, 0f);
+            References.LocalRig.transform.rotation *= Quaternion.Euler(0f, Time.time * SpinBotSpeed % 360f, 0f);
         public static void Fan()
         {
             if (rightPrimary)

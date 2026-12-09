@@ -1864,38 +1864,39 @@ namespace iiMenu.Modules.Categories
 
         public static void SetMicrophonePitch(float pitch)
         {
+            if (VoiceRecorder.enabled)
+            {
+                Voices.Get().Pitch = pitch;
+                return;
+            }
+
             if (!Networking.InRoom)
                 return;
 
-            if (VoiceRecorder.enabled)
-                Voices.Get().Pitch = pitch;
+            Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
+
+            if (!Mathf.Approximately(pitch, 1f))
+            {
+                MicPitchShifter pitchShifter = mic.gameObject.GetComponent<MicPitchShifter>();
+                if (pitchShifter != null && Mathf.Approximately(pitchShifter.PitchFactor, pitch))
+                    return;
+
+                MicPitchShifter microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicPitchShifter>();
+                microphoneAmplifier.PitchFactor = pitch;
+            }
             else
             {
-                Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
-
-                if (!Mathf.Approximately(pitch, 1f))
+                if (mic.gameObject.GetComponent<MicPitchShifter>())
                 {
-                    MicPitchShifter pitchShifter = mic.gameObject.GetComponent<MicPitchShifter>();
-                    if (pitchShifter != null && Mathf.Approximately(pitchShifter.PitchFactor, pitch))
-                        return;
-
-                    MicPitchShifter microphoneAmplifier = mic.gameObject.GetOrAddComponent<MicPitchShifter>();
-                    microphoneAmplifier.PitchFactor = pitch;
+                    MicPitchShifter microphoneAmplifier = mic.gameObject.GetComponent<MicPitchShifter>();
+                    microphoneAmplifier.enabled = false;
+                    Object.Destroy(mic.gameObject.GetComponent<MicPitchShifter>());
                 }
                 else
-                {
-                    if (mic.gameObject.GetComponent<MicPitchShifter>())
-                    {
-                        MicPitchShifter microphoneAmplifier = mic.gameObject.GetComponent<MicPitchShifter>();
-                        microphoneAmplifier.enabled = false;
-                        Object.Destroy(mic.gameObject.GetComponent<MicPitchShifter>());
-                    }
-                    else
-                        return;
-                }
-
-                Coroutines.instance.StartCoroutine(Microphone.DelayReloadMicrophone());
+                    return;
             }
+
+            Coroutines.instance.StartCoroutine(Microphone.DelayReloadMicrophone());
         }
 
         public static void ProcessFrameBuffer(float[] data) =>
@@ -4534,7 +4535,7 @@ $@"{largeNewLine}
         public static void FrameCounterOverlay() { Notifications.information["frames"] = Time.frameCount.ToString(); }
         public static void NicknameOverlay() { Notifications.information["nick"] = PhotonNetwork.NickName; }
         public static void ColorOverlay() { try { Notifications.information["color"] = Hexify(References.LocalRig.playerColor); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void MasterNameOverlay() { try { Notifications.information["host"] = PhotonNetwork.MasterClient.NickName; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void MasterNameOverlay() { try { Notifications.information["host"] = PhotonNetwork.MasterClient?.NickName ?? ""; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void HeartbeatOverlay()
         {
             if (Time.frameCount % 60 != 0) return;

@@ -60,6 +60,7 @@ namespace iiMenu.Libraries.Controls
         private static Module gamepadModule;
 
         private static bool gamepadUnavailable;
+        private static bool steamUnavailable;
 
         public static bool GamepadActive
         {
@@ -103,8 +104,21 @@ namespace iiMenu.Libraries.Controls
             leftSecondary |= pad.buttonNorth.isPressed;
         }
 
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PollSteamVR()
+        {
+            leftJoystick = SteamVR_Actions.gorillaTag_LeftJoystick2DAxis.GetAxis(SteamVR_Input_Sources.LeftHand);
+            rightJoystick = SteamVR_Actions.gorillaTag_RightJoystick2DAxis.GetAxis(SteamVR_Input_Sources.RightHand);
+
+            leftJoystickClick = SteamVR_Actions.gorillaTag_LeftJoystickClick.GetState(SteamVR_Input_Sources.LeftHand);
+            rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
+        }
+
         public static void Poll()
         {
+            if (References.InputPoller == null)
+                return;
+
             rightPrimary = References.InputPoller.rightControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightPrimaryButton]);
             rightSecondary = References.InputPoller.rightControllerSecondaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightSecondaryButton]);
             leftPrimary = References.InputPoller.leftControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton]);
@@ -124,11 +138,11 @@ namespace iiMenu.Libraries.Controls
 
             if (Frontend.Settings.IsSteam)
             {
-                leftJoystick = SteamVR_Actions.gorillaTag_LeftJoystick2DAxis.GetAxis(SteamVR_Input_Sources.LeftHand);
-                rightJoystick = SteamVR_Actions.gorillaTag_RightJoystick2DAxis.GetAxis(SteamVR_Input_Sources.RightHand);
-
-                leftJoystickClick = SteamVR_Actions.gorillaTag_LeftJoystickClick.GetState(SteamVR_Input_Sources.LeftHand);
-                rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
+                if (!steamUnavailable)
+                {
+                    try { PollSteamVR(); }
+                    catch (TypeLoadException) { steamUnavailable = true; }
+                }
             }
             else
             {

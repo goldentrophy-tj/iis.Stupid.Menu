@@ -136,7 +136,7 @@ namespace iiMenu.Modules.Categories
             if (found == 0)
                 Notifications.SendFormat("purple", "ADMIN", "Nobody else in this room is using " + (string.IsNullOrEmpty(modName) ? "the menu" : modName) + ".", 3000);
         }
-        public static bool HideStumpThankYou;
+        public static bool ShowStumpStatus;
         private static bool showStumpUsers;
         private static float nextStumpUserRefresh;
         private static TextMeshPro conductBoard;
@@ -148,7 +148,7 @@ namespace iiMenu.Modules.Categories
 
         private static void UpdateStumpText()
         {
-            if (!showStumpUsers && HideStumpThankYou)
+            if (!showStumpUsers && !ShowStumpStatus)
             {
                 if (conductBoard != null) conductBoard.gameObject.SetActive(false);
                 return;

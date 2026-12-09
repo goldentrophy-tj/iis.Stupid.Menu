@@ -244,22 +244,50 @@ namespace iiMenu.Modules.Categories
         public static void GetTargetRoom() =>
             PromptText("What room would you like the users to join?", () => targetRoom = keyboardInput, null, "Done", "Cancel");
 
+        // Snapshot of the original category layout, taken before disorganizing so it can be restored.
+        private static Dictionary<string, Module[]> disorganizeBackup;
+
         public static void DisorganizeMenu()
         {
-            if (!disorganized)
-            {
-                disorganized = true;
-                foreach (Module[] buttonArray in Manager.modules.Values)
-                {
-                    if (buttonArray.Length > 0)
-                    {
-                        for (int i = 0; i < buttonArray.Length; i++)
-                            Manager.modules["Main"] = Manager.modules["Main"].Concat(new[] { buttonArray[i] }).ToArray();
+            if (disorganized)
+                return;
 
-                        Array.Clear(buttonArray, 0, buttonArray.Length);
-                    }
-                }
+            disorganizeBackup = new Dictionary<string, Module[]>();
+            foreach (KeyValuePair<string, Module[]> category in Manager.modules)
+                disorganizeBackup[category.Key] = (Module[])category.Value.Clone();
+
+            disorganized = true;
+
+            List<Module> everything = new List<Module>();
+            foreach (Module[] buttonArray in disorganizeBackup.Values)
+                everything.AddRange(buttonArray);
+
+            foreach (string category in disorganizeBackup.Keys)
+                Manager.modules[category] = new Module[0];
+
+            Manager.modules["Main"] = everything.ToArray();
+
+            Manager.CurrentCategoryName = "Main";
+            Frontend.Core.ReloadMenu();
+        }
+
+        public static void ReorganizeMenu()
+        {
+            if (!disorganized)
+                return;
+
+            if (disorganizeBackup != null)
+            {
+                foreach (KeyValuePair<string, Module[]> category in disorganizeBackup)
+                    Manager.modules[category.Key] = category.Value;
+
+                disorganizeBackup = null;
             }
+
+            disorganized = false;
+
+            Manager.CurrentCategoryName = "Main";
+            Frontend.Core.ReloadMenu();
         }
         #endregion
     }

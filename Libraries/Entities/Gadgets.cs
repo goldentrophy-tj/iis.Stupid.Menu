@@ -62,10 +62,16 @@ namespace iiMenu.Libraries.Entities
             int hash = GadgetByName["MegaChargeBlasterGadget"];
 
             GameEntityManager gameEntityManager = ManagerRegistry.SuperInfection.GameEntityManager;
+            if (gameEntityManager == null)
+                return null;
+
             GamePlayer gamePlayer = GamePlayer.GetGamePlayer(PhotonNetwork.LocalPlayer);
-            if (gamePlayer.IsHoldingEntity(gameEntityManager, true))
+            if (gamePlayer != null && gamePlayer.IsHoldingEntity(gameEntityManager, true))
             {
                 GameEntity entity = gameEntityManager.GetGameEntity(gamePlayer.GetGrabbedGameEntityId(GamePlayer.GetHandIndex(true)));
+                if (entity == null)
+                    return null;
+
                 if (entity.gameObject.TryGetComponent<SIGadgetChargeBlaster>(out var blaster))
                     return blaster;
                 else
@@ -78,9 +84,12 @@ namespace iiMenu.Libraries.Entities
                     if (spawnedNetId != null && spawnedFrame > Time.frameCount - 10)
                     {
                         GameEntity entity = gameEntityManager.GetGameEntity(spawnedNetId.Value);
-                        entity.RequestGrab(true, Vector3.zero, Quaternion.identity, gameEntityManager);
-                        if (entity.gameObject.TryGetComponent<SIGadgetChargeBlaster>(out var blaster))
-                            return blaster;
+                        if (entity != null)
+                        {
+                            entity.RequestGrab(true, Vector3.zero, Quaternion.identity, gameEntityManager);
+                            if (entity.gameObject.TryGetComponent<SIGadgetChargeBlaster>(out var blaster))
+                                return blaster;
+                        }
                     }
 
                     if (!gameEntityManager.m_RpcSpamChecks.m_callLimiters[(int)GameEntityManager.RPC.CreateItem].CanCallNow())

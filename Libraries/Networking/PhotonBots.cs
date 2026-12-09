@@ -110,6 +110,11 @@ namespace iiMenu.Libraries.Networking
         public static bool IsMain => XRSettings.isDeviceActive;
         public static int ConnectedCount { get; private set; }
 
+        // The host/bot role, decided once when the feature is enabled and never re-evaluated. Re-reading
+        // XRSettings every tick let the role flip mid-session, and a flatscreen client that started as a
+        // "bot" ran Optimize(), which culls every camera and black-screens the player's own client.
+        private static bool isHost;
+
         [Serializable]
         private class State
         {
@@ -154,10 +159,29 @@ namespace iiMenu.Libraries.Networking
             if (Enabled) return;
             Enabled = true;
 
-            if (IsMain)
+            // The VR client always hosts. A flatscreen client only joins as a bot when a host is already
+            // listening, so a lone PC client hosts itself instead of driving (and black-screening) itself.
+            isHost = IsMain || !HostReachable();
+
+            if (isHost)
                 Host.Start();
             else
                 Bot.Start();
+        }
+
+        // True when another client on this machine is already hosting the control socket.
+        private static bool HostReachable()
+        {
+            try
+            {
+                using (TcpClient probe = new TcpClient())
+                {
+                    Task connect = probe.ConnectAsync(IPAddress.Loopback, Port);
+                    if (!connect.Wait(250)) return false;
+                    return probe.Connected;
+                }
+            }
+            catch { return false; }
         }
 
         public static void Disable()
@@ -179,7 +203,7 @@ namespace iiMenu.Libraries.Networking
             BotManager.Refresh();
             if (!Enabled) return;
 
-            if (IsMain)
+            if (isHost)
                 Host.Tick();
             else
                 Bot.Tick();

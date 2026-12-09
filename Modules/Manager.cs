@@ -229,6 +229,7 @@ namespace iiMenu.Modules
                 new Module { name = "Settings Button", enableMethod =() => settingsButton = true, disableMethod =() => settingsButton = false, toolTip = "Adds a button next to mods that have settings which takes you straight to them.", legal = true},
                 new Module { name = "Confirm Disconnect", toolTip = "Asks you to confirm before the disconnect button at the top of the menu disconnects you.", legal = true},
                 new Module { name = "Long Menu", enableMethod =() => longMenu = true, disableMethod =() => longMenu = false, toolTip = "Makes the menu long.", legal = true},
+                new Module { name = "Double Menu", enableMethod =() => doubleMenu = true, disableMethod =() => doubleMenu = false, toolTip = "Doubles the width of the menu and shows two pages of buttons side by side. The second page's buttons sit to the right of the current page's.", legal = true},
                 new Module { name = "Disable Favorite Keybind", enableMethod =() => Manager.disableFavoritingKeybind = true, disableMethod =() => Manager.disableFavoritingKeybind = false, toolTip = "Makes it so toggling a button while holding left grip does nothing.", legal = true},
                 new Module { name = "Alphabetize Menu", toolTip = "Alphabetizes the entire menu.", legal = true},
                 new Module { name = "Incremental Boost", enableMethod =() => incrementalBoost = true, disableMethod =() => incrementalBoost = false, toolTip = "Allows you to increment faster by holding down your <color=green>grip</color>.", legal = true},
@@ -456,7 +457,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Custom Text Colors", enableMethod =() => CustomBoards.CustomBoardTextEnabled = false, disableMethod =() => CustomBoards.CustomBoardTextEnabled = true, toolTip = "Disables the text colors on the boards to make them match their original theme.", legal = true},
                 new Module { name = "Custom Board Fonts", enableMethod =() => CustomBoards.CustomBoardFonts = true, disableMethod =() => CustomBoards.CustomBoardFonts = false, toolTip = "Applies the menu's font to the boards.", legal = true},
                 new Module { name = "Disable Keyboard Delay", toolTip = "Disables the delay between pressing keys on the keyboard.", legal = true},
-                new Module { name = "Hide Stump Status", enableMethod = () => Admin.HideStumpThankYou = true, disableMethod = () => Admin.HideStumpThankYou = false, toolTip = "Hides the default stump thank-you message. Menu Users Stump can still replace it.", legal = true},
+                new Module { name = "Show Stump Status", enableMethod = () => Admin.ShowStumpStatus = true, disableMethod = () => Admin.ShowStumpStatus = false, toolTip = "Shows the floating menu status board in stump with the thank-you message, menu status, and menu users online. Off by default.", legal = true},
                 new Module { name = "Hide Settings", enableMethod =() => hideSettings = true, disableMethod =() => hideSettings = false, toolTip = "Hides all settings from the Enabled Mods tab, and all arraylists.", legal = true},
                 new Module { name = "Hide Macros", enableMethod =() => hideMacros = true, disableMethod =() => hideMacros = false, toolTip = "Hides all macros from the Enabled Mods tab." },
                 new Module { name = "Disable Ghostview", enableMethod =() => disableGhostview = true, disableMethod =() => disableGhostview = false, toolTip = "Disables the transparent rig when you're in ghost."},
@@ -467,6 +468,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Autosave", enableMethod = () => Preferences.DisableAutoSave = true, disableMethod = () => Preferences.DisableAutoSave = false, toolTip = "Disables the auto save mechanism.", legal = true},
                 new Module { name = "Import External Preferences", aliases = new[] { "Import Seralyth Settings", "Import Seralyth", "Import Poison", "Import Qubit" }, method = Preferences.ImportExternal, isTogglable = false, toolTip = "Copies your enabled mods and UI settings from iisStupidMenu, SeralythMenu, or Poison in your Gorilla Tag folder.", legal = true},
                 new Module { name = "Panic", method = Modules.Categories.Settings.Panic, isTogglable = false, toolTip = "Disables every single active mod.", legal = true},
+                new Module { name = "Disorganize Menu", enableMethod = Experimental.DisorganizeMenu, disableMethod = Experimental.ReorganizeMenu, toolTip = "Moves every mod into the main page. Toggle off to restore the original layout.", legal = true},
             },
 
             ["Room Settings"] = new[]
@@ -545,6 +547,7 @@ namespace iiMenu.Modules
                 new Module { name = "Reverse Intercourse", toolTip = "Turns you into the receiver when using the intercourse gun."},
                 new Module { name = "Silent Flip", aliases = new[] { "Silent Backflip" }, toolTip = "Makes you backflip without rotating your camera" },
                 ButtonHelper.CreateNumeric("Joystick Rotation Speed", 1, 5, 1, null, v => v.ToString(), "Changes the speed of the joystick rotation."),
+                ButtonHelper.CreateNumeric("Change Spin Speed", 10, 720, Rig.SpinBotSpeed, v => Rig.SpinBotSpeed = v, v => v + "°", "Changes how fast the Spin Bot spins your body. Higher is faster."),
 
             },
 
@@ -2087,7 +2090,10 @@ namespace iiMenu.Modules
                 new Module { name = "Legacy Microphone", enableMethod =() => { VoiceRecorder.enabled = false; Microphone.ReloadMicrophone();  }, disableMethod =() => { VoiceRecorder.enabled = true; Microphone.ReloadMicrophone(); }, toolTip = "Reverts the microphone system into using the legacy input switcher. This is generally not recommended unless you know what you are doing.", legal = true },
                 new Module { name = "Low Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(6000, 4000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really bad quality."},
                 new Module { name = "High Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(30000, 24000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really high quality."},
-                new Module { name = "Loud Microphone", method =() => Microphone.SetMicrophoneAmplification(VoiceRecorder.enabled ? 5f : 16f), disableMethod =() => Microphone.SetMicrophoneAmplification(1), toolTip = "Makes your microphone really loud."},
+                ButtonHelper.CreateNumeric("Microphone Gain", 1, 16, 1, v => Microphone.SetMicrophoneAmplification(v), v => v <= 1 ? "None" : $"{v}x", "Amplifies your microphone. None leaves it unchanged.", true),
+                ButtonHelper.CreateNumeric("Microphone Bass", -12, 12, 0, v => Microphone.SetMicrophoneBass(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the low frequencies of your microphone.", true),
+                ButtonHelper.CreateNumeric("Microphone Treble", -12, 12, 0, v => Microphone.SetMicrophoneTreble(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the high frequencies of your microphone.", true),
+                new Module { name = "Microphone Limiter", enableMethod =() => Microphone.SetMicrophoneLimiter(true), disableMethod =() => Microphone.SetMicrophoneLimiter(false), toolTip = "Levels and limits your microphone so it stays clear and loud without clipping."},
 
                 new Module { name = "Mute Microphone", method =() => Microphone.MuteMicrophone(true), disableMethod =() => Microphone.MuteMicrophone(false), toolTip = "Disables your microphone.", legal = true},
                 new Module { name = "Reload Microphone", aliases = new[] { "Restart Microphone" }, method = Microphone.ReloadMicrophone, isTogglable = false,  toolTip = "Restarts / fixes your microphone.", legal = true},
@@ -3142,8 +3148,6 @@ namespace iiMenu.Modules
                 new Module { name = "Copy Custom Map ID", method = Experimental.CopyCustomMapID, isTogglable = false, toolTip = "Copies the map ID of the current custom map being played."},
 
                 new Module { name = "Better FPS Boost", enableMethod = Experimental.BetterFPSBoost, disableMethod = Experimental.DisableBetterFPSBoost, toolTip = "Makes everything one color, boosting your FPS."},
-
-                new Module { name = "Disorganize Menu", method = Experimental.DisorganizeMenu, isTogglable = false, toolTip = "Disorganizes the entire menu. This cannot be undone."},
             },
 
             ["Safety Settings"] = new[]
@@ -3296,9 +3300,9 @@ namespace iiMenu.Modules
                 new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
                 new Module { name = "External Photon Bots Status", label = true, displayName = "External Photon Bots are off", legal = true},
 
-                new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join?", () => ExternalPhotonBots.Room = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
-                new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => ExternalPhotonBots.Nickname = keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
-                ButtonHelper.CreateNumeric("External Bot Count", 1, 10, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
+                new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join? Leave blank to use current room.", () => ExternalPhotonBots.Room = keyboardInput.IsNullOrEmpty() ? Core.Networking.RoomName : keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
+                new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => { ExternalPhotonBots.Nickname = keyboardInput; ExternalPhotonBots.RefreshAppearance(); }, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
+                ButtonHelper.CreateNumeric("External Bot Count", 1, 20, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
                 ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
 
                 new Module { name = "Disable External Bots Join My Room", enableMethod =() => ExternalPhotonBots.JoinMyRoom = false, disableMethod =() => ExternalPhotonBots.JoinMyRoom = true, toolTip = "Makes the bots join the configured room instead of whatever room you are in. They join your room by default.", legal = true},
@@ -3309,15 +3313,26 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("External Bot Walk Speed", 1, 10, ExternalPhotonBots.WalkSpeed, v => ExternalPhotonBots.WalkSpeed = v, v => v + "m/s", "How fast the bots walk towards you.", true),
                 new Module { name = "External Bots Orbit Me", enableMethod =() => ExternalPhotonBots.Mode = 2, disableMethod =() => ExternalPhotonBots.Mode = 0, toolTip = "Makes the external bots orbit around you.", legal = true },
                 new Module { name = "External Bots Copy Microphone", enableMethod =() => ExternalPhotonBots.CopyMicrophone = true, disableMethod =() => ExternalPhotonBots.CopyMicrophone = false, toolTip = "The external bots repeat what your microphone picks up.", legal = true },
+                new Module { name = "External Bots High Quality Microphone", enableMethod =() => ExternalPhotonBots.HighQualityMicrophone = true, disableMethod =() => ExternalPhotonBots.HighQualityMicrophone = false, toolTip = "Makes the microphone the external bots repeat high quality: 30k bitrate at a 24k sampling rate, like the High Quality Microphone mod.", legal = true },
                 new Module { name = "External Bots Mic Visualizer", enableMethod =() => ExternalPhotonBots.MicVisualizer = true, disableMethod =() => ExternalPhotonBots.MicVisualizer = false, toolTip = "The external bots jump up and down with how loud you talk into your microphone.", legal = true },
                 ButtonHelper.CreateNumeric("External Bot Visualizer Strength", 1, 20, ExternalPhotonBots.VisualizerStrength, v => ExternalPhotonBots.VisualizerStrength = v, null, "How high the bots jump when you talk.", true),
                 new Module { name = "External Bots Grab And Throw", enableMethod =() => BotGrab.ExternalGrab = true, disableMethod =() => BotGrab.ExternalGrab = false, toolTip = "Hold your right grip to pick the external bots up with your hand, then let go to throw them. The throw physics are calculated on your client.", legal = true },
-                ButtonHelper.CreateNumeric("External Bot Serialization Rate", 10, 30, ExternalPhotonBots.SerializationRate, v => ExternalPhotonBots.SerializationRate = v, v => v + "/s", "How many times per second the external bot rigs are sent to other players.", true),
+                ButtonHelper.CreateNumeric("External Bot Serialization Rate", 1, 30, ExternalPhotonBots.SerializationRate, v => ExternalPhotonBots.SerializationRate = v, v => v + "/s", "How many times per second the external bot rigs are sent to other players.", true),
                 new Module { name = "External Bots Snappy Serialization", enableMethod =() => ExternalPhotonBots.SnappySerialization = true, disableMethod =() => ExternalPhotonBots.SnappySerialization = false, toolTip = "Makes the external bots snap to their position instead of sliding. Sends each update 4 meters below, then at the real spot.", legal = true },
+                ButtonHelper.Create("External Bot Ping & FPS", () => ExternalPhotonBots.StatsModeNames, ExternalPhotonBots.StatsMode, i => ExternalPhotonBots.StatsMode = i, "What ping and FPS the bots report in their body: match yours, all zero, or valid random values.", true),
+                ButtonHelper.Create("External Bot Color", () => ExternalPhotonBots.ColorModeNames, ExternalPhotonBots.ColorMode, i => { ExternalPhotonBots.ColorMode = i; ExternalPhotonBots.RefreshAppearance(); }, "Bot color: default grey, copy your color, or spread across your enabled button theme gradient (one color per bot). Applies live to bots already in the room.", true),
+                new Module { name = "External Bots Copy My Name", enableMethod =() => { ExternalPhotonBots.CopyMyName = true; ExternalPhotonBots.RefreshAppearance(); }, disableMethod =() => { ExternalPhotonBots.CopyMyName = false; ExternalPhotonBots.RefreshAppearance(); }, toolTip = "Makes the bots use your current in-game name. Otherwise they use the nickname template.", legal = true },
+                new Module { name = "Refresh External Bot Appearance", method = ExternalPhotonBots.RefreshAppearance, isTogglable = false, toolTip = "Re-pushes the current bot color and name to bots already in the room, without re-joining.", legal = true },
                 new Module { name = "External Bots Spin Bot", enableMethod =() => ExternalPhotonBots.SpinBot = true, disableMethod =() => ExternalPhotonBots.SpinBot = false, toolTip = "Makes the external bot rigs spin around continuously.", legal = true },
                 ButtonHelper.CreateNumeric("External Bot Spin Speed", 1, 20, ExternalPhotonBots.SpinSpeed, v => ExternalPhotonBots.SpinSpeed = v, null, "How fast the external bots spin.", true),
+                new Module { name = "External Bots Copy My Movement", enableMethod =() => { ExternalPhotonBots.CopyMovement = true; ExternalPhotonBots.CopyMovementTrail = false; }, disableMethod =() => ExternalPhotonBots.CopyMovement = false, toolTip = "Makes the external bots mirror your exact position and facing as you move.", legal = true },
+                new Module { name = "External Bots Copy My Movement Trail", enableMethod =() => { ExternalPhotonBots.CopyMovementTrail = true; ExternalPhotonBots.CopyMovement = false; }, disableMethod =() => ExternalPhotonBots.CopyMovementTrail = false, toolTip = "Makes the external bots follow your path, each one further behind than the last so they form a trail.", legal = true },
+                ButtonHelper.CreateNumeric("External Bot Trail Spacing", 1, 20, ExternalPhotonBots.TrailDelay, v => ExternalPhotonBots.TrailDelay = v, v => $"{v * 100}ms", "How far apart in time each bot is behind the one before it in the trail.", true),
+                new Module { name = "Teleport External Bots To Me", method = ExternalPhotonBots.TeleportBotsToMe, isTogglable = false, toolTip = "Snaps all of the external bots to your position at once.", legal = true },
 
                 new Module { name = "Restart External Bot Engine", method = ExternalPhotonBots.RestartEngine, isTogglable = false, toolTip = "Kills and relaunches the node engine, for example after adding accounts to the Accounts folder.", legal = true},
+                new Module { name = "Open External Bots Accounts Folder", method = ExternalPhotonBots.OpenAccountsFolder, isTogglable = false, toolTip = "Opens the folder where you drop bot account files.", legal = true},
+                new Module { name = "Reload External Bots Accounts", method = ExternalPhotonBots.ReloadAccounts, isTogglable = false, toolTip = "Restarts the engine so it picks up accounts you added or removed.", legal = true},
                 new Module { name = "External Bots Leave Room", method = ExternalPhotonBots.Disable, isTogglable = false, toolTip = "Stops the engine and makes the bots leave.", legal = true},
             },
 
@@ -3592,10 +3607,7 @@ namespace iiMenu.Modules
                 new Module { name = "Echo Microphone", enableMethod =() => Fun.EchoMicrophone(true), disableMethod =() => Fun.EchoMicrophone(false), toolTip = "Makes your microphone echo."},
                 new Module { name = "Glitchy Microphone", enableMethod =() => Fun.GlitchyMicrophone(true), disableMethod =() => Fun.GlitchyMicrophone(false), toolTip = "Makes your microphone glitchy."},
                 new Module { name = "Laggy Microphone", enableMethod =() => Fun.LaggyMicrophone(true), disableMethod =() => Fun.LaggyMicrophone(false), toolTip = "Makes your microphone laggy."},
-                new Module { name = "Very High Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(2f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone very very high pitched."},
-                new Module { name = "High Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(1.5f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone high pitched."},
-                new Module { name = "Low Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(0.8f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone low pitched."},
-                new Module { name = "Very Low Pitch Microphone", enableMethod =() => Fun.SetMicrophonePitch(0.5f), disableMethod =() => Fun.SetMicrophonePitch(1f), toolTip = "Makes your microphone very very low pitched."},
+                ButtonHelper.CreateNumeric("Microphone Pitch", 50, 200, 100, v => Fun.SetMicrophonePitch(v / 100f), v => (v / 100f).ToString("0.00") + "x", "Changes the pitch of your microphone. 1.00x is normal.", true),
             },
 
             ["Sound Properties"] = new[]
@@ -4644,7 +4656,7 @@ namespace iiMenu.Modules
             return others.ToArray();
         }
 
-        public static int LastPage => Math.Max(0, (DisplayedItemCount + PageSize - 1) / PageSize - 1);
+        public static int LastPage => Math.Max(0, (DisplayedItemCount + MenuPageSpan - 1) / MenuPageSpan - 1);
         public static bool incrementalBoost;
         public static bool OverwriteKeybinds;
         public static bool disableFavoritingKeybind;
@@ -4681,11 +4693,14 @@ namespace iiMenu.Modules
     }
 }
 
+namespace iiMenu.Modules
+{
 public class UpdateButtonText : MonoBehaviour
 {
     public Module button;
     public int buttonIndex;
     public float offset;
+    public float columnY;
     public bool hasSettingsButton;
 
     private TextMeshPro tmp;
@@ -4693,11 +4708,12 @@ public class UpdateButtonText : MonoBehaviour
     private bool initialized;
     private string lastRendered;
 
-    public void Init(Module b, int idx, float off)
+    public void Init(Module b, int idx, float off, float colY = 0f)
     {
         button = b;
         buttonIndex = idx;
         offset = off;
+        columnY = colY;
 
         EnsureReferences();
         ApplyLayout();
@@ -4718,7 +4734,7 @@ public class UpdateButtonText : MonoBehaviour
         textTransform.sizeDelta = new Vector2(button != null && button.incremental && incrementalButtons || hasSettingsButton ? .18f : .2f, .03f * (ButtonSize / 0.1f));
         if (noAutoSizeText) textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
         if (hideTextOnCamera) textTransform.gameObject.layer = 19;
-        textTransform.localPosition = new Vector3(.064f, 0, .111f - offset / 2.6f);
+        textTransform.localPosition = new Vector3(.064f, columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
         textTransform.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
         tmp.font = activeFont;
@@ -4838,6 +4854,7 @@ public class UpdateButtonText : MonoBehaviour
 
         return targetButtonText;
     }
+}
 }
 
 /*
