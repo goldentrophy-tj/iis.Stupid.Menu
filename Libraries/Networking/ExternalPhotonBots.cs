@@ -136,17 +136,6 @@ namespace iiMenu.Libraries.Networking
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
         private static EngineConfig BuildConfig()
         {
-            string steamAppId = null;
-            try
-            {
-                // steam_appid.txt shipped next to the game executable
-                string exeDir = Path.GetDirectoryName(UnityEngine.Application.dataPath);
-                string idFile = exeDir != null ? Path.Combine(exeDir, "steam_appid.txt") : null;
-                if (idFile != null && File.Exists(idFile))
-                    steamAppId = File.ReadAllText(idFile).Trim();
-            }
-            catch { }
-
             return new EngineConfig
             {
                 photonAppId = PhotonAuthenticatorSettings.PunAppId,
@@ -159,8 +148,31 @@ namespace iiMenu.Libraries.Networking
                 mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
                 mothershipEnvId = MothershipClientApiUnity.EnvironmentId,
                 mothershipDeploymentId = MothershipClientApiUnity.DeploymentId,
-                steamAppId = steamAppId ?? "1533390"
+                steamAppId = SteamAppId
             };
+        }
+
+        private static string cachedSteamAppId;
+        private static string SteamAppId
+        {
+            get
+            {
+                if (cachedSteamAppId != null) return cachedSteamAppId;
+                cachedSteamAppId = "1533390";
+                try
+                {
+                    // steam_appid.txt shipped next to the game executable
+                    string exeDir = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+                    string idFile = exeDir != null ? Path.Combine(exeDir, "steam_appid.txt") : null;
+                    if (idFile != null && File.Exists(idFile))
+                    {
+                        string v = File.ReadAllText(idFile).Trim();
+                        if (!string.IsNullOrEmpty(v)) cachedSteamAppId = v;
+                    }
+                }
+                catch { }
+                return cachedSteamAppId;
+            }
         }
         #endregion
 
@@ -168,7 +180,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "3";
+        private const string EngineVersion = "4";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -349,6 +361,7 @@ namespace iiMenu.Libraries.Networking
             public int tpSeq;
             public Vector3[] slotTargets;
             public Quaternion[] slotRotations;
+            public EngineConfig config;
         }
 
         private static string CurrentState()
@@ -364,8 +377,9 @@ namespace iiMenu.Libraries.Networking
                 {
                     room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
                     // The bot must join the same region as us or the identical room name lands in a
-                    // different room instance. Use our live cloud region, not the us-default.
-                    regionName = Photon.Pun.PhotonNetwork.CloudRegion;
+                    // different room instance. CloudRegion comes back like "us/*" (region/zone), so
+                    // send just the region part.
+                    regionName = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
                 }
                 else if (lastRoom != null)
                     room = lastRoom;
@@ -398,8 +412,17 @@ namespace iiMenu.Libraries.Networking
                 trailDelay = TrailDelay,
                 tpSeq = tpSeq,
                 slotTargets = BuildSlotArray(SlotTargets),
-                slotRotations = BuildRotArray(SlotRotations)
+                slotRotations = BuildRotArray(SlotRotations),
+                config = BuildConfig()
             });
+        }
+
+        /// <summary>CloudRegion is "us/*" (region/zone); the bot needs just the region ("us").</summary>
+        private static string NormalizeRegion(string region)
+        {
+            if (string.IsNullOrEmpty(region)) return region;
+            int slash = region.IndexOf('/');
+            return slash > 0 ? region.Substring(0, slash) : region;
         }
 
         private static Vector3[] BuildSlotArray(Dictionary<int, Vector3> source)
