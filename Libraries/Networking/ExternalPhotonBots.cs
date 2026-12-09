@@ -76,6 +76,10 @@ namespace iiMenu.Libraries.Networking
         // How the bots report ping/fps/target-fps in their body: 0 = match mine, 1 = all zero, 2 = random.
         public static readonly string[] StatsModeNames = { "Match Mine", "Zero", "Random" };
         public static int StatsMode;
+        // Bot color: 0 = default grey, 1 = copy my color, 2 = theme gradient (spread across bots).
+        public static readonly string[] ColorModeNames = { "Default", "Copy My Color", "Theme Gradient" };
+        public static int ColorMode;
+        public static bool CopyMyName;
         public static bool SpinBot;
         public static int SpinSpeed = 10;
         public static bool CopyMovement;
@@ -139,22 +143,23 @@ namespace iiMenu.Libraries.Networking
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
         private static EngineConfig BuildConfig()
         {
-            // Prefer the LIVE client's actual values: Photon partitions matchmaking by AppVersion,
-            // and a mismatch puts the bot in a different pool where it just creates its own copy of
-            // the room (actor=1). NetworkSystemConfig.AppVersion can differ from what the running
-            // Photon client is actually using, so read the client directly and fall back only if it
-            // is not up yet.
+            // Photon partitions matchmaking by AppVersion; a mismatch puts the bot in a different
+            // pool where it creates its own copy of the room (actor=1). The authoritative value is
+            // PhotonServerSettings.AppSettings.AppVersion (what PUN actually connects with, full
+            // "...._2.40" suffix). lbc.AppVersion and NetworkSystemConfig.AppVersion can be missing
+            // the suffix depending on connect timing, so prefer AppSettings.
             string appId = PhotonAuthenticatorSettings.PunAppId;
             string appVersion = NetworkSystemConfig.AppVersion;
 
             try
             {
+                var serverSettings = Photon.Pun.PhotonNetwork.PhotonServerSettings;
+                if (serverSettings != null && serverSettings.AppSettings != null && !string.IsNullOrEmpty(serverSettings.AppSettings.AppVersion))
+                    appVersion = serverSettings.AppSettings.AppVersion;
+
                 var lbc = Photon.Pun.PhotonNetwork.NetworkingClient;
-                if (lbc != null)
-                {
-                    if (!string.IsNullOrEmpty(lbc.AppId)) appId = lbc.AppId;
-                    if (!string.IsNullOrEmpty(lbc.AppVersion)) appVersion = lbc.AppVersion;
-                }
+                if (lbc != null && !string.IsNullOrEmpty(lbc.AppId))
+                    appId = lbc.AppId;
             }
             catch { }
 
@@ -202,7 +207,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "11";
+        private const string EngineVersion = "12";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -389,6 +394,19 @@ namespace iiMenu.Libraries.Networking
             public Quaternion[] slotRotations;
             public EngineConfig config;
             public bool hold;
+            public bool poseValid;
+            public Vector3 bodyPos;
+            public Quaternion bodyRot;
+            public Quaternion headRot;
+            public Vector3 lHandPos;
+            public Quaternion lHandRot;
+            public Vector3 rHandPos;
+            public Quaternion rHandRot;
+            public float colorR;
+            public float colorG;
+            public float colorB;
+            public float[] colorGradient;
+            public int colorMode;
         }
 
         private static string CurrentState()
@@ -417,15 +435,47 @@ namespace iiMenu.Libraries.Networking
             if (Photon.Pun.PhotonNetwork.InRoom)
                 lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
 
+            VRRig rig = References.LocalRig;
+            bool poseValid = rig != null;
+            Vector3 bodyPos = rig != null ? rig.transform.position : References.BodyCollider.transform.position;
+            Quaternion bodyRot = rig != null ? rig.transform.rotation : Quaternion.identity;
+            Quaternion headRot = rig != null ? rig.head.rigTarget.localRotation : Quaternion.identity;
+            Vector3 lHandPos = rig != null ? rig.leftHand.rigTarget.localPosition : new Vector3(-0.18f, 0.9f, 0.15f);
+            Quaternion lHandRot = rig != null ? rig.leftHand.rigTarget.localRotation : Quaternion.identity;
+            Vector3 rHandPos = rig != null ? rig.rightHand.rigTarget.localPosition : new Vector3(0.18f, 0.9f, 0.15f);
+            Quaternion rHandRot = rig != null ? rig.rightHand.rigTarget.localRotation : Quaternion.identity;
+
+            string nick = Nickname;
+            if (CopyMyName && Photon.Pun.PhotonNetwork.LocalPlayer != null && !string.IsNullOrEmpty(Photon.Pun.PhotonNetwork.LocalPlayer.NickName))
+                nick = Photon.Pun.PhotonNetwork.LocalPlayer.NickName;
+
+            Color myColor = rig != null ? rig.playerColor : new Color(0.5f, 0.6f, 0.7f);
+            float[] gradient = null;
+            if (ColorMode == 2)
+            {
+                GradientColorKey[] keys = iiMenu.Frontend.Settings.buttonColors[1].colors;
+                if (keys != null && keys.Length > 0)
+                {
+                    gradient = new float[keys.Length * 4];
+                    for (int i = 0; i < keys.Length; i++)
+                    {
+                        gradient[i * 4 + 0] = keys[i].time;
+                        gradient[i * 4 + 1] = keys[i].color.r;
+                        gradient[i * 4 + 2] = keys[i].color.g;
+                        gradient[i * 4 + 3] = keys[i].color.b;
+                    }
+                }
+            }
+
             return JsonUtility.ToJson(new State
             {
-                pos = References.BodyCollider.transform.position,
+                pos = bodyPos,
                 forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward,
                 mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
                 room = room,
                 regionName = regionName,
                 botCount = BotCount, region = Region,
-                nickname = Nickname,
+                nickname = nick,
                 emote = emoteIndex, emoteSeq = emoteSeq, emoteVolume = EmoteVolume, micVolume = MicVolume,
                 visualizer = MicVisualizer ? VisualizerStrength : 0, visualizerStrength = VisualizerStrength,
                 micLevel = currentMicLevel,
@@ -448,7 +498,18 @@ namespace iiMenu.Libraries.Networking
                 slotTargets = BuildSlotArray(SlotTargets),
                 slotRotations = BuildRotArray(SlotRotations),
                 config = BuildConfig(),
-                hold = hold
+                hold = hold,
+                poseValid = poseValid,
+                bodyPos = bodyPos,
+                bodyRot = bodyRot,
+                headRot = headRot,
+                lHandPos = lHandPos,
+                lHandRot = lHandRot,
+                rHandPos = rHandPos,
+                rHandRot = rHandRot,
+                colorR = myColor.r, colorG = myColor.g, colorB = myColor.b,
+                colorGradient = gradient,
+                colorMode = ColorMode
             });
         }
 
