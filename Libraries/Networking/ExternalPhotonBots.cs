@@ -199,7 +199,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "7";
+        private const string EngineVersion = "8";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -381,6 +381,7 @@ namespace iiMenu.Libraries.Networking
             public Vector3[] slotTargets;
             public Quaternion[] slotRotations;
             public EngineConfig config;
+            public bool hold;
         }
 
         private static string CurrentState()
@@ -390,6 +391,7 @@ namespace iiMenu.Libraries.Networking
 
             string room = Room;
             string regionName = null;
+            bool hold = false;
             if (JoinMyRoom)
             {
                 if (Photon.Pun.PhotonNetwork.InRoom)
@@ -402,6 +404,8 @@ namespace iiMenu.Libraries.Networking
                 }
                 else if (lastRoom != null)
                     room = lastRoom;
+                else
+                    hold = true; // not in a room yet: don't spawn into the placeholder room
             }
             if (Photon.Pun.PhotonNetwork.InRoom)
                 lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
@@ -432,7 +436,8 @@ namespace iiMenu.Libraries.Networking
                 tpSeq = tpSeq,
                 slotTargets = BuildSlotArray(SlotTargets),
                 slotRotations = BuildRotArray(SlotRotations),
-                config = BuildConfig()
+                config = BuildConfig(),
+                hold = hold
             });
         }
 
