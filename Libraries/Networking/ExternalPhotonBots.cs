@@ -485,6 +485,13 @@ namespace iiMenu.Libraries.Networking
         public static void Disable()
         {
             if (!Enabled) return;
+            Shutdown();
+        }
+
+        // Unconditional teardown: stops the host and the engine even when Enabled is already false,
+        // so a lingering engine process can never outlive the game.
+        public static void Shutdown()
+        {
             Enabled = false;
 
             try { cts?.Cancel(); } catch { }

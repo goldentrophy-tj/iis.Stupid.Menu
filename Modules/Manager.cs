@@ -468,6 +468,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Autosave", enableMethod = () => Preferences.DisableAutoSave = true, disableMethod = () => Preferences.DisableAutoSave = false, toolTip = "Disables the auto save mechanism.", legal = true},
                 new Module { name = "Import External Preferences", aliases = new[] { "Import Seralyth Settings", "Import Seralyth", "Import Poison", "Import Qubit" }, method = Preferences.ImportExternal, isTogglable = false, toolTip = "Copies your enabled mods and UI settings from iisStupidMenu, SeralythMenu, or Poison in your Gorilla Tag folder.", legal = true},
                 new Module { name = "Panic", method = Modules.Categories.Settings.Panic, isTogglable = false, toolTip = "Disables every single active mod.", legal = true},
+                new Module { name = "Disorganize Menu", enableMethod = Experimental.DisorganizeMenu, disableMethod = Experimental.ReorganizeMenu, toolTip = "Moves every mod into the main page. Toggle off to restore the original layout.", legal = true},
             },
 
             ["Room Settings"] = new[]
@@ -546,6 +547,7 @@ namespace iiMenu.Modules
                 new Module { name = "Reverse Intercourse", toolTip = "Turns you into the receiver when using the intercourse gun."},
                 new Module { name = "Silent Flip", aliases = new[] { "Silent Backflip" }, toolTip = "Makes you backflip without rotating your camera" },
                 ButtonHelper.CreateNumeric("Joystick Rotation Speed", 1, 5, 1, null, v => v.ToString(), "Changes the speed of the joystick rotation."),
+                ButtonHelper.CreateNumeric("Change Spin Speed", 10, 720, Rig.SpinBotSpeed, v => Rig.SpinBotSpeed = v, v => v + "°", "Changes how fast the Spin Bot spins your body. Higher is faster."),
 
             },
 
@@ -3143,8 +3145,6 @@ namespace iiMenu.Modules
                 new Module { name = "Copy Custom Map ID", method = Experimental.CopyCustomMapID, isTogglable = false, toolTip = "Copies the map ID of the current custom map being played."},
 
                 new Module { name = "Better FPS Boost", enableMethod = Experimental.BetterFPSBoost, disableMethod = Experimental.DisableBetterFPSBoost, toolTip = "Makes everything one color, boosting your FPS."},
-
-                new Module { name = "Disorganize Menu", method = Experimental.DisorganizeMenu, isTogglable = false, toolTip = "Disorganizes the entire menu. This cannot be undone."},
             },
 
             ["Safety Settings"] = new[]

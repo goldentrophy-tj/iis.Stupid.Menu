@@ -167,8 +167,20 @@ namespace iiMenu.Core
             }
         }
 
+        // Any external binary this menu launched must not outlive the game process.
+        private static void ShutdownExternalProcesses()
+        {
+            try { ExternalPhotonBots.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { Modules.Categories.Important.StopQuickSongServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        private void OnApplicationQuit() =>
+            ShutdownExternalProcesses();
+
         public static void UnloadMenu()
         {
+            ShutdownExternalProcesses();
+
             Preferences.RunWithoutSaving(Modules.Categories.Settings.Panic);
 
             iiMenu.Modules.Categories.Admin.DestroyStumpText();
