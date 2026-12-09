@@ -457,8 +457,12 @@ namespace iiMenu.Frontend
 
                         if (toggleDebugEchoMode != enabled)
                         {
-                            ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder.DebugEchoMode = enabled;
-                            toggleDebugEchoMode = enabled;
+                            var primaryRecorder = ManagerRegistry.NetworkSystem.VoiceConnection?.PrimaryRecorder;
+                            if (primaryRecorder != null)
+                            {
+                                primaryRecorder.DebugEchoMode = enabled;
+                                toggleDebugEchoMode = enabled;
+                            }
                         }
                     }
                 }

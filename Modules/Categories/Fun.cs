@@ -4534,7 +4534,7 @@ $@"{largeNewLine}
         public static void FrameCounterOverlay() { Notifications.information["frames"] = Time.frameCount.ToString(); }
         public static void NicknameOverlay() { Notifications.information["nick"] = PhotonNetwork.NickName; }
         public static void ColorOverlay() { try { Notifications.information["color"] = Hexify(References.LocalRig.playerColor); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void MasterNameOverlay() { try { Notifications.information["host"] = PhotonNetwork.MasterClient.NickName; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void MasterNameOverlay() { try { Notifications.information["host"] = PhotonNetwork.MasterClient?.NickName ?? ""; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void HeartbeatOverlay()
         {
             if (Time.frameCount % 60 != 0) return;

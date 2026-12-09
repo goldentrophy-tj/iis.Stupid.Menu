@@ -88,10 +88,13 @@ namespace iiMenu.Extensions
         public static Player NetPlayerToPlayer(NetPlayer p) =>
             p.GetPlayerRef();
 
-        public static Player GetRandomPlayer(bool includeSelf = false) =>
-            includeSelf ?
-            PhotonNetwork.PlayerList[UnityEngine.Random.Range(0, PhotonNetwork.PlayerList.Length)] :
-            PhotonNetwork.PlayerListOthers[UnityEngine.Random.Range(0, PhotonNetwork.PlayerListOthers.Length)];
+        public static Player GetRandomPlayer(bool includeSelf = false)
+        {
+            Player[] list = includeSelf ? PhotonNetwork.PlayerList : PhotonNetwork.PlayerListOthers;
+            return list == null || list.Length == 0
+                ? null
+                : list[UnityEngine.Random.Range(0, list.Length)];
+        }
 
         private static VRRig rigTarget;
         private static float rigTargetChange;
@@ -104,8 +107,11 @@ namespace iiMenu.Extensions
             return rigTarget;
         }
 
-        public static VRRig GetRandomVRRig(bool includeSelf = false) =>
-            GetVRRigFromPlayer(GetRandomPlayer(includeSelf));
+        public static VRRig GetRandomVRRig(bool includeSelf = false)
+        {
+            Player player = GetRandomPlayer(includeSelf);
+            return player == null ? null : GetVRRigFromPlayer(player);
+        }
 
         public static NetworkView GetNetworkViewFromVRRig(VRRig p) =>
             p.netView;

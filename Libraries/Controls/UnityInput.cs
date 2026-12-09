@@ -26,9 +26,9 @@ namespace iiMenu.Libraries.Controls
 {
     internal static class UnityInput
     {
-        internal static bool GetKey(Key key) => Keyboard.current[key].isPressed;
-        internal static bool GetKeyDown(Key key) => Keyboard.current[key].wasPressedThisFrame;
-        internal static bool GetKeyUp(Key key) => Keyboard.current[key].wasReleasedThisFrame;
+        internal static bool GetKey(Key key) => Keyboard.current?[key]?.isPressed == true;
+        internal static bool GetKeyDown(Key key) => Keyboard.current?[key]?.wasPressedThisFrame == true;
+        internal static bool GetKeyUp(Key key) => Keyboard.current?[key]?.wasReleasedThisFrame == true;
 
         internal static bool GetKey(string keyName) => Input.GetKey(keyName);
         internal static bool GetKeyDown(string keyName) => Input.GetKeyDown(keyName);

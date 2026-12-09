@@ -42,6 +42,9 @@ namespace iiMenu.Patches.Safety.AntiBan
 
         public static bool CheckBanList(string nameToCheck)
         {
+            if (References.Computer == null || nameToCheck == null)
+                return true;
+
             nameToCheck = nameToCheck.ToLower();
             nameToCheck = new string(Array.FindAll<char>(nameToCheck.ToCharArray(), (char c) => char.IsLetterOrDigit(c)));
 
