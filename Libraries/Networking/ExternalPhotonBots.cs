@@ -114,6 +114,7 @@ namespace iiMenu.Libraries.Networking
         private static volatile bool engineExitPending;
 
         private static bool downloadAsked;
+        private static bool updatingEngine;
 
         #region Game values (fetched live from the running game, never hardcoded)
         [Serializable]
@@ -164,11 +165,17 @@ namespace iiMenu.Libraries.Networking
         #endregion
 
         #region Files
+        // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
+        // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
+        // so fixes actually reach players who already have an older engine on disk.
+        private const string EngineVersion = "3";
+
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
         private static string AccountsDir => Path.Combine(ExternalDir, "Accounts");
         private static string EngineScript => Path.Combine(ExternalDir, "BotEngine.exe");
         private static string EngineZipPath => Path.Combine(ExternalDir, "engine.zip");
+        private static string EngineVersionPath => Path.Combine(ExternalDir, "engine.version");
         private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/BotEngine.zip";
 
         private static void EnsureUserFiles()
@@ -203,11 +210,35 @@ namespace iiMenu.Libraries.Networking
         #region Engine download (prompt first, like the sound/video assets)
         public static bool EngineInstalled => File.Exists(EngineScript);
 
+        private static bool EngineUpToDate
+        {
+            get
+            {
+                try
+                {
+                    return File.Exists(EngineVersionPath) &&
+                           File.ReadAllText(EngineVersionPath).Trim() == EngineVersion;
+                }
+                catch { return false; }
+            }
+        }
+
         private static void EnsureEngine(Action onReady)
         {
-            if (EngineInstalled)
+            if (EngineInstalled && EngineUpToDate)
             {
                 onReady();
+                return;
+            }
+
+            // Installed but stale: update silently, no prompt. A missing engine prompts first.
+            if (EngineInstalled)
+            {
+                if (!updatingEngine)
+                {
+                    updatingEngine = true;
+                    Coroutines.instance.StartCoroutine(DownloadEngine(onReady));
+                }
                 return;
             }
 
@@ -230,7 +261,7 @@ namespace iiMenu.Libraries.Networking
 
         private static IEnumerator DownloadEngine(Action onReady)
         {
-            SetStatus("Downloading engine...");
+            SetStatus(EngineInstalled ? "Updating engine..." : "Downloading engine...");
 
             EnsureUserFiles();
             Directory.CreateDirectory(ExternalDir);
@@ -241,6 +272,7 @@ namespace iiMenu.Libraries.Networking
             {
                 SetStatus("Engine download failed");
                 downloadAsked = false;
+                updatingEngine = false;
                 yield break;
             }
 
@@ -252,7 +284,18 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     using (ZipArchive archive = ZipFile.OpenRead(EngineZipPath))
-                        archive.ExtractToDirectory(ExternalDir);
+                    {
+                        foreach (ZipArchiveEntry entry in archive.Entries)
+                        {
+                            if (string.IsNullOrEmpty(entry.Name))
+                                continue; // directory entry
+                            string dest = Path.GetFullPath(Path.Combine(ExternalDir, entry.FullName));
+                            if (!dest.StartsWith(ExternalDir + Path.DirectorySeparatorChar) && dest != ExternalDir)
+                                continue; // zip-slip guard
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            entry.ExtractToFile(dest, true); // overwrite the old engine in place
+                        }
+                    }
                 }
                 catch (Exception e)
                 {
@@ -265,6 +308,7 @@ namespace iiMenu.Libraries.Networking
                 yield return null;
 
             try { File.Delete(EngineZipPath); } catch { }
+            updatingEngine = false;
 
             if (!File.Exists(EngineScript))
             {
