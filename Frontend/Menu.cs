@@ -895,6 +895,7 @@ namespace iiMenu.Frontend
             if (MenuSeasonalDecor.ActiveSeason != Season.None)
                 MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason);
 
+            menuLayout.localScale = Vector3.Scale(menuLayout.localScale, new Vector3(1f, menuWidth, menuHeight));
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             return menu;
         }

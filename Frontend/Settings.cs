@@ -157,6 +157,8 @@ namespace iiMenu.Frontend
         public static bool noAutoSizeText;
         public static float overflowTextScale = 1f;
         public static float menuThickness = 1f;
+        public static float menuWidth = 1f;
+        public static float menuHeight = 1f;
         public static float roundingAmount = 1f;
         public static float menuOutlineAmount = 1f;
         public static float textOutlineAmount = 1f;

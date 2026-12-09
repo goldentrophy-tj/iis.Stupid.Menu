@@ -1900,6 +1900,7 @@ result = result.Where(b => b.legal || b.label);
 
             Add(themeType); Add(arrowType); Add(menuShape); Add(seasonalThemeIndex); Add(pageButtonType); Add(characterDistance); Add(pcBackgroundIndex);
             Add(menuThickness.GetHashCode()); Add(roundingAmount.GetHashCode()); Add(menuAlpha.GetHashCode()); Add(menuScale.GetHashCode());
+            Add(menuWidth.GetHashCode()); Add(menuHeight.GetHashCode());
             Add(overflowTextScale.GetHashCode()); Add(ButtonDistance.GetHashCode()); Add(animationSpeed.GetHashCode());
             AddString(inputTextColor); AddString(customMenuName);
 
