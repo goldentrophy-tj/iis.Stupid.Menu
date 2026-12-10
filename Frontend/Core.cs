@@ -195,6 +195,8 @@ namespace iiMenu.Frontend
                     FollowMenuSettings(fpsCount);
                 }
 
+                Libraries.Interface.ProfilePicture.SetActive(quickClock != null);
+
                 if (quickClock != null)
                     quickClock.text = System.DateTime.Now.ToString("h:mm");
 

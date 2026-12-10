@@ -5470,6 +5470,9 @@ exit 0";
             if (imGuiMenu)
                 Toggle("ImGui Menu");
 
+            if (xboxGuideMenu)
+                Toggle("Xbox Guide Menu");
+
             // an open search leaves the keyboard and filtered list behind, which traps you on the search results
             if (isSearching)
             {
@@ -5906,7 +5909,7 @@ exit 0";
 
         public static void UpdateSearch()
         {
-            if (imGuiMenu)
+            if (imGuiMenu || xboxGuideMenu)
                 return;
 
             Transform searchBar = canvas.transform.Find("Main/ModuleTab/Search");

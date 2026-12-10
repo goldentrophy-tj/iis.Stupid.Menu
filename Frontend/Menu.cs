@@ -69,11 +69,11 @@ namespace iiMenu.Frontend
 
             if (clickGUI)
             {
-                menu = imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
+                menu = xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
                 menuLayout = null;
                 menu.transform.localScale *= (menuScale * (scaleWithPlayer ? References.Player.scale : 1f));
 
-                if (!imGuiMenu)
+                if (!imGuiMenu && !xboxGuideMenu)
                     Modules.Categories.Settings.InitializeClickGUI();
 
                 RecenterMenu();
@@ -1637,6 +1637,45 @@ namespace iiMenu.Frontend
             return label;
         }
 
+        private static void AddQuickAvatar(float y, float z, float size)
+        {
+            Sprite circle = Libraries.Interface.ProfilePicture.Circle;
+
+            Image ring = new GameObject("QuickAvatarRing").AddComponent<Image>();
+            ring.transform.SetParent(canvasObj.transform, false);
+            ring.sprite = circle;
+            ring.color = new Color32(38, 86, 95, 255);
+            PlaceQuickImage(ring.rectTransform, y, z, size * 1.1f);
+
+            Image mask = new GameObject("QuickAvatar").AddComponent<Image>();
+            mask.transform.SetParent(canvasObj.transform, false);
+            mask.sprite = circle;
+            PlaceQuickImage(mask.rectTransform, y, z, size);
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+
+            RawImage picture = new GameObject("QuickAvatarPicture").AddComponent<RawImage>();
+            picture.transform.SetParent(mask.transform, false);
+            picture.texture = Libraries.Interface.ProfilePicture.Texture;
+            picture.rectTransform.anchorMin = Vector2.zero;
+            picture.rectTransform.anchorMax = Vector2.one;
+            picture.rectTransform.offsetMin = Vector2.zero;
+            picture.rectTransform.offsetMax = Vector2.zero;
+
+            if (hideTextOnCamera)
+            {
+                ring.gameObject.layer = 19;
+                mask.gameObject.layer = 19;
+                picture.gameObject.layer = 19;
+            }
+        }
+
+        private static void PlaceQuickImage(RectTransform rect, float y, float z, float size)
+        {
+            rect.sizeDelta = new Vector2(size, size);
+            rect.localPosition = new Vector3(0.064f, y * 0.3f, z / 2.6f);
+            rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
+        }
+
         public static void AddQuickUI()
         {
             const float wingWidth = 0.62f;
@@ -1646,11 +1685,17 @@ namespace iiMenu.Frontend
             float boardHalf = board.localScale.y / 2f;
             float top = board.localPosition.z + board.localScale.z / 2f;
 
-            AddQuickPanel(0.56f, 0f, top - 0.045f, boardHalf * 2f - 0.06f, 0.075f, QuickDark);
+            AddQuickPanel(0.56f, 0f, top - 0.05f, boardHalf * 2f - 0.06f, 0.09f, QuickDark);
             string nick = Photon.Pun.PhotonNetwork.NickName;
-            AddQuickText($"<color=#3ddc84>Online</color>  {(string.IsNullOrEmpty(nick) ? "Player" : nick)}", boardHalf * 0.55f, top - 0.045f, boardHalf * 0.8f, TextAlignmentOptions.Left, 1, 0.012f);
-            quickClock = AddQuickText(DateTime.Now.ToString("h:mm"), 0f, top - 0.045f, boardHalf * 0.5f, TextAlignmentOptions.Center, 1, 0.02f);
-            AddQuickText($"v{PluginInfo.Version}", -boardHalf * 0.6f, top - 0.045f, boardHalf * 0.5f, TextAlignmentOptions.Right, 0, 0.012f);
+            float avatarY = boardHalf - 0.09f;
+            AddQuickAvatar(avatarY, top - 0.05f, 0.028f);
+            float textEdge = avatarY - 0.06f;
+            float textCenter = (textEdge + 0.03f) / 2f;
+            float textWidth = textEdge - 0.03f;
+            AddQuickText(string.IsNullOrEmpty(nick) ? "Player" : nick, textCenter, top - 0.035f, textWidth, TextAlignmentOptions.Left, 1, 0.018f);
+            AddQuickText("<color=#3ddc84>Online</color>", textCenter, top - 0.07f, textWidth, TextAlignmentOptions.Left, 1, 0.012f);
+            quickClock = AddQuickText(DateTime.Now.ToString("h:mm"), -0.12f, top - 0.05f, 0.24f, TextAlignmentOptions.Center, 1, 0.02f);
+            AddQuickText($"v{PluginInfo.Version}", -0.38f, top - 0.05f, 0.15f, TextAlignmentOptions.Right, 0, 0.012f);
 
             string category = Manager.CurrentCategoryName;
             AddQuickText(category == "Main" ? "Launch Pad" : category, boardHalf * 0.2f, top - 0.135f, boardHalf * 1.5f, TextAlignmentOptions.Left, 0, 0.03f);
