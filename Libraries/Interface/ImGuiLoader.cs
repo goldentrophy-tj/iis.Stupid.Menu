@@ -125,7 +125,13 @@ namespace iiMenu.Libraries.Interface
                 {
                     managedAssembly = Assembly.LoadFrom(ManagedPath);
                     AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>
-                        new AssemblyName(args.Name).Name == "ImGui.NET" ? managedAssembly : null;
+                    {
+                        string requested = new AssemblyName(args.Name).Name;
+                        if (requested == "ImGui.NET")
+                            return managedAssembly;
+
+                        return requested == "System.Numerics.Vectors" ? Assembly.Load("System.Numerics") : null;
+                    };
                 }
 
                 if (LoadLibraryW(NativePath) == IntPtr.Zero)

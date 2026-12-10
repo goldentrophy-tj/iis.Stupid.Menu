@@ -113,6 +113,22 @@ namespace iiMenu.Frontend.Classes
                 onCycle?.Invoke(positive);
             };
 
+            button.getSlider = () =>
+            {
+                var names = getNames();
+                return names == null || names.Length == 0 ? (0, 0, 0) : (0, names.Length - 1, CurrentIndex(names));
+            };
+
+            button.setSlider = index =>
+            {
+                var names = getNames();
+                if (names == null || names.Length == 0) return;
+
+                button.value = names[Mathf.Clamp(index, 0, names.Length - 1)];
+                button.onValueChanged();
+                Preferences.SaveButton(button);
+            };
+
             RefreshLabel();
 
             return button;
@@ -180,6 +196,15 @@ namespace iiMenu.Frontend.Classes
                 button.onValueChanged();
                 Preferences.SaveButton(button);
                 onCycle?.Invoke(positive);
+            };
+
+            button.getSlider = () => (min, max, Mathf.Clamp(button.GetValue<int>(), min, max));
+
+            button.setSlider = value =>
+            {
+                button.value = Mathf.Clamp(value, min, max);
+                button.onValueChanged();
+                Preferences.SaveButton(button);
             };
 
             RefreshLabel();

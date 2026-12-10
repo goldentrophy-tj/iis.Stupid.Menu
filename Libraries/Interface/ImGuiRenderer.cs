@@ -50,6 +50,14 @@ namespace iiMenu.Libraries.Interface
         [StructLayout(LayoutKind.Sequential)]
         private struct Vertex
         {
+            public float x, y, z;
+            public uint color;
+            public float u, v;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ImVertex
+        {
             public float x, y, u, v;
             public uint color;
         }
@@ -93,7 +101,8 @@ namespace iiMenu.Libraries.Interface
 
         private void OnDestroy()
         {
-            ImGui.GetIO().AddMouseButtonEvent(0, false);
+            if (ImGui.GetCurrentContext() != IntPtr.Zero)
+                ImGui.GetIO().AddMouseButtonEvent(0, false);
 
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
@@ -111,8 +120,11 @@ namespace iiMenu.Libraries.Interface
 
         private static void EnsureContext()
         {
-            if (contextCreated)
+            if (contextCreated && ImGui.GetCurrentContext() != IntPtr.Zero)
                 return;
+
+            if (fontTexture != null)
+                Destroy(fontTexture);
 
             ImGui.SetCurrentContext(ImGui.CreateContext());
             ImGuiIOPtr io = ImGui.GetIO();
@@ -124,7 +136,7 @@ namespace iiMenu.Libraries.Interface
             }
 
             io.MouseDrawCursor = true;
-            io.FontGlobalScale = 1.5f;
+            io.FontGlobalScale = 1.3f;
             io.Fonts.AddFontDefault();
 
             io.Fonts.GetTexDataAsRGBA32(out IntPtr pixels, out int width, out int height, out int bytesPerPixel);
@@ -162,6 +174,10 @@ namespace iiMenu.Libraries.Interface
 
         private void Update()
         {
+            EnsureContext();
+            if (drawMaterial.mainTexture != fontTexture)
+                drawMaterial.mainTexture = fontTexture;
+
             ReadInput();
             ApplyTheme();
 
@@ -280,6 +296,10 @@ namespace iiMenu.Libraries.Interface
             style.WindowBorderSize = 1f;
             style.FrameBorderSize = 0f;
             style.WindowTitleAlign = new Vec2(0f, 0.5f);
+            style.FramePadding = new Vec2(7f, 4f);
+            style.ItemSpacing = new Vec2(6f, 4f);
+            style.WindowPadding = new Vec2(8f, 8f);
+            style.GrabMinSize = 18f;
 
             style.Colors[(int)ImGuiCol.Text] = ToVec(text);
             style.Colors[(int)ImGuiCol.TextDisabled] = ToVec(text * 0.6f);
@@ -329,27 +349,45 @@ namespace iiMenu.Libraries.Interface
                 Modules.Categories.Settings.Search();
             ImGui.Separator();
 
-            Vec2 area = ImGui.GetContentRegionAvail();
+            DrawTabs();
+            ImGui.Separator();
 
-            ImGui.BeginChild("categories", new Vec2(area.X * 0.22f, 0f), ImGuiChildFlags.Borders);
-            DrawCategory("Enabled Mods");
-            foreach (string category in Manager.modules.Keys.Where(key => key != "Main"))
-                DrawCategory(category);
-            ImGui.EndChild();
-
-            ImGui.SameLine();
-
-            ImGui.BeginChild("modules", Vec2.Zero, ImGuiChildFlags.Borders);
+            ImGui.BeginChild("modules", Vec2.Zero, ImGuiChildFlags.None);
             DrawModules();
             ImGui.EndChild();
 
             ImGui.End();
         }
 
-        private static void DrawCategory(string category)
+        private static void DrawTabs()
         {
-            if (ImGui.Selectable(category, selectedCategory == category))
-                selectedCategory = category;
+            Color on = buttonColors[1].GetCurrentColor();
+            Color off = buttonColors[0].GetCurrentColor();
+
+            float right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+            bool first = true;
+
+            foreach (Module mainButton in Manager.modules["Main"])
+            {
+                if (mainButton == null || !(mainButton.name == "Enabled Mods" || Manager.modules.ContainsKey(mainButton.name)))
+                    continue;
+
+                string name = mainButton.name;
+                float width = ImGui.CalcTextSize(name).X + ImGui.GetStyle().FramePadding.X * 2f;
+
+                if (!first)
+                {
+                    if (ImGui.GetCursorScreenPos().X + ImGui.GetStyle().ItemSpacing.X + width < right)
+                        ImGui.SameLine();
+                }
+                first = false;
+
+                bool selected = selectedCategory == name;
+                ImGui.PushStyleColor(ImGuiCol.Button, ToVec(selected ? on : Darken(off, 0.55f)));
+                if (ImGui.Button(name))
+                    selectedCategory = name;
+                ImGui.PopStyleColor();
+            }
         }
 
         private static IEnumerable<Module> CurrentModules()
@@ -368,9 +406,17 @@ namespace iiMenu.Libraries.Interface
 
         private static void DrawModules()
         {
+            Color off = buttonColors[0].GetCurrentColor();
+            Color on = buttonColors[1].GetCurrentColor();
+
+            if (!ImGui.BeginTable("modules_table", 2))
+                return;
+
             foreach (Module module in CurrentModules())
             {
                 string label = Clean(module.RenderName);
+
+                ImGui.TableNextColumn();
 
                 if (module.label)
                 {
@@ -379,21 +425,43 @@ namespace iiMenu.Libraries.Interface
                 }
 
                 ImGui.PushID(module.name);
+                ImGui.SetNextItemWidth(-1f);
 
-                if (module.isTogglable)
+                if (module.incremental && module.getSlider != null)
                 {
-                    bool enabled = module.enabled;
-                    if (ImGui.Checkbox(label, ref enabled))
-                        Manager.Toggle(module.name, true, true);
+                    var (min, max, current) = module.getSlider();
+                    if (max > min)
+                    {
+                        if (ImGui.SliderInt("##slider", ref current, min, max, label.Replace("%", "%%")))
+                            module.setSlider(current);
+                    }
+                    else
+                        ImGui.TextDisabled(label);
                 }
-                else if (ImGui.Button(label))
+                else if (module.isTogglable)
+                {
+                    ImGui.PushStyleColor(ImGuiCol.Button, ToVec(module.enabled ? on : Darken(off, 0.8f)));
+                    if (ImGui.Button(label, new Vec2(-1f, 0f)))
+                        Manager.Toggle(module.name, true, true);
+                    ImGui.PopStyleColor();
+                }
+                else if (ImGui.Button(label, new Vec2(-1f, 0f)))
+                {
+                    string previousCategory = Manager.CurrentCategoryName;
                     Manager.Toggle(module.name, true, true);
+
+                    string openedCategory = Manager.CurrentCategoryName;
+                    if ((openedCategory != previousCategory || openedCategory == module.name) && (openedCategory == "Enabled Mods" || Manager.modules.ContainsKey(openedCategory)))
+                        selectedCategory = openedCategory;
+                }
 
                 if (ImGui.IsItemHovered() && !string.IsNullOrEmpty(module.toolTip))
                     ImGui.SetTooltip(Clean(module.toolTip));
 
                 ImGui.PopID();
             }
+
+            ImGui.EndTable();
         }
 
         private void RenderDrawData(ImDrawDataPtr drawData)
@@ -402,7 +470,7 @@ namespace iiMenu.Libraries.Interface
             commands.SetRenderTarget(target);
             commands.ClearRenderTarget(true, true, Color.clear);
 
-            Matrix4x4 projection = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(0f, TextureWidth, TextureHeight, 0f, -1f, 1f), true);
+            Matrix4x4 projection = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(0f, TextureWidth, TextureHeight, 0f, -1f, 1f), false);
             commands.SetViewProjectionMatrices(Matrix4x4.identity, projection);
 
             for (int list = 0; list < drawData.CmdListsCount; list++)
@@ -441,9 +509,9 @@ namespace iiMenu.Libraries.Interface
             if (indices.Length < indexCount)
                 indices = new ushort[indexCount * 2];
 
-            Vertex* source = (Vertex*)drawList.VtxBuffer.Data;
+            ImVertex* source = (ImVertex*)drawList.VtxBuffer.Data;
             for (int i = 0; i < vertexCount; i++)
-                vertices[i] = source[i];
+                vertices[i] = new Vertex { x = source[i].x, y = source[i].y, color = source[i].color, u = source[i].u, v = source[i].v };
 
             ushort* indexSource = (ushort*)drawList.IdxBuffer.Data;
             for (int i = 0; i < indexCount; i++)
@@ -451,9 +519,9 @@ namespace iiMenu.Libraries.Interface
 
             mesh.Clear();
             mesh.SetVertexBufferParams(vertexCount,
-                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 2),
-                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
-                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4));
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2));
             mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds);
 
             mesh.SetIndexBufferParams(indexCount, IndexFormat.UInt16);

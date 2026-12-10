@@ -89,6 +89,8 @@ namespace iiMenu.Modules
 
         public Action onValueChanged;
         public Action<bool> cycleValue;
+        public Func<(int min, int max, int value)> getSlider;
+        public Action<int> setSlider;
 
         public bool excludeFromSave;
 
