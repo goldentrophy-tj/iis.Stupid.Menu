@@ -109,6 +109,9 @@ namespace iiMenu.Libraries.Interface
             if (Manager.GetIndex("Xbox Guide Menu").enabled)
                 Manager.Toggle("Xbox Guide Menu");
 
+            if (Manager.GetIndex("Dropdown Menu").enabled)
+                Manager.Toggle("Dropdown Menu");
+
             imGuiMenu = true;
             clickGUI = true;
             Frontend.Core.ReloadMenu();

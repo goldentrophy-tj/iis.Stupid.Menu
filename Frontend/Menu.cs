@@ -69,11 +69,11 @@ namespace iiMenu.Frontend
 
             if (clickGUI)
             {
-                menu = xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
+                menu = dropdownMenu ? Libraries.Interface.DropdownMenu.CreateMenuObject() : xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
                 menuLayout = null;
                 menu.transform.localScale *= (menuScale * (scaleWithPlayer ? References.Player.scale : 1f));
 
-                if (!imGuiMenu && !xboxGuideMenu)
+                if (!imGuiMenu && !xboxGuideMenu && !dropdownMenu)
                     Modules.Categories.Settings.InitializeClickGUI();
 
                 RecenterMenu();

@@ -108,6 +108,9 @@ namespace iiMenu.Libraries.Interface
             if (Manager.GetIndex("Click GUI")?.enabled == true)
                 Manager.Toggle("Click GUI");
 
+            if (Manager.GetIndex("Dropdown Menu")?.enabled == true)
+                Manager.Toggle("Dropdown Menu");
+
             xboxGuideMenu = true;
             clickGUI = true;
             Frontend.Core.ReloadMenu();
@@ -117,7 +120,7 @@ namespace iiMenu.Libraries.Interface
         {
             xboxGuideMenu = false;
 
-            if (Manager.GetIndex("Click GUI")?.enabled != true && !imGuiMenu)
+            if (Manager.GetIndex("Click GUI")?.enabled != true && !imGuiMenu && !dropdownMenu)
                 clickGUI = false;
 
             Frontend.Core.ReloadMenu();
