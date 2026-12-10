@@ -27,6 +27,7 @@ using iiMenu.Libraries.Controls;
 using iiMenu.Modules;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -34,6 +35,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.XR;
+using Valve.Newtonsoft.Json;
 using static iiMenu.Frontend.Settings;
 
 namespace iiMenu.Libraries.Interface
@@ -181,9 +183,74 @@ namespace iiMenu.Libraries.Interface
             HeaderTexture.Apply();
         }
 
+        private static string SavePath => Path.Combine(PluginInfo.BaseDirectory, "iiMenu_Dropdown.json");
+
+        private class SavedWindow
+        {
+            public string category;
+            public float x;
+            public float y;
+            public bool collapsed;
+            public bool child;
+            public int first;
+        }
+
+        private class SavedLayout
+        {
+            public float panX;
+            public float panY;
+            public List<SavedWindow> windows = new List<SavedWindow>();
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                SavedLayout layout = new SavedLayout
+                {
+                    panX = pan.x,
+                    panY = pan.y,
+                    windows = states.Select(state => new SavedWindow { category = state.category, x = state.position.x, y = state.position.y, collapsed = state.collapsed, child = state.child, first = state.first }).ToList()
+                };
+
+                File.WriteAllText(SavePath, JsonConvert.SerializeObject(layout, Formatting.Indented));
+            }
+            catch (Exception exception) { Logs.Debug(exception); }
+        }
+
+        private static bool Load()
+        {
+            try
+            {
+                if (!File.Exists(SavePath))
+                    return false;
+
+                SavedLayout layout = JsonConvert.DeserializeObject<SavedLayout>(File.ReadAllText(SavePath));
+                if (layout?.windows == null)
+                    return false;
+
+                List<State> loaded = layout.windows
+                    .Where(window => window.category != null && (Manager.modules.ContainsKey(window.category) || window.category == "Favorite Mods" || window.category == "Enabled Mods"))
+                    .Select(window => new State { category = window.category, position = new Vector2(window.x, window.y), collapsed = window.collapsed, child = window.child, first = window.first })
+                    .ToList();
+
+                if (loaded.Count == 0)
+                    return false;
+
+                pan = new Vector2(layout.panX, layout.panY);
+                states = loaded;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Logs.Debug(exception);
+                return false;
+            }
+        }
+
         private static void EnsureStates()
         {
-            if (states != null)
+            if (states != null || Load())
                 return;
 
             states = new List<State>();
@@ -259,6 +326,8 @@ namespace iiMenu.Libraries.Interface
 
         private void OnDestroy()
         {
+            Save();
+
             if (!XRSettings.isDeviceActive)
             {
                 Cursor.lockState = previousLock;
@@ -518,6 +587,7 @@ namespace iiMenu.Libraries.Interface
                             Sounds.Play(Sounds.DefaultSounds["Button"]);
                             hit.click?.Invoke();
                             nextCheck = 0f;
+                            Save();
                         }
 
                         break;
@@ -529,6 +599,9 @@ namespace iiMenu.Libraries.Interface
 
             if (!held)
             {
+                if (dragging != null || panning)
+                    Save();
+
                 dragging = null;
                 panning = false;
             }
