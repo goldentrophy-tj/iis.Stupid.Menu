@@ -208,7 +208,7 @@ namespace iiMenu.Frontend
         public static bool imGuiMenu;
         public static string templateMenuName;
         public static int templateQuirks;
-        public const int QuirkHeart = 1, QuirkSearchBar = 2, QuirkSideDisconnect = 4, QuirkSideIcons = 8, QuirkLeave = 16, QuirkSideHome = 32, QuirkIconRow = 64, QuirkBlueDisconnect = 128, QuirkGradientBrackets = 256, QuirkSearchTop = 512, QuirkCenterDisconnect = 1024, QuirkJokerTabs = 2048, QuirkBottomHome = 4096, QuirkTitleFade = 8192, QuirkDisconnectRow2 = 16384, QuirkLeftRows = 32768, QuirkNarrowDisconnect = 65536;
+        public const int QuirkHeart = 1, QuirkSearchBar = 2, QuirkSideDisconnect = 4, QuirkSideIcons = 8, QuirkLeave = 16, QuirkSideHome = 32, QuirkIconRow = 64, QuirkBlueDisconnect = 128, QuirkGradientBrackets = 256, QuirkSearchTop = 512, QuirkCenterDisconnect = 1024, QuirkJokerTabs = 2048, QuirkBottomHome = 4096, QuirkTitleFade = 8192, QuirkDisconnectRow2 = 16384, QuirkLeftRows = 32768, QuirkNarrowDisconnect = 65536, QuirkQuickUI = 131072;
         public static string templateSubtitle;
         public static UnityEngine.GradientColorKey[] templateTitleGradient;
         public static iiMenu.Frontend.Colors.ExtGradient templatePageColor;

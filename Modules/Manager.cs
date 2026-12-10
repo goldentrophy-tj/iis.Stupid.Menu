@@ -392,6 +392,8 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Menu Sound Settings", method =() => CurrentCategoryName = "Menu Settings", isTogglable = false, toolTip = "Returns you back to the menu settings.", legal = true },
                 new Module { name = "Dynamic Sounds", enableMethod =() => dynamicSounds = true, disableMethod =() => dynamicSounds = false, toolTip = "Adds more sounds to the menu, giving you a better sense of control.", legal = true},
                 new Module { name = "Exclusive Page Sounds", enableMethod =() => exclusivePageSounds = true, disableMethod =() => exclusivePageSounds = false, toolTip = "Makes the sound that joystick menu makes when switching pages using the menu.", legal = true},
+                ButtonHelper.Create("Change Open Sound", () => Sounds.OpenCloseStyles, 0, Modules.Categories.Settings.ApplyOpenSound, "Changes the sound that plays when the menu opens with Dynamic Sounds on.", legal: true, onCycle: _ => Sounds.Play(Sounds.DefaultSounds["Open"], global: true, vibrate: false)),
+                ButtonHelper.Create("Change Close Sound", () => Sounds.OpenCloseStyles, 0, Modules.Categories.Settings.ApplyCloseSound, "Changes the sound that plays when the menu closes with Dynamic Sounds on.", legal: true, onCycle: _ => Sounds.Play(Sounds.DefaultSounds["Close"], global: true, vibrate: false)),
                 new Module { name = "Global Dynamic Sounds", toolTip = "Plays the dynamic sounds through your microphone.", legal = true},
                 ButtonHelper.Create("Change Narration Voice", () => Modules.Categories.Settings.NarratorNames, narratorIndex, Modules.Categories.Settings.ApplyNarrationVoice, "Changes the voice of the narrator.", legal: true),
                 ButtonHelper.Create("Change Button Sound", () => Sounds.SoundList["Buttons"].Keys.ToArray(), 0, v => Modules.Categories.Settings.ApplyButtonSound(Sounds.SoundList["Buttons"].Keys.ToArray()[v]), toolTip: "Changes the button click sound.", legal: true,
@@ -842,6 +844,11 @@ namespace iiMenu.Modules
                 new Module { name = "FPS Spoof", enableMethod =() => PlayerStats.SpoofFPS = true, disableMethod =() => PlayerStats.SpoofFPS = false, toolTip = "Makes your FPS appear different for other players.", settings = "Change FPS Spoof Value"},
                 new Module { name = "Target FPS Spoof", enableMethod =() => PlayerStats.SpoofTargetFPS = true, disableMethod =() => PlayerStats.SpoofTargetFPS = false, toolTip = "Makes your FPS appear different for other players.", settings = "Change Target FPS Spoof Value"},
                 new Module { name = "Ping Spoof", enableMethod = Safety.PingSpoof, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes your ping appear different for other players.", settings = "Change Ping Spoof Value"},
+
+                new Module { name = "FPS Spaz", enableMethod =() => PlayerStats.SpazFPS = true, disableMethod =() => PlayerStats.SpazFPS = false, toolTip = "Randomizes your FPS between the lowest and highest possible values for other players."},
+                new Module { name = "Target FPS Spaz", enableMethod =() => PlayerStats.SpazTargetFPS = true, disableMethod =() => PlayerStats.SpazTargetFPS = false, toolTip = "Randomizes your target FPS between the lowest and highest possible values for other players."},
+                new Module { name = "Ping Spaz", enableMethod =() => PlayerStats.SpazPing = true, disableMethod =() => PlayerStats.SpazPing = false, toolTip = "Randomizes your ping between the lowest and highest possible values for other players."},
+                new Module { name = "System Properties Spaz", aliases = new[] { "System Flags Spaz" }, enableMethod =() => PlayerStats.SpazSystemProperties = true, disableMethod =() => PlayerStats.SpazSystemProperties = false, toolTip = "Randomizes the system property flags (GPU level, headlock, phase sync and so on) shown in your player stats."},
 
                 new Module { name = "Name Spoof", method = Safety.NameSpoof, toolTip = "Changes your name on the leaderboard to something random, but not on your rig."},
                 new Module { name = "Color Spoof", method = Safety.ColorSpoof, toolTip = "Makes your color appear different to every player."},
@@ -4021,6 +4028,18 @@ namespace iiMenu.Modules
                             pageNumber = LastPage;
                         break;
                     }
+                case "QuickCategoriesUp":
+                    Frontend.Menu.quickCategoryOffset = Mathf.Max(0, Frontend.Menu.quickCategoryOffset - 6);
+                    break;
+                case "QuickCategoriesDown":
+                    Frontend.Menu.quickCategoryOffset += 6;
+                    break;
+                case "QuickPlayersUp":
+                    Frontend.Menu.quickPlayerOffset = Mathf.Max(0, Frontend.Menu.quickPlayerOffset - 6);
+                    break;
+                case "QuickPlayersDown":
+                    Frontend.Menu.quickPlayerOffset += 6;
+                    break;
                 case "NextPage":
                     {
                         if (dynamicAnimations)

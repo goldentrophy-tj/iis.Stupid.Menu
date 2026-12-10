@@ -119,7 +119,11 @@ namespace iiMenu.Libraries.Audio
                 { "GMod Undo", "Audio/Menu/Buttons/undo.ogg" },
                 { "Half Life", "Audio/Menu/Buttons/hl1.ogg" },
                 { "Mine", "Audio/Menu/Buttons/mine.ogg" },
-                { "Sensation", "Audio/Menu/Buttons/sensation.ogg" }
+                { "Sensation", "Audio/Menu/Buttons/sensation.ogg" },
+                { "Minimal", "Audio/Menu/Buttons/minimalPress.ogg" },
+                { "Vivid", "Audio/Menu/Buttons/vividclick.ogg" },
+                { "Wii", "Audio/Menu/Buttons/Wii.ogg" },
+                { "Hamburbur", "Audio/Menu/Buttons/HardClick.ogg" }
             },
 
             ["Menu"] = new Dictionary<string, object>
@@ -130,6 +134,10 @@ namespace iiMenu.Libraries.Audio
                 { "Down", "Audio/Menu/down.ogg" },
                 { "Open", "Audio/Menu/open.ogg" },
                 { "Close", "Audio/Menu/close.ogg" },
+                { "Open Minimal", "Audio/Menu/minimalOpen.ogg" },
+                { "Close Minimal", "Audio/Menu/minimalClose.ogg" },
+                { "Open Untitled", "Audio/Menu/UntitledOpen.ogg" },
+                { "Close Untitled", "Audio/Menu/UntitledClose.ogg" },
                 { "Select", "Audio/Menu/Buttons/click.ogg" },
                 { "Achievement", "Audio/Menu/achievement.ogg" },
                 { "Admin", "Audio/Menu/admin.ogg" },
@@ -166,6 +174,10 @@ namespace iiMenu.Libraries.Audio
                 { "GMod Error", "Audio/Menu/Notifications/gmod-error.ogg" }
             }
         };
+
+        public static readonly string[] OpenCloseStyles = { "Default", "Minimal", "Untitled" };
+
+        public static string OpenCloseKey(string baseName, string style) => style == "Default" ? baseName : baseName + " " + style;
 
         public static Dictionary<string, string> DefaultSounds = new Dictionary<string, string>
         {

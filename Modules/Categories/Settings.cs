@@ -2599,6 +2599,7 @@ namespace iiMenu.Modules.Categories
             FullTheme("Morphine", new Color32(8, 8, 9, 255), null, new Color32(24, 24, 26, 255), new Color32(58, 58, 70, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Juul", new Color32(167, 208, 210, 255), new Color32(255, 119, 251, 255), new Color32(87, 87, 87, 153), new Color32(87, 87, 87, 210), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Elixir", new Color32(16, 0, 41, 255), null, new Color32(34, 12, 80, 255), new Color32(125, 86, 253, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Quick UI", new Color32(14, 20, 26, 255), null, new Color32(20, 52, 58, 255), new Color32(0, 150, 168, 255), new Color32(92, 214, 230, 255), new Color32(255, 255, 255, 255), new Color32(92, 214, 230, 255)),
             FullTheme("Cats", new Color32(0, 0, 0, 255), null, new Color32(107, 74, 88, 255), new Color32(249, 163, 199, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Silliness",new Color32(17, 0, 7, 255), null, new Color32(253, 0, 77, 255), new Color32(255, 80, 120, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             FullTheme("SPM", new Color32(26, 11, 44, 255), null, new Color32(186, 103, 253, 255), new Color32(225, 160, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
@@ -3280,6 +3281,12 @@ namespace iiMenu.Modules.Categories
 
         public static void PlayersTab()
         {
+            RefreshPlayerButtons();
+            Manager.CurrentCategoryName = "Players";
+        }
+
+        public static void RefreshPlayerButtons()
+        {
             List<Module> buttons = new List<Module> {
                 new Module {
                     name = "Exit Players",
@@ -3321,7 +3328,6 @@ namespace iiMenu.Modules.Categories
             }
 
             Manager.modules["Players"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Players";
         }
 
         public static void NavigatePlayer(NetPlayer player)
@@ -4155,7 +4161,7 @@ exit 0";
         public static readonly string[] MenuTemplateNames = {
             "Default", "Goldentrophy", "Genesis", "Rexon", "Gold", "Cyclone", "Banana", "Hamburbur", "Dark",
             "Spectral", "Wyvern", "Old Wyvern", "Atlas", "Orbit", "NXO", "AZ", "Joker", "Solstice", "Untitled", "Old Untitled",
-            "Hamburbur Original", "Hamburbur Hansolo", "Destiny", "Untitled UI", "Zloth's Simple Menu", "Gorilla Buddies", "Nugget Pad", "NXO Remastered", "Xyfer", "Simplicity", "Clickbait", "Sakura", "Phantom", "Bark Menu", "Illusion", "Vivid", "Vivid V2", "Morphine", "Juul", "Elixir", "Silliness", "SPM", "Hyperion", "Cats"
+            "Hamburbur Original", "Hamburbur Hansolo", "Destiny", "Untitled UI", "Zloth's Simple Menu", "Gorilla Buddies", "Nugget Pad", "NXO Remastered", "Xyfer", "Simplicity", "Clickbait", "Sakura", "Phantom", "Bark Menu", "Illusion", "Vivid", "Vivid V2", "Morphine", "Juul", "Elixir", "Silliness", "SPM", "Hyperion", "Cats", "Quick UI"
         };
 
         private static readonly (string name, object value)[] MenuTemplateBase = {
@@ -4217,6 +4223,7 @@ exit 0";
                 case "Elixir": return new (string, object)[] { ("Change Menu Theme", "Elixir"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Elixir"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
                 case "Silliness": return new (string, object)[] { ("Change Menu Theme", "Silliness"), ("Change Page Type", 7), ("Change Page Size", 7), ("@TitleGradient", "fd004d"), ("@OutlineBackground", "fd004d"), ("@OutlineButtons", "110007"), ("@Name", "silliness"), ("Change Font Type", 4), ("Change Font Style Type", 1), ("Outline Menu", true), ("Round Menu", true) };
                 case "Cats": return new (string, object)[] { ("Change Menu Theme", "Cats"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 10), ("@TitleGradient", "f9a3c7"), ("@OutlineBackground", "f9a3c7"), ("@OutlineButtons", "6b4a58"), ("@Name", "cats | Mods"), ("Change Font Type", 4), ("Change Font Style Type", 0), ("Outline Menu", true), ("Disable FPS Counter", true), ("Disable Page Number", true), ("Home Button", true) };
+                case "Quick UI": return new (string, object)[] { ("Change Menu Theme", "Quick UI"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "26565f"), ("@OutlineButtons", "26565f"), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", false), ("Disable Search Button", true), ("Disable FPS Counter", true), ("@Quirks", 131072), ("@TitleGradient", "5ad2e6"), ("@Name", "Quick Menu"), ("Change Font Type", 21), ("Change Font Style Type", 0) };
                 case "SPM": return new (string, object)[] { ("Change Menu Theme", "SPM"), ("Round Menu", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Name", "SPMidnight"), ("Change Font Type", 17), ("Change Font Style Type", 0) };
                 case "Hyperion": return new (string, object)[] { ("Change Menu Theme", "Hyperion"), ("Outline Menu", true), ("Change Outline Color", "Grey"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 7), ("@Name", "Hyperion"), ("Change Font Type", 20), ("Change Font Style Type", 0), ("@Backdrop", "ThemeShape_CutCorner") };
                 default: return new (string, object)[0];
@@ -4836,6 +4843,20 @@ exit 0";
         public static void ApplyMenuOutlineAmount(int tenths) => menuOutlineAmount = tenths / 10f;
         public static void ApplyTextOutlineAmount(int tenths) => textOutlineAmount = tenths / 10f;
         public static void ApplyAnimationType(int index) => animationType = index;
+
+        public static void ApplyOpenSound(int index)
+        {
+            string style = Sounds.OpenCloseStyles[index];
+            Sounds.DefaultSounds["Open"] = Sounds.OpenCloseKey("Open", style);
+            Manager.GetIndex("Change Open Sound").displayName = $"Change Open Sound {Bracket("green", style)}";
+        }
+
+        public static void ApplyCloseSound(int index)
+        {
+            string style = Sounds.OpenCloseStyles[index];
+            Sounds.DefaultSounds["Close"] = Sounds.OpenCloseKey("Close", style);
+            Manager.GetIndex("Change Close Sound").displayName = $"Change Close Sound {Bracket("green", style)}";
+        }
 
         public static void ApplyNotificationSound(string soundName)
         {

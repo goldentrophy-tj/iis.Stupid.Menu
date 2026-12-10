@@ -30,9 +30,27 @@ namespace iiMenu.Patches.Interface
         public static bool SpoofTargetFPS;
         public static short FPS = 90;
         public static short TargetFPS = 90;
+        public static bool SpazFPS;
+        public static bool SpazTargetFPS;
+        public static bool SpazPing;
+        public static bool SpazSystemProperties;
 
         public static bool Prefix()
         {
+            if (SpazFPS || SpazTargetFPS || SpazPing || SpazSystemProperties)
+            {
+                if (SpazPing)
+                    GTPlayerStats.Ping = (short)UnityEngine.Random.Range(short.MinValue, short.MaxValue + 1);
+                if (SpazSystemProperties)
+                    GTPlayerStats.SystemPropertiesFlags = (SystemProperties)UnityEngine.Random.Range(0, 0x4000);
+                if (SpazFPS)
+                    GTPlayerStats.FPS = (short)UnityEngine.Random.Range(short.MinValue, short.MaxValue + 1);
+                if (SpazTargetFPS)
+                    GTPlayerStats.TargetFPS = (short)UnityEngine.Random.Range(short.MinValue, short.MaxValue + 1);
+
+                return false;
+            }
+
             if (SpoofFPS || SpoofTargetFPS)
             {
                 if (SpoofFPS)

@@ -682,6 +682,9 @@ namespace iiMenu.Frontend
             if ((templateQuirks & QuirkIconRow) != 0)
                 AddTemplateIconRow();
 
+            if ((templateQuirks & QuirkQuickUI) != 0)
+                AddQuickUI();
+
             if ((templateQuirks & QuirkBottomHome) != 0)
                 AddButton((_pageSize - 1) * ButtonDistance, -1, new Module { name = "Global Return", displayName = "Home", isTogglable = false, legal = true });
 
@@ -1572,6 +1575,88 @@ namespace iiMenu.Frontend
             float sideY = -(menuBackground.transform.localScale.y / 2f + 0.07f);
             for (int i = 0; i < icons.Length; i++)
                 CreateIconButton(icons[i].target, icons[i].icon, new Vector2(sideY, top - 0.045f - i * 0.1f), 0f, new Vector3(0.09f, 0.102f, 0.08f));
+        }
+
+        public static int quickCategoryOffset;
+        public static int quickPlayerOffset;
+
+        public static void AddQuickUI()
+        {
+            const float wingWidth = 0.62f;
+            const float gap = 0.04f;
+
+            Transform board = menuBackground.transform;
+            float boardHalf = board.localScale.y / 2f;
+            float wingCenter = boardHalf + gap + wingWidth / 2f;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject wing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                UnityEngine.Object.Destroy(wing.GetComponent<BoxCollider>());
+                wing.transform.parent = menuLayout;
+                wing.transform.localRotation = Quaternion.identity;
+                wing.transform.localScale = new Vector3(board.localScale.x, wingWidth, board.localScale.z);
+                wing.transform.localPosition = new Vector3(board.localPosition.x, side * wingCenter, board.localPosition.z);
+                wing.AddComponent<ObjectColors>().colors = menuBackgroundColor;
+                FollowMenuSettings(wing, false);
+            }
+
+            List<Module> categories = new List<Module>();
+            foreach (Module main in Manager.modules["Main"])
+                if (main != null && (main.name == "Enabled Mods" || Manager.modules.ContainsKey(main.name)))
+                    categories.Add(main);
+
+            Modules.Categories.Settings.RefreshPlayerButtons();
+            List<Module> players = Manager.modules["Players"].Skip(1).ToList();
+
+            AddQuickWing(-wingCenter, wingWidth, categories, ref quickCategoryOffset, "QuickCategoriesUp", "QuickCategoriesDown", true);
+            AddQuickWing(wingCenter, wingWidth, players, ref quickPlayerOffset, "QuickPlayersUp", "QuickPlayersDown", false);
+
+            bool muted = Manager.GetIndex("Mute Microphone").enabled;
+            float barZ = -0.58f - StretchLength;
+            Vector3 iconScale = new Vector3(0.09f, 0.102f, 0.08f);
+            float edge = boardHalf + gap + wingWidth - 0.05f;
+
+            CreateIconButton("Mute Microphone", muted ? "micoff" : "mic", new Vector2(-edge, barZ), 0f, iconScale, iconColorIndex: muted ? 2 : 1);
+
+            (string target, string icon)[] bar = { ("Global Return", "home"), ("Search", "search"), ("Players", "players"), ("Settings", "settings"), ("Disconnect", "return") };
+            for (int i = 0; i < bar.Length; i++)
+                CreateIconButton(bar[i].target, bar[i].icon, new Vector2((i - (bar.Length - 1) / 2f) * 0.17f, barZ), 0f, iconScale);
+
+            CreateIconButton("Enabled Mods", "star", new Vector2(edge, barZ), 0f, iconScale);
+        }
+
+        private static void AddQuickWing(float columnY, float wingWidth, List<Module> items, ref int offset, string upName, string downName, bool highlightCurrent)
+        {
+            int rows = Mathf.Max(1, _pageSize - 1);
+            bool scrolls = items.Count > rows;
+            if (scrolls)
+                rows--;
+
+            offset = Mathf.Clamp(offset, 0, Mathf.Max(0, items.Count - rows));
+
+            float baseWidth = thinMenu ? 0.9f : 1.3f;
+            float fullWidth = (wingWidth - 0.08f) / (baseWidth * templateMenuWidth);
+
+            templateButtonWidth = fullWidth;
+            for (int i = 0; i < rows && offset + i < items.Count; i++)
+            {
+                Module item = items[offset + i];
+                templateButtonColor = highlightCurrent && item.name == Manager.CurrentCategoryName ? buttonColors[1] : null;
+                AddButton(i * ButtonDistance, -1, item, columnY);
+            }
+            templateButtonColor = null;
+
+            if (scrolls)
+            {
+                float half = fullWidth * 0.48f;
+                float shift = wingWidth / 4f - 0.02f;
+                templateButtonWidth = half;
+                AddButton(rows * ButtonDistance, -1, new Module { name = upName, displayName = "Up", isTogglable = false, legal = true }, columnY - shift);
+                AddButton(rows * ButtonDistance, -1, new Module { name = downName, displayName = "Down", isTogglable = false, legal = true }, columnY + shift);
+            }
+
+            templateButtonWidth = 1f;
         }
 
         public static void AddTemplateIconRow()
