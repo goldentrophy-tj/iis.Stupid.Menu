@@ -115,24 +115,6 @@
     <Reference Include="Unity.Cinemachine">
       <HintPath>$(ProjectDir)References/Managed/Unity.Cinemachine.dll</HintPath>
     </Reference>
-    <Reference Include="Fusion.Common">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Common.dll</HintPath>
-    </Reference>
-    <Reference Include="Fusion.Log">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Log.dll</HintPath>
-    </Reference>
-    <Reference Include="Fusion.Realtime">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Realtime.dll</HintPath>
-    </Reference>
-    <Reference Include="Fusion.Runtime">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Runtime.dll</HintPath>
-    </Reference>
-    <Reference Include="Fusion.Sockets">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Sockets.dll</HintPath>
-    </Reference>
-    <Reference Include="Fusion.Unity">
-      <HintPath>$(ProjectDir)References/Managed/Fusion.Unity.dll</HintPath>
-    </Reference>
     <Reference Include="geometry3Sharp">
       <HintPath>$(ProjectDir)References/Managed/geometry3Sharp.dll</HintPath>
     </Reference>
@@ -193,9 +175,6 @@
     <Reference Include="MonoMod.Utils">
       <HintPath>$(ProjectDir)References/core/MonoMod.Utils.dll</HintPath>
     </Reference>
-    <Reference Include="NanoSockets">
-      <HintPath>$(ProjectDir)References/Managed/NanoSockets.dll</HintPath>
-    </Reference>
     <Reference Include="NavMeshComponents">
       <HintPath>$(ProjectDir)References/Managed/NavMeshComponents.dll</HintPath>
     </Reference>
@@ -240,9 +219,6 @@
     </Reference>
     <Reference Include="PhotonVoice.API" Publicize="true">
       <HintPath>$(ProjectDir)References/Managed/PhotonVoice.API.dll</HintPath>
-    </Reference>
-    <Reference Include="PhotonVoice.Fusion" Publicize="true">
-      <HintPath>$(ProjectDir)References/Managed/PhotonVoice.Fusion.dll</HintPath>
     </Reference>
     <Reference Include="PhotonVoice.PUN" Publicize="true">
       <HintPath>$(ProjectDir)References/Managed/PhotonVoice.PUN.dll</HintPath>
