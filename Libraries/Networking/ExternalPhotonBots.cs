@@ -130,6 +130,7 @@ namespace iiMenu.Libraries.Networking
         public static void TeleportBotsToMe() => tpSeq++;
 
         private static string lastRoom;
+        private static string lastRegion;
 
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
@@ -224,7 +225,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "16";
+        private const string EngineVersion = "17";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
@@ -387,6 +388,7 @@ namespace iiMenu.Libraries.Networking
             public int mode, radius, orbitSpeed, walkSpeed;
             public string room;
             public string regionName;
+            public string zoneName;
             public int botCount, region;
             public string nickname;
             public int emote, emoteSeq, emoteVolume, micVolume, visualizer, visualizerStrength;
@@ -411,6 +413,7 @@ namespace iiMenu.Libraries.Networking
             public Quaternion[] slotRotations;
             public EngineConfig config;
             public bool hold;
+            public bool joinOnly;
             public bool poseValid;
             public Vector3 bodyPos;
             public Quaternion bodyRot;
@@ -433,7 +436,7 @@ namespace iiMenu.Libraries.Networking
             Vector3 forward = References.HeadCollider.transform.forward;
             forward.y = 0f;
 
-            string room = Room;
+string room = Room;
             string regionName = null;
             bool hold = false;
             if (JoinMyRoom)
@@ -441,18 +444,29 @@ namespace iiMenu.Libraries.Networking
                 if (Photon.Pun.PhotonNetwork.InRoom)
                 {
                     room = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
-                    // The bot must join the same region as us or the identical room name lands in a
-                    // different room instance. CloudRegion comes back like "us/*" (region/zone), so
-                    // send just the region part.
+                    // The bot must join the same region as us or the identical room name lands in
+                    // a different room instance. CloudRegion comes back like "us/*" (region/zone),
+                    // so send just the region part.
                     regionName = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
+                    lastRegion = regionName;
                 }
-                else if (lastRoom != null)
+                else if (lastRoom != null && lastRegion != null)
+                {
+                    // Momentarily out of the room (zone load / between rooms): keep the bots on the
+                    // last known room AND region. Sending the room without its region used to make
+                    // the bot fall back to a default region and CREATE a duplicate room with the
+                    // same name. Region is captured whenever we are actually in a room.
                     room = lastRoom;
+                    regionName = lastRegion;
+                }
                 else
-                    hold = true; // not in a room yet: don't spawn into the placeholder room
+                    hold = true; // no room/region seen yet: don't spawn into the placeholder room
             }
             if (Photon.Pun.PhotonNetwork.InRoom)
+            {
                 lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
+                lastRegion = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
+            }
 
             VRRig rig = References.LocalRig;
             bool poseValid = rig != null;
@@ -493,6 +507,7 @@ namespace iiMenu.Libraries.Networking
                 mode = Mode, radius = Radius, orbitSpeed = OrbitSpeed, walkSpeed = WalkSpeed,
                 room = room,
                 regionName = regionName,
+                zoneName = CurrentZoneName(),
                 botCount = BotCount, region = Region,
                 nickname = nick,
                 emote = emoteIndex, emoteSeq = emoteSeq, emoteVolume = EmoteVolume, micVolume = MicVolume,
@@ -518,6 +533,7 @@ namespace iiMenu.Libraries.Networking
                 slotRotations = BuildRotArray(SlotRotations),
                 config = BuildConfig(),
                 hold = hold,
+                joinOnly = JoinMyRoom,
                 poseValid = poseValid,
                 bodyPos = bodyPos,
                 bodyRot = bodyRot,
@@ -540,6 +556,20 @@ namespace iiMenu.Libraries.Networking
             if (string.IsNullOrEmpty(region)) return region;
             int slash = region.IndexOf('/');
             return slash > 0 ? region.Substring(0, slash) : region;
+        }
+
+        /// <summary>Current active zone name (e.g. "forest", "city"); the bot must authenticate on the
+        /// same zone cluster as us or the identical room name resolves to a different room.</summary>
+        private static string CurrentZoneName()
+        {
+            try
+            {
+                var zm = ZoneManagement.instance;
+                if (zm != null && zm.activeZones != null && zm.activeZones.Count > 0)
+                    return zm.activeZones[0].ToString().ToLowerInvariant();
+            }
+            catch { }
+            return null;
         }
 
         private static Vector3[] BuildSlotArray(Dictionary<int, Vector3> source)
