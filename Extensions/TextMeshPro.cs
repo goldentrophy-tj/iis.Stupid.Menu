@@ -45,7 +45,10 @@ namespace iiMenu.Extensions
                 return;
 
             if (tmp.font == null || tmp.font.hashCode != font.hashCode)
+            {
                 tmp.font = font;
+                tmp.fontSharedMaterial = font.material;
+            }
         }
 
         public static void SafeSetFontSize(this TMP_Text tmp, float size)

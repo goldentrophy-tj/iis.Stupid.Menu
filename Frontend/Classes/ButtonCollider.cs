@@ -41,6 +41,7 @@ namespace iiMenu.Frontend.Classes
         public bool tracked;
         public int buttonIndex;
         public iiMenu.Frontend.Colors.ExtGradient appliedColors;
+        public iiMenu.Frontend.Colors.ExtGradient templateColors;
 
         public void OnTriggerEnter(Collider collider)
         {

@@ -126,6 +126,10 @@ namespace iiMenu.Frontend
             if (menuShape > 0)
                 menuBackground.GetComponent<MeshFilter>().sharedMesh = GetMenuShapeMesh(menuShape);
 
+            Mesh backdropMesh = templateBackdrop != null ? LoadBackdropMesh(templateBackdrop, templateBackdropFlip) : null;
+            if (backdropMesh != null)
+                menuBackground.GetComponent<MeshFilter>().sharedMesh = backdropMesh;
+
             menuBackground.transform.parent = menuLayout;
             menuBackground.transform.localPosition = new Vector3(0.50f, 0f, 0f);
             menuBackground.transform.localRotation = Quaternion.identity;
@@ -134,6 +138,9 @@ namespace iiMenu.Frontend
 
             if (DoubleMenuActive)
                 menuBackground.transform.localScale += new Vector3(0f, menuBackground.transform.localScale.y, 0f);
+
+            menuBackground.transform.localScale = Vector3.Scale(menuBackground.transform.localScale, new Vector3(templateBackdropDepth, templateMenuWidth * templateBackdropScale * templateBackdropWidth, templateBackdropScale));
+            menuBackground.transform.localPosition += new Vector3(-0.05f * (templateBackdropDepth - 1f), 0f, 0f);
 
             if (stretchMenuSize)
             {
@@ -284,7 +291,53 @@ namespace iiMenu.Frontend
                 }
             }
 
+            if (backdropMesh != null)
+            {
+                Renderer backdropRenderer = menuBackground.GetComponent<Renderer>();
+                Texture2D outerTexture = templateBackdropTexture != null ? iiMenu.Libraries.Core.Assets.LoadAsset<Texture2D>(templateBackdropTexture) : null;
+                if (outerTexture != null)
+                {
+                    ObjectColors backdropColors = menuBackground.GetComponent<ObjectColors>();
+                    if (backdropColors != null)
+                        UnityEngine.Object.Destroy(backdropColors);
+                    backdropRenderer.material.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
+                    backdropRenderer.material.color = Color.white;
+                    outerTexture.filterMode = FilterMode.Point;
+                    backdropRenderer.material.mainTexture = outerTexture;
+                    backdropRenderer.material.SetTexture("_BaseMap", outerTexture);
+                }
+
+                if (backdropMesh.subMeshCount > 1)
+                {
+                    Material inner = new Material(backdropRenderer.material);
+                    Texture2D innerTexture = templateBackdropInnerTexture != null ? iiMenu.Libraries.Core.Assets.LoadAsset<Texture2D>(templateBackdropInnerTexture) : null;
+                    if (innerTexture != null)
+                    {
+                        inner.shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
+                        inner.color = Color.white;
+                        innerTexture.filterMode = FilterMode.Point;
+                        inner.mainTexture = innerTexture;
+                        inner.SetTexture("_BaseMap", innerTexture);
+                    }
+                    else if (templateBackdropInner.HasValue)
+                        inner.color = templateBackdropInner.Value;
+                    backdropRenderer.materials = new[] { backdropRenderer.material, inner };
+                }
+            }
+
             FollowMenuSettings(menuBackground, false);
+
+            Mesh ornamentMesh = templateOrnament != null ? LoadBackdropMesh(templateOrnament) : null;
+            if (ornamentMesh != null)
+            {
+                GameObject ornament = new GameObject("MenuOrnament");
+                ornament.AddComponent<MeshFilter>().sharedMesh = ornamentMesh;
+                ornament.AddComponent<MeshRenderer>().material = new Material(menuBackground.GetComponent<Renderer>().material) { color = templateOrnamentColor ?? new Color32(60, 60, 60, 255) };
+                ornament.transform.parent = menuLayout;
+                ornament.transform.localRotation = Quaternion.identity;
+                ornament.transform.localScale = new Vector3(0.1f, menuBackground.transform.localScale.y * 1.05f, 0.4f);
+                ornament.transform.localPosition = new Vector3(menuBackground.transform.localPosition.x, menuBackground.transform.localPosition.y, menuBackground.transform.localPosition.z + menuBackground.transform.localScale.z / 2f + 0.17f);
+            }
 
             canvasObj = new GameObject();
             canvasObj.transform.parent = menuLayout;
@@ -323,7 +376,7 @@ namespace iiMenu.Frontend
                 {
                     int pageIndex = pageScrolling ? pageOffset : pageNumber;
                     title.text = templateMenuName
-                        .Replace("{v}", (int.Parse(PluginInfo.Version.Replace(".", "")) / 1000f).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))
+                        .Replace("{v3}", string.Join(".", PluginInfo.Version.Split('.').Take(3))).Replace("{v}", (int.Parse(PluginInfo.Version.Replace(".", "")) / 1000f).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))
                         .Replace("{fps}", lastDeltaTime.ToString())
                         .Replace("{p1}", (pageIndex + 1).ToString())
                         .Replace("{p}", pageIndex.ToString());
@@ -411,6 +464,7 @@ namespace iiMenu.Frontend
                 component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
                 FollowMenuSettings(title);
+                if (templateHideHeader) title.gameObject.SetActive(false);
                 MenuCircleLayout.Title = title;
             }
 
@@ -523,6 +577,7 @@ namespace iiMenu.Frontend
                     fpsTransform.gameObject.layer = 19;
 
                 FollowMenuSettings(fps);
+                if (templateHideHeader) fps.gameObject.SetActive(false);
             }
 
             if (templateFooter != null)
@@ -530,7 +585,7 @@ namespace iiMenu.Frontend
                 TextMeshPro footer = new GameObject { transform = { parent = canvasObj.transform } }.AddComponent<TextMeshPro>();
                 footer.font = activeFont;
                 bool footerFlip = templateFooter.StartsWith("^");
-                footer.text = footerFlip ? templateFooter.Substring(1) : templateFooter;
+                footer.text = (footerFlip ? templateFooter.Substring(1) : templateFooter).Replace("{v3}", string.Join(".", PluginInfo.Version.Split('.').Take(3))).Replace("{v}", (int.Parse(PluginInfo.Version.Replace(".", "")) / 1000f).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
                 footer.AddComponent<UIColors>().colors = textColors[0];
                 footer.fontSize = 1;
                 footer.SafeSetFontStyle(activeFontStyle);
@@ -573,7 +628,9 @@ namespace iiMenu.Frontend
                 {
                     if (pageButtonType == 10 || (templateQuirks & QuirkNarrowDisconnect) != 0)
                         templateButtonWidth = 0.5f;
+                    templateButtonColor = templateDisconnectColor;
                     AddButton(-0.3f, -1, Manager.GetIndex("Disconnect"));
+                    templateButtonColor = null;
                     templateButtonWidth = 1f;
                     hkbStartTime -= ButtonDistance;
                 }
@@ -615,6 +672,9 @@ namespace iiMenu.Frontend
                 if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
                     AddReturnButton(false);
             }
+
+            if (templateSettingsIconPos.HasValue)
+                CreateIconButton("Settings", "settings", templateSettingsIconPos.Value, 0f, new Vector3(0.09f, 0.102f, 0.08f));
 
             if ((templateQuirks & QuirkSideIcons) != 0)
                 AddTemplateSideIcons();
@@ -1028,7 +1088,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.parent = menuLayout;
                 buttonObject.transform.localRotation = Quaternion.identity;
 
-                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f * templateButtonWidth, ButtonSize * 0.8f * templateButtonHeight) : new Vector3(0.09f, 1.3f * templateButtonWidth, ButtonSize * 0.8f * templateButtonHeight);
+                buttonObject.transform.localScale = thinMenu ? new Vector3(0.09f, 0.9f * templateButtonWidth * templateMenuWidth, ButtonSize * 0.8f * templateButtonHeight * templateRowHeight) : new Vector3(0.09f, 1.3f * templateButtonWidth * templateMenuWidth, ButtonSize * 0.8f * templateButtonHeight * templateRowHeight);
 
                 if (longMenu && buttonIndex >= PageSize)
                 {
@@ -1048,6 +1108,7 @@ namespace iiMenu.Frontend
                 }
 
                 ButtonCollider Button = buttonObject.AddComponent<ButtonCollider>();
+                Button.templateColors = templateButtonColor;
                 Button.relatedText = method.name;
                 Button.tracked = true;
                 Button.buttonIndex = buttonIndex;
@@ -1130,7 +1191,7 @@ namespace iiMenu.Frontend
 
             UpdateButtonText updater = buttonText.gameObject.AddComponent<UpdateButtonText>();
             updater.hasSettingsButton = hasSettingsButton;
-            updater.widthScale = templateButtonWidth;
+            updater.widthScale = templateButtonWidth * templateMenuWidth;
             updater.Init(method, buttonIndex, offset, columnY);
             updater.UpdateText();
         }
@@ -1343,7 +1404,7 @@ namespace iiMenu.Frontend
             if (lastClickedName != "Global Return")
             {
                 ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
-                colorChanger.colors = colorChanger.colors = buttonColors[swapButtonColors ? 1 : 0];
+                colorChanger.colors = templateReturnColor ?? buttonColors[swapButtonColors ? 1 : 0];
             }
             else
                 Coroutines.instance.StartCoroutine(ButtonClick(-99, buttonObject.GetComponent<Renderer>()));
@@ -1388,7 +1449,7 @@ namespace iiMenu.Frontend
             if (pageButtonType == 8)
                 imageTransform.localPosition = new Vector3(.064f, 0f, 0.109f - (_pageSize - 1) * ButtonDistance / 2.55f);
 
-            if (offcenteredPosition)
+            if (offcenteredPosition && pageButtonType != 8)
                 imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
 
             if (MenuRetroTheme.Active != RetroStyle.None)
@@ -1418,8 +1479,8 @@ namespace iiMenu.Frontend
                 buttonObject.transform.parent = menuLayout;
                 buttonObject.transform.localRotation = Quaternion.identity;
 
-                buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, ButtonSize * 0.8f);
-                buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f + columnY, 0.28f - offset) : new Vector3(0.56f, 0.599f + columnY, 0.28f - offset);
+                buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * Mathf.Clamp(templateMenuWidth * 1.6f, 0.5f, 1f), ButtonSize * 0.8f);
+                buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f * templateMenuWidth + columnY, 0.28f - offset) : new Vector3(0.56f, 0.599f * templateMenuWidth + columnY, 0.28f - offset);
 
                 ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
                 button.relatedText = method.name;
@@ -1501,7 +1562,7 @@ namespace iiMenu.Frontend
         }
 
         public static void RenderFavoriteButton(Module method, float offset, float columnY = 0f) =>
-            CreateIconButton(method.name + " Favorite", "heart", new Vector2(thinMenu ? -0.399f : -0.599f, 0.28f - offset), columnY,
+            CreateIconButton(method.name + " Favorite", "heart", new Vector2((thinMenu ? -0.399f : -0.599f) * templateMenuWidth, 0.28f - offset), columnY,
                 new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f), favoriteFor: method.name, iconColorIndex: favorites.Contains(method.name) ? 2 : 1);
 
         public static void AddTemplateSideIcons()
@@ -1531,7 +1592,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f + columnY, 0.28f - offset) : new Vector3(0.56f, -0.599f + columnY, 0.28f - offset);
+            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.399f * templateMenuWidth + columnY, 0.28f - offset) : new Vector3(0.56f, -0.599f * templateMenuWidth + columnY, 0.28f - offset);
 
             ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
             button.relatedText = method.name + " Settings";
@@ -1562,7 +1623,7 @@ namespace iiMenu.Frontend
 
             RectTransform imageTransform = settingsImage.GetComponent<RectTransform>();
             imageTransform.sizeDelta = new Vector2(.03f * 0.9f, .03f * 0.9f);
-            imageTransform.localPosition = new Vector3(.064f, (thinMenu ? -0.12f : -0.18f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, (thinMenu ? -0.12f : -0.18f) * templateMenuWidth + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             if (hideTextOnCamera)
@@ -1601,7 +1662,7 @@ namespace iiMenu.Frontend
             if (hideTextOnCamera)
                 textTransform.gameObject.layer = 19;
 
-            textTransform.localPosition = thinMenu ? new Vector3(.064f, (increment ? -0.12f : 0.12f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f) : new Vector3(.064f, (increment ? -0.18f : 0.18f) + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
+            textTransform.localPosition = thinMenu ? new Vector3(.064f, (increment ? -0.12f : 0.12f) * templateMenuWidth + columnY * menuLayout.localScale.y, .111f - offset / 2.6f) : new Vector3(.064f, (increment ? -0.18f : 0.18f) * templateMenuWidth + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
             textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(buttonText);
@@ -1654,13 +1715,15 @@ namespace iiMenu.Frontend
                         float w = thinMenu ? 0.9f : 1.3f;
                         float rowOffset = (_pageSize - 1) * ButtonDistance;
                         float bz = 0.28f - rowOffset, tz = 0.109f - rowOffset / 2.55f;
+                        float columnWidth = DoubleMenuActive ? w * templateMenuWidth : 0.3f * w;
+                        float columnCenter = DoubleMenuActive ? DoubleMenuColumnY * 0.5f : 0.35f * w;
                         CreatePageButtonPair(
                             "PreviousPage", "NextPage",
-                            new Vector3(0.09f, 0.3f * w, ButtonSize * 0.8f),
-                            new Vector3(0.56f, 0.35f * w, bz),
-                            new Vector3(0.56f, -0.35f * w, bz),
-                            new Vector3(0.064f, 0.35f * w * 0.3f, tz),
-                            new Vector3(0.064f, -0.35f * w * 0.3f, tz),
+                            new Vector3(0.09f, columnWidth, ButtonSize * 0.8f * templateRowHeight),
+                            new Vector3(0.56f, columnCenter, bz),
+                            new Vector3(0.56f, -columnCenter, bz),
+                            new Vector3(0.064f, columnCenter * 0.3f, tz),
+                            new Vector3(0.064f, -columnCenter * 0.3f, tz),
                             templatePageColor ?? Gradient,
                             new Vector2(0.06f, 0.03f)
                         );
@@ -1771,7 +1834,8 @@ namespace iiMenu.Frontend
             if (templatePageColor != null)
                 color = templatePageColor;
 
-            AdvancedAddButton(prevButtonName, buttonScale, prevButtonPos, prevTextPos, color, textSize, 0);
+            if (!(templateHidePrevFirst && pageNumber == 0))
+                AdvancedAddButton(prevButtonName, buttonScale, prevButtonPos, prevTextPos, color, textSize, 0);
             AdvancedAddButton(nextButtonName, buttonScale, nextButtonPos, nextTextPos, color, textSize, 1);
         }
 
@@ -1800,7 +1864,7 @@ namespace iiMenu.Frontend
 
             TextMeshPro text = new GameObject { transform = { parent = canvasObj.transform } }.AddComponent<TextMeshPro>();
             text.font = activeFont;
-            text.text = arrowTypes[arrowType][arrowIndex];
+            text.text = uppercaseMode ? arrowTypes[arrowType][arrowIndex].ToUpper() : arrowTypes[arrowType][arrowIndex];
             text.fontSize = 1;
             text.alignment = TextAlignmentOptions.Center;
             text.enableAutoSizing = true;

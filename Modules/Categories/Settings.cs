@@ -2581,7 +2581,45 @@ namespace iiMenu.Modules.Categories
                     new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) }
                 }
             },
+            FullTheme("Hamburbur Original", new Color32(43, 38, 91, 255), null, new Color32(10, 6, 51, 255), new Color32(90, 80, 190, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Destiny", new Color32(10, 10, 10, 255), null, new Color32(40, 40, 39, 255), new Color32(45, 231, 226, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Untitled UI", new Color32(13, 13, 13, 255), null, new Color32(22, 20, 26, 255), new Color32(93, 66, 115, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Zloth's Simple Menu", new Color32(128, 128, 128, 255), null, new Color32(10, 6, 51, 255), new Color32(40, 30, 140, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Gorilla Buddies", new Color32(113, 0, 175, 255), null, new Color32(10, 6, 51, 255), new Color32(219, 19, 242, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Nugget Pad", new Color32(92, 0, 244, 255), null, new Color32(10, 6, 51, 255), new Color32(150, 70, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("NXO Remastered", new Color32(10, 10, 10, 255), null, new Color32(20, 16, 34, 255), new Color32(70, 40, 160, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Xyfer", new Color32(220, 200, 239, 255), null, new Color32(179, 160, 194, 255), new Color32(150, 120, 190, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Simplicity", new Color32(46, 46, 46, 255), null, new Color32(153, 153, 153, 255), new Color32(200, 200, 200, 255), new Color32(204, 204, 204, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Clickbait", new Color32(255, 255, 255, 255), null, new Color32(255, 0, 0, 255), new Color32(0, 200, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Phantom", new Color32(0, 0, 0, 255), null, new Color32(12, 12, 12, 255), new Color32(45, 45, 45, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Bark Menu", new Color32(142, 71, 0, 255), null, new Color32(191, 191, 191, 255), new Color32(255, 0, 0, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Illusion", new Color32(0, 0, 0, 255), null, new Color32(8, 8, 8, 255), new Color32(70, 70, 70, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Vivid", new Color32(3, 3, 3, 255), null, new Color32(255, 167, 202, 255), new Color32(255, 110, 170, 255), new Color32(221, 166, 176, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Vivid V2", new Color32(0, 0, 0, 255), null, new Color32(51, 51, 51, 255), new Color32(95, 95, 95, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Morphine", new Color32(8, 8, 9, 255), null, new Color32(24, 24, 26, 255), new Color32(58, 58, 70, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Juul", new Color32(167, 208, 210, 255), new Color32(255, 119, 251, 255), new Color32(87, 87, 87, 153), new Color32(87, 87, 87, 210), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Elixir", new Color32(16, 0, 41, 255), null, new Color32(34, 12, 80, 255), new Color32(125, 86, 253, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Silliness", new Color32(17, 0, 7, 255), null, new Color32(253, 0, 77, 255), new Color32(255, 80, 120, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("SPM", new Color32(26, 11, 44, 255), null, new Color32(186, 103, 253, 255), new Color32(225, 160, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Hyperion", new Color32(10, 10, 14, 255), null, new Color32(28, 27, 34, 255), new Color32(62, 50, 100, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             SimpleTheme("Genesis", new Color32(0, 0, 0, 255), null, new Color32(30, 30, 30, 255), new Color32(60, 60, 60, 255)),
+        };
+
+        private static ThemeDefinition FullTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled, Color32 text0, Color32 text1, Color32 text2) => new ThemeDefinition
+        {
+            Name = name,
+            Background = () => new ExtGradient { colors = backgroundB.HasValue ? ExtGradient.GetSimpleGradient(backgroundA, backgroundB.Value) : ExtGradient.GetSolidGradient(backgroundA) },
+            ButtonColors = () => new[]
+            {
+                new ExtGradient { colors = ExtGradient.GetSolidGradient(button) },
+                new ExtGradient { colors = ExtGradient.GetSolidGradient(buttonEnabled) }
+            },
+            TextColors = () => new[]
+            {
+                new ExtGradient { colors = ExtGradient.GetSolidGradient(text0) },
+                new ExtGradient { colors = ExtGradient.GetSolidGradient(text1) },
+                new ExtGradient { colors = ExtGradient.GetSolidGradient(text2) }
+            }
         };
 
         private static ThemeDefinition SimpleTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled) => new ThemeDefinition
@@ -4115,11 +4153,12 @@ exit 0";
         public static int menuTemplateIndex;
         public static readonly string[] MenuTemplateNames = {
             "Default", "Goldentrophy", "Genesis", "Rexon", "Gold", "Cyclone", "Banana", "Hamburbur", "Dark",
-            "Spectral", "Wyvern", "Old Wyvern", "Atlas", "Orbit", "NXO", "AZ", "Joker", "Solstice", "Untitled", "Old Untitled"
+            "Spectral", "Wyvern", "Old Wyvern", "Atlas", "Orbit", "NXO", "AZ", "Joker", "Solstice", "Untitled", "Old Untitled",
+            "Hamburbur Original", "Hamburbur Hansolo", "Destiny", "Untitled UI", "Zloth's Simple Menu", "Gorilla Buddies", "Nugget Pad", "NXO Remastered", "Xyfer", "Simplicity", "Clickbait", "Sakura", "Phantom", "Bark Menu", "Illusion", "Vivid", "Vivid V2", "Morphine", "Juul", "Elixir", "Silliness", "SPM", "Hyperion"
         };
 
         private static readonly (string name, object value)[] MenuTemplateBase = {
-            ("Thick Menu", false), ("Stretch Menu Size", false), ("Lock Button Size", false), ("Settings Button", false),
+            ("Thick Menu", false), ("Uppercase Mode", false), ("Stretch Menu Size", false), ("Lock Button Size", false), ("Settings Button", false),
             ("Long Menu", false), ("Double Menu", false), ("Checkbox Buttons", false), ("Disable Menu Title", false),
             ("Home Button", false), ("Disable Search Button", false), ("Disable FPS Counter", false), ("Disable Page Buttons", false), ("Disable Page Number", false), ("Animated Title", false),
             ("Shiny Menu", false), ("Crystallize Menu", false), ("Round Menu", false), ("Outline Menu", false),
@@ -4129,7 +4168,7 @@ exit 0";
             ("Change Menu Scale", 10), ("Change Menu Outline Amount", 10), ("Change Text Outline Amount", 10),
             ("Change Menu Transparency", 10), ("Change Character Distance", 0), ("Change Font Type", 0),
             ("Change Font Style Type", 0), ("Change Arrow Type", 0), ("Change Menu Shape", "Cube"),
-            ("Change Outline Color", "Default"), ("Change Outline Text Color", "Black"), ("Change Seasonal Theme", "None"), ("@Name", null), ("@Quirks", 0), ("@Subtitle", null), ("@TitleGradient", null), ("@PageColor", null)
+            ("Change Outline Color", "Default"), ("Change Outline Text Color", "Black"), ("Thick Menu", false), ("Change Seasonal Theme", "None"), ("@Name", null), ("@Quirks", 0), ("@Subtitle", null), ("@TitleGradient", null), ("@PageColor", null), ("@DisconnectColor", null), ("@ReturnColor", null), ("@Backdrop", null), ("@BackdropInner", null), ("@Ornament", null), ("@OrnamentColor", null), ("@BackdropTexture", null), ("@BackdropInnerTexture", null), ("@MenuWidth", null), ("@BackdropScale", null), ("@RowHeight", null), ("@NoHeader", null), ("@SearchPos", null), ("@HidePrevFirst", null), ("@BackdropDepth", null), ("@BackdropFlip", null), ("@BackdropWidth", null), ("@OutlineBackground", null), ("@OutlineButtons", null), ("@SettingsIconPos", null)
         };
 
         private static (string name, object value)[] MenuTemplateOverrides(string template)
@@ -4144,8 +4183,8 @@ exit 0";
                 case "Banana": return new (string, object)[] { ("Change Menu Theme", "Banana"), ("Change Page Type", 11), ("Change Arrow Type", 13), ("Change Page Size", 9), ("Disable FPS Counter", true), ("Disable Page Number", true), ("@Name", "Banana Menu V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Hamburbur": return new (string, object)[] { ("Change Menu Theme", "Hamburbur"), ("Change Page Type", 2), ("Round Menu", true), ("Outline Menu", true), ("Animated Title", true), ("Home Button", true), ("Change Page Size", 9), ("@Name", "hamburbur"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
                 case "Dark": return new (string, object)[] { ("Change Menu Theme", "Dark"), ("Lock Button Size", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Quirks", 4), ("@Footer", "By iiDk\n<color=#2f6bff>[invite]</color>"), ("@Name", "ShibaGTs DARK Menu v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Spectral": return new (string, object)[] { ("Change Menu Theme", "Spectral"), ("Round Menu", true), ("Change Page Type", 7), ("Home Button", false), ("@Quirks", 32 | 128 | 256), ("@TitleGradient", "ff4fd8,a35cff,5a8cff"), ("@Subtitle", "Made By iiDk | {fps}"), ("@Name", "Spectral Menu"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Wyvern": return new (string, object)[] { ("Change Menu Theme", "Wyvern Dark"), ("Round Menu", true), ("Change Rounding Amount", 15), ("Change Page Type", 8), ("Lock Button Size", true), ("Change Page Size", 8), ("Disable Search Button", true), ("Disable FPS Counter", true), ("Disable Menu Title", true), ("@Quirks", 1024), ("@PageColor", "2575f5"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
+                case "Spectral": return new (string, object)[] { ("Change Menu Theme", "Spectral"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "303030"), ("@OutlineButtons", "303030"), ("Change Page Type", 7), ("Home Button", false), ("@Quirks", 32 | 128 | 256), ("@TitleGradient", "ff4fd8,a35cff,5a8cff"), ("@Subtitle", "Made By iiDk | {fps}"), ("@Name", "Spectral Menu"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
+                case "Wyvern": return new (string, object)[] { ("Change Menu Theme", "Wyvern Dark"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "303030"), ("@OutlineButtons", "303030"), ("Change Rounding Amount", 15), ("Change Page Type", 8), ("Lock Button Size", true), ("Change Page Size", 8), ("Disable Search Button", true), ("Disable FPS Counter", true), ("Disable Menu Title", true), ("@Quirks", 1024), ("@PageColor", "2575f5"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Atlas": return new (string, object)[] { ("Change Menu Theme", "Atlas"), ("Round Menu", true), ("Change Rounding Amount", 15), ("Change Page Type", 7), ("Change Page Size", 5), ("Disable Page Number", true), ("@Quirks", 4096), ("@Name", "Atlas"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "NXO": return new (string, object)[] { ("Change Menu Theme", "NXO"), ("Outline Menu", true), ("Change Outline Color", "Black"), ("Home Button", true), ("Change Page Type", 8), ("Change Page Size", 8), ("@Quirks", 10 | 512), ("@Name", "NXO Remastered v{v}"), ("Change Font Type", 2), ("Change Font Style Type", 0) };
                 case "AZ": return new (string, object)[] { ("Change Menu Theme", "AZ Menu"), ("Change Page Type", 2), ("Change Arrow Type", 14), ("Change Page Size", 6), ("Lock Button Size", true), ("@PageColor", "6e6e6e"), ("@Quirks", 4 | 16384), ("@Name", "-AZ Menu V{v}-"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
@@ -4155,6 +4194,29 @@ exit 0";
                 case "Old Wyvern": return new (string, object)[] { ("Change Menu Theme", "wyvern"), ("Dynamic Gradients", true), ("Change Page Type", 2), ("Change Arrow Type", 6), ("Lock Button Size", true), ("Change Page Size", 10), ("@Name", "Wyvern v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
                 case "Orbit": return new (string, object)[] { ("Change Menu Theme", "Orbit"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Black"), ("Change Page Type", 2), ("Change Arrow Type", 12), ("Change Page Size", 8), ("@Name", "ØRBIT V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
                 case "Old Untitled": return new (string, object)[] { ("Change Menu Theme", "Old Untitled"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 8), ("@Name", "Untitled Menu"), ("Change Font Type", 1), ("Change Font Style Type", 3) };
+                case "Hamburbur Original": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 7), ("@Name", "hamburbur"), ("Change Font Type", 19), ("Change Font Style Type", 0) };
+                case "Hamburbur Hansolo": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 8), ("Home Button", true), ("@Name", "hamburbur"), ("Change Font Type", 16), ("Change Font Style Type", 0) };
+                case "Destiny": return new (string, object)[] { ("Change Menu Theme", "Destiny"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Cyan"), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@TitleGradient", "33e837,2de7e2"), ("@Name", "Destiny"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
+                case "Untitled UI": return new (string, object)[] { ("Change Menu Theme", "Untitled UI"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Untitled"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
+                case "Zloth's Simple Menu": return new (string, object)[] { ("Change Menu Theme", "Zloth's Simple Menu"), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@PageColor", "4d00fb"), ("@DisconnectColor", "e34614"), ("@ReturnColor", "6ffe30"), ("@Name", "Zloth's Simple Menu"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
+                case "Gorilla Buddies": return new (string, object)[] { ("Change Menu Theme", "Gorilla Buddies"), ("Round Menu", true), ("Change Page Type", 2), ("Change Page Size", 6), ("@PageColor", "db13f2"), ("@Name", "Gorilla Buddies"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
+                case "Nugget Pad": return new (string, object)[] { ("Change Menu Theme", "Nugget Pad"), ("Round Menu", true), ("Change Page Type", 1), ("Change Page Size", 5), ("@PageColor", "5c00f4"), ("@DisconnectColor", "5c00f4"), ("@Name", "Nugget Pad"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
+                case "NXO Remastered": return new (string, object)[] { ("Change Menu Theme", "NXO Remastered"), ("Home Button", true), ("Change Page Type", 8), ("Change Page Size", 8), ("@Quirks", 10 | 512), ("@Name", "NXO Remastered"), ("Change Font Type", 10), ("Change Font Style Type", 0) };
+                case "Xyfer": return new (string, object)[] { ("Change Menu Theme", "Xyfer"), ("Round Menu", true), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 6), ("@Name", "Xyfer"), ("Change Font Type", 15), ("Change Font Style Type", 0) };
+                case "Simplicity": return new (string, object)[] { ("Change Menu Theme", "Simplicity"), ("Outline Menu", true), ("Change Outline Color", "Grey"), ("Change Page Type", 8), ("Change Page Size", 6), ("@Name", "simplicity"), ("Change Font Type", 15), ("Change Font Style Type", 0) };
+                case "Clickbait": return new (string, object)[] { ("Change Menu Theme", "Clickbait"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 7), ("@TitleGradient", "ff0f61,ff0fb3,fa0fff,d10fff,940fff,0f1aff,0f8aff"), ("@DisconnectColor", "ffffff"), ("@Name", "MOD MENU"), ("Change Font Type", 16), ("Change Font Style Type", 0), ("Checkbox Buttons", true), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Black") };
+                case "Sakura": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 12), ("Change Page Size", 8), ("@Quirks", 8), ("@Name", "Sakura"), ("Change Font Type", 18), ("Change Font Style Type", 0), ("@Ornament", "ThemeShape_Torii"), ("@OrnamentColor", "2a2760") };
+                case "Phantom": return new (string, object)[] { ("Change Menu Theme", "Phantom"), ("Change Page Type", 12), ("Change Page Size", 8), ("Home Button", true), ("@Name", "Phantom"), ("Change Font Type", 16), ("Change Font Style Type", 0) };
+                case "Bark Menu": return new (string, object)[] { ("Change Menu Theme", "Bark Menu"), ("Double Menu", true), ("Change Page Type", 8), ("Change Page Size", 5), ("@Name", "Bark Menu"), ("Change Font Type", 3), ("Change Font Style Type", 0), ("@Backdrop", "ThemeBark_Bark"), ("@BackdropTexture", "ThemeBark_Outer"), ("@BackdropInnerTexture", "ThemeBark_Inner"), ("@MenuWidth", 0.357f), ("@BackdropScale", 1.25f), ("@RowHeight", 0.85f), ("@NoHeader", true), ("Uppercase Mode", true), ("@Footer", "BARK V{v3}"), ("Disable Return Button", true), ("Change Arrow Type", 16), ("@SearchPos", "-0.1,0.38"), ("@SettingsIconPos", "0.1,0.38"), ("@HidePrevFirst", true), ("@BackdropDepth", 1.7f), ("@BackdropWidth", 1.25f), ("@BackdropFlip", true) };
+                case "Illusion": return new (string, object)[] { ("Change Menu Theme", "Illusion"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 5), ("@Name", "Illusion"), ("Change Font Type", 14), ("Change Font Style Type", 0), ("Thick Menu", true), ("Outline Menu", true), ("Change Outline Color", "White") };
+                case "Vivid": return new (string, object)[] { ("Change Menu Theme", "Vivid"), ("Round Menu", true), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@TitleGradient", "dda6b0"), ("@Name", "Vivid"), ("Change Font Type", 4), ("Change Font Style Type", 0) };
+                case "Vivid V2": return new (string, object)[] { ("Change Menu Theme", "Vivid V2"), ("Round Menu", true), ("Change Page Type", 7), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Vivid V2"), ("Change Font Type", 4), ("Change Font Style Type", 0) };
+                case "Morphine": return new (string, object)[] { ("Change Menu Theme", "Morphine"), ("Round Menu", true), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "Revolutionizing Modding."), ("Change Page Size", 7), ("@Name", "Morphine"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
+                case "Juul": return new (string, object)[] { ("Change Menu Theme", "Juul"), ("Round Menu", true), ("Dynamic Gradients", true), ("Change Page Type", 2), ("Change Arrow Type", 12), ("Change Page Size", 9), ("@Name", "Juul"), ("Change Font Type", 2), ("Change Font Style Type", 0) };
+                case "Elixir": return new (string, object)[] { ("Change Menu Theme", "Elixir"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Elixir"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
+                case "Silliness": return new (string, object)[] { ("Change Menu Theme", "Silliness"), ("Change Page Type", 7), ("Change Page Size", 7), ("@TitleGradient", "fd004d"), ("@OutlineBackground", "fd004d"), ("@OutlineButtons", "110007"), ("@Name", "silliness"), ("Change Font Type", 4), ("Change Font Style Type", 1), ("Outline Menu", true), ("Round Menu", true) };
+                case "SPM": return new (string, object)[] { ("Change Menu Theme", "SPM"), ("Round Menu", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Name", "SPMidnight"), ("Change Font Type", 17), ("Change Font Style Type", 0) };
+                case "Hyperion": return new (string, object)[] { ("Change Menu Theme", "Hyperion"), ("Outline Menu", true), ("Change Outline Color", "Grey"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 7), ("@Name", "Hyperion"), ("Change Font Type", 20), ("Change Font Style Type", 0), ("@Backdrop", "ThemeShape_CutCorner") };
                 default: return new (string, object)[0];
             }
         }
@@ -4188,6 +4250,26 @@ exit 0";
             templatePageColor = null;
             templateBracketGradient = null;
             templateFooter = null;
+            templateDisconnectColor = null;
+            templateOutlineBackground = null;
+            templateOutlineButtons = null;
+            templateReturnColor = null;
+            templateBackdrop = null;
+            templateOrnament = null;
+            templateBackdropTexture = null;
+            templateBackdropInnerTexture = null;
+            templateMenuWidth = 1f;
+            templateBackdropScale = 1f;
+            templateRowHeight = 1f;
+            templateHideHeader = false;
+            templateHidePrevFirst = false;
+            templateBackdropFlip = false;
+            templateBackdropDepth = 1f;
+            templateBackdropWidth = 1f;
+            templateSearchPos = null;
+            templateSettingsIconPos = null;
+            templateOrnamentColor = null;
+            templateBackdropInner = null;
             string template = MenuTemplateNames[Mathf.Clamp(index, 0, MenuTemplateNames.Length - 1)];
             var merged = new Dictionary<string, object>();
             var order = new List<string>();
@@ -4207,6 +4289,101 @@ exit 0";
             {
                 if (name == "@Name") { templateMenuName = (string)value; continue; }
                 if (name == "@Quirks") { templateQuirks = (int)value; continue; }
+                if (name == "@OutlineBackground" || name == "@OutlineButtons")
+                {
+                    if (value is string outlineHex && ColorUtility.TryParseHtmlString("#" + outlineHex, out Color outlineSolid))
+                    {
+                        ExtGradient outlineGradient = new ExtGradient { colors = ExtGradient.GetSolidGradient(outlineSolid) };
+                        if (name == "@OutlineBackground") templateOutlineBackground = outlineGradient; else templateOutlineButtons = outlineGradient;
+                    }
+                    continue;
+                }
+                if (name == "@DisconnectColor" || name == "@ReturnColor")
+                {
+                    if (value is string solidHex && ColorUtility.TryParseHtmlString("#" + solidHex, out Color solid))
+                    {
+                        ExtGradient solidGradient = new ExtGradient { colors = ExtGradient.GetSolidGradient(solid) };
+                        if (name == "@DisconnectColor") templateDisconnectColor = solidGradient; else templateReturnColor = solidGradient;
+                    }
+                    continue;
+                }
+                if (name == "@BackdropTexture" || name == "@BackdropInnerTexture")
+                {
+                    if (name == "@BackdropTexture") templateBackdropTexture = value as string; else templateBackdropInnerTexture = value as string;
+                    continue;
+                }
+                if (name == "@SettingsIconPos")
+                {
+                    string[] iconParts = (value as string)?.Split(',');
+                    templateSettingsIconPos = iconParts != null && iconParts.Length == 2 ? new Vector2(float.Parse(iconParts[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(iconParts[1], System.Globalization.CultureInfo.InvariantCulture)) : (Vector2?)null;
+                    continue;
+                }
+                if (name == "@SearchPos")
+                {
+                    string[] searchParts = (value as string)?.Split(',');
+                    templateSearchPos = searchParts != null && searchParts.Length == 2 ? new Vector2(float.Parse(searchParts[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(searchParts[1], System.Globalization.CultureInfo.InvariantCulture)) : (Vector2?)null;
+                    continue;
+                }
+                if (name == "@HidePrevFirst")
+                {
+                    templateHidePrevFirst = value is bool hidePrev && hidePrev;
+                    continue;
+                }
+                if (name == "@BackdropFlip")
+                {
+                    templateBackdropFlip = value is bool flipBackdrop && flipBackdrop;
+                    continue;
+                }
+                if (name == "@BackdropWidth")
+                {
+                    templateBackdropWidth = value is float backdropWidth ? backdropWidth : 1f;
+                    continue;
+                }
+                if (name == "@BackdropDepth")
+                {
+                    templateBackdropDepth = value is float depth ? depth : 1f;
+                    continue;
+                }
+                if (name == "@RowHeight")
+                {
+                    templateRowHeight = value is float rowHeight ? rowHeight : 1f;
+                    continue;
+                }
+                if (name == "@NoHeader")
+                {
+                    templateHideHeader = value is bool hide && hide;
+                    continue;
+                }
+                if (name == "@BackdropScale")
+                {
+                    templateBackdropScale = value is float backdropScale ? backdropScale : 1f;
+                    continue;
+                }
+                if (name == "@MenuWidth")
+                {
+                    templateMenuWidth = value is float width ? width : 1f;
+                    continue;
+                }
+                if (name == "@Ornament")
+                {
+                    templateOrnament = value as string;
+                    continue;
+                }
+                if (name == "@OrnamentColor")
+                {
+                    templateOrnamentColor = value is string ornamentHex && ColorUtility.TryParseHtmlString("#" + ornamentHex, out Color ornamentColor) ? (Color32?)ornamentColor : null;
+                    continue;
+                }
+                if (name == "@Backdrop")
+                {
+                    templateBackdrop = value as string;
+                    continue;
+                }
+                if (name == "@BackdropInner")
+                {
+                    templateBackdropInner = value is string innerHex && ColorUtility.TryParseHtmlString("#" + innerHex, out Color innerColor) ? (Color32?)innerColor : null;
+                    continue;
+                }
                 if (name == "@Footer") { templateFooter = (string)value; continue; }
                 if (name == "@Subtitle") { templateSubtitle = (string)value; continue; }
                 if (name == "@TitleGradient")
