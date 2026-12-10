@@ -4028,6 +4028,12 @@ namespace iiMenu.Modules
                             pageNumber = LastPage;
                         break;
                     }
+                case "QuickLeftWing":
+                    quickLeftOpen = !quickLeftOpen;
+                    break;
+                case "QuickRightWing":
+                    quickRightOpen = !quickRightOpen;
+                    break;
                 case "QuickCategoriesUp":
                     Frontend.Menu.quickCategoryOffset = Mathf.Max(0, Frontend.Menu.quickCategoryOffset - 6);
                     break;

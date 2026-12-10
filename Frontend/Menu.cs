@@ -860,7 +860,8 @@ namespace iiMenu.Frontend
                         buttonIndexOffset += 1;
 
                     int perColumn = PageSize - buttonIndexOffset;
-                    int pageSpan = perColumn * (DoubleMenuActive ? 2 : 1);
+                    bool quickTiles = (templateQuirks & QuirkQuickUI) != 0;
+                    int pageSpan = quickTiles ? 12 : perColumn * (DoubleMenuActive ? 2 : 1);
 
                     if (!longMenu)
                         renderButtons = renderButtons
@@ -870,6 +871,20 @@ namespace iiMenu.Frontend
 
                     Libraries.Networking.MenuNetworking.CapturePage(renderButtons);
 
+                    if (quickTiles)
+                    {
+                        float baseWidth = thinMenu ? 0.9f : 1.3f;
+                        templateButtonWidth = 0.31f;
+                        templateButtonHeight = 2f;
+                        for (int i = 0; i < renderButtons.Length; i++)
+                        {
+                            float tileY = (1 - i % 3) * baseWidth * templateMenuWidth / 3f;
+                            AddButton((1.725f * (i / 3) + 0.4f) * ButtonDistance, i, renderButtons[i], tileY);
+                        }
+                        templateButtonWidth = 1f;
+                        templateButtonHeight = 1f;
+                    }
+                    else
                     for (int i = 0; i < renderButtons.Length; i++)
                     {
                         int column = DoubleMenuActive ? i / perColumn : 0;
@@ -1511,7 +1526,7 @@ namespace iiMenu.Frontend
         private static readonly Dictionary<string, Material> iconMaterials = new Dictionary<string, Material>();
         private static Module searchBarModule;
 
-        public static void CreateIconButton(string relatedText, string icon, Vector2 position, float columnY, Vector3 scale, string settingsFor = null, string favoriteFor = null, int iconColorIndex = 1)
+        public static void CreateIconButton(string relatedText, string icon, Vector2 position, float columnY, Vector3 scale, string settingsFor = null, string favoriteFor = null, int iconColorIndex = 1, ExtGradient colors = null)
         {
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
@@ -1530,7 +1545,7 @@ namespace iiMenu.Frontend
             button.favoriteFor = favoriteFor;
 
             ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
-            colorChanger.colors = buttonColors[0];
+            colorChanger.colors = colors ?? buttonColors[0];
 
             FollowMenuSettings(buttonObject);
 
@@ -1580,26 +1595,68 @@ namespace iiMenu.Frontend
         public static int quickCategoryOffset;
         public static int quickPlayerOffset;
 
+        private static readonly ExtGradient QuickDark = new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(9, 13, 17, 255)) };
+        private static readonly ExtGradient QuickMuted = new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(74, 26, 30, 255)) };
+
+        private static GameObject AddQuickPanel(float x, float y, float z, float width, float height, ExtGradient colors, float thickness = 0.09f)
+        {
+            GameObject panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(panel.GetComponent<BoxCollider>());
+            panel.transform.parent = menuLayout;
+            panel.transform.localRotation = Quaternion.identity;
+            panel.transform.localScale = new Vector3(thickness, width, height);
+            panel.transform.localPosition = new Vector3(x, y, z);
+            panel.AddComponent<ObjectColors>().colors = colors;
+            FollowMenuSettings(panel, false);
+            return panel;
+        }
+
+        private static TextMeshPro AddQuickText(string text, float y, float z, float width, TextAlignmentOptions alignment, int colorIndex, float height = 0.02f)
+        {
+            TextMeshPro label = new GameObject { transform = { parent = canvasObj.transform } }.AddComponent<TextMeshPro>();
+            label.font = activeFont;
+            label.text = text;
+            label.richText = true;
+            label.AddComponent<UIColors>().colors = textColors[colorIndex];
+            label.fontSize = 1;
+            label.SafeSetFontStyle(activeFontStyle);
+            label.SafeSetAlignment(alignment);
+            label.SafeSetOverflowMode(TextOverflowModes.Overflow);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0;
+
+            RectTransform rect = label.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(width * 0.3f, height);
+            rect.localPosition = new Vector3(0.064f, y * 0.3f, z / 2.6f);
+            rect.localRotation = Quaternion.Euler(180f, 90f, 90f);
+
+            if (hideTextOnCamera)
+                rect.gameObject.layer = 19;
+
+            FollowMenuSettings(label);
+            return label;
+        }
+
         public static void AddQuickUI()
         {
             const float wingWidth = 0.62f;
-            const float gap = 0.04f;
+            const float handleWidth = 0.075f;
 
             Transform board = menuBackground.transform;
             float boardHalf = board.localScale.y / 2f;
-            float wingCenter = boardHalf + gap + wingWidth / 2f;
+            float top = board.localPosition.z + board.localScale.z / 2f;
 
-            for (int side = -1; side <= 1; side += 2)
-            {
-                GameObject wing = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                UnityEngine.Object.Destroy(wing.GetComponent<BoxCollider>());
-                wing.transform.parent = menuLayout;
-                wing.transform.localRotation = Quaternion.identity;
-                wing.transform.localScale = new Vector3(board.localScale.x, wingWidth, board.localScale.z);
-                wing.transform.localPosition = new Vector3(board.localPosition.x, side * wingCenter, board.localPosition.z);
-                wing.AddComponent<ObjectColors>().colors = menuBackgroundColor;
-                FollowMenuSettings(wing, false);
-            }
+            AddQuickPanel(0.56f, 0f, top - 0.045f, boardHalf * 2f - 0.06f, 0.075f, QuickDark);
+            string nick = Photon.Pun.PhotonNetwork.NickName;
+            AddQuickText($"<color=#3ddc84>Online</color>  {(string.IsNullOrEmpty(nick) ? "Player" : nick)}", boardHalf * 0.55f, top - 0.045f, boardHalf * 0.8f, TextAlignmentOptions.Left, 1, 0.012f);
+            quickClock = AddQuickText(DateTime.Now.ToString("h:mm"), 0f, top - 0.045f, boardHalf * 0.5f, TextAlignmentOptions.Center, 1, 0.02f);
+            AddQuickText($"v{PluginInfo.Version}", -boardHalf * 0.6f, top - 0.045f, boardHalf * 0.5f, TextAlignmentOptions.Right, 0, 0.012f);
+
+            string category = Manager.CurrentCategoryName;
+            AddQuickText(category == "Main" ? "Launch Pad" : category, boardHalf * 0.2f, top - 0.135f, boardHalf * 1.5f, TextAlignmentOptions.Left, 0, 0.03f);
+
+            AddQuickPanel(0.56f, boardHalf * 0.4f, top + 0.06f, boardHalf * 1.1f, 0.08f, QuickDark);
+            quickStats = AddQuickText("FPS: --   PING: --", boardHalf * 0.4f, top + 0.06f, boardHalf * 1f, TextAlignmentOptions.Center, 0, 0.012f);
 
             List<Module> categories = new List<Module>();
             foreach (Module main in Manager.modules["Main"])
@@ -1609,33 +1666,56 @@ namespace iiMenu.Frontend
             Modules.Categories.Settings.RefreshPlayerButtons();
             List<Module> players = Manager.modules["Players"].Skip(1).ToList();
 
-            AddQuickWing(-wingCenter, wingWidth, categories, ref quickCategoryOffset, "QuickCategoriesUp", "QuickCategoriesDown", true);
-            AddQuickWing(wingCenter, wingWidth, players, ref quickPlayerOffset, "QuickPlayersUp", "QuickPlayersDown", false);
+            AddQuickWing(1f, quickLeftOpen, boardHalf, wingWidth, handleWidth, "Categories", categories, ref quickCategoryOffset, "QuickCategoriesUp", "QuickCategoriesDown", "QuickLeftWing", true);
+            AddQuickWing(-1f, quickRightOpen, boardHalf, wingWidth, handleWidth, "Players", players, ref quickPlayerOffset, "QuickPlayersUp", "QuickPlayersDown", "QuickRightWing", false);
 
             bool muted = Manager.GetIndex("Mute Microphone").enabled;
-            float barZ = -0.58f - StretchLength;
-            Vector3 iconScale = new Vector3(0.09f, 0.102f, 0.08f);
-            float edge = boardHalf + gap + wingWidth - 0.05f;
+            float barZ = board.localPosition.z - board.localScale.z / 2f - 0.075f;
+            Vector3 iconScale = new Vector3(0.09f, 0.14f, 0.11f);
+            float pitch = 0.152f;
 
-            CreateIconButton("Mute Microphone", muted ? "micoff" : "mic", new Vector2(-edge, barZ), 0f, iconScale, iconColorIndex: muted ? 2 : 1);
+            AddQuickPanel(0.5f, 0f, barZ, pitch * 5f + 0.02f, 0.13f, QuickDark);
+            CreateIconButton("Mute Microphone", muted ? "micoff" : "mic", new Vector2(boardHalf + 0.1f, barZ - 0.015f), 0f, iconScale, iconColorIndex: muted ? 2 : 1, colors: muted ? QuickMuted : null);
+            CreateIconButton("Enabled Mods", "star", new Vector2(-boardHalf - 0.1f, barZ - 0.015f), 0f, iconScale, colors: category == "Enabled Mods" ? buttonColors[1] : null);
 
-            (string target, string icon)[] bar = { ("Global Return", "home"), ("Search", "search"), ("Players", "players"), ("Settings", "settings"), ("Disconnect", "return") };
+            (string target, string icon, string active)[] bar = { ("Disconnect", "return", null), ("Settings", "settings", "Settings"), ("Players", "players", "Players"), ("Search", "search", null), ("Global Return", "home", "Main") };
             for (int i = 0; i < bar.Length; i++)
-                CreateIconButton(bar[i].target, bar[i].icon, new Vector2((i - (bar.Length - 1) / 2f) * 0.17f, barZ), 0f, iconScale);
-
-            CreateIconButton("Enabled Mods", "star", new Vector2(edge, barZ), 0f, iconScale);
+                CreateIconButton(bar[i].target, bar[i].icon, new Vector2(((bar.Length - 1) / 2f - i) * pitch, barZ), 0f, iconScale, colors: bar[i].active == category ? buttonColors[1] : null);
         }
 
-        private static void AddQuickWing(float columnY, float wingWidth, List<Module> items, ref int offset, string upName, string downName, bool highlightCurrent)
+        private static void AddQuickWing(float side, bool open, float boardHalf, float wingWidth, float handleWidth, string title, List<Module> items, ref int offset, string upName, string downName, string handleName, bool highlightCurrent)
         {
-            int rows = Mathf.Max(1, _pageSize - 1);
+            Transform board = menuBackground.transform;
+            float span = open ? wingWidth + handleWidth : wingWidth;
+            float center = open ? boardHalf + span / 2f : boardHalf - wingWidth / 2f + handleWidth;
+            float depth = open ? board.localPosition.x : board.localPosition.x - 0.02f;
+
+            float wingHeight = board.localScale.z * 0.88f;
+            GameObject wing = AddQuickPanel(depth, side * center, board.localPosition.z, span, wingHeight, QuickDark, board.localScale.x);
+
+            float handleY = side * (open ? boardHalf + wingWidth + handleWidth / 2f : boardHalf + handleWidth / 2f);
+            float baseWidth = thinMenu ? 0.9f : 1.3f;
+
+            templateButtonWidth = handleWidth * 0.85f / (baseWidth * templateMenuWidth);
+            templateButtonHeight = 4f;
+            bool pointsOut = side > 0f != open;
+            AddButton(3.2f * ButtonDistance, -1, new Module { name = handleName, displayName = pointsOut ? "<" : ">", isTogglable = false, legal = true }, handleY);
+            templateButtonWidth = 1f;
+            templateButtonHeight = 1f;
+
+            if (!open)
+                return;
+
+            float contentCenter = side * (boardHalf + wingWidth / 2f);
+            float top = board.localPosition.z + board.localScale.z / 2f;
+            AddQuickText(title, contentCenter, top - board.localScale.z * 0.06f - 0.05f, wingWidth, TextAlignmentOptions.Center, 0, 0.02f);
+
+            int rows = Mathf.Max(1, _pageSize - 2);
             bool scrolls = items.Count > rows;
             if (scrolls)
                 rows--;
 
             offset = Mathf.Clamp(offset, 0, Mathf.Max(0, items.Count - rows));
-
-            float baseWidth = thinMenu ? 0.9f : 1.3f;
             float fullWidth = (wingWidth - 0.08f) / (baseWidth * templateMenuWidth);
 
             templateButtonWidth = fullWidth;
@@ -1643,17 +1723,16 @@ namespace iiMenu.Frontend
             {
                 Module item = items[offset + i];
                 templateButtonColor = highlightCurrent && item.name == Manager.CurrentCategoryName ? buttonColors[1] : null;
-                AddButton(i * ButtonDistance, -1, item, columnY);
+                AddButton((i + 0.15f) * ButtonDistance, -1, item, contentCenter);
             }
             templateButtonColor = null;
 
             if (scrolls)
             {
-                float half = fullWidth * 0.48f;
                 float shift = wingWidth / 4f - 0.02f;
-                templateButtonWidth = half;
-                AddButton(rows * ButtonDistance, -1, new Module { name = upName, displayName = "Up", isTogglable = false, legal = true }, columnY - shift);
-                AddButton(rows * ButtonDistance, -1, new Module { name = downName, displayName = "Down", isTogglable = false, legal = true }, columnY + shift);
+                templateButtonWidth = fullWidth * 0.48f;
+                AddButton((rows + 0.15f) * ButtonDistance, -1, new Module { name = upName, displayName = "Up", isTogglable = false, legal = true }, contentCenter - shift);
+                AddButton((rows + 0.15f) * ButtonDistance, -1, new Module { name = downName, displayName = "Down", isTogglable = false, legal = true }, contentCenter + shift);
             }
 
             templateButtonWidth = 1f;

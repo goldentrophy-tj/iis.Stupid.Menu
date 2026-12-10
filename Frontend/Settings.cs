@@ -112,7 +112,7 @@ namespace iiMenu.Frontend
         // Half the width of one column when Double Menu splits the menu into two side-by-side pages
         public static float DoubleMenuColumnY => DoubleMenuActive ? (thinMenu ? 0.5f : 0.75f) * templateMenuWidth : 0f;
         // Buttons shown per page, doubled when two pages sit side by side
-        public static int MenuPageSpan => PageSize * (DoubleMenuActive ? 2 : 1);
+        public static int MenuPageSpan => (templateQuirks & QuirkQuickUI) != 0 ? 12 : PageSize * (DoubleMenuActive ? 2 : 1);
         public static bool stretchMenuSize;
         public static bool lockButtonSize;
         public static bool settingsButton;
@@ -373,6 +373,9 @@ namespace iiMenu.Frontend
         public static SphereCollider buttonCollider;
         public static GameObject canvasObj;
         public static TextMeshPro fpsCount;
+        public static TextMeshPro quickClock;
+        public static TextMeshPro quickStats;
+        public static bool quickLeftOpen, quickRightOpen;
         public static Image watermarkImage;
         public static bool fpsCountTimed;
         public static bool fpsCountAverage;

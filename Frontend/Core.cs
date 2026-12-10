@@ -195,6 +195,12 @@ namespace iiMenu.Frontend
                     FollowMenuSettings(fpsCount);
                 }
 
+                if (quickClock != null)
+                    quickClock.text = System.DateTime.Now.ToString("h:mm");
+
+                if (quickStats != null)
+                    quickStats.text = $"FPS: {lastDeltaTime}   PING: {(PhotonNetwork.IsConnected ? PhotonNetwork.GetPing().ToString() : "--")}";
+
                 if (templateTitle != null && templateTitleBase != null)
                     templateTitle.text = templateTitleBase.Replace(templateTitleToken, lastDeltaTime.ToString());
 
