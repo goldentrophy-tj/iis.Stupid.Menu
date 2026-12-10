@@ -1,0 +1,53 @@
+/*
+ * ii's Stupid Menu  Patches/Locomotion/SourceMovementPatch.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using GorillaLocomotion;
+using HarmonyLib;
+
+namespace iiMenu.Patches.Locomotion
+{
+    [HarmonyPatch(typeof(GTPlayer), "LateUpdate")]
+    public class SourceMovementPatch
+    {
+        public static bool enabled;
+
+        private static readonly AccessTools.FieldRef<GTPlayer, GTPlayer.HandState> LeftHand = AccessTools.FieldRefAccess<GTPlayer, GTPlayer.HandState>("leftHand");
+        private static readonly AccessTools.FieldRef<GTPlayer, GTPlayer.HandState> RightHand = AccessTools.FieldRefAccess<GTPlayer, GTPlayer.HandState>("rightHand");
+
+        public static void Prefix(GTPlayer __instance)
+        {
+            if (enabled)
+                Set(__instance, true);
+        }
+
+        public static void Release()
+        {
+            if (GTPlayer.Instance != null)
+                Set(GTPlayer.Instance, false);
+        }
+
+        private static void Set(GTPlayer player, bool holding)
+        {
+            LeftHand(player).isHolding = holding;
+            RightHand(player).isHolding = holding;
+        }
+    }
+}

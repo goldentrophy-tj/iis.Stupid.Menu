@@ -1105,6 +1105,282 @@ namespace iiMenu.Modules.Categories
             References.Player.LeftHand.controllerTransform.position = head.position + head.forward * 0.4f - head.right * 0.2f;
         }
 
+        private static SourceMovementDriver sourceDriver;
+
+        public static void EnableSourceMovement()
+        {
+            if (sourceDriver != null)
+                return;
+
+            SourceMovementPatch.enabled = true;
+            sourceDriver = References.Player.gameObject.AddComponent<SourceMovementDriver>();
+        }
+
+        public static void DisableSourceMovement()
+        {
+            SourceMovementPatch.enabled = false;
+            SourceMovementPatch.Release();
+
+            if (sourceDriver != null)
+                Object.Destroy(sourceDriver);
+
+            sourceDriver = null;
+        }
+
+        public class SourceMovementDriver : MonoBehaviour
+        {
+            private const float Accel = 200f;
+            private const float AirAccel = 300f;
+            private const float MaxSpeed = 6.4f;
+            private const float MaxAirSpeed = 0.6f;
+            private const float Friction = 8f;
+            private const float JumpForce = 3f;
+            private const float JumpBuffer = 0.1f;
+            private const float Sensitivity = 0.333f;
+            private const string SoundPath = "Audio/Mods/Movement/SourceMovement/";
+
+            private static readonly string[] SoundNames = { "valve", "walk", "music", "jump1", "jump2", "jump3", "jump4" };
+
+            private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+            private AudioSource sfxSource;
+            private AudioSource walkSource;
+            private AudioSource musicSource;
+
+            private float lastJumpPress = -1f;
+            private float nextJumpSound;
+            private float fastStartTime = -1f;
+            private float rotX;
+            private float rotY;
+            private bool cursorLocked = true;
+            private bool onGround;
+            private bool usingMicrophoneClip;
+
+            private static bool Sfx => !Manager.GetIndex("Disable Source SFX").enabled;
+            private static bool Bgm => !Manager.GetIndex("Disable Source BGM").enabled;
+            private static bool NetworkedBgm => !Manager.GetIndex("Disable Source Networked BGM").enabled;
+            private static bool HeadRotation => Manager.GetIndex("Source Head Rotation").enabled;
+
+            private void Awake()
+            {
+                sfxSource = CreateSource(false);
+                walkSource = CreateSource(true);
+                musicSource = CreateSource(true);
+
+                foreach (string soundName in SoundNames)
+                {
+                    string name = soundName;
+                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{SoundPath}{name}.ogg", $"{SoundPath}{name}.ogg", clip =>
+                    {
+                        if (clip == null)
+                            return;
+
+                        clips[name] = clip;
+                        if (name == "valve" && this != null)
+                            PlaySfx("valve");
+                    });
+                }
+
+                Transform look = References.Player.GetControllerTransform(false).parent;
+                rotX = look.eulerAngles.x > 180f ? look.eulerAngles.x - 360f : look.eulerAngles.x;
+                rotY = look.eulerAngles.y;
+            }
+
+            private AudioSource CreateSource(bool loop)
+            {
+                AudioSource source = new GameObject("SourceMovementAudio").AddComponent<AudioSource>();
+                source.transform.SetParent(transform, false);
+                source.spatialBlend = 0f;
+                source.loop = loop;
+                return source;
+            }
+
+            private void PlaySfx(string name, float volume = 1f)
+            {
+                if (!Sfx || !clips.TryGetValue(name, out AudioClip clip))
+                    return;
+
+                sfxSource.volume = musicSource.isPlaying ? volume / 2f : volume;
+                sfxSource.PlayOneShot(clip);
+            }
+
+            private void Update()
+            {
+                if (UnityInput.GetKey(Key.Space) || rightPrimary || gamepadJump)
+                    lastJumpPress = Time.time;
+
+                if (XRSettings.isDeviceActive)
+                    return;
+
+                if (UnityInput.GetKeyDown(Key.C))
+                    cursorLocked = !cursorLocked;
+
+                bool lockCursor = cursorLocked && !menu;
+                Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !lockCursor;
+
+                if (lockCursor && Mouse.current != null)
+                {
+                    Vector2 delta = Mouse.current.delta.ReadValue();
+                    rotX = Mathf.Clamp(rotX - delta.y * Sensitivity, -90f, 90f);
+                    rotY += delta.x * Sensitivity;
+                    References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(rotX, rotY, 0f);
+                }
+
+                if (HeadRotation)
+                    References.LocalRig.head.rigTarget.rotation = References.HeadCollider.transform.rotation;
+            }
+
+            private void FixedUpdate()
+            {
+                Rigidbody body = References.Rigidbody;
+                Vector2 input = Vector2.zero;
+
+                if (!menu)
+                {
+                    if (UnityInput.GetKey(Key.A)) input.x -= 1f;
+                    if (UnityInput.GetKey(Key.D)) input.x += 1f;
+                    if (UnityInput.GetKey(Key.S)) input.y -= 1f;
+                    if (UnityInput.GetKey(Key.W)) input.y += 1f;
+
+                    Vector2 pad = XRSettings.isDeviceActive ? leftJoystick : gamepadMove;
+                    if (body.linearVelocity.magnitude > MaxSpeed * 3f)
+                        pad.y = 0f;
+                    if (pad.magnitude > 0.05f)
+                        input += pad.normalized;
+                }
+
+                onGround = CheckGround();
+
+                Vector3 velocity = body.linearVelocity;
+                if (onGround && !Jumping && velocity.sqrMagnitude > 0f)
+                {
+                    float speed = velocity.magnitude;
+                    velocity *= Mathf.Max(speed - speed * Friction * Time.fixedDeltaTime, 0f) / speed;
+                }
+
+                velocity += CalculateMovement(input, velocity);
+                body.linearVelocity = velocity;
+
+                if (velocity.magnitude > MaxSpeed * 2f)
+                {
+                    if (fastStartTime < 0f)
+                        fastStartTime = Time.time;
+                }
+                else
+                {
+                    fastStartTime = -1f;
+                    StopSoundtrack();
+                }
+
+                UpdateWalkSound(onGround && input.magnitude > 0f);
+            }
+
+            private bool Jumping => UnityInput.GetKey(Key.Space) || rightPrimary || gamepadJump;
+
+            private Vector3 CalculateMovement(Vector2 input, Vector3 velocity)
+            {
+                float accel = onGround ? Accel : AirAccel;
+                float maxSpeed = onGround ? MaxSpeed : MaxAirSpeed;
+
+                Quaternion facing = Quaternion.Euler(0f, References.HeadCollider.transform.eulerAngles.y, 0f);
+                Vector3 inputVelocity = facing * new Vector3(input.x * accel, 0f, input.y * accel);
+                Vector3 aligned = new Vector3(inputVelocity.x, 0f, inputVelocity.z) * Time.fixedDeltaTime;
+
+                Vector3 current = new Vector3(velocity.x, 0f, velocity.z);
+                float max = Mathf.Max(0f, 1f - current.magnitude / maxSpeed);
+                float dot = Vector3.Dot(current, aligned);
+
+                Vector3 result = Vector3.Lerp(aligned, aligned * max, dot);
+                result += GetJumpVelocity(velocity.y);
+                return result;
+            }
+
+            private Vector3 GetJumpVelocity(float yVelocity)
+            {
+                if (Time.time >= lastJumpPress + JumpBuffer || yVelocity >= JumpForce || !onGround)
+                    return Vector3.zero;
+
+                if (Time.time > nextJumpSound)
+                {
+                    PlaySfx("jump" + Random.Range(1, 4));
+                    nextJumpSound = Time.time + JumpBuffer;
+                }
+
+                if (fastStartTime >= 0f && Time.time > fastStartTime + 2.7f)
+                    PlaySoundtrack();
+
+                lastJumpPress = -1f;
+                return new Vector3(0f, JumpForce - yVelocity, 0f);
+            }
+
+            private bool CheckGround() =>
+                Physics.Raycast(new Ray(References.BodyCollider.transform.position, Vector3.down), References.BodyCollider.bounds.extents.y + 0.1f, References.Player.locomotionEnabledLayers);
+
+            private void UpdateWalkSound(bool walking)
+            {
+                if (walking && Sfx && clips.TryGetValue("walk", out AudioClip clip))
+                {
+                    if (!walkSource.isPlaying)
+                    {
+                        walkSource.clip = clip;
+                        walkSource.Play();
+                    }
+                }
+                else if (walkSource.isPlaying)
+                    walkSource.Pause();
+            }
+
+            private void PlaySoundtrack()
+            {
+                if (!Sfx || !Bgm || musicSource.isPlaying || !clips.TryGetValue("music", out AudioClip clip))
+                    return;
+
+                musicSource.clip = clip;
+                musicSource.volume = 1f;
+                musicSource.Play();
+
+                if (NetworkedBgm && iiMenu.Core.Networking.InRoom)
+                {
+                    GorillaTagger.Instance.myRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.AudioClip;
+                    GorillaTagger.Instance.myRecorder.AudioClip = clip;
+                    GorillaTagger.Instance.myRecorder.RestartRecording(true);
+                    usingMicrophoneClip = true;
+                }
+            }
+
+            private void StopSoundtrack()
+            {
+                if (!musicSource.isPlaying)
+                    return;
+
+                musicSource.Stop();
+                ReleaseRecorder();
+            }
+
+            private void ReleaseRecorder()
+            {
+                if (!usingMicrophoneClip || !iiMenu.Core.Networking.InRoom)
+                    return;
+
+                usingMicrophoneClip = false;
+                GorillaTagger.Instance.myRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.Microphone;
+                GorillaTagger.Instance.myRecorder.AudioClip = null;
+                GorillaTagger.Instance.myRecorder.RestartRecording(true);
+            }
+
+            private void OnDestroy()
+            {
+                ReleaseRecorder();
+
+                if (!XRSettings.isDeviceActive)
+                {
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                    References.Player.GetControllerTransform(false).parent.rotation = Quaternion.identity;
+                }
+            }
+        }
+
         public static void WASDFly()
         {
             bool stationary = !Manager.GetIndex("Disable Stationary WASD Fly").enabled;

@@ -63,6 +63,7 @@ namespace iiMenu.Libraries.Interface
         }
 
         private static bool contextCreated;
+        private static IntPtr ownContext;
         private static Texture2D fontTexture;
         private static string selectedCategory = "Enabled Mods";
         private static readonly Dictionary<string, string> cleanNames = new Dictionary<string, string>();
@@ -101,8 +102,13 @@ namespace iiMenu.Libraries.Interface
 
         private void OnDestroy()
         {
-            if (ImGui.GetCurrentContext() != IntPtr.Zero)
+            if (ownContext != IntPtr.Zero)
+            {
+                IntPtr previous = ImGui.GetCurrentContext();
+                ImGui.SetCurrentContext(ownContext);
                 ImGui.GetIO().AddMouseButtonEvent(0, false);
+                ImGui.SetCurrentContext(previous);
+            }
 
             foreach (Mesh mesh in meshes)
                 Destroy(mesh);
@@ -120,13 +126,15 @@ namespace iiMenu.Libraries.Interface
 
         private static void EnsureContext()
         {
-            if (contextCreated && ImGui.GetCurrentContext() != IntPtr.Zero)
+            if (contextCreated && ownContext != IntPtr.Zero)
                 return;
 
             if (fontTexture != null)
                 Destroy(fontTexture);
 
-            ImGui.SetCurrentContext(ImGui.CreateContext());
+            IntPtr previous = ImGui.GetCurrentContext();
+            ownContext = ImGui.CreateContext();
+            ImGui.SetCurrentContext(ownContext);
             ImGuiIOPtr io = ImGui.GetIO();
 
             unsafe
@@ -149,6 +157,7 @@ namespace iiMenu.Libraries.Interface
             io.Fonts.ClearTexData();
 
             contextCreated = true;
+            ImGui.SetCurrentContext(previous);
         }
 
         private void CreateQuad()
@@ -179,21 +188,31 @@ namespace iiMenu.Libraries.Interface
                 drawMaterial.mainTexture = fontTexture;
 
             ReadInput();
-            ApplyTheme();
 
-            ImGuiIOPtr io = ImGui.GetIO();
-            io.DisplaySize = new Vec2(TextureWidth, TextureHeight);
-            io.DeltaTime = Mathf.Max(Time.unscaledDeltaTime, 1e-5f);
-            io.AddMousePosEvent(mouse.x, mouse.y);
-            io.AddMouseButtonEvent(0, mouseDown);
-            io.AddMouseWheelEvent(0, wheel);
-            wheel = 0f;
+            IntPtr previous = ImGui.GetCurrentContext();
+            ImGui.SetCurrentContext(ownContext);
+            try
+            {
+                ApplyTheme();
 
-            ImGui.NewFrame();
-            DrawMenu();
-            ImGui.Render();
+                ImGuiIOPtr io = ImGui.GetIO();
+                io.DisplaySize = new Vec2(TextureWidth, TextureHeight);
+                io.DeltaTime = Mathf.Max(Time.unscaledDeltaTime, 1e-5f);
+                io.AddMousePosEvent(mouse.x, mouse.y);
+                io.AddMouseButtonEvent(0, mouseDown);
+                io.AddMouseWheelEvent(0, wheel);
+                wheel = 0f;
 
-            RenderDrawData(ImGui.GetDrawData());
+                ImGui.NewFrame();
+                DrawMenu();
+                ImGui.Render();
+
+                RenderDrawData(ImGui.GetDrawData());
+            }
+            finally
+            {
+                ImGui.SetCurrentContext(previous);
+            }
         }
 
         private void ReadInput()
