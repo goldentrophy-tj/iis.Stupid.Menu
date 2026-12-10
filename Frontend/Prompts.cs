@@ -311,7 +311,6 @@ namespace iiMenu.Frontend
 
         public static Material promptMaterial;
 
-        // A prompt takes over the keyboard, so leave search too, or the menu keeps its search layout without a textbox.
         private static void EndSearchForPrompt()
         {
             isSearching = false;

@@ -77,6 +77,8 @@ namespace iiMenu.Modules.Categories
             SetRoomTimeOfDay(UnityEngine.Random.Range(0, ManagerRegistry.BetterDayNightManager.timeOfDayRange.Length));
         }
 
+       
+
         public static void StopSpazRoomTime()
         {
             if (ManagerRegistry.NetworkSystem.InRoom && ManagerRegistry.NetworkSystem.IsMasterClient)

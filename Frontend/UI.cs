@@ -213,7 +213,6 @@ namespace iiMenu.Frontend
                     }
                     catch (System.Exception e)
                     {
-                        // Setup failing must not leave the menu unplaced for the frame.
                         Logs.LogError($"PC menu setup failed: {e}");
                     }
 

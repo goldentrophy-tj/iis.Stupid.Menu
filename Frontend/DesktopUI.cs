@@ -341,7 +341,6 @@ namespace iiMenu.Frontend
             foreach (var imageObject in imageObjects)
                 if (imageObject != null) imageObject.color = buttonColors[0].GetCurrentColor();
 
-            // Outline Menu also outlines the control panel (the box in the top right) and the fields and buttons in it
             Color panelOutline = outlineMenuGradient?.GetCurrentColor() ?? buttonColors[1].GetCurrentColor();
             ApplyPanelOutline(controlBackground, panelOutline);
             foreach (var imageObject in imageObjects)
