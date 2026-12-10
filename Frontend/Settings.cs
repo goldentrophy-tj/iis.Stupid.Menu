@@ -149,6 +149,7 @@ namespace iiMenu.Frontend
         public static bool arraylistBackground, notificationBackground, infoBackground;
         public static bool flipNotifications;
         public static bool hidePointer;
+        public static bool smoothPointer;
         public static bool rockWatermark = true;
         public static bool disableWatermark;
         public static bool hidePCWatermark;

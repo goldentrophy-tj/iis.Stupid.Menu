@@ -5957,6 +5957,7 @@ exit 0";
                     : References.RightHand.position;
 
                 Vector3 direction = forward.normalized;
+                Controllers.SmoothPointer("ClickGUI", ref startPos, ref direction);
 
                 Vector3 screenPoint = References.MainCamera.WorldToScreenPoint(startPos + direction * 5f);
                 pointerData.position = screenPoint;
@@ -6080,7 +6081,10 @@ exit 0";
                 menuPointerButtons.AddRange(menuLayout.GetComponentsInChildren<iiMenu.Frontend.Classes.ButtonCollider>(true));
             }
 
-            Ray ray = new Ray(start, forward);
+            Vector3 smoothForward = forward;
+            Controllers.SmoothPointer("MenuPointer", ref start, ref smoothForward);
+
+            Ray ray = new Ray(start, smoothForward);
             float distance = 5f * scale;
             iiMenu.Frontend.Classes.ButtonCollider hovered = null;
 
@@ -6116,7 +6120,7 @@ exit 0";
             line.endWidth = 0.0125f * scale;
             line.numCapVertices = smoothLines ? 10 : 0;
             line.SetPosition(0, start);
-            line.SetPosition(1, start + forward * distance);
+            line.SetPosition(1, start + smoothForward * distance);
 
             bool trigger = (leftHand ? Controllers.leftTrigger : Controllers.rightTrigger) > 0.5f;
             if (trigger && !menuPointerTriggerHeld && hovered != null)
@@ -6178,6 +6182,7 @@ exit 0";
 
                     Vector3 StartPosition = leftHand ? References.LeftHand.position : References.RightHand.position;
                     Vector3 Direction = forward;
+                    Controllers.SmoothPointer("PlayerSelect", ref StartPosition, ref Direction);
 
                     Physics.SphereCast(StartPosition + Direction / 4f * (scaleWithPlayer ? References.Player.scale : 1f), 0.15f, Direction, out var Ray, 512f, NoInvisLayerMask());
                     Vector3 EndPosition = Ray.point == Vector3.zero ? StartPosition + (Direction * 512f) : Ray.point;

@@ -276,5 +276,29 @@ namespace iiMenu.Libraries.Controls
 
         public static (Vector3 position, Quaternion rotation, Vector3 up, Vector3 forward, Vector3 right)
             GetTrueRightHand() => GetTrueHandPosition(false);
+
+        private static readonly System.Collections.Generic.Dictionary<string, (Vector3 origin, Vector3 direction, float lastTime)> smoothedPointers =
+            new System.Collections.Generic.Dictionary<string, (Vector3, Vector3, float)>();
+
+        public static void SmoothPointer(string key, ref Vector3 origin, ref Vector3 direction)
+        {
+            direction.Normalize();
+
+            if (!Frontend.Settings.smoothPointer)
+            {
+                smoothedPointers.Remove(key);
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            if (smoothedPointers.TryGetValue(key, out var previous) && now - previous.lastTime < 0.25f)
+            {
+                float blend = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 18f);
+                origin = Vector3.Lerp(previous.origin, origin, blend);
+                direction = Vector3.Slerp(previous.direction, direction, blend);
+            }
+
+            smoothedPointers[key] = (origin, direction, now);
+        }
     }
 }

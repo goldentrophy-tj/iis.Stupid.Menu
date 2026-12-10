@@ -222,6 +222,7 @@ namespace iiMenu.Libraries.Interface
             var (_, _, _, forward, _) = useLeft ? Controllers.GetTrueLeftHand() : Controllers.GetTrueRightHand();
             Vector3 origin = useLeft ? References.LeftHand.position : References.RightHand.position;
             Vector3 direction = forward.normalized;
+            Controllers.SmoothPointer("ImGui", ref origin, ref direction);
 
             FaceViewer();
 
@@ -377,7 +378,7 @@ namespace iiMenu.Libraries.Interface
 
                 if (!first)
                 {
-                    if (ImGui.GetCursorScreenPos().X + ImGui.GetStyle().ItemSpacing.X + width < right)
+                    if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width < right)
                         ImGui.SameLine();
                 }
                 first = false;
