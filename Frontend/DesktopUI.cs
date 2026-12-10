@@ -338,6 +338,13 @@ namespace iiMenu.Frontend
             ApplyTextOutline(roomStatus);
             ApplyTextOutline(arraylist);
 
+            Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
+            backdropColor.a = 0.85f;
+            Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
+            arraylist.SetBackdrop(arraylistBackground, backdropColor, borderColor);
+            roomStatus.SetBackdrop(infoBackground, backdropColor, borderColor);
+            versionLabel.SetBackdrop(infoBackground, backdropColor, borderColor);
+
             foreach (var imageObject in imageObjects)
                 if (imageObject != null) imageObject.color = buttonColors[0].GetCurrentColor();
 

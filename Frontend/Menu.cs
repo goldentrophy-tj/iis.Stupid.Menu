@@ -1145,7 +1145,7 @@ namespace iiMenu.Frontend
                     hasSettingsButton = true;
                 }
 
-                if ((templateQuirks & QuirkHeart) != 0 && buttonIndex > -1 && !checkMode && !hasSettingsButton && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null)
+                if (((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !hasSettingsButton && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null)
                 {
                     buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
                     buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);

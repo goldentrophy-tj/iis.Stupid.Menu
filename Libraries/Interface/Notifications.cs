@@ -185,6 +185,13 @@ namespace iiMenu.Libraries.Interface
                     FollowMenuSettings(arraylistText);
                     FollowMenuSettings(notificationText);
                     FollowMenuSettings(informationText);
+
+                    Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
+                    backdropColor.a = 0.85f;
+                    Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
+                    arraylistText.SetBackdrop(arraylistBackground, backdropColor, borderColor);
+                    notificationText.SetBackdrop(notificationBackground, backdropColor, borderColor);
+                    informationText.SetBackdrop(infoBackground, backdropColor, borderColor);
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
 

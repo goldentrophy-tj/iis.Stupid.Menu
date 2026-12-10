@@ -22,11 +22,100 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace iiMenu.Extensions
 {
     public static class TextMeshPro
     {
+        private static Sprite roundedSprite;
+
+        private static Sprite RoundedSprite()
+        {
+            if (roundedSprite != null)
+                return roundedSprite;
+
+            const int size = 32;
+            const float radius = 12f;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(radius - distance + 0.5f)));
+                }
+            }
+            texture.Apply();
+
+            return roundedSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        public static void SetBackdrop(this TMP_Text tmp, bool enabled, Color fill, Color border)
+        {
+            if (tmp == null)
+                return;
+
+            Transform existing = tmp.transform.Find("Backdrop");
+            bool visible = enabled && !string.IsNullOrEmpty(tmp.text) && tmp.gameObject.activeInHierarchy;
+
+            if (existing == null)
+            {
+                if (!visible)
+                    return;
+
+                GameObject backdrop = new GameObject("Backdrop");
+                backdrop.transform.SetParent(tmp.transform, false);
+
+                Image outer = backdrop.AddComponent<Image>();
+                outer.sprite = RoundedSprite();
+                outer.type = Image.Type.Sliced;
+                outer.raycastTarget = false;
+
+                Canvas canvas = backdrop.AddComponent<Canvas>();
+                canvas.overrideSorting = true;
+                canvas.sortingOrder = -1;
+
+                GameObject inner = new GameObject("Fill");
+                inner.transform.SetParent(backdrop.transform, false);
+                Image innerImage = inner.AddComponent<Image>();
+                innerImage.sprite = RoundedSprite();
+                innerImage.type = Image.Type.Sliced;
+                innerImage.raycastTarget = false;
+
+                RectTransform innerRect = (RectTransform)inner.transform;
+                innerRect.anchorMin = Vector2.zero;
+                innerRect.anchorMax = Vector2.one;
+                innerRect.offsetMin = new Vector2(2f, 2f);
+                innerRect.offsetMax = new Vector2(-2f, -2f);
+
+                existing = backdrop.transform;
+            }
+
+            Image borderImage = existing.GetComponent<Image>();
+            Image fillImage = existing.Find("Fill").GetComponent<Image>();
+
+            if (borderImage.enabled != visible)
+            {
+                borderImage.enabled = visible;
+                fillImage.enabled = visible;
+            }
+
+            if (!visible)
+                return;
+
+            Bounds bounds = tmp.textBounds;
+            RectTransform rect = (RectTransform)existing;
+            rect.anchorMin = rect.anchorMax = tmp.rectTransform.pivot;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = bounds.center;
+            rect.sizeDelta = new Vector2(bounds.size.x + 24f, bounds.size.y + 14f);
+            borderImage.color = border;
+            fillImage.color = fill;
+        }
+
         public static void SafeSetText(this TMP_Text tmp, string text)
         {
             if (tmp == null)

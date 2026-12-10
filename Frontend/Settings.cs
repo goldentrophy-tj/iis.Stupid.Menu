@@ -116,6 +116,7 @@ namespace iiMenu.Frontend
         public static bool stretchMenuSize;
         public static bool lockButtonSize;
         public static bool settingsButton;
+        public static bool favoriteButton;
         public static bool hideTitle;
         public static bool flipMenu;
         public static bool shinyMenu;
@@ -145,6 +146,7 @@ namespace iiMenu.Frontend
         public static int pageButtonType = 1;
         public static bool hideBrackets;
         public static bool flipArraylist;
+        public static bool arraylistBackground, notificationBackground, infoBackground;
         public static bool flipNotifications;
         public static bool hidePointer;
         public static bool rockWatermark = true;
