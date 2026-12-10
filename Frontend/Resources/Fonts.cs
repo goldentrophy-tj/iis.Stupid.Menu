@@ -56,6 +56,12 @@ namespace iiMenu.Frontend.Resources
         public static TMP_FontAsset OpenDyslexic;
         public static TMP_FontAsset SimSun;
         public static TMP_FontAsset Taiko;
+        public static TMP_FontAsset JetBrainsMonoMedium;
+        public static TMP_FontAsset JetBrainsMonoExtraBold;
+        public static TMP_FontAsset JetBrainsMonoLight;
+        public static TMP_FontAsset OrientalChicken;
+        public static TMP_FontAsset DiloWorld;
+        public static TMP_FontAsset BartKey;
         public static TMP_FontAsset Terminal;
         public static TMP_FontAsset Utopium;
         public static TMP_FontAsset DejaVuSans;
@@ -80,6 +86,12 @@ namespace iiMenu.Frontend.Resources
             12 => OpenDyslexic,
             13 => Taiko,
             14 => LiberationSans,
+            15 => JetBrainsMonoMedium ?? CascadiaMono,
+            16 => JetBrainsMonoExtraBold ?? CascadiaMono,
+            17 => JetBrainsMonoLight ?? CascadiaMono,
+            18 => OrientalChicken ?? Taiko,
+            19 => DiloWorld ?? AgencyFB,
+            20 => BartKey ?? AgencyFB,
             _ => null
         };
 
@@ -129,14 +141,20 @@ namespace iiMenu.Frontend.Resources
             OpenDyslexic ??= LoadAsset<TMP_FontAsset>("OpenDyslexic");
             SimSun ??= LoadAsset<TMP_FontAsset>("SimSun");
             Taiko ??= LoadAsset<TMP_FontAsset>("Taiko");
+            JetBrainsMonoMedium ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-Medium SDF");
+            JetBrainsMonoExtraBold ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-ExtraBold SDF");
+            JetBrainsMonoLight ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-Light SDF");
+            OrientalChicken ??= LoadAsset<TMP_FontAsset>("Oriental Chicken SDF");
+            DiloWorld ??= LoadAsset<TMP_FontAsset>("DiloWorld SDF");
+            BartKey ??= LoadAsset<TMP_FontAsset>("bartkey-8m0ya SDF");
             Terminal ??= LoadAsset<TMP_FontAsset>("Terminal");
             Utopium ??= LoadAsset<TMP_FontAsset>("Utopium");
             DejaVuSans ??= LoadAsset<TMP_FontAsset>("DejaVuSans");
 
             foreach (TMP_FontAsset font in new[] { AgencyFB, FreeSans, Candara, ComicSans,
                 CascadiaMono, Anton, Minecraft, MSGothic, OpenDyslexic, SimSun, Taiko,
-                Terminal, Utopium, DejaVuSans })
-                font.fallbackFontAssetTable.Add(LiberationSans);
+                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey })
+                font?.fallbackFontAssetTable.Add(LiberationSans);
         }
     }
 }

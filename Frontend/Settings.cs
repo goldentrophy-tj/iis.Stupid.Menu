@@ -93,7 +93,8 @@ namespace iiMenu.Frontend
             new[] {"<<<<<<", ">>>>>>"},
             new[] {"«-----", "-----»"},
             new[] {"<< Prev", "Next >>"},
-            new[] {"‹ PREV", "NEXT ›"}
+            new[] {"‹ PREV", "NEXT ›"},
+            new[] {"Previous Page", "Next Page"}
         };
 
         public static int themeType = 0;
@@ -109,7 +110,7 @@ namespace iiMenu.Frontend
             iiMenu.Frontend.Classes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.RetroStyle.None &&
             !iiMenu.Frontend.Classes.MenuCircleLayout.Active;
         // Half the width of one column when Double Menu splits the menu into two side-by-side pages
-        public static float DoubleMenuColumnY => DoubleMenuActive ? (thinMenu ? 0.5f : 0.75f) : 0f;
+        public static float DoubleMenuColumnY => DoubleMenuActive ? (thinMenu ? 0.5f : 0.75f) * templateMenuWidth : 0f;
         // Buttons shown per page, doubled when two pages sit side by side
         public static int MenuPageSpan => PageSize * (DoubleMenuActive ? 2 : 1);
         public static bool stretchMenuSize;
@@ -210,6 +211,14 @@ namespace iiMenu.Frontend
         public static iiMenu.Frontend.Colors.ExtGradient templatePageColor;
         public static GradientColorKey[] templateBracketGradient;
         public static string templateFooter;
+        public static string templateBackdrop, templateOrnament, templateBackdropTexture, templateBackdropInnerTexture;
+        public static float templateMenuWidth = 1f, templateBackdropScale = 1f, templateRowHeight = 1f;
+        public static bool templateHideHeader, templateHidePrevFirst, templateBackdropFlip;
+        public static float templateBackdropDepth = 1f, templateBackdropWidth = 1f;
+        public static Vector2? templateSearchPos, templateSettingsIconPos;
+        public static Color32? templateOrnamentColor;
+        public static Color32? templateBackdropInner;
+        public static iiMenu.Frontend.Colors.ExtGradient templateDisconnectColor, templateReturnColor, templateOutlineBackground, templateOutlineButtons;
         public static TMPro.TextMeshPro templateTitle;
         public static string templateTitleBase, templateTitleToken;
         public static float templateButtonWidth = 1f, templateButtonHeight = 1f;

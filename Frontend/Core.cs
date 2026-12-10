@@ -1333,11 +1333,11 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f) * menuOutlineAmount;
 
             // The background can be a sphere, cylinder etc. The outline has to be the same shape, not a cube
-            if (toOut == menuBackground && menuShape > 0 && !roundMenu)
+            if (toOut == menuBackground && (menuShape > 0 || templateBackdrop != null) && !roundMenu)
                 gameObject.GetComponent<MeshFilter>().sharedMesh = toOut.GetComponent<MeshFilter>().sharedMesh;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = (toOut == menuBackground ? templateOutlineBackground : templateOutlineButtons) ?? outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
 
             if (roundMenu)
                 RoundMenuObject(gameObject, 0.024f);
@@ -1355,7 +1355,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f) * menuOutlineAmount;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = templateOutlineButtons ?? outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
         }
 
         public static void OutlineCanvasObject(MaskableGraphic canvasObject)
@@ -1435,7 +1435,53 @@ result = result.Where(b => b.legal || b.label);
             }
         }
 
-        // A rounded-rectangle prism along X in layout space, with the texture laid across the whole face like on the plain cube.
+        private static readonly Dictionary<string, Mesh> backdropCache = new Dictionary<string, Mesh>();
+
+        public static Mesh LoadBackdropMesh(string name, bool flip = false)
+        {
+            string cacheKey = flip ? name + "#flip" : name;
+            if (backdropCache.TryGetValue(cacheKey, out Mesh cached))
+                return cached;
+
+            Mesh source = iiMenu.Libraries.Core.Assets.LoadAsset<Mesh>(name);
+            if (source == null)
+            {
+                GameObject model = iiMenu.Libraries.Core.Assets.LoadAsset<GameObject>(name);
+                MeshFilter filter = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
+                source = filter != null ? filter.sharedMesh : null;
+            }
+
+            Mesh result = source != null && source.isReadable ? FitBackdropMesh(source, flip) : null;
+            backdropCache[cacheKey] = result;
+            return result;
+        }
+
+        private static Mesh FitBackdropMesh(Mesh source, bool flip)
+        {
+            Vector3[] vertices = source.vertices;
+            Bounds bounds = source.bounds;
+            Vector3 size = bounds.size;
+            Vector3[] fitted = new Vector3[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 v = vertices[i] - bounds.center;
+                fitted[i] = flip ? new Vector3(-v.z / size.z, -v.x / size.x, v.y / size.y) : new Vector3(v.z / size.z, v.x / size.x, v.y / size.y);
+            }
+
+            Mesh mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = fitted, subMeshCount = source.subMeshCount };
+            Vector2[] uv = source.uv;
+            if (uv.Length == fitted.Length)
+                mesh.uv = uv;
+            for (int i = 0; i < source.subMeshCount; i++)
+            {
+                int[] triangles = source.GetTriangles(i);
+                mesh.SetTriangles(triangles, i);
+            }
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         internal static Mesh GetRoundedMenuMesh(float halfX, float halfY, float halfZ, float radiusY, float radiusZ)
         {
             string key = $"{halfX:F4}|{halfY:F4}|{halfZ:F4}|{radiusY:F4}|{radiusZ:F4}";
@@ -1728,7 +1774,11 @@ result = result.Where(b => b.legal || b.label);
 
             // A fully transparent theme has nothing to fade between. Drawing the lerp would show the button as an opaque
             // (white) block until the click ends, so hand it straight to the normal colors, which keep it hidden.
-            if (render != null && buttonColors[from].transparent && buttonColors[to].transparent)
+            iiMenu.Frontend.Classes.ButtonCollider owner = render != null ? render.GetComponent<iiMenu.Frontend.Classes.ButtonCollider>() : null;
+            ExtGradient restoreColors = owner != null ? owner.templateColors : null;
+            ExtGradient toColors = restoreColors ?? buttonColors[to];
+
+            if (render != null && buttonColors[from].transparent && toColors.transparent)
                 duration = 0f;
 
             while (elapsedTime < duration)
@@ -1737,7 +1787,7 @@ result = result.Where(b => b.legal || b.label);
 
                 Color clickColor = Color.Lerp(
                     buttonColors[from].GetCurrentColor(),
-                    buttonColors[to].GetCurrentColor(),
+                    toColors.GetCurrentColor(),
                     elapsedTime / duration
                 );
 
@@ -1754,9 +1804,8 @@ result = result.Where(b => b.legal || b.label);
             if (render == null || (token != null && token.id != clickId)) yield break;
 
             ObjectColors colorChanger = render.gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = buttonColors[buttonIndex < 0 && swapButtonColors ? 1 : 0];
+            colorChanger.colors = restoreColors ?? buttonColors[buttonIndex < 0 && swapButtonColors ? 1 : 0];
 
-            iiMenu.Frontend.Classes.ButtonCollider owner = render.GetComponent<iiMenu.Frontend.Classes.ButtonCollider>();
             if (owner != null)
                 owner.appliedColors = null; // forces the next refresh to apply the real state
 
@@ -1977,7 +2026,7 @@ result = result.Where(b => b.legal || b.label);
                     }
 
                     bool shouldSwap = swapButtonColors && collider.buttonIndex < 0;
-                    ExtGradient target = buttonColors[shouldSwap ^ module.enabled ? 1 : 0];
+                    ExtGradient target = collider.templateColors ?? buttonColors[shouldSwap ^ module.enabled ? 1 : 0];
                     if (collider.appliedColors == target) continue;
 
                     ObjectColors colorChanger = render.GetComponent<ObjectColors>();
