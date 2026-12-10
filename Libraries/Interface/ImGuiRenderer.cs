@@ -91,7 +91,7 @@ namespace iiMenu.Libraries.Interface
             target = new RenderTexture(TextureWidth, TextureHeight, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
             target.Create();
 
-            Shader shader = GameObj.FindShader("UI/Default") ?? GameObj.FindShader("GUI/Text Shader");
+            Shader shader = GameObj.FindShader("Sprites/Default") ?? GameObj.FindShader("UI/Default");
             drawMaterial = new Material(shader) { mainTexture = fontTexture };
             commands = new CommandBuffer { name = "iiMenu_ImGui" };
 
