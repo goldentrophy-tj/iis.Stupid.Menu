@@ -114,26 +114,30 @@ namespace iiMenu.Libraries.Controls
             rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
         }
 
+        // Typing into the PC search keyboard must not also press the emulated controller buttons
+        private static bool PcKey(Modules.Categories.Settings.ControllerBinding binding) =>
+            !(Frontend.Keyboard.inTextInput && Frontend.Keyboard.isKeyboardPc) && UnityInput.GetKey(Modules.Categories.Settings.pcBindings[binding]);
+
         public static void Poll()
         {
             if (References.InputPoller == null)
                 return;
 
-            rightPrimary = References.InputPoller.rightControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightPrimaryButton]);
-            rightSecondary = References.InputPoller.rightControllerSecondaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightSecondaryButton]);
-            leftPrimary = References.InputPoller.leftControllerPrimaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton]);
-            leftSecondary = References.InputPoller.leftControllerSecondaryButton || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftSecondaryButton]);
-            leftGrab = References.InputPoller.leftGrab || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftGrip]);
-            rightGrab = References.InputPoller.rightGrab || UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightGrip]);
+            rightPrimary = References.InputPoller.rightControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightPrimaryButton);
+            rightSecondary = References.InputPoller.rightControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightSecondaryButton);
+            leftPrimary = References.InputPoller.leftControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton);
+            leftSecondary = References.InputPoller.leftControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftSecondaryButton);
+            leftGrab = References.InputPoller.leftGrab || PcKey(Modules.Categories.Settings.ControllerBinding.LeftGrip);
+            rightGrab = References.InputPoller.rightGrab || PcKey(Modules.Categories.Settings.ControllerBinding.RightGrip);
             leftTrigger = ControllerInputPoller.TriggerFloat(XRNode.LeftHand);
             rightTrigger = ControllerInputPoller.TriggerFloat(XRNode.RightHand);
             leftTriggerPressed = leftTrigger >= 0.5f;
             rightTriggerPressed = rightTrigger >= 0.5f;
 
-            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftTrigger]))
+            if (PcKey(Modules.Categories.Settings.ControllerBinding.LeftTrigger))
                 leftTrigger = 1f;
 
-            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.RightTrigger]))
+            if (PcKey(Modules.Categories.Settings.ControllerBinding.RightTrigger))
                 rightTrigger = 1f;
 
             if (Frontend.Settings.IsSteam)
@@ -154,7 +158,7 @@ namespace iiMenu.Libraries.Controls
             }
 
             bool arrowKeysPressed = UnityInput.GetKey(Key.UpArrow) || UnityInput.GetKey(Key.DownArrow) || UnityInput.GetKey(Key.LeftArrow) || UnityInput.GetKey(Key.RightArrow);
-            bool leftOverride = UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.LeftOverride]);
+            bool leftOverride = PcKey(Modules.Categories.Settings.ControllerBinding.LeftOverride);
 
             if (arrowKeysPressed)
             {
@@ -165,7 +169,7 @@ namespace iiMenu.Libraries.Controls
                     leftJoystick = direction;
             }
 
-            if (UnityInput.GetKey(Modules.Categories.Settings.pcBindings[Modules.Categories.Settings.ControllerBinding.JoystickClick]))
+            if (PcKey(Modules.Categories.Settings.ControllerBinding.JoystickClick))
             {
                 if (leftOverride)
                     rightJoystickClick = true;

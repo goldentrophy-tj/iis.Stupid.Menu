@@ -1068,6 +1068,9 @@ namespace iiMenu.Modules.Categories
         {
             References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(0, 0, 0);
             SetRightHandHeld(false);
+            walkWasGrounded = false;
+            walkWasMoving = false;
+            walkLeft.placed = walkRight.placed = false;
         }
 
         public static void WalkSimulator()
@@ -1097,12 +1100,215 @@ namespace iiMenu.Modules.Categories
                 BotAddVelocity(Vector3.up * 4f);
             }
 
-            SetRightHandHeld((Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab);
+            bool grabbing = (Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab;
+            SetRightHandHeld(grabbing);
             ApplyHeldInput();
 
+            AnimateWalkHands(direction != Vector3.zero, UnityInput.GetKey(Key.LeftShift) || gamepadSprint, grabbing);
+        }
+
+        // Knuckle-walk hands: the gait advances with the distance travelled,
+        // planted hands stay where they landed, and swinging hands aim ahead of the body
+        private class WalkLimb
+        {
+            public bool left;
+            public bool planted = true;
+            public float phaseOffset;
+            public float swingT;
+            public Vector3 liftPoint;
+            public Vector3 plantPoint;
+            public Vector3 plantNormal = Vector3.up;
+            public Vector3 travel;
+            public Vector3 position;
+            public bool placed;
+        }
+
+        private static readonly WalkLimb walkLeft = new WalkLimb { left = true };
+        private static readonly WalkLimb walkRight = new WalkLimb { phaseOffset = 0.5f };
+        private static float walkPhase;
+        private static bool walkWasMoving;
+        private static bool walkWasGrounded;
+
+        private static Vector3 WalkHandDefault(bool left)
+        {
             Transform head = BotHead;
-            References.Player.RightHand.controllerTransform.position = head.position + head.forward * 0.4f + head.right * 0.2f;
-            References.Player.LeftHand.controllerTransform.position = head.position + head.forward * 0.4f - head.right * 0.2f;
+            return head.position + Quaternion.Euler(0f, head.eulerAngles.y, 0f) * new Vector3(left ? -0.25f : 0.25f, -0.45f, 0.2f) * References.Player.scale;
+        }
+
+        private static bool WalkGrounded() =>
+            Physics.Raycast(new Ray(References.BodyCollider.transform.position, Vector3.down), References.BodyCollider.bounds.extents.y + 0.3f * References.Player.scale, References.Player.locomotionEnabledLayers);
+
+        private static (Vector3 point, Vector3 normal) WalkGroundBelow(Vector3 point, WalkLimb limb)
+        {
+            float s = References.Player.scale;
+            if (Physics.Raycast(point + Vector3.up * 0.4f * s, Vector3.down, out RaycastHit hit, 1.3f * s, References.Player.locomotionEnabledLayers))
+                return (hit.point, hit.normal);
+
+            return (point, limb.planted ? limb.plantNormal : Vector3.up);
+        }
+
+        private static void WalkPlant(WalkLimb limb, (Vector3 point, Vector3 normal) spot)
+        {
+            limb.planted = true;
+            limb.swingT = 0f;
+            limb.plantPoint = spot.point;
+            limb.plantNormal = spot.normal;
+        }
+
+        private static void WalkSwing(WalkLimb limb)
+        {
+            limb.planted = false;
+            limb.swingT = 0f;
+            limb.liftPoint = limb.plantPoint;
+        }
+
+        private static (Vector3 point, Vector3 normal) WalkTarget(WalkLimb limb, Vector3 travel, float swingT, float stride, float duty) =>
+            WalkGroundBelow(WalkHandDefault(limb.left) + travel * (stride * ((1f - swingT) * (1f - duty) + duty / 2f)), limb);
+
+        private static void AnimateWalkHands(bool input, bool sprint, bool grabbing)
+        {
+            float s = References.Player.scale;
+            float stride = (sprint ? 2f : 1f) * s;
+            float duty = sprint ? 0.45f : 0.65f;
+            float stepHeight = (sprint ? 0.22f : 0.12f) * s;
+            float dt = Time.deltaTime;
+            WalkLimb[] limbs = { walkLeft, walkRight };
+
+            if (!WalkGrounded())
+            {
+                foreach (WalkLimb limb in limbs)
+                {
+                    limb.planted = false;
+                    limb.swingT = 0f;
+                    limb.liftPoint = limb.position;
+                    Vector3 hang = WalkHandDefault(limb.left) + (Vector3.up * 0.15f + BotHead.forward * 0.1f) * s;
+                    limb.position = Vector3.Lerp(limb.placed ? limb.position : hang, hang, 1f - Mathf.Pow(0.85f, dt * 50f));
+                    limb.placed = true;
+                    ApplyWalkHand(limb, limb.position, BotHead.forward, limb.left ? BotHead.right : -BotHead.right, grabbing);
+                }
+
+                walkWasGrounded = false;
+                walkWasMoving = false;
+                return;
+            }
+
+            if (!walkWasGrounded)
+            {
+                foreach (WalkLimb limb in limbs)
+                    WalkPlant(limb, WalkGroundBelow(WalkHandDefault(limb.left), limb));
+
+                walkWasGrounded = true;
+                walkWasMoving = false;
+            }
+
+            Vector3 velocity = Vector3.ProjectOnPlane(References.Rigidbody.linearVelocity, Vector3.up);
+            float speed = velocity.magnitude;
+            bool moving = input && speed > 0.1f * s;
+
+            if (moving)
+            {
+                Vector3 travel = velocity / speed;
+
+                if (!walkWasMoving)
+                {
+                    WalkLimb swinging = limbs.FirstOrDefault(limb => !limb.planted);
+                    walkPhase = swinging != null
+                        ? Mathf.Repeat(duty + swinging.swingT * (1f - duty) - swinging.phaseOffset, 1f)
+                        : Mathf.Repeat(duty - walkLeft.phaseOffset + 0.001f, 1f);
+                }
+
+                walkPhase = Mathf.Repeat(walkPhase + speed * dt / stride, 1f);
+
+                foreach (WalkLimb limb in limbs)
+                {
+                    float p = Mathf.Repeat(walkPhase + limb.phaseOffset, 1f);
+                    if (p >= duty)
+                    {
+                        if (limb.planted)
+                            WalkSwing(limb);
+
+                        limb.swingT = (p - duty) / (1f - duty);
+                        limb.travel = travel;
+                    }
+                    else if (!limb.planted)
+                        WalkPlant(limb, WalkTarget(limb, travel, 1f, stride, duty));
+                }
+            }
+            else
+            {
+                foreach (WalkLimb limb in limbs)
+                {
+                    WalkLimb other = limb == walkLeft ? walkRight : walkLeft;
+                    limb.travel = Vector3.zero;
+
+                    if (!limb.planted)
+                    {
+                        limb.swingT += dt / 0.18f;
+                        if (limb.swingT >= 1f)
+                            WalkPlant(limb, WalkGroundBelow(WalkHandDefault(limb.left), limb));
+                    }
+                    else if (other.planted)
+                    {
+                        float error = Vector3.Distance(limb.plantPoint, WalkGroundBelow(WalkHandDefault(limb.left), limb).point);
+                        float otherError = Vector3.Distance(other.plantPoint, WalkGroundBelow(WalkHandDefault(other.left), other).point);
+                        if (error > 0.18f * s && error >= otherError)
+                            WalkSwing(limb);
+                    }
+                }
+            }
+
+            walkWasMoving = moving;
+
+            foreach (WalkLimb limb in limbs)
+            {
+                Vector3 position;
+                Vector3 normal;
+                float curl = 0f;
+                float rate;
+
+                if (limb.planted)
+                {
+                    position = limb.plantPoint;
+                    normal = limb.plantNormal;
+                    rate = 0.7f;
+                }
+                else
+                {
+                    var target = limb.travel == Vector3.zero ? WalkGroundBelow(WalkHandDefault(limb.left), limb) : WalkTarget(limb, limb.travel, limb.swingT, stride, duty);
+                    float t = Mathf.SmoothStep(0f, 1f, limb.swingT);
+                    float arc = Mathf.Sin(limb.swingT * Mathf.PI);
+                    normal = Vector3.Slerp(limb.plantNormal, target.normal, t);
+                    position = Vector3.Lerp(limb.liftPoint, target.point, t) + normal * stepHeight * arc;
+                    curl = 25f * arc;
+                    rate = 0.6f;
+                }
+
+                limb.position = limb.placed ? Vector3.Lerp(limb.position, position, 1f - Mathf.Pow(1f - rate, dt * 50f)) : position;
+                limb.placed = true;
+
+                Vector3 forward = Vector3.ProjectOnPlane(BotHead.forward, normal).normalized;
+                if (forward == Vector3.zero)
+                    forward = BotHead.forward;
+
+                Vector3 right = Vector3.Cross(normal, forward);
+                forward = Quaternion.AngleAxis(curl, right) * forward;
+                ApplyWalkHand(limb, limb.position, forward, limb.left ? right : -right, grabbing);
+            }
+        }
+
+        private static void ApplyWalkHand(WalkLimb limb, Vector3 position, Vector3 forward, Vector3 up, bool grabbing)
+        {
+            Transform head = BotHead;
+            Transform controller = limb.left ? References.Player.LeftHand.controllerTransform : References.Player.RightHand.controllerTransform;
+
+            if (grabbing && !limb.left)
+            {
+                controller.position = head.position + head.forward * 0.4f + head.right * 0.2f;
+                return;
+            }
+
+            controller.position = position;
+            controller.rotation = Quaternion.LookRotation(forward, up);
         }
 
         private static SourceMovementDriver sourceDriver;
