@@ -36,6 +36,7 @@ namespace iiMenu.Patches.Safety.AntiCheat
         public static bool AntiCheatReasonHide;
         public static bool AntiACReport;
         public static bool AntiReportQuit;
+        public static bool AllowReports;
 
         private static bool Prefix(string susReason, string susId, string susNick)
         {
@@ -63,7 +64,7 @@ namespace iiMenu.Patches.Safety.AntiCheat
                 Notifications.SendFormat("purple", "ANTI-REPORT", "The anti cheat attempted to report you, you have been disconnected.");
             }
 
-            return false;
+            return AllowReports;
         }
     }
 }

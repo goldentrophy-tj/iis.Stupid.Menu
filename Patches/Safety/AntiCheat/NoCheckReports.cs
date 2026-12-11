@@ -29,6 +29,6 @@ namespace iiMenu.Patches.Safety.AntiCheat
     public class NoCheckReports
     {
         private static bool Prefix() =>
-            false;
+            !SendReport.AllowReports;
     }
 }

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Modules/Manager.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -824,6 +824,7 @@ namespace iiMenu.Modules
 
                 new Module { name = $"Anti Report {Bracket("green", "Oculus")}", enableMethod = Safety.EnableAntiOculusReport, disableMethod = Safety.DisableAntiOculusReport, toolTip = "Disconnects you from the room when you get reported with the Oculus report menu.", settings = "Change Anti Report Distance"},
                 new Module { name = $"Anti Report {Bracket("green", "Anti Cheat")}", enableMethod =() => SendReport.AntiACReport = true, disableMethod =() => SendReport.AntiACReport = false, toolTip = "Disconnects you from the room when you get reported by the anti cheat.", settings = "Change Anti Report Distance"},
+                new Module { name = "Enable Anti Cheat Reports", enableMethod =() => SendReport.AllowReports = true, disableMethod =() => SendReport.AllowReports = false, toolTip = "Lets the anti cheat send its reports. Some patches block them by default, which can make the game think you are on a modified client when it should have reported you."},
                 new Module { name = $"Anti Report {Bracket("green", "Quit")}", enableMethod =() => SendReport.AntiReportQuit = true, disableMethod =() => SendReport.AntiReportQuit = false, toolTip = "Quits Gorilla Tag the instant you get reported.", settings = "Change Anti Report Distance"},
                 new Module { name = "Disable Message Limit", method = Safety.DisableMessageLimit, isTogglable = false, toolTip = "Removes the retry limit on submitting developer messages."},
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
