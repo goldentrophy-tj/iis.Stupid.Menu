@@ -51,6 +51,7 @@ using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
 using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
 using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
+using MenuSlider = iiMenu.Frontend.Classes.MenuSlider;
 using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
 using Season = iiMenu.Frontend.Classes.Season;
 using Random = UnityEngine.Random;
@@ -960,11 +961,13 @@ namespace iiMenu.Frontend
             if (menuSnow)
                 MenuSnow.Attach(menuBackground);
 
-            if (MenuSeasonalDecor.ActiveSeason != Season.None)
-                MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason);
+            MenuSeasonalDecor seasonalDecor = MenuSeasonalDecor.ActiveSeason != Season.None
+                ? MenuSeasonalDecor.Attach(menuBackground, MenuSeasonalDecor.ActiveSeason)
+                : null;
 
             menuLayout.localScale = Vector3.Scale(menuLayout.localScale, new Vector3(1f, menuWidth, menuHeight));
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
+            seasonalDecor?.Refresh();
             return menu;
         }
 
@@ -1079,6 +1082,7 @@ namespace iiMenu.Frontend
         {
             bool shouldCreate = false;
             bool hasSettingsButton = false;
+            bool sliderTrack = false;
 #if LEGAL || LEGAL_DEBUG
             shouldCreate = method.legal;
 #else
@@ -1123,7 +1127,14 @@ namespace iiMenu.Frontend
 
                 if (incrementalButtons)
                 {
-                    if (method.incremental)
+                    if (method.incremental && incrementalSliders && !checkMode && method.getSlider != null)
+                    {
+                        UnityEngine.Object.Destroy(Button);
+                        Button = null;
+                        sliderTrack = true;
+                        AddSlider(buttonObject, method);
+                    }
+                    else if (method.incremental)
                     {
                         if (checkMode && buttonIndex > -1)
                         {
@@ -1170,7 +1181,7 @@ namespace iiMenu.Frontend
                 else if (lastClickedName != method.name)
                 {
                     ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
-                    colorChanger.colors = templateButtonColor ?? buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
+                    colorChanger.colors = sliderTrack ? buttonColors[0] : templateButtonColor ?? buttonColors[shouldSwap ^ method.enabled ? 1 : 0];
                     if (Button != null)
                         Button.appliedColors = colorChanger.colors;
 
@@ -1479,6 +1490,28 @@ namespace iiMenu.Frontend
             templateButtonWidth < 1f
                 ? (thinMenu ? 0.45f : 0.65f) * templateButtonWidth * templateMenuWidth - 0.051f
                 : (thinMenu ? 0.399f : 0.599f) * templateMenuWidth;
+
+        private static void AddSlider(GameObject track, Module method)
+        {
+            GameObject fill = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(fill.GetComponent<BoxCollider>());
+            fill.transform.parent = menuLayout;
+            fill.transform.localRotation = Quaternion.identity;
+            fill.transform.localScale = new Vector3(track.transform.localScale.x * 1.02f, track.transform.localScale.y, track.transform.localScale.z);
+            fill.transform.localPosition = track.transform.localPosition;
+
+            fill.AddComponent<ObjectColors>().colors = buttonColors[1];
+
+            MenuSlider slider = track.AddComponent<MenuSlider>();
+            slider.module = method;
+            slider.fill = fill.transform;
+
+            if (roundMenu)
+            {
+                slider.bevel = 0.02f * roundingAmount;
+                slider.rounded = RoundMenuObject(fill);
+            }
+        }
 
         public static void RenderIncrementalButton(bool increment, float offset, int buttonIndex, Module method, float columnY = 0f)
         {

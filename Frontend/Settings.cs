@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Frontend/Settings.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -310,6 +310,7 @@ namespace iiMenu.Frontend
         public static bool hideMacros;
         public static bool hideTextOnCamera;
         public static bool incrementalButtons = true;
+        public static bool incrementalSliders;
         public static bool disableDisconnectButton;
         public static bool disableFpsCounter;
         public static bool disableReturnButton;

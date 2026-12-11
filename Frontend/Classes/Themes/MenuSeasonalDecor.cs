@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Frontend/Classes/Themes/MenuSeasonalDecor.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -86,7 +86,7 @@ namespace iiMenu.Frontend.Classes
         private int seed;
         private Vector3 builtScale = Vector3.zero;
 
-        public static void Attach(GameObject menuBackground, Season season)
+        public static MenuSeasonalDecor Attach(GameObject menuBackground, Season season)
         {
             GameObject host = new GameObject("SeasonalDecor");
             host.transform.SetParent(menuBackground.transform, false);
@@ -95,6 +95,8 @@ namespace iiMenu.Frontend.Classes
             decor.background = menuBackground.transform;
             decor.season = season;
             decor.seed = UnityEngine.Random.Range(0, int.MaxValue);
+            decor.Init();
+            return decor;
         }
 
         private void Awake()
@@ -106,7 +108,7 @@ namespace iiMenu.Frontend.Classes
             meshRenderer.receiveShadows = false;
         }
 
-        private void Start()
+        private void Init()
         {
             switch (season)
             {
@@ -459,7 +461,9 @@ namespace iiMenu.Frontend.Classes
             }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => Refresh();
+
+        public void Refresh()
         {
             if (background == null || materials == null)
                 return;

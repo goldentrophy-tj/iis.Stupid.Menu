@@ -1436,12 +1436,12 @@ result = result.Where(b => b.legal || b.label);
             outline.useGraphicAlpha = true;
         }
 
-        public static void RoundMenuObject(GameObject toRound, float Bevel = 0.02f)
+        public static GameObject RoundMenuObject(GameObject toRound, float Bevel = 0.02f)
         {
             if (toRound.transform.parent != menuLayout)
             {
                 RoundObject(toRound, Bevel);
-                return;
+                return null;
             }
 
             Bevel *= roundingAmount;
@@ -1468,6 +1468,8 @@ result = result.Where(b => b.legal || b.label);
             ObjectColors colorChanger = ToRoundRenderer.GetComponent<ObjectColors>();
             if (colorChanger)
                 colorChanger.overrideTransparency = false;
+
+            return rounded;
         }
 
         private static readonly Dictionary<string, Mesh> roundedMenuMeshes = new Dictionary<string, Mesh>();
@@ -2025,7 +2027,7 @@ result = result.Where(b => b.legal || b.label);
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, pageScrolling,
-                incrementalButtons, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
+                incrementalButtons, incrementalSliders, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
                 homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
                 adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros
             };

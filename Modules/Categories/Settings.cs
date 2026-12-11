@@ -6155,12 +6155,15 @@ exit 0";
                 hovered.Press(true);
 
             menuPointerTriggerHeld = trigger;
+            iiMenu.Frontend.Classes.MenuSlider.PointerRay = ray;
+            iiMenu.Frontend.Classes.MenuSlider.PointerDown = trigger;
         }
 
         private static void HideMenuPointer()
         {
             menuPointerMenu = null;
             menuPointerTriggerHeld = false;
+            iiMenu.Frontend.Classes.MenuSlider.PointerDown = false;
 
             if (menuPointerLine != null)
                 menuPointerLine.SetActive(false);

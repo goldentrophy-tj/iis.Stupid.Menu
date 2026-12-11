@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ii's Stupid Menu  Frontend/DesktopUI.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -111,6 +111,7 @@ namespace iiMenu.Frontend
                 debugUI.SetActive(false);
             }
             templateLine = debugUI?.transform.Find("Lines/Line")?.gameObject;
+            templateLine?.SetActive(false);
 
             r = canvas.Find("ControlUI/R")?.GetComponent<TMP_InputField>();
             g = canvas.Find("ControlUI/G")?.GetComponent<TMP_InputField>();

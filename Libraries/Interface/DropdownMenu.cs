@@ -73,6 +73,7 @@ namespace iiMenu.Libraries.Interface
             public Action click;
             public bool drag;
             public Image background;
+            public TextMeshProUGUI marquee;
         }
 
         private class Window
@@ -479,7 +480,14 @@ namespace iiMenu.Libraries.Interface
             Box(row.transform, new Vector2(8f, 5f), new Vector2(3f, RowHeight - 10f), module.enabled && module.isTogglable ? Green : Gray);
 
             Color text = module.label ? Gray : module.enabled && module.isTogglable ? Color.white : (Color)new Color32(205, 205, 205, 255);
-            Label(row.transform, Clean(module.RenderName), 20f, 0f, WindowWidth - 20f - reserved, RowHeight, 14f, text, TextAlignmentOptions.MidlineLeft);
+            float labelWidth = WindowWidth - 20f - reserved;
+            RectTransform clip = new GameObject("Clip", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            clip.SetParent(row.transform, false);
+            Place(clip, 20f, 0f, labelWidth, RowHeight);
+            TextMeshProUGUI name = Label(clip, Clean(module.RenderName), 0f, 0f, labelWidth, RowHeight, 14f, text, TextAlignmentOptions.MidlineLeft);
+
+            if (module.label || module.incremental)
+                window.hits.Add(new Hit { rect = row.rectTransform, background = row, marquee = name });
 
             if (module.label)
                 return;
@@ -500,7 +508,7 @@ namespace iiMenu.Libraries.Interface
             }
 
             Module target = module;
-            window.hits.Add(new Hit { rect = row.rectTransform, background = row, click = () => Activate(window, target, isCategory) });
+            window.hits.Add(new Hit { rect = row.rectTransform, background = row, marquee = name, click = () => Activate(window, target, isCategory) });
         }
 
         private void AddStep(Window window, Image row, Module module, bool increment, float x)
@@ -582,10 +590,10 @@ namespace iiMenu.Libraries.Interface
 
                         if (hit.drag)
                             dragging = under;
-                        else
+                        else if (hit.click != null)
                         {
                             Sounds.Play(Sounds.DefaultSounds["Button"]);
-                            hit.click?.Invoke();
+                            hit.click.Invoke();
                             nextCheck = 0f;
                             Save();
                         }
@@ -624,10 +632,18 @@ namespace iiMenu.Libraries.Interface
                 }
             }
 
+            TextMeshProUGUI hovered = null;
             foreach (Window window in windows)
                 foreach (Hit hit in window.hits)
                     if (hit.background != null)
-                        hit.background.color = window == under && dragging == null && hit.rect.rect.Contains(hit.rect.InverseTransformPoint(pointer)) ? Highlight : Clear;
+                    {
+                        bool over = window == under && dragging == null && hit.rect.rect.Contains(hit.rect.InverseTransformPoint(pointer));
+                        hit.background.color = over ? Highlight : Clear;
+                        if (over)
+                            hovered = hit.marquee;
+                    }
+
+            UpdateMarquee(hovered);
 
             int step = Mathf.RoundToInt(scrollAccumulator);
             if (step != 0)
@@ -660,6 +676,60 @@ namespace iiMenu.Libraries.Interface
                         Build(window);
                 }
             }
+        }
+
+        private const float MarqueeSpeed = 45f;
+        private const float MarqueeHold = 3f;
+        private const float MarqueeRest = 1f;
+
+        private TextMeshProUGUI marqueeLabel;
+        private float marqueeStart, marqueeView, marqueeFull, marqueeHeight;
+
+        private void ResetMarquee()
+        {
+            if (marqueeLabel == null)
+                return;
+
+            marqueeLabel.overflowMode = TextOverflowModes.Ellipsis;
+            marqueeLabel.rectTransform.sizeDelta = new Vector2(marqueeView, marqueeHeight);
+            marqueeLabel.rectTransform.anchoredPosition = new Vector2(marqueeView / 2f, marqueeLabel.rectTransform.anchoredPosition.y);
+        }
+
+        private void UpdateMarquee(TextMeshProUGUI target)
+        {
+            if (target != marqueeLabel)
+            {
+                ResetMarquee();
+                marqueeLabel = target;
+                marqueeStart = Time.unscaledTime;
+
+                if (target == null)
+                    return;
+
+                marqueeView = target.rectTransform.sizeDelta.x;
+                marqueeHeight = target.rectTransform.sizeDelta.y;
+                marqueeFull = Mathf.Ceil(target.GetPreferredValues(target.text).x) + 2f;
+
+                if (marqueeFull <= marqueeView)
+                    return;
+
+                target.overflowMode = TextOverflowModes.Overflow;
+                target.rectTransform.sizeDelta = new Vector2(marqueeFull, marqueeHeight);
+            }
+
+            if (marqueeLabel == null || marqueeFull <= marqueeView)
+                return;
+
+            float distance = marqueeFull - marqueeView;
+            float travel = distance / MarqueeSpeed;
+            float time = (Time.unscaledTime - marqueeStart) % (travel * 2f + MarqueeHold + MarqueeRest);
+
+            float offset = time < travel ? distance * time / travel
+                : time < travel + MarqueeHold ? distance
+                : time < travel * 2f + MarqueeHold ? distance * (1f - (time - travel - MarqueeHold) / travel)
+                : 0f;
+
+            marqueeLabel.rectTransform.anchoredPosition = new Vector2(marqueeFull / 2f - offset, marqueeLabel.rectTransform.anchoredPosition.y);
         }
 
         private void ReadInput()
