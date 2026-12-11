@@ -1610,22 +1610,23 @@ namespace iiMenu.Modules.Categories
         public static void WASDFly()
         {
             bool stationary = !Manager.GetIndex("Disable Stationary WASD Fly").enabled;
+            bool keys = !menu;
 
-            bool W = UnityInput.GetKey(Key.W);
-            bool A = UnityInput.GetKey(Key.A);
-            bool S = UnityInput.GetKey(Key.S);
-            bool D = UnityInput.GetKey(Key.D);
-            bool Space = UnityInput.GetKey(Key.Space);
-            bool Ctrl = UnityInput.GetKey(Key.LeftCtrl);
-            bool Shift = UnityInput.GetKey(Key.LeftShift);
-            bool Alt = UnityInput.GetKey(Key.LeftAlt);
+            bool W = keys && UnityInput.GetKey(Key.W);
+            bool A = keys && UnityInput.GetKey(Key.A);
+            bool S = keys && UnityInput.GetKey(Key.S);
+            bool D = keys && UnityInput.GetKey(Key.D);
+            bool Space = keys && UnityInput.GetKey(Key.Space);
+            bool Ctrl = keys && UnityInput.GetKey(Key.LeftCtrl);
+            bool Shift = keys && UnityInput.GetKey(Key.LeftShift);
+            bool Alt = keys && UnityInput.GetKey(Key.LeftAlt);
 
-            bool LeftArrow = UnityInput.GetKey(Key.LeftArrow);
-            bool RightArrow = UnityInput.GetKey(Key.RightArrow);
-            bool UpArrow = UnityInput.GetKey(Key.UpArrow);
-            bool DownArrow = UnityInput.GetKey(Key.DownArrow);
+            bool LeftArrow = keys && UnityInput.GetKey(Key.LeftArrow);
+            bool RightArrow = keys && UnityInput.GetKey(Key.RightArrow);
+            bool UpArrow = keys && UnityInput.GetKey(Key.UpArrow);
+            bool DownArrow = keys && UnityInput.GetKey(Key.DownArrow);
 
-            bool padMoving = gamepadMove != Vector2.zero || gamepadVertical != 0f;
+            bool padMoving = keys && (gamepadMove != Vector2.zero || gamepadVertical != 0f);
 
             if (stationary || W || A || S || D || Space || Ctrl || padMoving)
                 References.Rigidbody.linearVelocity = Vector3.zero;
