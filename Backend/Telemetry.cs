@@ -793,7 +793,7 @@ namespace iiMenu.Backend
                 if (marker >= 0)
                 {
                     markerFound = true;
-                    text = text.Substring(marker);
+                    text = string.Join("\n", text.Substring(marker).Split('\n').Where(line => line.Trim().Length > 0 && !(line.Contains("SymType:") && line.Contains("(result:"))));
                 }
                 else
                 {
