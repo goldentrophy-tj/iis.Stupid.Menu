@@ -623,7 +623,7 @@ namespace iiMenu.Backend
         {
             public float uptime;
             public double fpsMin;
-            public string id, version, gameVersion, store, mode;
+            public string id, version, gameVersion, store, mode, platform;
             public Dictionary<string, int> errors, modules, patches, events;
             public List<Dictionary<string, string>> updates;
             public int[] perfOpen, perfClosed;
@@ -643,7 +643,7 @@ namespace iiMenu.Backend
             var state = new State
             {
                 uptime = now, id = installId, version = Normalize(PluginInfo.Version, 24), gameVersion = Normalize(Application.version, 24),
-                store = Store, mode = Mode, features = FeatureList(), active = ActiveModules(), patchErrors = PatchHandler.PatchErrors,
+                store = Store, mode = Mode, platform = PluginInfo.Platform, features = FeatureList(), active = ActiveModules(), patchErrors = PatchHandler.PatchErrors,
                 fpsMin = fpsHistory.Count > 0 ? Math.Round(fpsHistory.Min(), 1) : lastFpsAverage
             };
 
@@ -689,7 +689,7 @@ namespace iiMenu.Backend
         private static Dictionary<string, object> BuildReport(State s) =>
             new Dictionary<string, object>
             {
-                ["v"] = 1, ["install"] = s.id, ["version"] = s.version, ["gameVersion"] = s.gameVersion, ["store"] = s.store, ["mode"] = s.mode,
+                ["v"] = 1, ["install"] = s.id, ["version"] = s.version, ["gameVersion"] = s.gameVersion, ["store"] = s.store, ["platform"] = s.platform, ["mode"] = s.mode,
                 ["errors"] = Tally(s.errors, "key", 50), ["modules"] = Tally(s.modules, "name", 400), ["features"] = s.features, ["patches"] = Tally(s.patches, "name", 50),
                 ["events"] = Tally(s.events, "name", 40), ["active"] = s.active, ["updates"] = s.updates,
                 ["perf"] = new Dictionary<string, int[]> { ["open"] = s.perfOpen, ["closed"] = s.perfClosed }
@@ -732,7 +732,7 @@ namespace iiMenu.Backend
             new Dictionary<string, object>
             {
                 ["v"] = 1, ["kind"] = kind, ["install"] = s.id, ["version"] = s.version, ["gameVersion"] = s.gameVersion,
-                ["store"] = s.store, ["mode"] = s.mode, ["uptime"] = (int)s.uptime, ["fpsMin"] = s.fpsMin,
+                ["store"] = s.store, ["platform"] = s.platform, ["mode"] = s.mode, ["uptime"] = (int)s.uptime, ["fpsMin"] = s.fpsMin,
                 ["patchErrors"] = s.patchErrors, ["errorRate"] = s.errorRate,
                 ["hw"] = s.hardware, ["mem"] = Memory(s), ["room"] = s.room, ["modules"] = s.active,
                 ["toggles"] = s.toggles.Select(t => new Dictionary<string, object> { ["t"] = Math.Round(t.Key, 2), ["name"] = t.Value }).ToList(),

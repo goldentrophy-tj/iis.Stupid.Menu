@@ -29,6 +29,7 @@ namespace iiMenu
         public const string BuildTimestamp = "2026-12-11T04:17:08Z";
 
         public const string Version = "2.0.1.1";
+        public const string Platform = "PC";
 
         public const string BaseDirectory =
 #if LEGAL || LEGAL_DEBUG
