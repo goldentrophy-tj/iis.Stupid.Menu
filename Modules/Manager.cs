@@ -509,6 +509,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Source BGM", toolTip = "Stops Source Movement from playing its soundtrack when you build up speed."},
                 new Module { name = "Disable Source SFX", toolTip = "Mutes the jump, walk and startup sounds of Source Movement."},
                 new Module { name = "Disable Source Networked BGM", toolTip = "Stops the Source Movement soundtrack from being sent through your microphone to other players."},
+                new Module { name = "Network All Source Sounds", toolTip = "Also sends the jump, walk and startup sounds of Source Movement to other players through your microphone, mixed in with your voice."},
                 new Module { name = "Source Head Rotation", toolTip = "Makes your head follow your camera while using Source Movement on PC."},
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
                 new Module { name = "Instant Teleport", method =() => References.LocalRig.justTeleportedSendsRemaining = 3, toolTip = "Instantly teleports your rig when teleporting."},

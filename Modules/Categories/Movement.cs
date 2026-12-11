@@ -1078,7 +1078,9 @@ namespace iiMenu.Modules.Categories
             if (menu)
                 return;
 
-            WASDLook();
+            bool source = sourceDriver != null;
+            if (!source)
+                WASDLook();
 
             Transform look = References.Player.GetControllerTransform(false).parent;
             Vector3 forward = Vector3.ProjectOnPlane(look.forward, Vector3.up).normalized;
@@ -1091,10 +1093,10 @@ namespace iiMenu.Modules.Categories
             if (UnityInput.GetKey(Key.A)) direction -= right;
             direction += forward * gamepadMove.y + right * gamepadMove.x;
 
-            if (direction != Vector3.zero)
+            if (!source && direction != Vector3.zero)
                 BotAddVelocity(direction.normalized * BotChaseSpeed * (UnityInput.GetKey(Key.LeftShift) || gamepadSprint ? 2f : 1f));
 
-            if ((UnityInput.GetKey(Key.Space) || gamepadJump) && Time.time > nextWalkJump)
+            if (!source && (UnityInput.GetKey(Key.Space) || gamepadJump) && Time.time > nextWalkJump)
             {
                 nextWalkJump = Time.time + 0.6f;
                 BotAddVelocity(Vector3.up * 4f);
@@ -1107,8 +1109,6 @@ namespace iiMenu.Modules.Categories
             AnimateWalkHands(direction != Vector3.zero, UnityInput.GetKey(Key.LeftShift) || gamepadSprint, grabbing);
         }
 
-        // Knuckle-walk hands: the gait advances with the distance travelled,
-        // planted hands stay where they landed, and swinging hands aim ahead of the body
         private class WalkLimb
         {
             public bool left;
@@ -1359,10 +1359,13 @@ namespace iiMenu.Modules.Categories
             private float rotY;
             private bool cursorLocked = true;
             private bool onGround;
-            private bool usingMicrophoneClip;
+            private Voices.Clip musicVoice;
+            private Voices.Clip walkVoice;
 
             private static bool Sfx => !Manager.GetIndex("Disable Source SFX").enabled;
             private static bool Bgm => !Manager.GetIndex("Disable Source BGM").enabled;
+            private static bool NetworkAll => Manager.GetIndex("Network All Source Sounds").enabled;
+            private static bool CanNetwork => iiMenu.Core.Networking.InRoom && iiMenu.Patches.Voice.VoiceRecorder.enabled;
             private static bool NetworkedBgm => !Manager.GetIndex("Disable Source Networked BGM").enabled;
             private static bool HeadRotation => Manager.GetIndex("Source Head Rotation").enabled;
 
@@ -1407,6 +1410,13 @@ namespace iiMenu.Modules.Categories
 
                 sfxSource.volume = musicSource.isPlaying ? volume / 2f : volume;
                 sfxSource.PlayOneShot(clip);
+
+                if (NetworkAll && CanNetwork)
+                {
+                    Voices.Clip voice = Voices.Get().AudioClip(clip);
+                    if (voice != null)
+                        voice.Volume = sfxSource.volume;
+                }
             }
 
             private void Update()
@@ -1531,9 +1541,21 @@ namespace iiMenu.Modules.Categories
                         walkSource.clip = clip;
                         walkSource.Play();
                     }
+
+                    if (NetworkAll && CanNetwork && (walkVoice == null || !Voices.Get().AudioClips.Contains(walkVoice)))
+                    {
+                        walkVoice = Voices.Get().AudioClip(clip);
+                        if (walkVoice != null)
+                            walkVoice.Looping = true;
+                    }
                 }
-                else if (walkSource.isPlaying)
-                    walkSource.Pause();
+                else
+                {
+                    if (walkSource.isPlaying)
+                        walkSource.Pause();
+
+                    StopVoice(ref walkVoice);
+                }
             }
 
             private void PlaySoundtrack()
@@ -1545,12 +1567,11 @@ namespace iiMenu.Modules.Categories
                 musicSource.volume = 1f;
                 musicSource.Play();
 
-                if (NetworkedBgm && iiMenu.Core.Networking.InRoom)
+                if (NetworkedBgm && CanNetwork)
                 {
-                    GorillaTagger.Instance.myRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.AudioClip;
-                    GorillaTagger.Instance.myRecorder.AudioClip = clip;
-                    GorillaTagger.Instance.myRecorder.RestartRecording(true);
-                    usingMicrophoneClip = true;
+                    musicVoice = Voices.Get().AudioClip(clip);
+                    if (musicVoice != null)
+                        musicVoice.Looping = true;
                 }
             }
 
@@ -1560,23 +1581,22 @@ namespace iiMenu.Modules.Categories
                     return;
 
                 musicSource.Stop();
-                ReleaseRecorder();
+                StopVoice(ref musicVoice);
             }
 
-            private void ReleaseRecorder()
+            private static void StopVoice(ref Voices.Clip voice)
             {
-                if (!usingMicrophoneClip || !iiMenu.Core.Networking.InRoom)
+                if (voice == null)
                     return;
 
-                usingMicrophoneClip = false;
-                GorillaTagger.Instance.myRecorder.SourceType = Photon.Voice.Unity.Recorder.InputSourceType.Microphone;
-                GorillaTagger.Instance.myRecorder.AudioClip = null;
-                GorillaTagger.Instance.myRecorder.RestartRecording(true);
+                Voices.Get().StopAudioClip(voice);
+                voice = null;
             }
 
             private void OnDestroy()
             {
-                ReleaseRecorder();
+                StopVoice(ref musicVoice);
+                StopVoice(ref walkVoice);
 
                 if (!XRSettings.isDeviceActive)
                 {

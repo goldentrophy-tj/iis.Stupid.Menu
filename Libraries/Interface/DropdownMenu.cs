@@ -40,7 +40,6 @@ using static iiMenu.Frontend.Settings;
 
 namespace iiMenu.Libraries.Interface
 {
-    // Draggable dropdown windows, one per category, in the style of Minecraft mod clients and Mega Hack
     public class DropdownMenu : MonoBehaviour
     {
         private const float Width = 1280f;

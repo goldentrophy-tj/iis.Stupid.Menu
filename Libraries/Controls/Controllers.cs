@@ -114,7 +114,6 @@ namespace iiMenu.Libraries.Controls
             rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
         }
 
-        // Typing into the PC search keyboard must not also press the emulated controller buttons
         private static bool PcKey(Modules.Categories.Settings.ControllerBinding binding) =>
             !(Frontend.Keyboard.inTextInput && Frontend.Keyboard.isKeyboardPc) && UnityInput.GetKey(Modules.Categories.Settings.pcBindings[binding]);
 
