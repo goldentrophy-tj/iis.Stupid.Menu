@@ -5468,6 +5468,52 @@ exit 0";
         public static void ReloadOnCategoryChange() =>
             ReloadMenu();
 
+        private static GameObject guiDim;
+
+        public static void GuiDim()
+        {
+            Camera camera = isOnPC && TPC != null ? TPC : References.MainCamera;
+            if (!clickGUI || menu == null || camera == null)
+            {
+                DisableGuiDim();
+                return;
+            }
+
+            if (guiDim == null)
+            {
+                guiDim = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Object.Destroy(guiDim.GetComponent<Collider>());
+                guiDim.name = "iiMenu_GuiDim";
+                guiDim.transform.localScale = new Vector3(20f, 20f, 1f);
+
+                Material material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit")) { color = new Color(0.5f, 0.5f, 0.5f, 1f) };
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 0f);
+                material.SetFloat("_SrcBlend", 2f);
+                material.SetFloat("_DstBlend", 0f);
+                material.SetFloat("_ZWrite", 0f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.renderQueue = 2990;
+                guiDim.GetComponent<Renderer>().material = material;
+            }
+
+            if (guiDim.transform.parent != camera.transform)
+            {
+                guiDim.transform.SetParent(camera.transform, false);
+                guiDim.transform.localPosition = new Vector3(0f, 0f, camera.nearClipPlane + 0.05f);
+                guiDim.transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        public static void DisableGuiDim()
+        {
+            if (guiDim != null)
+                Object.Destroy(guiDim);
+
+            guiDim = null;
+        }
+
         public static void EnableClickGUI()
         {
             if (imGuiMenu)
