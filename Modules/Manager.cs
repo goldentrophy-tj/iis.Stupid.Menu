@@ -148,6 +148,7 @@ namespace iiMenu.Modules
                 new Module { name = "Rebind Settings", method =() => CurrentCategoryName = "Rebind Settings", isTogglable = false, toolTip = "Opens the settings for rebinds.", legal = true},
                 new Module { name = "Friend Settings", method =() => CurrentCategoryName = "Friend Settings", isTogglable = false, toolTip = "Opens the settings for the friend system.", legal = true},
                 new Module { name = "Plugin Settings", method =() => CurrentCategoryName = "Plugin Settings", isTogglable = false, toolTip = "Opens the settings for the plugins.", legal = true},
+                new Module { name = "Script Settings", method =() => CurrentCategoryName = "Script Settings", isTogglable = false, toolTip = "Opens the settings for the scripts.", legal = true},
 
                 new Module { name = "Soundboard Settings", method =() => CurrentCategoryName = "Soundboard Settings", isTogglable = false, toolTip = "Opens the settings for the soundboard."},
                 new Module { name = "Room Settings", method =() => CurrentCategoryName = "Room Settings", isTogglable = false, toolTip = "Opens the settings for the room mods.", legal = true},
@@ -3169,6 +3170,30 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Experimental Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
+                new Module { name = "Entity Table Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.EntityTableCrashGun, toolTip = "Overflows the game-entity state buffer so it throws on the target. Needs you to be master, in a map with entities (GhostReactor / entity zones)."},
+                new Module { name = "Entity Table Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.EntityTableCrashAll, toolTip = "Entity table buffer overflow on everyone. Needs master + entity map."},
+
+                new Module { name = "Voxel Chunk Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelChunkCrashGun, toolTip = "Sends an oversized voxel chunk size so the target allocates a huge buffer. Needs master, in a voxel map."},
+                new Module { name = "Voxel Chunk Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelChunkCrashAll, toolTip = "Oversized voxel chunk size on everyone. Needs master + voxel map."},
+
+                new Module { name = "Voxel Density Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelDensityCrashGun, toolTip = "Sends overflowing voxel bounds. Needs master + voxel map. May only throw, test it."},
+                new Module { name = "Voxel Density Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelDensityCrashAll, toolTip = "Overflowing voxel bounds on everyone. Needs master + voxel map."},
+
+                new Module { name = "Event Flood Kick Gun", method = Experimental.EventFloodKickGun, toolTip = "Floods a tracked event at whoever your hand desires to trip their anti-cheat spam report. Works without master."},
+                new Module { name = "Event Flood Kick All", postMethod = Experimental.EventFloodKickAll, toolTip = "Floods everyone with a tracked event to trip spam reports. Works without master."},
+
+                new Module { name = "Hit Lag Gun", method = Experimental.HitLagGun, toolTip = "Spams player-hit knockback events at whoever your hand desires. Uses your Change Lag Power. Works without master."},
+                new Module { name = "Hit Lag All", postMethod = Experimental.HitLagAll, toolTip = "Spams player-hit knockback events at everyone. Uses your Change Lag Power. Works without master."},
+
+                new Module { name = "Effect Lag Gun", method = Experimental.EffectLagGun, toolTip = "Spams networked effect spawns at whoever your hand desires. Uses your Change Lag Power. Needs an effect in the map."},
+                new Module { name = "Effect Lag All", postMethod = Experimental.EffectLagAll, toolTip = "Spams networked effect spawns at everyone. Uses your Change Lag Power. Needs an effect in the map."},
+
+                new Module { name = "Luau Lag Gun", method = Experimental.LuauLagGun, toolTip = "Spams custom-map Luau onEvent at whoever your hand desires. Uses your Change Lag Power. Custom maps only."},
+                new Module { name = "Luau Lag All", postMethod = Experimental.LuauLagAll, toolTip = "Spams custom-map Luau onEvent at everyone. Uses your Change Lag Power. Custom maps only."},
+
+                new Module { name = "Voxel Lag Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelLagGun, toolTip = "Spams voxel density updates at whoever your hand desires to force mesh rebuilds. Uses your Change Lag Power. Needs master + voxel map."},
+                new Module { name = "Voxel Lag All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelLagAll, toolTip = "Spams voxel density updates at everyone to force mesh rebuilds. Needs master + voxel map."},
+
                 new Module { name = "Safe Restart Game", enableMethod =() => { Experimental.restartDelay = Time.time; Experimental.restartIndex = 0; }, method = Experimental.SafeRestartGame, toolTip = "Restarts Gorilla Tag, saving room and position data.", legal = true},
 
                 new Module { name = "Fix Broken Buttons", method = Experimental.FixDuplicateButtons, isTogglable = false, toolTip = "Fixes any duplicate or broken buttons.", legal = true},
@@ -3281,6 +3306,14 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Plugin Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
                 new Module { name = "Reload Plugins", method = Plugins.ReloadPlugins, isTogglable = false, toolTip = "Reloads all of your plugins.", legal = true}
+            },
+
+            ["Script Settings"] = new[]
+            {
+                new Module { name = "Exit Script Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
+                new Module { name = "Open Scripts Folder", method = Scripts.OpenFolder, isTogglable = false, toolTip = "Opens a folder containing all of your scripts.", legal = true},
+                new Module { name = "Reload Scripts", method = Scripts.Load, isTogglable = false, toolTip = "Reloads all of your scripts.", legal = true},
+                new Module { name = "Create Example Script", method = Scripts.CreateExample, isTogglable = false, toolTip = "Creates an example script json in your scripts folder.", legal = true}
             },
 
             ["Internal Photon Bots"] = new[]

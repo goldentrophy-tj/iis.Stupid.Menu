@@ -1,0 +1,364 @@
+/*
+ * ii's Stupid Menu  Libraries/Core/Scripts.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using iiMenu.Core;
+using iiMenu.Libraries.Interface;
+using iiMenu.Modules;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using Valve.Newtonsoft.Json.Linq;
+using static iiMenu.Libraries.Core.Files;
+using Module = iiMenu.Modules.Module;
+
+namespace iiMenu.Libraries.Core
+{
+    public static class Scripts
+    {
+        private const string LibraryHash = "EE8506EF528AADF42BD03875FB1A18AAEE90C093F30A5D6690F519DBB435DF61";
+        public const string Category = "Script Settings";
+        private const string Tag = "#ff69b4";
+
+        private class Script
+        {
+            public string Id;
+            public string Name;
+            public string[] Code = new string[3];
+            public Action[] Compiled = new Action[3];
+            public bool[] Failed = new bool[3];
+            public bool Active;
+            public bool Started;
+            public string Category;
+        }
+
+        private static readonly List<Script> list = new List<Script>();
+        private static readonly List<Action> pending = new List<Action>();
+        private static Script current;
+        private static bool ready;
+        private static bool fetching;
+
+        private static string Folder => $"{PluginInfo.BaseDirectory}/Scripts";
+        private static string LibraryPath => $"{PluginInfo.BaseDirectory}/Libraries/mcs.dll";
+
+        [RunOnLaunch(LaunchPriority.Plugins)]
+        public static void Load()
+        {
+            foreach (Script script in list)
+            {
+                script.Active = false;
+                try { Manager.RemoveModule(script.Category, script.Id); } catch { }
+            }
+            list.Clear();
+
+            bool fresh = !Directory.Exists(Folder);
+            Directory.CreateDirectory(Folder);
+            if (fresh)
+                WriteExample();
+
+            foreach (string file in Directory.GetFiles(Folder, "*.json"))
+            {
+                try
+                {
+                    JObject data = JObject.Parse(File.ReadAllText(file));
+                    string fileName = Path.GetFileNameWithoutExtension(file);
+                    string name = (string)data["name"] ?? fileName;
+                    string category = (string)data["category"];
+                    if (category == null || !Manager.modules.ContainsKey(category))
+                        category = Category;
+
+                    Script script = new Script
+                    {
+                        Id = "Script: " + fileName,
+                        Name = name,
+                        Category = category,
+                        Code = new[] { CodeOf(data["onEnable"]), CodeOf(data["update"]), CodeOf(data["onDisable"]) }
+                    };
+
+                    list.Add(script);
+                    Manager.AddModule(category, new Module
+                    {
+                        name = script.Id,
+                        displayName = iiMenu.Extensions.Strings.Bracket(Tag, "SCRIPT") + " " + name,
+                        enableMethod = () => Enable(script),
+                        method = () => Tick(script),
+                        disableMethod = () => Disable(script),
+                        toolTip = (string)data["description"] ?? "A custom script.",
+                        excludeFromSave = true
+                    });
+                }
+                catch (Exception e) { Logs.Log("Error with loading script " + file + ": " + e.Message); }
+            }
+        }
+
+        private static string CodeOf(JToken token)
+        {
+            if (token == null || token.Type == JTokenType.Null)
+                return null;
+
+            return token.Type == JTokenType.Array ? string.Join("\n", token.Select(line => (string)line)) : (string)token;
+        }
+
+        private static void Enable(Script script)
+        {
+            script.Active = true;
+            script.Started = false;
+            WhenReady(() =>
+            {
+                if (!script.Active) return;
+                Run(script, 0);
+                script.Started = true;
+            });
+        }
+
+        private static void Tick(Script script)
+        {
+            if (ready && script.Started)
+                Run(script, 1);
+        }
+
+        private static void Disable(Script script)
+        {
+            script.Active = false;
+            WhenReady(() =>
+            {
+                script.Started = false;
+                Run(script, 2);
+            });
+        }
+
+        private static readonly string[] HookNames = { "onEnable", "update", "onDisable" };
+
+        private static void Run(Script script, int hook)
+        {
+            if (script.Failed[hook] || string.IsNullOrWhiteSpace(script.Code[hook]))
+                return;
+
+            Script previous = current;
+            current = script;
+            try
+            {
+                script.Compiled[hook] ??= ScriptEngine.Compile(script.Code[hook]);
+                script.Compiled[hook]?.Invoke();
+            }
+            catch (Exception e)
+            {
+                script.Failed[hook] = true;
+                Logs.Log($"Script '{script.Name}' {HookNames[hook]} failed: {e.Message}");
+                Notifications.SendFormat("red", "SCRIPT", $"{script.Name}: {HookNames[hook]} failed, see the log.");
+            }
+            finally { current = previous; }
+        }
+
+        private static void WhenReady(Action action)
+        {
+            if (ready)
+            {
+                action();
+                return;
+            }
+
+            pending.Add(action);
+            if (!fetching)
+            {
+                fetching = true;
+                Coroutines.instance.StartCoroutine(Fetch());
+            }
+        }
+
+        private static bool LibraryValid()
+        {
+            if (!File.Exists(LibraryPath))
+                return false;
+
+            using SHA256 sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(LibraryPath))).Replace("-", "").Equals(LibraryHash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static IEnumerator Fetch()
+        {
+            if (!LibraryValid())
+            {
+                Notifications.SendFormat("yellow", "SCRIPT", "Downloading the C# library...");
+                yield return Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/Libraries/mcs.dll", LibraryPath, "mcs.dll");
+
+                if (!LibraryValid())
+                {
+                    if (File.Exists(LibraryPath))
+                        File.Delete(LibraryPath);
+
+                    Notifications.SendFormat("red", "FAILED", "Could not get the C# library.");
+                    pending.Clear();
+                    fetching = false;
+                    yield break;
+                }
+            }
+
+            try
+            {
+                if (AppDomain.CurrentDomain.GetAssemblies().All(assembly => assembly.GetName().Name != "mcs"))
+                    Assembly.Load(File.ReadAllBytes(LibraryPath));
+
+                AppDomain.CurrentDomain.AssemblyResolve -= ResolveMcs;
+                AppDomain.CurrentDomain.AssemblyResolve += ResolveMcs;
+
+                ScriptEngine.Init();
+                ready = true;
+            }
+            catch (Exception e)
+            {
+                Logs.Log("Could not start the C# library: " + e);
+                Notifications.SendFormat("red", "FAILED", "Could not start the C# library.");
+            }
+
+            fetching = false;
+            Action[] queued = pending.ToArray();
+            pending.Clear();
+            if (ready)
+                foreach (Action action in queued)
+                    action();
+        }
+
+        private static Assembly ResolveMcs(object sender, ResolveEventArgs args) =>
+            new AssemblyName(args.Name).Name == "mcs"
+                ? AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name == "mcs")
+                : null;
+
+        public static void OpenFolder()
+        {
+            Directory.CreateDirectory(Folder);
+            Start(GetGamePath() + $"/{Folder}");
+        }
+
+        public static void CreateExample()
+        {
+            if (File.Exists($"{Folder}/Example.json"))
+            {
+                Notifications.SendFormat("yellow", "SCRIPT", "Example.json already exists.");
+                return;
+            }
+
+            WriteExample();
+            Load();
+        }
+
+        private static void WriteExample()
+        {
+            string path = $"{Folder}/Example.json";
+            File.WriteAllText(path, new JObject
+            {
+                ["name"] = "Example Script",
+                ["category"] = Category,
+                ["description"] = "Shows a notification when turned on and off.",
+                ["onEnable"] = "ScriptApi.Notify(\"Example enabled\");",
+                ["update"] = "",
+                ["onDisable"] = "ScriptApi.Notify(\"Example disabled\", \"red\");"
+            }.ToString());
+        }
+
+        internal static void DisableCurrent()
+        {
+            if (current != null && current.Active)
+                Manager.Toggle(current.Id);
+        }
+    }
+
+    public static class ScriptApi
+    {
+        public static void Notify(string text, string color = "green", string title = "SCRIPT") =>
+            Notifications.SendFormat(color, title, text);
+
+        public static void Disable() =>
+            Scripts.DisableCurrent();
+    }
+
+    internal static class ScriptEngine
+    {
+        private static readonly string[] Usings =
+        {
+            "System", "System.Collections.Generic", "System.Linq", "UnityEngine",
+            "iiMenu", "iiMenu.Libraries.Core", "iiMenu.Core", "iiMenu.Extensions", "iiMenu.Modules.Categories"
+        };
+
+        private static object evaluator;
+        private static StringWriter output;
+
+        public static void Init()
+        {
+            if (evaluator != null)
+                return;
+
+            output = new StringWriter();
+            Mono.CSharp.CompilerSettings settings = new Mono.CSharp.CompilerSettings
+            {
+                Version = Mono.CSharp.LanguageVersion.Experimental,
+                GenerateDebugInfo = false,
+                StdLib = true,
+                Target = Mono.CSharp.Target.Library,
+                WarningLevel = 0,
+                EnhancedWarnings = false
+            };
+
+            Mono.CSharp.Evaluator created = new Mono.CSharp.Evaluator(new Mono.CSharp.CompilerContext(settings, new Mono.CSharp.StreamReportPrinter(output)));
+
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                string name = assembly.GetName().Name;
+                if (assembly.IsDynamic || name == "mscorlib" || name == "System" || name == "System.Core" || name == "System.Xml" || name == "completions" || name == "mcs")
+                    continue;
+
+                try { created.ReferenceAssembly(assembly); } catch { }
+            }
+
+            foreach (string ns in Usings)
+                created.Run($"using {ns};");
+
+            evaluator = created;
+        }
+
+        public static Action Compile(string code)
+        {
+            output.GetStringBuilder().Clear();
+
+            string rest = ((Mono.CSharp.Evaluator)evaluator).Compile(code, out Mono.CSharp.CompiledMethod compiled);
+            if (rest != null || (compiled == null && output.GetStringBuilder().Length > 0))
+            {
+                string error = output.ToString().Trim();
+                throw new Exception(error.Length > 0 ? error : "Incomplete code, check for a missing ; or }.");
+            }
+
+            if (compiled == null)
+                return null;
+
+            object handle = compiled;
+            return () => Invoke(handle);
+        }
+
+        private static void Invoke(object handle)
+        {
+            object result = null;
+            ((Mono.CSharp.CompiledMethod)handle)(ref result);
+        }
+    }
+}
