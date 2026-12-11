@@ -39,6 +39,7 @@ using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
 using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using iiMenu.Patches.Voice;
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -107,6 +108,8 @@ namespace iiMenu.Frontend
             try
             {
                 #region Menu Spawn Condition
+                try
+                {
                 bool isKeyboardCondition = UI.IsKeyboardCondition();
                 bool buttonCondition = VR.GetMenuButtonCondition();
 
@@ -148,6 +151,8 @@ namespace iiMenu.Frontend
 
                 if (buttonCondition && menu != null)
                     RecenterMenu();
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Get Camera
@@ -169,6 +174,8 @@ namespace iiMenu.Frontend
                 #endregion
 
                 #region Menu Animations
+                try
+                {
                 if (fpsCountAverage)
                 {
                     fpsAverageNumber *= 99f;
@@ -266,9 +273,13 @@ namespace iiMenu.Frontend
 
                 if (keyboardInputObject != null)
                     keyboardInputObject.text = Strings.FollowMenuSettings(keyboardInput, false) + (Time.frameCount / 45 % 2 == 0 ? "|" : " ");
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Menu Features
+                try
+                {
 
                 Watches.ForEach(watch => watch.Update());
 
@@ -497,9 +508,13 @@ namespace iiMenu.Frontend
                             Toggle(CurrentPrompt.DeclineText != null ? "Decline Prompt" : "Accept Prompt");
                     }
                 }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Menu Navigation Features
+                try
+                {
                 if (menu != null)
                 {
                     if (pageButtonType == 3 || pageButtonType == 4)
@@ -573,15 +588,23 @@ namespace iiMenu.Frontend
                 }
 
                 VR.UpdateWatchMenu();
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Preferences
+                try
+                {
                 Preferences.RetryLoad();
 
                 Preferences.BackupPeriodically();
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Ghostview
+                try
+                {
                 try
                 {
                     if (!legacyGhostview && GhostRig == null)
@@ -679,9 +702,13 @@ namespace iiMenu.Frontend
                     }
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Miscellaneous
+                try
+                {
                 frameCount++;
                 playTime += Time.unscaledDeltaTime;
 
@@ -691,9 +718,13 @@ namespace iiMenu.Frontend
                 ServerPos = ServerPos == Vector3.zero ? ServerSyncPos : Vector3.Lerp(ServerPos, References.LocalRig.SanitizeVector3(ServerSyncPos), References.LocalRig.lerpValueBody * 0.66f);
                 ServerLeftHandPos = ServerLeftHandPos == Vector3.zero ? ServerSyncLeftHandPos : Vector3.Lerp(ServerLeftHandPos, References.LocalRig.SanitizeVector3(ServerSyncLeftHandPos), References.LocalRig.lerpValueBody);
                 ServerRightHandPos = ServerRightHandPos == Vector3.zero ? ServerSyncRightHandPos : Vector3.Lerp(ServerRightHandPos, References.LocalRig.SanitizeVector3(ServerSyncRightHandPos), References.LocalRig.lerpValueBody);
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Mod Bindings
+                try
+                {
                 try
                 {
                     Inputs["A"] = rightPrimary;
@@ -735,9 +766,13 @@ namespace iiMenu.Frontend
                     }
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
 
                 #region Visual Clean Up
+                try
+                {
                 try
                 {
                     Visual.ClearLinePool();
@@ -790,6 +825,8 @@ namespace iiMenu.Frontend
 
                     foreach (string item in toRemoveLabel)
                         Visual.labelDictionary.Remove(item);
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
                 #endregion
@@ -1120,39 +1157,73 @@ result = result.Where(b => b.legal || b.label);
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             if (dynamicSounds)
-                Sounds.Play(Sounds.DefaultSounds["Open"], global: true, vibrate: false);
+                GuardedOpen(PlayOpenSound);
 
             if (Menu.CreateMenu() == null) return;
 
-            if (Bootstrapper.FirstLaunch && !askedTutorial)
-            {
-                askedTutorial = true;
-
-                string[] otherMenus = Preferences.FindExternalMenus();
-                if (otherMenus.Length > 0)
-                    Prompt($"Settings from {string.Join(" and ", otherMenus)} were found. Would you like to migrate your enabled mods and layout settings to this menu?",
-                        Preferences.ImportExternal);
-
-                Prompt("Would you like to enable Menu Networking? Other menu users in your room will be able to see that you have the menu, its version, and a copy of your open menu (page, category, buttons, colors and layout) on your hand. You can turn it off any time in Menu Settings.",
-                    () => Manager.Toggle("Menu Networking", true));
-                Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", Modules.Categories.Settings.ShowTutorial);
-            }
+            GuardedOpen(PromptFirstLaunch);
 
             if (dynamicAnimations)
-                Coroutines.instance.StartCoroutine(GrowCoroutine());
+                GuardedOpen(StartGrow);
 
             if (particleSpawnEffect)
-            {
-                for (int i = 0; i < 25; i++)
-                {
-                    GameObject Particle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    Particle.transform.position = menu.transform.position;
-                    Particle.transform.localScale = Vector3.one * (0.025f * (scaleWithPlayer ? References.Player.scale : 1f));
-                    Particle.AddComponent<CustomParticle>();
-                    Destroy(Particle.GetComponent<Collider>());
-                }
-            }
+                GuardedOpen(SpawnOpenParticles);
 
+            GuardedOpen(CountMenuOpen);
+
+            if (joystickMenu) return;
+            if (reference == null)
+                GuardedOpen(() => CreateReference());
+        }
+
+        private static void GuardedOpen(Action step)
+        {
+            try { step(); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PlayOpenSound() =>
+            Sounds.Play(Sounds.DefaultSounds["Open"], global: true, vibrate: false);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void StartGrow() =>
+            Coroutines.instance.StartCoroutine(GrowCoroutine());
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PromptFirstLaunch()
+        {
+            if (!Bootstrapper.FirstLaunch || askedTutorial)
+                return;
+
+            askedTutorial = true;
+
+            string[] otherMenus = Preferences.FindExternalMenus();
+            if (otherMenus.Length > 0)
+                Prompt($"Settings from {string.Join(" and ", otherMenus)} were found. Would you like to migrate your enabled mods and layout settings to this menu?",
+                    Preferences.ImportExternal);
+
+            Prompt("Would you like to enable Menu Networking? Other menu users in your room will be able to see that you have the menu, its version, and a copy of your open menu (page, category, buttons, colors and layout) on your hand. You can turn it off any time in Menu Settings.",
+                () => Manager.Toggle("Menu Networking", true));
+            Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", Modules.Categories.Settings.ShowTutorial);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SpawnOpenParticles()
+        {
+            for (int i = 0; i < 25; i++)
+            {
+                GameObject Particle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Particle.transform.position = menu.transform.position;
+                Particle.transform.localScale = Vector3.one * (0.025f * (scaleWithPlayer ? References.Player.scale : 1f));
+                Particle.AddComponent<CustomParticle>();
+                Destroy(Particle.GetComponent<Collider>());
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CountMenuOpen()
+        {
             menuOpenCount++;
             if (menuOpenCount == 100)
                 Achievements.Unlock(new Achievements.Achievement
@@ -1160,12 +1231,7 @@ result = result.Where(b => b.legal || b.label);
                     name = "Persistent",
                     description = "Open the menu 100 times.",
                     icon = "Images/Achievements/persistent.png"
-
                 });
-
-            if (joystickMenu) return;
-            if (reference == null)
-                CreateReference();
         }
 
         public static event Action OnMenuClosed;
