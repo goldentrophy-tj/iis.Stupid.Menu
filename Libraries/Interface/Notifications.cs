@@ -227,6 +227,8 @@ namespace iiMenu.Libraries.Interface
                         List<string> enabledMods = new List<string>();
                         foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
                         {
+                            if (HideCategoryFromArraylist(categoryEntry.Key))
+                                continue;
                             Module[] buttonList = categoryEntry.Value;
                             foreach (Module button in buttonList)
                             {
@@ -235,9 +237,7 @@ namespace iiMenu.Libraries.Interface
                                     if (Manager.modules["Temporary Category"].Contains(button) || button.hideFromArraylist)
                                         continue;
 
-                                    if (!button.enabled || (hideSettings && (!hideSettings ||
-                                                                             categoryEntry.Key
-                                                                                 .Contains("Settings")))) continue;
+                                    if (!button.enabled) continue;
                                     string buttonText = button.RenderName;
 
                                     if (inputTextColor != "green")

@@ -418,8 +418,8 @@ namespace iiMenu.Libraries.Interface
                 return Manager.modules.Values.SelectMany(list => list).Where(module => module != null && !module.label &&
                     Clean(module.RenderName).Replace(" ", "").IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
 
-            if (selectedCategory == "Enabled Mods")
-                return Manager.modules.Values.SelectMany(list => list).Where(module => module != null && module.enabled && module.isTogglable);
+            if (Manager.IsEnabledCategory(selectedCategory))
+                return Manager.GetEnabledRows(selectedCategory, includeBack: selectedCategory == "Enabled Settings");
 
             return Manager.modules.TryGetValue(selectedCategory, out Module[] modules) ? modules.Where(module => module != null) : Enumerable.Empty<Module>();
         }

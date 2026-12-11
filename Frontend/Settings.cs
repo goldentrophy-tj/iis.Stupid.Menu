@@ -304,6 +304,9 @@ namespace iiMenu.Frontend
         public static bool showEnabledModsVR = true;
         public static bool advancedArraylist;
         public static bool hideSettings;
+        public static bool hideArraylistSettings;
+        public static bool HideCategoryFromArraylist(string category) =>
+            (hideSettings || hideArraylistSettings) && category.Contains("Settings");
         public static bool hideMacros;
         public static bool hideTextOnCamera;
         public static bool incrementalButtons = true;

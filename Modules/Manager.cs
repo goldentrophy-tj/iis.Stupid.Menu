@@ -342,6 +342,7 @@ namespace iiMenu.Modules
                 new Module { name = "Info Overlay Background", enableMethod =() => infoBackground = true, disableMethod =() => infoBackground = false, toolTip = "Adds a dark background behind the stats overlay and the room and build text on the PC interface.", legal = true},
                 new Module { name = "Hide PC Room Status", enableMethod =() => hidePCRoomStatus = true, disableMethod =() => hidePCRoomStatus = false, toolTip = "Hides the connection status text in the bottom left on the PC UI.", legal = true},
                 new Module { name = "Hide PC Arraylist", enableMethod =() => hidePCArraylist = true, disableMethod =() => hidePCArraylist = false, toolTip = "Hides the enabled mods list in the top left on the PC UI.", legal = true},
+                new Module { name = "Hide Settings on Arraylist", enableMethod =() => hideArraylistSettings = true, disableMethod =() => hideArraylistSettings = false, toolTip = "Hides enabled settings from the PC and VR arraylists.", legal = true},
                 ButtonHelper.CreateNumeric("Change PC Control Panel Scale", 1, 30, 10, v => pcUIScale[0] = v / 10f, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the control panel on the PC interface. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change PC Arraylist Scale", 1, 30, 10, v => pcUIScale[1] = v / 10f, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the arraylist on the PC interface. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change PC Room Status Scale", 1, 30, 10, v => pcUIScale[2] = v / 10f, v => (v / 10f).ToString("0.0") + "x", "Changes the size of the room status on the PC interface. 1.0x is the default.", legal: true),
@@ -3135,6 +3136,12 @@ namespace iiMenu.Modules
             ["Enabled Mods"] = new[]
             {
                 new Module { name = "Exit Enabled Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+                new Module { name = "Enabled Settings", method =() => CurrentCategoryName = "Enabled Settings", isTogglable = false, toolTip = "Shows the settings you have enabled.", legal = true},
+            },
+
+            ["Enabled Settings"] = new[]
+            {
+                new Module { name = "Exit Enabled Settings", method =() => CurrentCategoryName = "Enabled Mods", isTogglable = false, toolTip = "Returns you back to the enabled mods.", legal = true},
             },
 
             ["Internal Mods"] = new[]
@@ -3743,6 +3750,26 @@ namespace iiMenu.Modules
             },
 
         };
+
+        public static bool IsEnabledCategory(string category) => category == "Enabled Mods" || category == "Enabled Settings";
+
+        public static IEnumerable<Module> GetEnabledRows(string category, bool includeBack = true)
+        {
+            bool settings = category == "Enabled Settings";
+            if (includeBack)
+                yield return modules[category][0];
+            if (!settings && !hideSettings)
+                yield return GetIndex("Enabled Settings");
+
+            var enabled = modules
+                .Where(entry => entry.Key.Contains("Settings") == settings && (!hideMacros || !entry.Key.Contains("Macro")))
+                .SelectMany(entry => entry.Value)
+                .Where(module => module != null && module.enabled && module.isTogglable)
+                .Distinct()
+                .OrderBy(module => module.RenderName);
+            foreach (Module module in enabled)
+                yield return module;
+        }
 
         private static string _currentCategoryName = "Main";
         public static event Action OnCategoryChanged;

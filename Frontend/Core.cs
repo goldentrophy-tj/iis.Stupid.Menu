@@ -1032,12 +1032,8 @@ namespace iiMenu.Frontend
                                 .Distinct());
                         break;
                     case "Enabled Mods":
-
-                        result = new[] { Manager.GetIndex("Exit Enabled Mods") }.Concat(
-               Manager.modules.SelectMany(category =>
-            (hideSettings && category.Key.Contains("Settings")) ||
-                   (hideMacros && category.Key.Contains("Macro"))
-              ? Array.Empty<Module>() : category.Value.Where(b => b.enabled)));
+                    case "Enabled Settings":
+                        result = Manager.GetEnabledRows(Manager.CurrentCategoryName);
                         break;
                     default: result = Manager.modules[Manager.CurrentCategoryName]; break;
                 }
@@ -2091,7 +2087,7 @@ result = result.Where(b => b.legal || b.label);
         {
             get
             {
-                if (Manager.CurrentCategoryName == "New Mods")
+                if (Manager.CurrentCategoryName == "New Mods" || Manager.IsEnabledCategory(Manager.CurrentCategoryName))
                     return GetModules().Length;
 
                 Module[] list = Manager.modules[Manager.CurrentCategoryName];
@@ -2099,27 +2095,6 @@ result = result.Where(b => b.legal || b.label);
 
                 if (Manager.CurrentCategoryName == "Favorite Mods")
                     count = favorites.Count;
-
-                if (Manager.CurrentCategoryName == "Enabled Mods")
-                {
-                    count = 0;
-
-                    foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                    {
-                        var buttonList = categoryEntry.Value;
-                        var category = categoryEntry.Key;
-
-                        bool skipSettings = hideSettings && category.Contains("Settings");
-                        bool skipMacros = hideMacros && category.Contains("Macro");
-
-                        if (skipSettings || skipMacros)
-                            continue;
-
-                        foreach (Module v in buttonList)
-                            if (v.enabled)
-                                count++;
-                    }
-                }
 
                 if (Manager.CurrentCategoryName == "Main")
                 {

@@ -818,19 +818,9 @@ namespace iiMenu.Frontend
                                     break;
                                 }
                             case "Enabled Mods":
-                                {
-                                    List<Module> enabledMods = new List<Module>();
-                                    foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                                    {
-                                        Module[] buttonList = categoryEntry.Value;
-                                        enabledMods.AddRange(buttonList.Where(v => v.enabled && (!hideSettings || !categoryEntry.Key.Contains("Settings")) && (!hideMacros || !categoryEntry.Key.Contains("Macro"))));
-                                    }
-                                    enabledMods = enabledMods.OrderBy(v => v.name).ToList();
-                                    enabledMods.Insert(0, Manager.GetIndex("Exit Enabled Mods"));
-
-                                    renderButtons = enabledMods.ToArray();
-                                    break;
-                                }
+                            case "Enabled Settings":
+                                renderButtons = Manager.GetEnabledRows(Manager.CurrentCategoryName).ToArray();
+                                break;
                             default:
                                 renderButtons = Manager.modules[Manager.CurrentCategoryName];
                                 break;

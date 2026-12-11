@@ -380,7 +380,8 @@ namespace iiMenu.Libraries.Interface
                 case "Favorite Mods":
                     return favorites.Select(Manager.GetIndex).Where(module => module != null).ToList();
                 case "Enabled Mods":
-                    return Manager.modules.Values.SelectMany(modules => modules).Where(module => module != null && module.enabled && module.isTogglable).ToList();
+                case "Enabled Settings":
+                    return Manager.GetEnabledRows(category, includeBack: false).ToList();
                 default:
                     return Manager.modules.TryGetValue(category, out Module[] modules)
                         ? modules.Skip(category == "Main" ? 0 : 1).Where(module => module != null).ToList()

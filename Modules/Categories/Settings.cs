@@ -5824,13 +5824,7 @@ exit 0";
 
                 Transform enabledModsTransform = canvasTransform.Find("Main/HomeTab/Enabled/Viewport/Content");
 
-                List<Module> enabledMods = new List<Module>();
-                foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                {
-                    Module[] buttonList = categoryEntry.Value;
-                    enabledMods.AddRange(buttonList.Where(v => v.enabled && (!hideSettings || !categoryEntry.Key.Contains("Settings")) && (!hideMacros || !categoryEntry.Key.Contains("Macro"))));
-                }
-                enabledMods = enabledMods.OrderBy(v => v.RenderName).ToList();
+                List<Module> enabledMods = Manager.GetEnabledRows("Enabled Mods", includeBack: false).ToList();
 
                 if (enabledMods.Count > 0)
                 {
@@ -5865,7 +5859,9 @@ exit 0";
                     })
                     toRecolor.Add(canvasTransform.Find(partName).GetComponent<MaskableGraphic>());
 
-                List<Module> buttons = Manager.modules[Manager.CurrentCategoryName].ToList();
+                List<Module> buttons = Manager.IsEnabledCategory(Manager.CurrentCategoryName)
+                    ? Manager.GetEnabledRows(Manager.CurrentCategoryName).ToList()
+                    : Manager.modules[Manager.CurrentCategoryName].ToList();
 
                 if (buttons.Count > 0 && ignoreButtons.Contains(Manager.CurrentCategoryName))
                     buttons.RemoveAt(0);

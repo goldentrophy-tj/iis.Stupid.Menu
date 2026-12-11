@@ -294,17 +294,10 @@ namespace iiMenu.Frontend
                     if (Manager.CurrentCategoryName == "Favorite Mods")
                         toSortOf = StringsToInfos(favorites.ToArray());
 
-                    if (Manager.CurrentCategoryName == "Enabled Mods")
+                    if (Manager.IsEnabledCategory(Manager.CurrentCategoryName))
                     {
-                        List<Module> enabledMods = new List<Module>();
-                        foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
-                        {
-                            Module[] buttonList = categoryEntry.Value;
-                            enabledMods.AddRange(buttonList.Where(v => v.enabled && (!hideSettings || !categoryEntry.Key.Contains("Settings")) && (!hideMacros || !categoryEntry.Key.Contains("Macro"))));
-                        }
-                        enabledMods = enabledMods.OrderBy(v => v.RenderName).ToList();
-                        enabledMods.Insert(0, Manager.GetIndex("Exit Enabled Mods"));
-                        toSortOf = enabledMods.ToArray();
+                        toSortOf = Manager.GetEnabledRows(Manager.CurrentCategoryName).ToArray();
+                        watchMenuIndex = Mathf.Clamp(watchMenuIndex, 0, toSortOf.Length - 1);
                     }
 
                     TextMeshProUGUI watchText = Watches[0].text;

@@ -439,7 +439,7 @@ namespace iiMenu.Frontend
             List<string> enabledMods = new List<string>();
             foreach (KeyValuePair<string, Module[]> category in Manager.modules)
             {
-                if (category.Key == "Temporary Category" || (hideSettings && category.Key.Contains("Settings"))
+                if (category.Key == "Temporary Category" || HideCategoryFromArraylist(category.Key)
                     || (hideMacros && category.Key.Contains("Macro"))) continue;
 
                 foreach (Module button in category.Value)

@@ -251,7 +251,8 @@ namespace iiMenu.Libraries.Interface
                     list = favorites.Select(Manager.GetIndex).Where(module => module != null);
                     break;
                 case "Enabled Mods":
-                    list = Manager.modules.Values.SelectMany(modules => modules).Where(module => module != null && module.enabled && module.isTogglable);
+                case "Enabled Settings":
+                    list = Manager.GetEnabledRows(category, includeBack: category == "Enabled Settings");
                     break;
                 default:
                     list = Manager.modules.TryGetValue(category, out Module[] modules) ? modules.Where(module => module != null) : Enumerable.Empty<Module>();
