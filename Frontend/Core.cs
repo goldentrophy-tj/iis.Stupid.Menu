@@ -1955,14 +1955,9 @@ result = result.Where(b => b.legal || b.label);
 
             FontStyles targetStyle = MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active) ? tmp.fontStyle & ~FontStyles.Italic : tmp.fontStyle;
 
-            if (underlineText)
-                targetStyle |= FontStyles.Underline;
-
-            if (smallCapsText)
-                targetStyle |= FontStyles.SmallCaps;
-
-            if (strikethroughText)
-                targetStyle |= FontStyles.Strikethrough;
+            targetStyle = underlineText ? targetStyle | FontStyles.Underline : targetStyle & ~FontStyles.Underline;
+            targetStyle = smallCapsText ? targetStyle | FontStyles.SmallCaps : targetStyle & ~FontStyles.SmallCaps;
+            targetStyle = strikethroughText ? targetStyle | FontStyles.Strikethrough : targetStyle & ~FontStyles.Strikethrough;
 
             if (tmp.fontStyle != targetStyle)
                 tmp.fontStyle = targetStyle;

@@ -211,6 +211,7 @@ namespace iiMenu.Libraries.Interface
         private TMP_FontAsset changelogFont;
         private FontStyles changelogFontStyle;
         private bool changelogTextEnabled;
+        private bool changelogUppercase, changelogLowercase;
 
         private const string CodeOfConductHeading = "Environment Objects/LocalObjects_Prefab/TreeRoom/CodeOfConductHeadingText";
         private const string CodeOfConductBody = "Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData";
@@ -331,7 +332,15 @@ namespace iiMenu.Libraries.Interface
                 changelogText.SetActive(true);
             }
 
-            bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled;
+            Color changelogColor = CustomBoardTextEnabled ? textColors[0].GetCurrentColor() : Color.white;
+            foreach (GameObject textObject in new[] { changelogTitle, changelogText })
+            {
+                TextMeshPro text = textObject.GetComponent<TextMeshPro>();
+                if (text != null && text.color != changelogColor)
+                    text.color = changelogColor;
+            }
+
+            bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled || changelogUppercase != Frontend.Keyboard.uppercaseMode || changelogLowercase != Frontend.Keyboard.lowercaseMode;
             if (changelogShown && !changelogDirty && !styleChanged)
                 return;
 
@@ -339,6 +348,8 @@ namespace iiMenu.Libraries.Interface
             changelogFont = activeFont;
             changelogFontStyle = activeFontStyle;
             changelogTextEnabled = CustomBoardTextEnabled;
+            changelogUppercase = Frontend.Keyboard.uppercaseMode;
+            changelogLowercase = Frontend.Keyboard.lowercaseMode;
 
             TextMeshPro title = changelogTitle.GetComponent<TextMeshPro>();
             TextMeshPro body = changelogText.GetComponent<TextMeshPro>();

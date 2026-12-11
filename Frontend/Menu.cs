@@ -1475,6 +1475,11 @@ namespace iiMenu.Frontend
             FollowMenuSettings(returnImage);
         }
 
+        private static float IncrementalEdge() =>
+            templateButtonWidth < 1f
+                ? (thinMenu ? 0.45f : 0.65f) * templateButtonWidth * templateMenuWidth - 0.051f
+                : (thinMenu ? 0.399f : 0.599f) * templateMenuWidth;
+
         public static void RenderIncrementalButton(bool increment, float offset, int buttonIndex, Module method, float columnY = 0f)
         {
             if (!method.label)
@@ -1488,7 +1493,7 @@ namespace iiMenu.Frontend
                 buttonObject.transform.localRotation = Quaternion.identity;
 
                 buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * Mathf.Clamp(templateMenuWidth * 1.6f, 0.5f, 1f), ButtonSize * 0.8f);
-                buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.399f * templateMenuWidth + columnY, 0.28f - offset) : new Vector3(0.56f, 0.599f * templateMenuWidth + columnY, 0.28f - offset);
+                buttonObject.transform.localPosition = new Vector3(0.56f, IncrementalEdge() + columnY, 0.28f - offset);
 
                 ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
                 button.relatedText = method.name;
@@ -1861,7 +1866,7 @@ namespace iiMenu.Frontend
             if (hideTextOnCamera)
                 textTransform.gameObject.layer = 19;
 
-            textTransform.localPosition = thinMenu ? new Vector3(.064f, (increment ? -0.12f : 0.12f) * templateMenuWidth + columnY * menuLayout.localScale.y, .111f - offset / 2.6f) : new Vector3(.064f, (increment ? -0.18f : 0.18f) * templateMenuWidth + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
+            textTransform.localPosition = new Vector3(.064f, (increment ? -1f : 1f) * IncrementalEdge() * 0.3005f + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
             textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
             FollowMenuSettings(buttonText);
