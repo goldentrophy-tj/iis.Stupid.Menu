@@ -257,9 +257,66 @@ namespace iiMenu.Libraries.Entities
             ManagerRegistry.CosmeticsController.UpdateShoppingCart();
         }
 
-        public static void PurchaseCosmetic(string cosmetic)
+        private static readonly HashSet<string> unpurchasable = new HashSet<string>();
+        private static readonly HashSet<string> purchaseQueued = new HashSet<string>();
+        private static readonly Queue<string> purchaseQueue = new Queue<string>();
+        private static int purchasesInFlight;
+        private static int purchasesDone;
+        private static float nextPurchase;
+
+        private static bool IsTransientError(PlayFabErrorCode code) =>
+            code == PlayFabErrorCode.ConnectionError ||
+            code == PlayFabErrorCode.APIClientRequestRateLimitExceeded ||
+            code == PlayFabErrorCode.ServiceUnavailable ||
+            code == PlayFabErrorCode.InsufficientFunds ||
+            code == PlayFabErrorCode.NotAuthenticated ||
+            code == PlayFabErrorCode.InvalidSessionTicket;
+
+        private static bool CanAutoPurchase(CosmeticsController.CosmeticItem item)
+        {
+            CosmeticsController controller = ManagerRegistry.CosmeticsController;
+
+            return !item.isNullItem && item.canTryOn && !string.IsNullOrEmpty(item.itemName) &&
+                   item.itemCategory != CosmeticsController.CosmeticCategory.Set &&
+                   item.itemCategory != CosmeticsController.CosmeticCategory.Collectable &&
+                   !unpurchasable.Contains(item.itemName) && !purchaseQueued.Contains(item.itemName) &&
+                   !controller.IsOwnedByPlayFabID(item.itemName) &&
+                   !controller.IsGlobalCosmeticAutoGrant(item.itemName) &&
+                   controller.CanPurchaseCollectable(item.itemName);
+        }
+
+        private static void EnqueuePurchase(string itemName)
+        {
+            if (purchaseQueued.Add(itemName))
+                purchaseQueue.Enqueue(itemName);
+        }
+
+        private static void PumpPurchases()
+        {
+            if (purchasesInFlight > 0 || Time.time < nextPurchase)
+                return;
+
+            if (purchaseQueue.Count == 0)
+            {
+                if (purchasesDone > 0)
+                {
+                    Notifications.SendFormat("green", "SUCCESS", $"Purchased {purchasesDone} cosmetic{(purchasesDone == 1 ? "" : "s")}.", 5000);
+                    purchasesDone = 0;
+                }
+                return;
+            }
+
+            nextPurchase = Time.time + 0.75f;
+            PurchaseCosmetic(purchaseQueue.Dequeue(), true);
+        }
+
+        public static void PurchaseCosmetic(string cosmetic) =>
+            PurchaseCosmetic(cosmetic, false);
+
+        private static void PurchaseCosmetic(string cosmetic, bool batched)
         {
             CosmeticsController.CosmeticItem hat = ManagerRegistry.CosmeticsController.GetItemFromDict(cosmetic);
+            purchasesInFlight++;
             PlayFabClientAPI.PurchaseItem(new PurchaseItemRequest
             {
                 ItemId = hat.itemName,
@@ -268,11 +325,28 @@ namespace iiMenu.Libraries.Entities
                 CatalogVersion = ManagerRegistry.CosmeticsController.catalog
             }, delegate
             {
-                Notifications.SendFormat("green", "SUCCESS", "Item \"" + Strings.ToTitleCase(hat.overrideDisplayName) + "\" has been purchased.", 5000);
+                purchasesInFlight--;
+                purchaseQueued.Remove(hat.itemName);
+
+                if (batched)
+                    purchasesDone++;
+                else
+                    Notifications.SendFormat("green", "SUCCESS", "Item \"" + Strings.ToTitleCase(hat.overrideDisplayName) + "\" has been purchased.", 5000);
+
                 ManagerRegistry.CosmeticsController.ProcessExternalUnlock(hat.itemName, false, false);
                 ManagerRegistry.CosmeticsController.currencyBalance -= hat.cost;
                 CosmeticsOwned += hat.itemName;
-            }, null);
+            }, error =>
+            {
+                purchasesInFlight--;
+                purchaseQueued.Remove(hat.itemName);
+
+                if (!IsTransientError(error.Error))
+                {
+                    unpurchasable.Add(hat.itemName);
+                    Logs.Log($"Cannot purchase {hat.itemName}: {error.Error}");
+                }
+            });
         }
         public static void CosmeticBrowser()
         {
@@ -296,9 +370,11 @@ namespace iiMenu.Libraries.Entities
             if (Time.time > lastTimeCosmeticsChecked)
             {
                 lastTimeCosmeticsChecked = Time.time + 120f;
-                foreach (var hat in ManagerRegistry.CosmeticsController.allCosmetics.Where(hat => hat.cost == 0 && hat.canTryOn && !CosmeticsOwned.Contains(hat.itemName)))
-                    PurchaseCosmetic(hat.itemName);
+                foreach (var hat in ManagerRegistry.CosmeticsController.allCosmetics.Where(hat => hat.cost == 0 && CanAutoPurchase(hat)).ToList())
+                    EnqueuePurchase(hat.itemName);
             }
+
+            PumpPurchases();
         }
         public static void AutoPurchasePaidCosmetics()
         {
@@ -316,12 +392,13 @@ namespace iiMenu.Libraries.Entities
                     .OrderByDescending(i => i.itemCategory == CosmeticsController.CosmeticCategory.Hat)
                     .ThenBy(i => i.itemCategory == CosmeticsController.CosmeticCategory.Hat ? i.itemName : null))
                 {
-                    if (allocatedShinyRocks < item.cost || !item.canTryOn ||
-                        CosmeticsOwned.Contains(item.itemName)) continue;
-                    PurchaseCosmetic(item.itemName);
+                    if (allocatedShinyRocks < item.cost || !CanAutoPurchase(item)) continue;
+                    EnqueuePurchase(item.itemName);
                     allocatedShinyRocks -= item.cost;
                 }
             }
+
+            PumpPurchases();
         }
         public static void DisableCosmeticsOnTag()
         {
