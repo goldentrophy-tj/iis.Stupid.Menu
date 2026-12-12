@@ -77,7 +77,7 @@ namespace iiMenu.Libraries.Holdables
 
                 GameObject cameraSpamObject = new GameObject("iiMenu_CameraSpamObject");
                 cameraSpamObject.transform.localScale = Vector3.one * 0.2f;
-                cameraSpamObject.layer = 3;
+                cameraSpamObject.layer = References.PhysicsLayer;
 
                 if (Manager.GetIndex("Bug Colliders").enabled)
                 {
@@ -166,7 +166,7 @@ namespace iiMenu.Libraries.Holdables
 
                     GameObject bugSpamObject = new GameObject("iiMenu_BugSpamObject");
                     bugSpamObject.transform.localScale = Vector3.one * 0.2f;
-                    bugSpamObject.layer = 3;
+                    bugSpamObject.layer = References.PhysicsLayer;
 
                     if (Manager.GetIndex("Bug Colliders").enabled)
                     {

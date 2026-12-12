@@ -223,7 +223,7 @@ namespace iiMenu.Libraries.Holdables
 
                     GameObject bugSpamObject = new GameObject("iiMenu_BugSpamObject");
                     bugSpamObject.transform.localScale = Vector3.one * 0.2f;
-                    bugSpamObject.layer = 3;
+                    bugSpamObject.layer = References.PhysicsLayer;
 
                     if (Manager.GetIndex("Bug Colliders").enabled)
                     {
@@ -459,7 +459,7 @@ namespace iiMenu.Libraries.Holdables
                 {
                     GameObject bugSpamObject = new GameObject("iiMenu_BugSpamObject");
                     bugSpamObject.transform.localScale = Vector3.one * 0.2f;
-                    bugSpamObject.layer = 3;
+                    bugSpamObject.layer = References.PhysicsLayer;
 
                     if (Manager.GetIndex("Bug Colliders").enabled)
                     {

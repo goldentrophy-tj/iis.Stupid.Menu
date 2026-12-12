@@ -258,7 +258,7 @@ namespace iiMenu.Modules.Categories
                     physicsRigOffset = References.LocalRig.transform.position - bodyCenter;
 
                     physicsRigObject = new GameObject("iiMenu_RigPhysics");
-                    physicsRigObject.layer = 3;
+                    physicsRigObject.layer = References.PhysicsLayer;
                     physicsRigObject.transform.position = bodyCenter;
                     physicsRigObject.transform.rotation = References.LocalRig.transform.rotation;
 
@@ -2402,7 +2402,7 @@ namespace iiMenu.Modules.Categories
             ragdollLeftHand.SetPositionAndRotation(ragdollRig.leftHand.rigTarget.position, ragdollRig.leftHand.rigTarget.rotation);
             ragdollRightHand.SetPositionAndRotation(ragdollRig.rightHand.rigTarget.position, ragdollRig.rightHand.rigTarget.rotation);
             ragdollHead.rotation = References.HeadCollider.transform.rotation;
-            int ragdollLayer = PickRagdollLayer(References.Player.locomotionEnabledLayers.value);
+            int ragdollLayer = References.PhysicsLayer;
             foreach (Collider collider in ragdollRoot.GetComponentsInChildren<Collider>())
                 collider.gameObject.layer = ragdollLayer;
             foreach (Rigidbody body in ragdollRoot.GetComponentsInChildren<Rigidbody>())
@@ -2456,31 +2456,6 @@ namespace iiMenu.Modules.Categories
                 ragdollVoiceClip = iiMenu.Libraries.Audio.Voices.Get().AudioClip(sound, true);
                 ragdollSoundEnd = Time.time + sound.length;
             }
-        }
-
-        private static int PickRagdollLayer(int environmentMask)
-        {
-            int[] avoid = { 8, 10, 11, 13, 14, 15, 18 };
-            int bestLayer = 0, bestScore = int.MinValue;
-            for (int candidate = 0; candidate < 32; candidate++)
-            {
-                if (candidate == 5 || candidate == 19 || candidate == 22) continue;
-                if (candidate != 0 && string.IsNullOrEmpty(LayerMask.LayerToName(candidate))) continue;
-
-                int score = 0;
-                for (int environment = 0; environment < 32; environment++)
-                    if ((environmentMask & (1 << environment)) != 0 && Physics.GetIgnoreLayerCollision(candidate, environment))
-                        score -= 1000;
-
-                if ((environmentMask & (1 << candidate)) == 0) score += 20;
-                foreach (int layer in avoid)
-                    if (Physics.GetIgnoreLayerCollision(candidate, layer)) score += 3;
-
-                if (score <= bestScore) continue;
-                bestScore = score;
-                bestLayer = candidate;
-            }
-            return bestLayer;
         }
 
         private static System.Collections.IEnumerator ShowRagdollUI()

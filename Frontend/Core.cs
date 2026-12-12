@@ -1298,7 +1298,7 @@ result = result.Where(b => b.legal || b.label);
                             {
                                 GameObject collision = new GameObject("Collision");
                                 collision.transform.SetParent(gameObject.transform, false);
-                                collision.layer = 3;
+                                collision.layer = References.PhysicsLayer;
                                 collision.AddComponent<BoxCollider>();
                             }
 
@@ -1323,7 +1323,7 @@ result = result.Where(b => b.legal || b.label);
                         {
                             GameObject collision = new GameObject("Collision");
                             collision.transform.SetParent(menuBackground.transform, false);
-                            collision.layer = 3;
+                            collision.layer = References.PhysicsLayer;
                             collision.AddComponent<BoxCollider>();
                         }
 
