@@ -281,6 +281,28 @@ namespace iiMenu.Modules.Categories
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
+        public const string CrashHandlerName = "Disable Crash Handler";
+
+        public static void DisableCrashHandler()
+        {
+            try
+            {
+                string gameFolder = Path.GetFullPath(Path.GetDirectoryName(Application.dataPath));
+                foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcessesByName("UnityCrashHandler64"))
+                {
+                    try
+                    {
+                        if (Path.GetFullPath(process.MainModule.FileName).StartsWith(gameFolder, StringComparison.OrdinalIgnoreCase))
+                            process.Kill();
+                    }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
+                }
+
+                UnityEngine.CrashReportHandler.CrashReportHandler.enableCaptureExceptions = false;
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
         public static void EnableEventLogger() =>
             ManagerRegistry.NetworkingClient.EventReceived += EventReceived_EventLogger;
 

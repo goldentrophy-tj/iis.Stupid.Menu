@@ -94,6 +94,11 @@ namespace iiMenu.Core
             Safe("awake patches", () => PatchHandler.PatchAll(true));
             Safe("terms of service", () => TermsOfService.enabled = Preferences.IsSavedEnabled(TermsOfService.ButtonName));
             Safe("mothership socket", () => iiMenu.Patches.Safety.DisableMothershipSocket.enabled = Preferences.IsSavedEnabled(iiMenu.Patches.Safety.DisableMothershipSocket.ButtonName));
+            Safe("crash handler", () =>
+            {
+                if (Preferences.IsSavedEnabled(iiMenu.Modules.Categories.Safety.CrashHandlerName))
+                    iiMenu.Modules.Categories.Safety.DisableCrashHandler();
+            });
             Safe("telemetry flag", () =>
             {
                 if (File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_DisableTelemetry.txt"))
