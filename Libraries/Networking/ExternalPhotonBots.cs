@@ -156,6 +156,7 @@ namespace iiMenu.Libraries.Networking
             public string mothershipEnvId;
             public string mothershipDeploymentId;
             public string steamAppId;
+            public string[] regions;
         }
 
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
@@ -193,8 +194,25 @@ namespace iiMenu.Libraries.Networking
                 mothershipBase = MothershipClientApiUnity.MothershipBaseUrl,
                 mothershipEnvId = MothershipClientApiUnity.EnvironmentId,
                 mothershipDeploymentId = MothershipClientApiUnity.DeploymentId,
-                steamAppId = SteamAppId
+                steamAppId = SteamAppId,
+                regions = GetLiveRegions()
             };
+        }
+
+        /// <summary>The region names the running game actually uses, so the engine walks the same
+        /// region set instead of a stale hardcoded us/usw/eu list. Cached only until the game
+        /// reports a non-empty list.</summary>
+        private static string[] cachedRegions;
+        private static string[] GetLiveRegions()
+        {
+            try
+            {
+                var ns = NetworkSystem.Instance;
+                if (ns != null && ns.regionNames != null && ns.regionNames.Length > 0)
+                    cachedRegions = ns.regionNames;
+            }
+            catch { }
+            return cachedRegions;
         }
 
         private static string cachedSteamAppId;
@@ -225,7 +243,7 @@ namespace iiMenu.Libraries.Networking
         // Bump this whenever the engine changes. build.ps1 bakes the same value into the zip
         // as engine.version; the menu re-downloads an installed engine whose stamp is stale,
         // so fixes actually reach players who already have an older engine on disk.
-        private const string EngineVersion = "20";
+        private const string EngineVersion = "21";
 
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string ConfigPath => Path.Combine(ExternalDir, "config.json");
