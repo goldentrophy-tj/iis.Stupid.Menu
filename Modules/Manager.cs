@@ -3191,6 +3191,9 @@ namespace iiMenu.Modules
                 new Module { name = "Luau Lag Gun", method = Experimental.LuauLagGun, toolTip = "Spams custom-map Luau onEvent at whoever your hand desires. Uses your Change Lag Power. Custom maps only."},
                 new Module { name = "Luau Lag All", postMethod = Experimental.LuauLagAll, toolTip = "Spams custom-map Luau onEvent at everyone. Uses your Change Lag Power. Custom maps only."},
 
+                new Module { name = "Attach Cycle Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.AttachCycleGun, toolTip = "Attaches the entity you aim at to its neighbour, then the neighbour back onto it, creating a transform cycle Unity then recurses into. Needs master, entity map."},
+                new Module { name = "Attach Cycle Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.AttachCycleAll, toolTip = "Creates a transform cycle between the two nearest entities. Needs master, entity map. Hold to fire both halves."},
+
                 new Module { name = "Voxel Lag Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelLagGun, toolTip = "Spams voxel density updates at whoever your hand desires to force mesh rebuilds. Uses your Change Lag Power. Needs master + voxel map."},
                 new Module { name = "Voxel Lag All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelLagAll, toolTip = "Spams voxel density updates at everyone to force mesh rebuilds. Needs master + voxel map."},
 

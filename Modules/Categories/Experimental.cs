@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Categories/Experimental.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -539,6 +539,103 @@ namespace iiMenu.Modules.Categories
 
         public static void VoxelLagGun() => GunLibrary.Target(VoxelLag, new GunLibrary.GunSettings { locks = true });
         public static void VoxelLagAll() => VoxelLag(null);
+
+        private static PhotonView _cycleRpc;
+        private static int _cycleNetA;
+        private static int _cycleNetB;
+        private static int _cyclePhase;
+        private static float _cycleNext;
+        private static bool _cycleHasPair;
+
+        private static void ResetAttachCycle()
+        {
+            _cycleHasPair = false;
+            _cyclePhase = 0;
+            _cycleRpc = null;
+        }
+
+        private static void SetAttachPair(GameEntityManager manager, GameEntity attach, GameEntity onto)
+        {
+            if (_cycleHasPair || manager == null || attach == null || onto == null || attach == onto)
+                return;
+
+            int netAttach = manager.GetNetIdFromEntityId(attach.id);
+            int netOnto = manager.GetNetIdFromEntityId(onto.id);
+            if (!manager.IsValidNetId(netAttach) || !manager.IsValidNetId(netOnto))
+                return;
+
+            PhotonView view = manager.GetComponent<PhotonView>();
+            if (view == null)
+                return;
+
+            _cycleRpc = view;
+            _cycleNetA = netAttach;
+            _cycleNetB = netOnto;
+            _cyclePhase = 0;
+            _cycleHasPair = true;
+        }
+
+        private static void PumpAttachCycle()
+        {
+            if (!PhotonNetwork.IsMasterClient || _cycleRpc == null || Time.time < _cycleNext)
+                return;
+
+            _cycleNext = Time.time + 0.5f;
+
+            if (_cyclePhase == 0)
+            {
+                _cycleRpc.RPC("AttachEntityRPC", RpcTarget.All, _cycleNetA, _cycleNetB, 0, Vector3.zero, Quaternion.identity, null, PhotonNetwork.Time);
+                _cyclePhase = 1;
+            }
+            else
+            {
+                _cycleRpc.RPC("AttachEntityRPC", RpcTarget.All, _cycleNetB, _cycleNetA, 0, Vector3.zero, Quaternion.identity, null, PhotonNetwork.Time);
+                _cyclePhase = 0;
+                _cycleHasPair = false;
+            }
+        }
+
+        private static GameEntity NearestEntity(GameEntityManager manager, Vector3 point, GameEntity skip)
+        {
+            GameEntity best = null;
+            float bestSqr = 100f;
+            foreach (GameEntity entity in manager.GetGameEntities())
+            {
+                if (entity == null || entity == skip)
+                    continue;
+                float sqr = (entity.transform.position - point).sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    bestSqr = sqr;
+                    best = entity;
+                }
+            }
+            return best;
+        }
+
+        public static void AttachCycleGun()
+        {
+            GunLibrary.Aim(gunData =>
+            {
+                GameEntity aimed = gunData.Ray.collider != null ? gunData.Ray.collider.GetComponentInParent<GameEntity>() : null;
+                if (aimed != null && aimed.manager != null)
+                    SetAttachPair(aimed.manager, aimed, NearestEntity(aimed.manager, aimed.transform.position, aimed));
+                PumpAttachCycle();
+            }, new GunLibrary.GunSettings { onIdle = ResetAttachCycle });
+        }
+
+        public static void AttachCycleAll()
+        {
+            GameEntityManager manager = GetEntityManager();
+            if (manager != null)
+            {
+                Vector3 origin = References.LocalRig != null ? References.LocalRig.transform.position : Vector3.zero;
+                GameEntity first = NearestEntity(manager, origin, null);
+                if (first != null)
+                    SetAttachPair(manager, first, NearestEntity(manager, first.transform.position, first));
+            }
+            PumpAttachCycle();
+        }
         #endregion
     }
 }
