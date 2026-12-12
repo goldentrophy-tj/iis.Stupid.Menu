@@ -93,6 +93,7 @@ namespace iiMenu.Core
             Safe("directories", CreateDirectories);
             Safe("awake patches", () => PatchHandler.PatchAll(true));
             Safe("terms of service", () => TermsOfService.enabled = Preferences.IsSavedEnabled(TermsOfService.ButtonName));
+            Safe("mothership socket", () => iiMenu.Patches.Safety.DisableMothershipSocket.enabled = Preferences.IsSavedEnabled(iiMenu.Patches.Safety.DisableMothershipSocket.ButtonName));
             Safe("telemetry flag", () =>
             {
                 if (File.Exists($"{PluginInfo.BaseDirectory}/iiMenu_DisableTelemetry.txt"))

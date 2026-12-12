@@ -2077,11 +2077,7 @@ namespace iiMenu.Modules.Categories
 
                             rigidbody.useGravity = !Manager.GetIndex("Zero Gravity Bugs").enabled;
 
-                            camera.visible = true;
-                            camera.recording = true;
-
-                            camera.m_CameraVisuals.SetNetworkedVisualsActive(true);
-                            camera.m_CameraVisuals.SetRecordingState(true);
+                            iiMenu.Libraries.Holdables.LckCamera.Drive(camera, true);
 
                             camera.gameObject.GetOrAddComponent<ClampPosition>().targetTransform = cameraSpamObject.transform;
 
@@ -2121,11 +2117,7 @@ namespace iiMenu.Modules.Categories
 
                             rigidbody.useGravity = !Manager.GetIndex("Zero Gravity Bugs").enabled;
 
-                            camera.visible = true;
-                            camera.recording = true;
-
-                            camera.m_CameraVisuals.SetNetworkedVisualsActive(true);
-                            camera.m_CameraVisuals.SetRecordingState(true);
+                            iiMenu.Libraries.Holdables.LckCamera.Drive(camera, true);
 
                             camera.gameObject.GetOrAddComponent<ClampPosition>().targetTransform = cameraSpamObject.transform;
 
