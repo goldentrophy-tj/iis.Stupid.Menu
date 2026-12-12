@@ -41,11 +41,24 @@ namespace iiMenu
         // Mirror base URLs for the API and websocket, in failover order. Some ISPs block
         // the primary because of an old false-positive malware report, so the menu falls
         // back through this list when a mirror cannot be reached.
-        public static readonly string[] ServerMirrors =
+        private static string[] serverMirrors =
         {
             "https://iidk.online",
             "https://iidk.space"
         };
+
+        public static string[] ServerMirrors
+        {
+            get => serverMirrors;
+            set
+            {
+                if (value == null || value.Length == 0)
+                    return;
+
+                serverMirrorIndex = 0;
+                serverMirrors = value;
+            }
+        }
 
         private static int serverMirrorIndex;
 
@@ -60,6 +73,8 @@ namespace iiMenu
             serverMirrorIndex = (serverMirrorIndex + 1) % ServerMirrors.Length;
             return true;
         }
+
+        public const string SigningKey = "<RSAKeyValue><Modulus>vDNofuOMjRJZp1BaI6Cy9QhMYjtpILREM7QuqrYE+b5FlkJXuR0NBGkxPD+DFacGWTRfh8iwDtrFlDF07UyOeWz4KesWTOORqYVpylNIBFaYfXg4nx4Ai3PzB41/mMuS1SmoxoqT0vsKVZ2YxRD1ew79gE+5lAJod+KLJgQuSTACT/H53QvWayKshABMEKsTrw6b/khmoqk+ZlYhKZx8WkLXboNv0HGPb6hAHXIjc23oiaAk0lALZg2/Fd4eclXCidC1Nys4ODVmwPhvlR6jjEyWCuwssaWX580ZrAUN2+FkqtiLDl6YT0Qdk+eF2oFHv8jMGemfAXbZcPqhOEYhNXibn5WgzSUjookONgMcUvUVWutspQS2hFZltXOwRQnuR+FcQHmuDR+lQmaMM7wDXomg+kyh277Gxlmoin7UzSiGk4/a51PV+H2e9UaSHrd4WO4g//cwEZ0ABOkT2JUo9YErzQTd1ugdlhYMNAp+cJr+AV4vFcgfwumXYV2qY9ix</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
 
         public static string GitMaster = "https://tianjo.cc/goldentrophy/iis.Stupid.Menu";
         public static string DonateMaster = "https://patreon.com/iiDk";

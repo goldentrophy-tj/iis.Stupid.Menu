@@ -136,6 +136,7 @@ namespace iiMenu.Core
 
         private void LoadMenu()
         {
+            Safe("domains", () => Domains.Start(this));
             Safe("patches", () => PatchHandler.PatchAll());
             Coroutines coroutineManager = null;
             Safe("coroutines", () => coroutineManager = gameObject.AddComponent<Coroutines>());
