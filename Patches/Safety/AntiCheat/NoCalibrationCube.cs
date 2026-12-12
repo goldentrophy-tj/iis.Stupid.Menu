@@ -41,8 +41,12 @@ namespace iiMenu.Patches.Safety.AntiCheat
 
         [HarmonyPatch(nameof(CalibrationCube.OnCollisionExit))]
         [HarmonyPrefix]
-        private static bool OnCollisionExitPrefix() =>
-            false;
+        private static bool OnCollisionExitPrefix()
+        {
+            if (GorillaComputer.instance != null)
+                GorillaComputer.instance.includeUpdatedServerSynchTest = 0;
+            return false;
+        }
 
         [HarmonyPatch(nameof(CalibrationCube.OnCollisionEnter))]
         [HarmonyPrefix]
