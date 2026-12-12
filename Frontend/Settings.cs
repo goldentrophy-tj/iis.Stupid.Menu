@@ -170,7 +170,7 @@ namespace iiMenu.Frontend
         public static bool menuTrail;
         public static bool adaptiveButtons = true;
         public static int pcBackgroundIndex;
-        public static bool scaleWithPlayer;
+        public static bool scaleWithPlayer = true;
         public static float menuScale = 1f;
         public static int notificationScale = 30;
         public static int overlayScale = 30;

@@ -187,7 +187,6 @@ namespace iiMenu.Modules.Categories
             string[] presetMods = {
                 "Disable Enabled GUI",
                 "Accept TOS",
-                "Player Scale Menu",
                 "PC Button Click"
             };
 
