@@ -915,6 +915,27 @@ exit";
             References.InputPoller.rightControllerIndexFloat += rightTrigger ? 1f : 0f;
         }
 
+        private static readonly int[] ChristmasLightIndexes = { 3, 4, 5, 18, 19, 28, 30 };
+
+        private static void SetChristmasLights(bool active)
+        {
+            try
+            {
+                var lights = GetObject("Environment Objects/LocalObjects_Prefab/Forest").transform.Children()
+                    .Where(child => child.name.StartsWith("UnityTempFile"))
+                    .ToList();
+
+                foreach (int index in ChristmasLightIndexes)
+                    if (index < lights.Count)
+                        lights[index].SetActive(active);
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        public static void DisableChristmasLights() => SetChristmasLights(false);
+
+        public static void EnableChristmasLights() => SetChristmasLights(true);
+
         public static void DisableAprilFoolsFX()
         {
             try

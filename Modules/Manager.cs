@@ -1946,6 +1946,8 @@ namespace iiMenu.Modules
 
                 new Module { name = "Disable April Fools FX", enableMethod = Important.DisableAprilFoolsFX, disableMethod = Important.EnableAprilFoolsFX, toolTip = "Disables the April Fools effect in Gorilla Tag 2026."},
 
+                new Module { name = "Disable Christmas Lights", enableMethod = Important.DisableChristmasLights, disableMethod = Important.EnableChristmasLights, toolTip = "Disables the Christmas lights in forest."},
+
                 // Halloween (Lucy)
                 new Module { name = "Spawn Red Lucy", method = Fun.SpawnRedLucy, isTogglable = false, toolTip = "Summons the red lucy in forest." },
                 new Module { name = "Spawn Blue Lucy", method = Fun.SpawnBlueLucy, isTogglable = false, toolTip = "Summons the blue lucy in forest." },
