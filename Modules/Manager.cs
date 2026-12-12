@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Manager.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -3549,6 +3549,20 @@ namespace iiMenu.Modules
 
                 new Module { name = "Detected Set Master Client Self", displayName = "Set Master Client Self", method =() => Overpowered.SetMasterClient(), isTogglable = false, detected = true, toolTip = "Sets you as the master client by kicking everyone above you on the leaderboard."},
                 new Module { name = "Detected Set Master Client Gun", displayName = "Set Master Client Gun", method = Overpowered.SetMasterClientGun, isTogglable = false, detected = true, toolTip = "Sets whoever your hand desires as the master client."},
+                new Module { name = "Detected Steam Crash Gun", displayName = "Steam Crash Gun", method = Detected.SteamCrashGun, enableMethod = Detected.WarnAntiMute, detected = true, toolTip = "Crashes whoever your hand desires using the voice stream." },
+                new Module { name = "Detected Steam Crash All", displayName = "Steam Crash All", method = Detected.SteamCrashAll, enableMethod = Detected.WarnAntiMute, detected = true, toolTip = "Crashes everyone in the room using the voice stream." },
+                new Module { name = "Detected Steam Crash On Touch", displayName = "Steam Crash On Touch", method = Detected.SteamCrashOnTouch, enableMethod = Detected.WarnAntiMute, detected = true, toolTip = "Crashes whoever touches you using the voice stream." },
+                new Module { name = "Detected Steam Crash on Cosmetic Touch", displayName = "Steam Crash on Cosmetic Touch", method = Detected.CrashOnCosmeticTouch, enableMethod = Detected.WarnAntiMute, detected = true, toolTip = "When you are holding a holdable cosmetic, hitting someone on the head with it crashes them." },
+                new Module { name = "Detected Anti Mute", displayName = "Anti Mute", enableMethod = Detected.EnableAntiMute, disableMethod = Detected.DisableAntiMute, detected = true, toolTip = "Sends your voice directly to every player, bypassing their mute." },
+                new Module { name = "Detected Leaderboard Crash", displayName = "Leaderboard Crash", method = Detected.LeaderboardCrash, detected = true, toolTip = "Crashes anyone who hits Report on the scoreboard." },
+                new Module { name = "Detected Anti Report Crash", displayName = "Anti Report Crash", method = Detected.AntiReportCrash, detected = true, toolTip = "Crashes whoever tries to report you." },
+                new Module { name = "Detected Free Up Room", displayName = "Free Up Room", method =() => Detected.PromptWiretapCrash(Detected.WiretapCrashMode.Highest), isTogglable = false, detected = true, toolTip = "Joins a room voice lobby (no PUN join) and crashes the highest-actor player, freeing a slot." },
+                new Module { name = "Detected Crash Master in Room", displayName = "Crash Master in Room", method =() => Detected.PromptWiretapCrash(Detected.WiretapCrashMode.Lowest), isTogglable = false, detected = true, toolTip = "Joins a room voice lobby (no PUN join) and crashes the lowest-actor player (the master)." },
+                new Module { name = "Detected Crash All in Room", displayName = "Crash All in Room", method =() => Detected.PromptWiretapCrash(Detected.WiretapCrashMode.All), isTogglable = false, detected = true, toolTip = "Joins a room voice lobby (no PUN join) and crashes everyone in it." },
+                new Module { name = "Detected Crash Room", displayName = $"Crash Room {iiMenu.Extensions.Strings.Bracket("green", "Steam")}", method = Detected.CrashRoomPrompt, isTogglable = false, detected = true, toolTip = "Crashes an entire room voice lobby from the outside, without joining their game." },
+                new Module { name = "Detected Steam Voice Lag Gun", displayName = "Steam Voice Lag Gun", method = Detected.SteamVoiceLagGun, detected = true, toolTip = "Lags whoever your hand desires using the voice stream." },
+                new Module { name = "Detected Steam Voice Lag All", displayName = "Steam Voice Lag All", method = Detected.SteamVoiceLagAll, detected = true, toolTip = "Lags everyone in the room using the voice stream." },
+                new Module { name = "Detected Steam Voice Lag On Touch", displayName = "Steam Voice Lag On Touch", method = Detected.SteamVoiceLagOnTouch, detected = true, toolTip = "Lags whoever you touch using the voice stream." },
 
                 new Module { name = "Detected Lag Gun", displayName = "Lag Gun", method = Detected.LagGun, detected = true, toolTip = "Lags whoever your hand desires."},
                 new Module { name = "Detected Lag All", displayName = "Lag All", method = Detected.LagAll, detected = true, toolTip = "Lags everyone in the room."},
