@@ -25,7 +25,6 @@ using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
 using iiMenu.Modules;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;

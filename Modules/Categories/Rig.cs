@@ -24,7 +24,6 @@ using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Interface;
-using iiMenu.Libraries.Networking;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Rigs;

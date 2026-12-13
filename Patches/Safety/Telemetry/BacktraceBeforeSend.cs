@@ -20,7 +20,6 @@
  */
 
 using HarmonyLib;
-using Backtrace.Unity;
 using Backtrace.Unity.Model;
 using static iiMenu.Patches.PatchHandler;
 

@@ -25,7 +25,6 @@ using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
-using iiMenu.Patches.Netcode;
 using Photon.Pun;
 using System.Collections;
 using System.Linq;
@@ -34,8 +33,6 @@ using static iiMenu.Core.Security;
 using static iiMenu.Extensions.Vectors;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Settings;
-using static MelonLoader.Modules.MelonModule;
-using static Mono.Security.X509.X520;
 
 namespace iiMenu.Libraries.Networking
 {

@@ -22,7 +22,6 @@
 using ImGuiNET;
 using iiMenu.Core;
 using iiMenu.Extensions;
-using iiMenu.Frontend.Classes;
 using iiMenu.Libraries.Controls;
 using iiMenu.Modules;
 using System;

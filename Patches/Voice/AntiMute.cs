@@ -23,7 +23,6 @@ using ExitGames.Client.Photon;
 using HarmonyLib;
 using Photon.Realtime;
 using Photon.Voice;
-using Photon.Voice.Unity;
 using System.Collections.Generic;
 using System.Linq;
 

@@ -38,7 +38,6 @@ using iiMenu.Libraries.Holdables;
 using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Language;
 using iiMenu.Libraries.Networking;
-using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Categories.Gamemode;
 using iiMenu.Modules.Categories.Regional;
@@ -516,6 +515,7 @@ namespace iiMenu.Modules
                 new Module { name = "Source Head Rotation", toolTip = "Makes your head follow your camera while using Source Movement on PC."},
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
                 new Module { name = "Instant Teleport", method =() => References.LocalRig.justTeleportedSendsRemaining = 3, toolTip = "Instantly teleports your rig when teleporting."},
+                new Module { name = "Serialize Fix", toolTip = "Resets serialization delay when manually serializing."},
                 new Module { name = "Constant Noclip", toolTip = "Keeps your noclip activated even when not holding any buttons."},
                 new Module { name = "Legacy Spider Webs", aliases = new[] { "Legacy Spider Man" }, toolTip = "Makes the spider man webs use plain lines instead of rope physics."},
                 new Module { name = "Left Hand Wall Walk", method =() => Movement.leftWallWalk = true, disableMethod =() => Movement.leftWallWalk = false, toolTip = "Swaps the wall walk mod to your left hand."},

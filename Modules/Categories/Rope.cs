@@ -24,7 +24,6 @@ using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Gameplay;
 using iiMenu.Core;
 using iiMenu.Extensions;
-using iiMenu.Libraries.Core;
 using iiMenu.Modules.Classes;
 using System.Linq;
 using Unity.XR.CoreUtils;

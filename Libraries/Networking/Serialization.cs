@@ -20,12 +20,13 @@
  */
 
 using ExitGames.Client.Photon;
-using Photon.Pun;
-using Photon.Realtime;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
+using iiMenu.Modules;
 using iiMenu.Patches.Netcode;
+using Photon.Pun;
+using Photon.Realtime;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -182,21 +183,29 @@ namespace iiMenu.Libraries.Networking
             objectUpdate[0] = PhotonNetwork.ServerTimestamp + timeOffset;
             objectUpdate[1] = currentLevelPrefix != 0 ? (object)currentLevelPrefix : null;
 
-            if (delay <= 0f)
+            var handler = Photon.Pun.PhotonHandler.Instance;
+            void serializeAction()
+            {
                 ManagerRegistry.NetworkingClient.OpRaiseEvent(reliable ? Photon.Pun.PunEvent.SendSerializeReliable : Photon.Pun.PunEvent.SendSerialize, objectUpdate, finalOptions,
                     reliable ? SendOptions.SendReliable : SendOptions.SendUnreliable);
+
+                if (Manager.GetIndex("Serialize Fix").enabled)
+                    handler.nextSendTickCountOnSerialize = (int)(Time.realtimeSinceStartup * 1000f) + handler.UpdateIntervalOnSerialize - 8;
+            }
+
+            if (delay <= 0f)
+                serializeAction();
             else
             {
                 objectUpdate = new List<object>(objectUpdate);
-                Coroutines.instance.StartCoroutine(SerializationDelay(() =>
-                    ManagerRegistry.NetworkingClient.OpRaiseEvent(reliable ? Photon.Pun.PunEvent.SendSerializeReliable : Photon.Pun.PunEvent.SendSerialize, objectUpdate, finalOptions,
-                        reliable ? SendOptions.SendReliable : SendOptions.SendUnreliable), delay));
+                Coroutines.instance.StartCoroutine(SerializationDelay(serializeAction, delay));
             }
 
             serializeViewBatch.Clear();
         }
 
-        public static IEnumerator SerializationDelay(Action action, float delay)        {
+        public static IEnumerator SerializationDelay(Action action, float delay)        
+        {
             yield return new WaitForSeconds(delay);
             action?.Invoke();
         }

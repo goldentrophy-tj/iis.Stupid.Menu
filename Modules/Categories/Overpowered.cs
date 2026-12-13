@@ -34,7 +34,6 @@ using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Safety.RPC;
 using Photon.Pun;
 using Photon.Realtime;
-using Photon.Voice;
 using Photon.Voice.PUN;
 using Photon.Voice.Unity;
 using System;

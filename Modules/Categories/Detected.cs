@@ -26,7 +26,6 @@ using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice;
 using Photon.Voice.PUN;
-using Photon.Voice.Unity;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System;

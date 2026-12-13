@@ -21,7 +21,6 @@
 
 using System;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace iiMenu.Libraries.Networking.Bots.Auth
 {
