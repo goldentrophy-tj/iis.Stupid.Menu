@@ -1945,8 +1945,6 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Seasonal Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
 
-                new Module { name = "Disable April Fools FX", enableMethod = Important.DisableAprilFoolsFX, disableMethod = Important.EnableAprilFoolsFX, toolTip = "Disables the April Fools effect in Gorilla Tag 2026."},
-
                 new Module { name = "Disable Christmas Lights", enableMethod = Important.DisableChristmasLights, disableMethod = Important.EnableChristmasLights, toolTip = "Disables the Christmas lights in forest."},
 
                 // Halloween (Lucy)
@@ -2075,6 +2073,9 @@ namespace iiMenu.Modules
                 new Module { name = "Fast Broomsticks", enableMethod = Fun.FastBroomsticks, disableMethod = Fun.ResetBroomsticks, toolTip = "Makes the Halloween broomsticks in forest travel faster. Requires master client." },
                 new Module { name = "Slow Broomsticks", enableMethod = Fun.SlowBroomsticks, disableMethod = Fun.ResetBroomsticks, toolTip = "Makes the Halloween broomsticks in forest travel slower. Requires master client." },
 
+                // April Fools
+                new Module { name = "Disable April Fools FX", enableMethod = Important.DisableAprilFoolsFX, disableMethod = Important.EnableAprilFoolsFX, toolTip = "Disables the April Fools effect in Gorilla Tag 2026."},
+
                 // Other seasons/events
                 new Module { name = $"Lava Splash Hands {Bracket("green", "G")}", method = Fun.LavaSplashHands, toolTip = "Splashes lava when holding <color=green>grip</color>, if you're near the lava forest map." },
                 new Module { name = "Lava Splash Aura", method = Fun.LavaSplashAura, toolTip = "Splashes lava around you at random positions, if you're near the lava forest map." },
@@ -2084,7 +2085,6 @@ namespace iiMenu.Modules
                 new Module { name = "Anger Bees Self", method = iiMenu.Modules.Categories.Legacy.AngerBees, isTogglable = false, toolTip = "Angers the bees on you. Only works during a bee swarm event." },
                 new Module { name = "Anger Bees Gun", method = iiMenu.Modules.Categories.Legacy.AngerBeesGun, toolTip = "Angers the bees wherever your hand desires. Only works during a bee swarm event." },
                 new Module { name = "Anger Bees All", method = iiMenu.Modules.Categories.Legacy.AngerBeesAll, isTogglable = false, toolTip = "Angers the bees on everyone. Only works during a bee swarm event." },
-
             },
             ["Regional Mods"] = new[]
             {
