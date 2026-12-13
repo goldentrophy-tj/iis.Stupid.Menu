@@ -248,6 +248,9 @@ namespace iiMenu.Extensions
             if (rig == null) return PlatformType.Unknown;
             string platform = ManagerRegistry.NetworkSystem.GetPlayerPlatform(rig.GetPlayer().ActorNumber);
 
+            if (!string.IsNullOrEmpty(platform) && Enum.TryParse(platform, out PlatformType result))
+                return result;
+
             int suspiciouslySteam = 0;
             int suspiciouslyPC = 0;
             int suspiciouslyQuest = 0;
@@ -265,9 +268,6 @@ namespace iiMenu.Extensions
             else if (rig.currentRankedSubTierQuest > 0)
                 suspiciouslyQuest++;
             */
-
-            if (!string.IsNullOrEmpty(platform) && Enum.TryParse(platform, out PlatformType result))
-                return result;
             int max = Math.Max(suspiciouslySteam, Math.Max(suspiciouslyPC, suspiciouslyQuest));
 
             return suspiciouslySteam == max
