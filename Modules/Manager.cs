@@ -3556,7 +3556,7 @@ namespace iiMenu.Modules
                 new Module { name = "KyleTheScientist", method =() => Files.Start("https://github.com/KyleTheScientist"), isTogglable = false, toolTip = "KyleTheScientist gave me the idea to add \"Bark Fly\" to the menu and helped me create and use asset bundles.", legal = true},
                 new Module { name = "Gorilla Dev", method =() => Files.Start("https://github.com/GorillerDev"), isTogglable = false, toolTip = $"Gorilla Dev gave me the idea to add \"Anti Report {Bracket("green", "Oculus")}\" to the menu."},
                 new Module { name = "EyeCantSee", method =() => Files.Start("https://github.com/charlottebutson-pixel"), isTogglable = false, toolTip = "EyeCantSee has pushed minor optimizations and features to the menu."},
-                new Module { name = "Deez", method =() => Files.Start("https://git.deez.uk/Deez"), isTogglable = false, toolTip = "Deez has pushed minor optimizations and features to the menu."},
+                new Module { name = "Deez", method =() => Files.Start("https://git.deez.uk/Deez"), isTogglable = false, toolTip = "Deez has pushed bug fixes for Rift players to the menu."},
 
                 new Module { name = "GPL v3", method =() => Files.Start("https://www.gnu.org/licenses/gpl-3.0.html"), isTogglable = false, toolTip = "The GNU General Public License Version 3 is the license that my menu uses. It proveides a \"free, copyleft license for software and other kinds of works.\"", legal = true},
             },
