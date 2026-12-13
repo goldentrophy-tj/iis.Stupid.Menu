@@ -1862,6 +1862,47 @@ namespace iiMenu.Modules.Categories
                 Voices.Get().PostProcessors.Remove("Lag");
         }
 
+        private static float micSlowdown, micSlowdownRestorePitch = 1f;
+
+        public static void EnableMicrophoneSlowdown()
+        {
+            Module button = Manager.GetIndex("Legacy Microphone");
+            if (button.enabled)
+            {
+                Notifications.SendFormat("red", "ERROR", "You are using Legacy UnityEngine.Microphone. This mod does not support using the old microphone system.");
+                Manager.GetIndex("Microphone Slowdown").enabled = false;
+                return;
+            }
+
+            Voices voices = Voices.Get();
+            micSlowdownRestorePitch = voices.Pitch;
+            micSlowdown = 0f;
+
+            voices.PostProcessors["Slowdown"] = buffer =>
+            {
+                if (micSlowdown <= 0f)
+                    return;
+
+                float gain = 1f - micSlowdown;
+                for (int i = 0; i < buffer.Length; i++)
+                    buffer[i] *= gain;
+            };
+        }
+
+        public static void MicrophoneSlowdown()
+        {
+            micSlowdown = leftTrigger > 0.5f ? Mathf.Min(1f, micSlowdown + Time.deltaTime / 1.5f) : 0f;
+            Voices.Get().Pitch = Mathf.Lerp(micSlowdownRestorePitch, 0f, micSlowdown);
+        }
+
+        public static void DisableMicrophoneSlowdown()
+        {
+            Voices voices = Voices.Get();
+            voices.PostProcessors.Remove("Slowdown");
+            voices.Pitch = micSlowdownRestorePitch;
+            micSlowdown = 0f;
+        }
+
         public static void SetMicrophonePitch(float pitch)
         {
             if (VoiceRecorder.enabled)
@@ -2529,6 +2570,52 @@ namespace iiMenu.Modules.Categories
 
                 ChangeColor(colors[colorChangeType]);
             }
+        }
+
+        private static float colorFadeStart = -1f;
+        private static Color colorFadeFrom;
+        private static Color? colorFadeOriginal;
+        private static bool colorFadeReset;
+
+        public static void FadeColorToBlack()
+        {
+            if (rightJoystickClick && colorFadeOriginal != null)
+            {
+                colorFadeStart = -1f;
+                colorFadeReset = true;
+            }
+            else if (leftJoystickClick && colorFadeStart < 0f && !colorFadeReset)
+            {
+                colorFadeStart = Time.time;
+                colorFadeFrom = References.LocalRig.playerColor;
+                colorFadeOriginal ??= colorFadeFrom;
+            }
+
+            if ((colorFadeStart < 0f && !colorFadeReset) || Time.time <= colorChangerDelay)
+                return;
+
+            colorChangerDelay = Time.time + colorChangeDebounce;
+
+            if (colorFadeReset)
+            {
+                ChangeColor(colorFadeOriginal.Value);
+                colorFadeOriginal = null;
+                colorFadeReset = false;
+                return;
+            }
+
+            float t = Mathf.Clamp01((Time.time - colorFadeStart) / 2f);
+            ChangeColor(Color.Lerp(colorFadeFrom, Color.black, t));
+
+            if (t >= 1f)
+                colorFadeStart = -1f;
+        }
+
+        public static void StopColorFade()
+        {
+            colorFadeStart = -1f;
+            colorFadeReset = false;
+            colorFadeOriginal = null;
         }
 
         public static void BecomePlayer(string name, Color color)

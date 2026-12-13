@@ -1457,6 +1457,44 @@ namespace iiMenu.Modules.Categories
                 return false;
             };
         }
+        private static void JumpscareRig(VRRig target)
+        {
+            References.LocalRig.enabled = false;
+
+            References.LocalRig.transform.position = target.headMesh.transform.position + target.headMesh.transform.forward * Random.Range(0.1f, 0.5f);
+            References.LocalRig.head.rigTarget.transform.LookAt(target.headMesh.transform.position);
+            References.LocalRig.head.rigTarget.transform.rotation *= RandomQuaternion(60f);
+            Quaternion dirLook = References.LocalRig.head.rigTarget.transform.rotation;
+
+            References.LocalRig.transform.rotation = dirLook;
+
+            References.LocalRig.leftHand.rigTarget.transform.position = target.headMesh.transform.position + target.headMesh.transform.right * 0.2f;
+            References.LocalRig.rightHand.rigTarget.transform.position = target.headMesh.transform.position + target.headMesh.transform.right * -0.2f;
+
+            References.LocalRig.head.rigTarget.transform.rotation = dirLook;
+
+            References.LocalRig.leftHand.rigTarget.transform.rotation = Quaternion.Euler(References.LocalRig.transform.rotation.eulerAngles + new Vector3(0f, 180f, 0f));
+            References.LocalRig.rightHand.rigTarget.transform.rotation = Quaternion.Euler(References.LocalRig.transform.rotation.eulerAngles + new Vector3(0f, 180f, 0f));
+
+            FixRigHandRotation();
+
+            References.LocalRig.leftIndex.calcT = 0f;
+            References.LocalRig.leftMiddle.calcT = 0f;
+            References.LocalRig.leftThumb.calcT = 0f;
+
+            References.LocalRig.leftIndex.LerpFinger(1f, false);
+            References.LocalRig.leftMiddle.LerpFinger(1f, false);
+            References.LocalRig.leftThumb.LerpFinger(1f, false);
+
+            References.LocalRig.rightIndex.calcT = 0f;
+            References.LocalRig.rightMiddle.calcT = 0f;
+            References.LocalRig.rightThumb.calcT = 0f;
+
+            References.LocalRig.rightIndex.LerpFinger(1f, false);
+            References.LocalRig.rightMiddle.LerpFinger(1f, false);
+            References.LocalRig.rightThumb.LerpFinger(1f, false);
+        }
+
         public static void JumpscareGun()
         {
             GunLibrary.Aim(GunData =>
@@ -1464,42 +1502,7 @@ namespace iiMenu.Modules.Categories
                 RaycastHit Ray = GunData.Ray;
 
                 if (gunLocked && lockTarget != null)
-                {
-                    References.LocalRig.enabled = false;
-
-                    References.LocalRig.transform.position = lockTarget.headMesh.transform.position + lockTarget.headMesh.transform.forward * Random.Range(0.1f, 0.5f);
-                    References.LocalRig.head.rigTarget.transform.LookAt(lockTarget.headMesh.transform.position);
-                    References.LocalRig.head.rigTarget.transform.rotation *= RandomQuaternion(60f);
-                    Quaternion dirLook = References.LocalRig.head.rigTarget.transform.rotation;
-
-                    References.LocalRig.transform.rotation = dirLook;
-
-                    References.LocalRig.leftHand.rigTarget.transform.position = lockTarget.headMesh.transform.position + lockTarget.headMesh.transform.right * 0.2f;
-                    References.LocalRig.rightHand.rigTarget.transform.position = lockTarget.headMesh.transform.position + lockTarget.headMesh.transform.right * -0.2f;
-
-                    References.LocalRig.head.rigTarget.transform.rotation = dirLook;
-
-                    References.LocalRig.leftHand.rigTarget.transform.rotation = Quaternion.Euler(References.LocalRig.transform.rotation.eulerAngles + new Vector3(0f, 180f, 0f));
-                    References.LocalRig.rightHand.rigTarget.transform.rotation = Quaternion.Euler(References.LocalRig.transform.rotation.eulerAngles + new Vector3(0f, 180f, 0f));
-
-                    FixRigHandRotation();
-
-                    References.LocalRig.leftIndex.calcT = 0f;
-                    References.LocalRig.leftMiddle.calcT = 0f;
-                    References.LocalRig.leftThumb.calcT = 0f;
-
-                    References.LocalRig.leftIndex.LerpFinger(1f, false);
-                    References.LocalRig.leftMiddle.LerpFinger(1f, false);
-                    References.LocalRig.leftThumb.LerpFinger(1f, false);
-
-                    References.LocalRig.rightIndex.calcT = 0f;
-                    References.LocalRig.rightMiddle.calcT = 0f;
-                    References.LocalRig.rightThumb.calcT = 0f;
-
-                    References.LocalRig.rightIndex.LerpFinger(1f, false);
-                    References.LocalRig.rightMiddle.LerpFinger(1f, false);
-                    References.LocalRig.rightThumb.LerpFinger(1f, false);
-                }
+                    JumpscareRig(lockTarget);
                 if (GetGunInput(true))
                 {
                     VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
@@ -1521,6 +1524,156 @@ namespace iiMenu.Modules.Categories
                 }
             });
         }
+        private enum ShapeshiftStage { Selecting, Staring, Static, Finishing, Done }
+
+        private static ShapeshiftStage shapeshiftStage;
+        private static VRRig shapeshiftTarget;
+        private static float shapeshiftStageStart;
+        private static int shapeshiftSession;
+        private static bool shapeshiftActive;
+        private static readonly List<iiMenu.Libraries.Audio.Voices.Clip> shapeshiftClips = new List<iiMenu.Libraries.Audio.Voices.Clip>();
+
+        private const string ShapeshiftAudio = "Audio/Mods/Rig/";
+        private const string StaticAudio = "Audio/Mods/Fun/Soundboard/Sounds/Static.ogg";
+
+        public static void PreloadGhostShapeshift()
+        {
+            foreach (string file in new[] { ShapeshiftAudio + "horror-clock.ogg", ShapeshiftAudio + "gore-splatter.ogg", StaticAudio })
+                iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file);
+        }
+
+        private static void PlayShapeshiftSound(string file, float volume, bool loop)
+        {
+            int session = shapeshiftSession;
+            iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, sound =>
+            {
+                if (session != shapeshiftSession || sound == null)
+                    return;
+
+                iiMenu.Libraries.Audio.Voices.Clip clip = iiMenu.Libraries.Audio.Voices.Get().AudioClip(sound, true);
+                if (clip == null)
+                    return;
+
+                clip.Volume = volume;
+                clip.Looping = loop;
+                shapeshiftClips.Add(clip);
+
+                if (!loop)
+                    iiMenu.Libraries.Audio.Sounds.Play2DAudio(sound);
+            });
+        }
+
+        private static void StopShapeshiftSounds()
+        {
+            foreach (iiMenu.Libraries.Audio.Voices.Clip clip in shapeshiftClips)
+                iiMenu.Libraries.Audio.Voices.Get().StopAudioClip(clip);
+
+            shapeshiftClips.Clear();
+        }
+
+        private static void CancelShapeshift()
+        {
+            if (!shapeshiftActive)
+                return;
+
+            shapeshiftActive = false;
+            shapeshiftSession++;
+            StopShapeshiftSounds();
+
+            ViewSerialization.OverrideSerialization = null;
+            References.LocalRig.enabled = true;
+
+            shapeshiftStage = ShapeshiftStage.Selecting;
+            shapeshiftTarget = null;
+        }
+
+        private static void SetShapeshiftStage(ShapeshiftStage stage)
+        {
+            shapeshiftStage = stage;
+            shapeshiftStageStart = Time.time;
+        }
+
+        private static void StareAt(VRRig target)
+        {
+            Vector3 lookPosition = target.headMesh.transform.position;
+
+            Vector3 flat = lookPosition - References.LocalRig.transform.position;
+            flat.y = 0f;
+            if (flat.sqrMagnitude > 0.0001f)
+                References.LocalRig.transform.rotation = Quaternion.LookRotation(flat);
+
+            Transform head = References.LocalRig.head.rigTarget.transform;
+            head.rotation = Quaternion.LookRotation(lookPosition - head.position) * Quaternion.AngleAxis(Random.Range(5f, 10f), Random.onUnitSphere);
+        }
+
+        public static void StopGhostShapeshift() => CancelShapeshift();
+
+        public static void GhostShapeshiftGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                shapeshiftActive = true;
+                References.LocalRig.enabled = false;
+
+                if (shapeshiftStage == ShapeshiftStage.Selecting)
+                {
+                    if (!GetGunInput(true))
+                        return;
+
+                    VRRig gunTarget = GunData.Ray.collider?.GetComponentInParent<VRRig>();
+                    if (gunTarget == null || gunTarget.IsLocal())
+                        return;
+
+                    shapeshiftTarget = gunTarget;
+                    SnappyRig();
+                    PlayShapeshiftSound(ShapeshiftAudio + "horror-clock.ogg", 1f, false);
+                    SetShapeshiftStage(ShapeshiftStage.Staring);
+                    return;
+                }
+
+                if (shapeshiftTarget == null)
+                {
+                    CancelShapeshift();
+                    return;
+                }
+
+                switch (shapeshiftStage)
+                {
+                    case ShapeshiftStage.Staring:
+                        StareAt(shapeshiftTarget);
+
+                        if (rightPrimary)
+                        {
+                            PlayShapeshiftSound(StaticAudio, 4f, true);
+                            SetShapeshiftStage(ShapeshiftStage.Static);
+                        }
+                        break;
+
+                    case ShapeshiftStage.Static:
+                        JumpscareRig(shapeshiftTarget);
+
+                        if (Time.time - shapeshiftStageStart >= 2f)
+                        {
+                            StopShapeshiftSounds();
+                            PlayShapeshiftSound(ShapeshiftAudio + "gore-splatter.ogg", 1f, false);
+
+                            ChangeName(shapeshiftTarget.GetPlayer().NickName);
+                            ChangeColor(shapeshiftTarget.playerColor);
+                            SetShapeshiftStage(ShapeshiftStage.Finishing);
+                        }
+                        break;
+
+                    case ShapeshiftStage.Finishing:
+                        if (Time.time - shapeshiftStageStart >= 0.5f)
+                        {
+                            CopyMovementPlayer(shapeshiftTarget.GetPlayer());
+                            SetShapeshiftStage(ShapeshiftStage.Done);
+                        }
+                        break;
+                }
+            }, new GunLibrary.GunSettings { onIdle = CancelShapeshift });
+        }
+
         public static void JumpscareAll()
         {
             ViewSerialization.OverrideSerialization = () =>
