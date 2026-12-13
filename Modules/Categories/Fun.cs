@@ -2050,7 +2050,9 @@ namespace iiMenu.Modules.Categories
                             if (!Networking.InRoom)
                                 break;
 
-                            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+                            LckSocialCamera camera = LckCamera.GetSocialCamera(false);
+                            if (camera == null)
+                                break;
 
                             GameObject cameraSpamObject = new GameObject("iiMenu_CameraSpamObject");
                             cameraSpamObject.transform.localScale = Vector3.one * 0.2f;
@@ -2090,7 +2092,9 @@ namespace iiMenu.Modules.Categories
                             if (!Networking.InRoom)
                                 break;
 
-                            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+                            LckSocialCamera camera = LckCamera.GetSocialCamera(true);
+                            if (camera == null)
+                                break;
 
                             GameObject cameraSpamObject = new GameObject("iiMenu_CameraSpamObject");
                             cameraSpamObject.transform.localScale = Vector3.one * 0.2f;

@@ -20,11 +20,13 @@
  */
 
 using iiMenu.Core;
+using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Classes;
 using UnityEngine;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Extensions.Random;
 using static iiMenu.Libraries.Controls.Controllers;
+using static iiMenu.Libraries.Networking.LocalPlayer;
 
 namespace iiMenu.Libraries.Holdables
 {
@@ -113,6 +115,133 @@ namespace iiMenu.Libraries.Holdables
 
             foreach (TransferrableBall ball in GetAllType<TransferrableBall>())
                 ball.transform.position = References.BodyCollider.transform.position;
+        }
+
+        private static float nextBeachBallFind, nextBeachBallError;
+
+        private static GameObject GetBeachBall()
+        {
+            if (!iiMenu.Core.Networking.IsMasterClient)
+            {
+                BeachBallError("You need to be the master client of the room to move the beach ball.");
+                return null;
+            }
+
+            GameObject beachBall = GetObject("BeachBall");
+            if (beachBall != null)
+                return beachBall;
+
+            if (Time.time >= nextBeachBallFind)
+            {
+                nextBeachBallFind = Time.time + 1f;
+                BeachBallError("Couldn't find the beach ball in this room.");
+            }
+            return null;
+        }
+
+        private static void BeachBallError(string message)
+        {
+            if (Time.time < nextBeachBallError)
+                return;
+
+            nextBeachBallError = Time.time + 3f;
+            Notifications.SendFormat("red", "ERROR", message);
+        }
+
+        public static void BeachBallGun()
+        {
+            GunLibrary.Point(NewPointer =>
+            {
+                GameObject beachBall = GetBeachBall();
+                if (beachBall != null)
+                    beachBall.transform.position = NewPointer.transform.position + Vector3.up / 2;
+            });
+        }
+
+        public static void GrabBeachBall()
+        {
+            if (!rightGrab)
+                return;
+
+            GameObject beachBall = GetBeachBall();
+            if (beachBall != null)
+            {
+                beachBall.transform.position = References.RightHand.position;
+                beachBall.transform.rotation = References.RightHand.rotation;
+            }
+        }
+
+        public static void SpazBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall != null)
+                beachBall.transform.rotation = RandomQuaternion();
+        }
+
+        public static void OrbitBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall != null)
+                beachBall.transform.position = References.HeadCollider.transform.position + new Vector3(Mathf.Cos((float)Time.frameCount / 30) * 2f, 1, Mathf.Sin((float)Time.frameCount / 30) * 2f);
+        }
+
+        public static void BeachBallAura()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall != null)
+            {
+                beachBall.transform.position = References.HeadCollider.transform.position + RandomVector3();
+                beachBall.transform.rotation = RandomQuaternion();
+            }
+        }
+
+        public static void RideBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall == null)
+                return;
+
+            TeleportPlayer(beachBall.transform.position);
+            References.Rigidbody.linearVelocity = Vector3.zero;
+        }
+
+        public static void BecomeBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall == null)
+                return;
+
+            References.LocalRig.enabled = false;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+
+            beachBall.transform.position = References.BodyCollider.transform.position;
+        }
+
+        private static Vector3? frozenBeachBall;
+
+        public static void FreezeBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall == null)
+                return;
+
+            frozenBeachBall ??= beachBall.transform.position;
+            beachBall.transform.position = frozenBeachBall.Value;
+
+            if (beachBall.TryGetComponent(out Rigidbody rigidbody))
+            {
+                rigidbody.linearVelocity = Vector3.zero;
+                rigidbody.angularVelocity = Vector3.zero;
+            }
+        }
+
+        public static void UnfreezeBeachBall() => frozenBeachBall = null;
+
+        public static void DestroyBeachBall()
+        {
+            GameObject beachBall = GetBeachBall();
+            if (beachBall != null)
+                beachBall.transform.position = new Vector3(99999f, 99999f, 99999f);
         }
     }
 }

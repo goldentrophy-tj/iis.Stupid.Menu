@@ -22,9 +22,12 @@
 using GorillaExtensions;
 using GorillaLocomotion.Climbing;
 using iiMenu.Core;
+using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Classes;
 using System;
+using System.Linq;
 using UnityEngine;
+using static iiMenu.Extensions.GameObj;
 using static iiMenu.Extensions.Random;
 using static iiMenu.Libraries.Controls.Controllers;
 using static iiMenu.Modules.Categories.Fun;
@@ -40,21 +43,48 @@ namespace iiMenu.Libraries.Holdables
         private static float drivenUntil;
         public static bool Driven => Time.time < drivenUntil;
 
+        private static float nextCameraError;
+        private static LckSocialCamera cococamCache, tabletCache;
+
+        public static LckSocialCamera GetSocialCamera(bool tablet)
+        {
+            LckSocialCameraManager manager = ManagerRegistry.LckSocialCameraManager;
+            LckSocialCamera camera = manager == null ? null : tablet ? manager._networkedTablet : manager._networkedCococam;
+
+            if (camera == null)
+            {
+                ref LckSocialCamera cache = ref tablet ? ref tabletCache : ref cococamCache;
+                if (cache == null)
+                    cache = GetAllType<LckSocialCamera>().FirstOrDefault(c => c.IsLocallyOwned && !c.m_isCorrupted && (c.m_cameraType == LckSocialCamera.CameraType.Tablet) == tablet);
+
+                camera = cache;
+            }
+
+            if (camera == null && Time.time >= nextCameraError)
+            {
+                nextCameraError = Time.time + 3f;
+                Notifications.SendFormat("red", "ERROR", "Couldn't find your social camera.");
+            }
+
+            return camera;
+        }
+
         public static void Drive(LckSocialCamera camera, bool active)
         {
             drivenUntil = Time.time + 0.25f;
             camera.visible = active;
             camera.recording = active;
 
-            camera.m_CameraVisuals.SetNetworkedVisualsActive(active);
-            camera.m_CameraVisuals.SetRecordingState(active);
+            camera.m_CameraVisuals?.SetNetworkedVisualsActive(active);
+            camera.m_CameraVisuals?.SetRecordingState(active);
         }
 
         public static void CameraGun()
         {
             GunLibrary.Point(NewPointer =>
             {
-                LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+                LckSocialCamera camera = GetSocialCamera(false);
+                if (camera == null) return;
                 Drive(camera, true);
 
                 camera.transform.position = NewPointer.transform.position + Vector3.up;
@@ -65,7 +95,8 @@ namespace iiMenu.Libraries.Holdables
         {
             GunLibrary.Point(NewPointer =>
             {
-                LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+                LckSocialCamera camera = GetSocialCamera(true);
+                if (camera == null) return;
                 Drive(camera, true);
 
                 camera.transform.position = NewPointer.transform.position + Vector3.up;
@@ -78,7 +109,8 @@ namespace iiMenu.Libraries.Holdables
                 cameraSpamDelay = Time.time + 0.25f;
                 cameraSpamType = !cameraSpamType;
 
-                LckSocialCamera camera = cameraSpamType ? ManagerRegistry.LckSocialCameraManager._networkedCococam : ManagerRegistry.LckSocialCameraManager._networkedTablet;
+                LckSocialCamera camera = GetSocialCamera(!cameraSpamType);
+                if (camera == null) return;
 
                 GameObject cameraSpamObject = new GameObject("iiMenu_CameraSpamObject");
                 cameraSpamObject.transform.localScale = Vector3.one * 0.2f;
@@ -116,7 +148,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void DisableCameraSpam()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
 
             if (camera.GetComponent<ClampPosition>() != null)
                 Object.Destroy(camera.GetComponent<ClampPosition>());
@@ -124,7 +157,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void PhysicalCamera()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
 
             if (!camera.visible)
             {
@@ -198,7 +232,8 @@ namespace iiMenu.Libraries.Holdables
         {
             if (rightGrab)
             {
-                LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+                LckSocialCamera camera = GetSocialCamera(false);
+                if (camera == null) return;
                 Drive(camera, true);
 
                 camera.transform.position = References.RightHand.position;
@@ -210,7 +245,8 @@ namespace iiMenu.Libraries.Holdables
         {
             if (rightGrab)
             {
-                LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+                LckSocialCamera camera = GetSocialCamera(true);
+                if (camera == null) return;
                 Drive(camera, true);
 
                 camera.transform.position = References.RightHand.position;
@@ -220,19 +256,22 @@ namespace iiMenu.Libraries.Holdables
 
         public static void DestroyCamera()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, false);
         }
 
         public static void DestroyTablet()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+            LckSocialCamera camera = GetSocialCamera(true);
+            if (camera == null) return;
             Drive(camera, false);
         }
 
         public static void SpazCamera()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.rotation = RandomQuaternion();
@@ -240,7 +279,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void SpazTablet()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+            LckSocialCamera camera = GetSocialCamera(true);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.rotation = RandomQuaternion();
@@ -248,7 +288,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void OrbitCamera()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.HeadCollider.transform.position + new Vector3(MathF.Cos(240f + (float)Time.frameCount / 30), 1, MathF.Sin(240f + (float)Time.frameCount / 30));
@@ -256,7 +297,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void OrbitTablet()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.HeadCollider.transform.position + new Vector3(MathF.Cos(60f + (float)Time.frameCount / 30), 1, MathF.Sin(240f + (float)Time.frameCount / 30));
@@ -264,7 +306,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void CameraAura()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.HeadCollider.transform.position + RandomVector3();
@@ -273,7 +316,8 @@ namespace iiMenu.Libraries.Holdables
 
         public static void TabletAura()
         {
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+            LckSocialCamera camera = GetSocialCamera(true);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.HeadCollider.transform.position + RandomVector3();
@@ -285,7 +329,8 @@ namespace iiMenu.Libraries.Holdables
             References.LocalRig.enabled = false;
             References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
 
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedCococam;
+            LckSocialCamera camera = GetSocialCamera(false);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.BodyCollider.transform.position;
@@ -297,7 +342,8 @@ namespace iiMenu.Libraries.Holdables
             References.LocalRig.enabled = false;
             References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
 
-            LckSocialCamera camera = ManagerRegistry.LckSocialCameraManager._networkedTablet;
+            LckSocialCamera camera = GetSocialCamera(true);
+            if (camera == null) return;
             Drive(camera, true);
 
             camera.transform.position = References.BodyCollider.transform.position;
