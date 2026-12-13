@@ -23,9 +23,11 @@ using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;
 using System;
+using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Net;
+using UnityEngine.Networking;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace iiMenu.Core
@@ -97,22 +99,25 @@ namespace iiMenu.Core
         }
 
         /// <summary>
-        /// Returns the given URL's raw output as a string.
+        /// Downloads the given URL's raw output as a string without blocking the main thread. Must be called from the main thread.
+        /// A throw inside onSuccess is passed to onError.
         /// </summary>
-        /// <param name="url">URL</param>
-        /// <returns>Website Data</returns>
-        public static string GetHttp(string url)
+        public static void GetHttp(string url, Action<string> onSuccess, Action<Exception> onError = null) =>
+            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(GetHttpRoutine(url, onSuccess, onError));
+
+        private static IEnumerator GetHttpRoutine(string url, Action<string> onSuccess, Action<Exception> onError)
         {
-            WebRequest request = WebRequest.Create(url);
-            WebResponse response = request.GetResponse();
-            Stream data = response.GetResponseStream();
-            string html = "";
+            using UnityWebRequest request = UnityWebRequest.Get(url);
+            yield return request.SendWebRequest();
 
-            if (data == null) return html;
-            using StreamReader sr = new StreamReader(data);
-            html = sr.ReadToEnd();
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(new Exception(request.error));
+                yield break;
+            }
 
-            return html;
+            try { onSuccess(request.downloadHandler.text); }
+            catch (Exception e) { onError?.Invoke(e); }
         }
 
         public static string CurrentTimestamp()

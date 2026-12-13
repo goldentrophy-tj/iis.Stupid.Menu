@@ -4776,22 +4776,26 @@ exit 0";
         public static void CustomFontType()
         {
             string filePath = $"{PluginInfo.BaseDirectory}/CustomFont.ttf";
-            if (!File.Exists(filePath))
+            if (File.Exists(filePath))
             {
-                Logs.Log("Downloading CustomFont.ttf");
-                try
-                {
-                    using WebClient stream = new WebClient();
-                    stream.DownloadFile($"{PluginInfo.ServerResourcePath}/Fonts/LiberationSans.ttf", filePath);
-                }
-                catch (System.Exception e)
-                {
-                    Logs.LogError($"Failed to download CustomFont.ttf: {e.Message}");
-                    try { File.Delete(filePath); } catch (Exception swallowed) { Logs.Debug(swallowed); }
-                    return;
-                }
+                ApplyCustomFont(filePath);
+                return;
             }
 
+            Logs.Log("Downloading CustomFont.ttf");
+            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadCustomFont(filePath));
+        }
+
+        private static System.Collections.IEnumerator DownloadCustomFont(string filePath)
+        {
+            yield return iiMenu.Libraries.Core.Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/Fonts/LiberationSans.ttf", filePath, "CustomFont.ttf");
+
+            if (File.Exists(filePath) && Manager.GetIndex("Custom Font Type").enabled)
+                ApplyCustomFont(filePath);
+        }
+
+        private static void ApplyCustomFont(string filePath)
+        {
             chosenFont = TMP_FontAsset.CreateFontAsset(new Font($"{Files.GetGamePath()}/{filePath}"));
             PersistCustomFont();
         }

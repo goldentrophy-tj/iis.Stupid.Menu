@@ -366,10 +366,15 @@ namespace iiMenu.Modules.Categories.Sound
                 new Module { name = "Exit MIDI Library", method = LoadMidiPlayer, isTogglable = false, toolTip = "Returns you back to the MIDI player.", legal = true }
             };
 
-            try
+            void Show()
             {
-                var library = Valve.Newtonsoft.Json.Linq.JArray.Parse(
-                    iiMenu.Core.Security.GetHttp($"{PluginInfo.ServerResourcePath}/MIDI/MidiLibrary.json"));
+                Manager.modules["MIDI Library"] = modules.ToArray();
+                Manager.CurrentCategoryName = "MIDI Library";
+            }
+
+            iiMenu.Core.Security.GetHttp($"{PluginInfo.ServerResourcePath}/MIDI/MidiLibrary.json", json =>
+            {
+                var library = Valve.Newtonsoft.Json.Linq.JArray.Parse(json);
 
                 foreach (var entry in library)
                 {
@@ -389,14 +394,13 @@ namespace iiMenu.Modules.Categories.Sound
                         toolTip = $"Downloads {title} to your MIDI folder."
                     });
                 }
-            }
-            catch (Exception e)
+
+                Show();
+            }, e =>
             {
                 Notifications.SendFormat("red", "MIDI", "Failed to load the MIDI library: " + e.Message);
-            }
-
-            Manager.modules["MIDI Library"] = modules.ToArray();
-            Manager.CurrentCategoryName = "MIDI Library";
+                Show();
+            });
         }
 
         public static void DownloadMidi(string name, string file)

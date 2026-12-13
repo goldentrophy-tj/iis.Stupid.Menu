@@ -361,25 +361,23 @@ exit";
         {
             quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
             if (!quickSongExists)
+                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", () => iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadQuickSong()), () => Toggle("Media Integration"));
+        }
+
+        private static IEnumerator DownloadQuickSong()
+        {
+            using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/QuickSongWS/releases/download/latest/QuickSong.exe");
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
             {
-                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", () =>
-                {
-                    using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/QuickSongWS/releases/download/latest/QuickSong.exe");
-                    UnityWebRequestAsyncOperation operation = request.SendWebRequest();
-
-                    while (!operation.isDone) { }
-
-                    if (request.result == UnityWebRequest.Result.Success)
-                    {
-                        File.WriteAllBytes($"{PluginInfo.BaseDirectory}/QuickSong.exe", request.downloadHandler.data);
-                        Notifications.SendFormat("green", "SUCCESS", $"Successfully downloaded QuickSong to {PluginInfo.BaseDirectory}/QuickSong.exe.");
-                    }
-                    else
-                        Notifications.SendFormat("red", "ERROR", $"Could not download QuickSong: {(request.error.IsNullOrEmpty() ? "Unknown error" : request.error)}");
-
-                    quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
-                }, () => Toggle("Media Integration"));
+                File.WriteAllBytes($"{PluginInfo.BaseDirectory}/QuickSong.exe", request.downloadHandler.data);
+                Notifications.SendFormat("green", "SUCCESS", $"Successfully downloaded QuickSong to {PluginInfo.BaseDirectory}/QuickSong.exe.");
             }
+            else
+                Notifications.SendFormat("red", "ERROR", $"Could not download QuickSong: {(request.error.IsNullOrEmpty() ? "Unknown error" : request.error)}");
+
+            quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
         }
 
         // Picks a random port from the dynamic range that is free and not a round number.

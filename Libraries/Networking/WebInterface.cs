@@ -93,7 +93,10 @@ namespace iiMenu.Libraries.Networking
             if (File.Exists(local))
                 return File.ReadAllText(local);
 
-            return iiMenu.Core.Security.GetHttp($"{PluginInfo.ServerResourcePath}/WebInterface/{name}");
+            // Runs on a worker thread, so the request is started on the main thread and awaited here.
+            TaskCompletionSource<string> result = new TaskCompletionSource<string>();
+            mainThread.Enqueue(() => iiMenu.Core.Security.GetHttp($"{PluginInfo.ServerResourcePath}/WebInterface/{name}", result.SetResult, e => result.SetException(e)));
+            return result.Task.GetAwaiter().GetResult();
         }
 
         private static string ContentType(string name) =>

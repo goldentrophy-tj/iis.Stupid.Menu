@@ -27,7 +27,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
+using System.Collections;
+using UnityEngine.Networking;
 using Valve.Newtonsoft.Json.Linq;
 using System.Reflection;
 using static iiMenu.Core.Security;
@@ -61,8 +62,6 @@ namespace iiMenu.Libraries.Core
             public MethodInfo[] OnGUI;
             public MethodInfo[] Update;
         }
-
-        private static readonly HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
         public static readonly List<Plugin> PluginList = new List<Plugin>();
         public static void LoadPlugins()
@@ -152,27 +151,6 @@ namespace iiMenu.Libraries.Core
 
         private const long MaxPluginBytes = 25 * 1024 * 1024;
 
-        private static byte[] DownloadCapped(Uri uri)
-        {
-            using HttpResponseMessage response = httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult();
-            response.EnsureSuccessStatusCode();
-
-            if (response.Content.Headers.ContentLength > MaxPluginBytes)
-                throw new InvalidDataException("Plugin exceeds the size limit.");
-
-            using Stream stream = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
-            using MemoryStream buffer = new MemoryStream();
-            byte[] chunk = new byte[81920];
-            int read;
-            while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
-            {
-                buffer.Write(chunk, 0, read);
-                if (buffer.Length > MaxPluginBytes)
-                    throw new InvalidDataException("Plugin exceeds the size limit.");
-            }
-            return buffer.ToArray();
-        }
-
         public static void DownloadPlugin(string name, string url, string sha256)
         {
             sha256 = sha256?.Trim();
@@ -200,16 +178,48 @@ namespace iiMenu.Libraries.Core
 
             string destination = Path.Combine($"{PluginInfo.BaseDirectory}/Plugins", filename);
 
+            Coroutines.instance.StartCoroutine(DownloadPluginRoutine(name, uri, destination, sha256));
+        }
+
+        private static IEnumerator DownloadPluginRoutine(string name, Uri uri, string destination, string sha256)
+        {
+            byte[] data;
+
+            using (UnityWebRequest request = UnityWebRequest.Get(uri))
+            {
+                request.timeout = 30;
+                UnityWebRequestAsyncOperation operation = request.SendWebRequest();
+
+                while (!operation.isDone)
+                {
+                    if ((long)request.downloadedBytes > MaxPluginBytes)
+                    {
+                        request.Abort();
+                        Logs.Log("Error downloading plugin " + name + ": Plugin exceeds the size limit.");
+                        Notifications.SendFormat("red", "FAILED", "Could not download " + name + ".");
+                        yield break;
+                    }
+                    yield return null;
+                }
+
+                if (request.result != UnityWebRequest.Result.Success || (long)request.downloadedBytes > MaxPluginBytes)
+                {
+                    Logs.Log("Error downloading plugin " + name + ": " + request.error);
+                    Notifications.SendFormat("red", "FAILED", "Could not download " + name + ".");
+                    yield break;
+                }
+
+                data = request.downloadHandler.data;
+            }
+
             try
             {
-                byte[] data = DownloadCapped(uri);
-
                 string actual = BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(data)).Replace("-", "");
                 if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     Logs.Log($"Refused plugin '{name}': SHA-256 mismatch (expected {sha256}, got {actual}).");
                     Notifications.SendFormat("red", "FAILED", "Refused " + name + ": checksum mismatch.");
-                    return;
+                    yield break;
                 }
 
                 // Write to a temp file first so a failed write never destroys the existing plugin.
@@ -223,7 +233,7 @@ namespace iiMenu.Libraries.Core
             {
                 Logs.Log("Error downloading plugin " + name + ": " + e);
                 Notifications.SendFormat("red", "FAILED", "Could not download " + name + ".");
-                return;
+                yield break;
             }
 
             LoadPlugins();
@@ -401,23 +411,25 @@ namespace iiMenu.Libraries.Core
         public static void OpenPluginsFolder() =>
             Files.Start(GetGamePath() + $"/{PluginInfo.BaseDirectory}/Plugins");
 
-        public static void LoadPluginLibrary()
-        {
-            JArray plugins = JArray.Parse(GetHttp($"{PluginInfo.ServerResourcePath}/Plugins/PluginLibrary.json"));
-
-            List<Module> buttonInfos = new List<Module> { new Module { name = "Exit Plugin Library", method = () => Manager.CurrentCategoryName = "Plugin Settings", isTogglable = false, toolTip = "Returns you back to the plugin settings." } };
-            int index = 0;
-
-            foreach (JToken plugin in plugins.OrderBy(p => (string)p["name"], StringComparer.OrdinalIgnoreCase))
+        public static void LoadPluginLibrary() =>
+            GetHttp($"{PluginInfo.ServerResourcePath}/Plugins/PluginLibrary.json", json =>
             {
-                index++;
-                string name = (string)plugin["name"], url = (string)plugin["url"], hash = (string)plugin["sha256"];
-                buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = name, method = () => DownloadPlugin(name, url, hash), isTogglable = false, toolTip = (string)plugin["description"] });
-            }
+                JArray plugins = JArray.Parse(json);
 
-            Manager.modules["Temporary Category"] = buttonInfos.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
-        }
+                List<Module> buttonInfos = new List<Module> { new Module { name = "Exit Plugin Library", method = () => Manager.CurrentCategoryName = "Plugin Settings", isTogglable = false, toolTip = "Returns you back to the plugin settings." } };
+                int index = 0;
+
+                foreach (JToken plugin in plugins.OrderBy(p => (string)p["name"], StringComparer.OrdinalIgnoreCase))
+                {
+                    index++;
+                    string name = (string)plugin["name"], url = (string)plugin["url"], hash = (string)plugin["sha256"];
+                    buttonInfos.Add(new Module { name = "PluginDownload" + index, displayName = name, method = () => DownloadPlugin(name, url, hash), isTogglable = false, toolTip = (string)plugin["description"] });
+                }
+
+                Manager.modules["Temporary Category"] = buttonInfos.ToArray();
+                Manager.CurrentCategoryName = "Temporary Category";
+            }, e => Notifications.SendFormat("red", "ERROR", "Failed to load the plugin library: " + e.Message));
+
         [RunOnLaunch(LaunchPriority.Plugins)]
         #endregion
 

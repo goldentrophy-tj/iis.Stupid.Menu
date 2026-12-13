@@ -261,9 +261,15 @@ namespace iiMenu.Modules.Categories.Sound
                 new Module { name = "MyInstants Browser", method = () => LoadMyInstants(), isTogglable = false, toolTip = "Browses and searches MyInstants for sounds to download." }
             };
 
-            try
+            void Show()
             {
-                JArray library = JArray.Parse(GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.json"));
+                Manager.modules["Sound Library"] = soundbuttons.ToArray();
+                Manager.CurrentCategoryName = "Sound Library";
+            }
+
+            GetHttp($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/SoundLibrary.json", json =>
+            {
+                JArray library = JArray.Parse(json);
                 int index = 0;
                 foreach (JToken audio in library.OrderBy(a => (string)a["name"], StringComparer.OrdinalIgnoreCase))
                 {
@@ -271,14 +277,13 @@ namespace iiMenu.Modules.Categories.Sound
                     string title = (string)audio["name"], file = (string)audio["file"];
                     soundbuttons.Add(new Module { name = "SoundboardDownload" + index, displayName = title, method = () => DownloadSound(title, $"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/Soundboard/Sounds/{file}"), isTogglable = false, toolTip = "Downloads " + title + " to your sound library." });
                 }
-            }
-            catch (Exception ex)
+
+                Show();
+            }, ex =>
             {
                 Notifications.SendFormat("red", "ERROR", "Failed to load the sound library: " + ex.Message);
-            }
-
-            Manager.modules["Sound Library"] = soundbuttons.ToArray();
-            Manager.CurrentCategoryName = "Sound Library";
+                Show();
+            });
         }
 
         public static int libraryPage = 1;
@@ -303,12 +308,18 @@ namespace iiMenu.Modules.Categories.Sound
                 }
             };
 
-            try
+            void Show()
             {
-                string endpoint = string.IsNullOrEmpty(Audio.librarySearchQuery) ? "trending" : "search";
-                string url = $"https://myinstants-api.page.gd/{endpoint}?page={page}" + (string.IsNullOrEmpty(Audio.librarySearchQuery) ? "" : $"&q={Uri.EscapeDataString(Audio.librarySearchQuery)}");
+                Manager.modules["Sound Library"] = soundbuttons.ToArray();
+                Manager.CurrentCategoryName = "Sound Library";
+            }
 
-                JObject json = JObject.Parse(GetHttp(url));
+            string endpoint = string.IsNullOrEmpty(Audio.librarySearchQuery) ? "trending" : "search";
+            string url = $"https://myinstants-api.page.gd/{endpoint}?page={page}" + (string.IsNullOrEmpty(Audio.librarySearchQuery) ? "" : $"&q={Uri.EscapeDataString(Audio.librarySearchQuery)}");
+
+            GetHttp(url, body =>
+            {
+                JObject json = JObject.Parse(body);
                 if ((int)json["status"] != 200)
                     throw new Exception(json["message"]?.ToString() ?? "Unknown error");
 
@@ -326,14 +337,13 @@ namespace iiMenu.Modules.Categories.Sound
 
                 if ((bool?)json["has_next"] == true)
                     soundbuttons.Add(new Module { name = "Next Sound Library Page", method = () => LoadMyInstants(page + 1), isTogglable = false, toolTip = "Loads the next page of sounds." });
-            }
-            catch (Exception ex)
+
+                Show();
+            }, ex =>
             {
                 Notifications.SendFormat("red", "ERROR", "Failed to load the sound library: " + ex.Message);
-            }
-
-            Manager.modules["Sound Library"] = soundbuttons.ToArray();
-            Manager.CurrentCategoryName = "Sound Library";
+                Show();
+            });
         }
         public static void LoadSoundProperties(string soundName, string soundPath, string hash)
         {

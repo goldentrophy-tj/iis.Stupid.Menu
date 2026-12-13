@@ -968,7 +968,39 @@ namespace iiMenu.Frontend
             menuLayout.localScale = Vector3.Scale(menuLayout.localScale, new Vector3(1f, menuWidth, menuHeight));
             menu.transform.localScale *= scaleWithPlayer && XRSettings.isDeviceActive ? References.Player.scale * menuScale : menuScale;
             seasonalDecor?.Refresh();
+            SortTransparentMenu();
             return menu;
+        }
+
+        // Transparent materials sort by distance to the camera, which flips the background, buttons, text and the back watermark around.
+        // Sorting orders force back to front and put the whole menu after world transparents.
+        private static void SortTransparentMenu()
+        {
+            if (!transparentMenu || menuLayout == null)
+                return;
+
+            if (watermarkImage != null && watermarkImage.GetComponent<Canvas>() == null)
+                watermarkImage.gameObject.AddComponent<Canvas>();
+
+            var entries = new List<(float depth, bool text, Renderer renderer, Canvas canvas)>();
+
+            foreach (Renderer renderer in menu.GetComponentsInChildren<Renderer>(true))
+                entries.Add((Mathf.Round(menuLayout.InverseTransformPoint(renderer.bounds.center).x * 500f), renderer is MeshRenderer && renderer.GetComponent<TMP_Text>() != null, renderer, null));
+
+            foreach (Canvas canvas in menu.GetComponentsInChildren<Canvas>(true))
+            {
+                canvas.overrideSorting = true;
+                entries.Add((Mathf.Round(menuLayout.InverseTransformPoint(canvas.transform.position).x * 500f), true, null, canvas));
+            }
+
+            int order = 1;
+            foreach (var entry in entries.OrderBy(e => e.depth).ThenBy(e => e.text))
+            {
+                if (entry.renderer != null)
+                    entry.renderer.sortingOrder = order++;
+                else
+                    entry.canvas.sortingOrder = order++;
+            }
         }
 
         private static readonly List<Transform> innerOutlineEnds = new List<Transform>();
