@@ -706,7 +706,7 @@ namespace iiMenu.Libraries.Networking
             quad.transform.localRotation = Quaternion.Euler(180f, 90f, 90f);
 
             Renderer renderer = quad.GetComponent<Renderer>();
-            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 1f))) { color = color, mainTexture = texture };
+            Material material = new Material(GetMaterial(remote, new Color(1f, 1f, 1f, 0.5f))) { color = color, mainTexture = texture };
             remote.materials[remote.materials.Count + 1000004 + remote.animatedCubes.Count] = material;
             renderer.sharedMaterial = material;
 
