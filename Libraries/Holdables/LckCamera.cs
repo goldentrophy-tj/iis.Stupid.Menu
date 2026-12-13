@@ -25,6 +25,8 @@ using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Classes;
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using static iiMenu.Extensions.GameObj;
@@ -51,6 +53,12 @@ namespace iiMenu.Libraries.Holdables
             LckSocialCameraManager manager = ManagerRegistry.LckSocialCameraManager;
             LckSocialCamera camera = manager == null ? null : tablet ? manager._networkedTablet : manager._networkedCococam;
 
+            if (camera == null && !iiMenu.Core.Networking.InRoom)
+            {
+                CameraError("Join a room first, your social camera only exists online.");
+                return null;
+            }
+
             if (camera == null)
             {
                 ref LckSocialCamera cache = ref tablet ? ref tabletCache : ref cococamCache;
@@ -60,17 +68,60 @@ namespace iiMenu.Libraries.Holdables
                 camera = cache;
             }
 
-            if (camera == null && Time.time >= nextCameraError)
-            {
-                nextCameraError = Time.time + 3f;
-                Notifications.SendFormat("red", "ERROR", "Couldn't find your social camera.");
-            }
+            if (camera == null)
+                CameraError("Couldn't find your social camera.");
 
             return camera;
         }
 
+        private static void CameraError(string message)
+        {
+            if (Time.time < nextCameraError)
+                return;
+
+            nextCameraError = Time.time + 3f;
+            Notifications.SendFormat("red", "ERROR", message);
+        }
+
+        private static readonly Dictionary<LckSocialCamera, GameObject> mockBalls = new Dictionary<LckSocialCamera, GameObject>();
+        private static Coroutine mockCoroutine;
+
+        private static void ShowMock(LckSocialCamera camera, bool active)
+        {
+            if (!mockBalls.TryGetValue(camera, out GameObject ball) || ball == null)
+            {
+                if (!active)
+                    return;
+
+                ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Object.Destroy(ball.GetComponent<Collider>());
+                ball.transform.SetParent(camera.transform, false);
+                ball.transform.localScale = Vector3.one * 0.1f;
+                mockBalls[camera] = ball;
+            }
+
+            ball.SetActive(active);
+
+            if (active && mockCoroutine == null)
+                mockCoroutine = iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(HideMocks());
+        }
+
+        private static IEnumerator HideMocks()
+        {
+            while (Driven)
+                yield return null;
+
+            foreach (GameObject ball in mockBalls.Values)
+                if (ball != null)
+                    ball.SetActive(false);
+
+            mockCoroutine = null;
+        }
+
         public static void Drive(LckSocialCamera camera, bool active)
         {
+            ShowMock(camera, active);
+
             drivenUntil = Time.time + 0.25f;
             camera.visible = active;
             camera.recording = active;
