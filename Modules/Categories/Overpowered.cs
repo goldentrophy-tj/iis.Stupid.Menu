@@ -5319,9 +5319,14 @@ namespace iiMenu.Modules.Categories
 
         private static readonly Dictionary<int, float> _crashedAt = new Dictionary<int, float>();
 
-        private static Recorder _recorder;
-        private static bool _recorderWasRecording;
-        private static bool _recorderStopped;
+        private static byte _crashVoiceId;
+        private static byte CrashVoiceId()
+        {
+            if (_crashVoiceId == 0)
+                _crashVoiceId = (byte)(220 + UnityEngine.Random.Range(0, 16));
+            return _crashVoiceId;
+        }
+
 
         private static int LocalVoiceViewId()
         {
@@ -5337,44 +5342,6 @@ namespace iiMenu.Modules.Categories
             catch { }
             return 0;
         }
-
-        private static void StopRecorder(PhotonVoiceNetwork instance)
-        {
-            try
-            {
-                if (_recorder == null) _recorder = instance.PrimaryRecorder;
-                if (_recorder == null) return;
-                if (!_recorderStopped)
-                {
-                    _recorderWasRecording = _recorder.IsRecording;
-                    _recorderStopped = true;
-                }
-                _recorder.AutoStart = false;
-                if (_recorder.IsRecording) _recorder.StopRecording();
-            }
-            catch { }
-        }
-
-        private static void RestoreRecorderLater()
-        {
-            try { Coroutines.instance.StartCoroutine(RestoreRecorder()); } catch { }
-        }
-
-        private static IEnumerator RestoreRecorder()
-        {
-            yield return new WaitForSeconds(1.5f);
-            try
-            {
-                if (_recorder != null && _recorderWasRecording && !_recorder.IsRecording)
-                {
-                    _recorder.AutoStart = true;
-                    _recorder.StartRecording();
-                }
-            }
-            catch { }
-            finally { _recorderStopped = false; }
-        }
-
         private static Dictionary<byte, object> BuildQuestInfo(byte voiceId, int viewId, byte ev)
         {
             return new Dictionary<byte, object>
@@ -5446,14 +5413,12 @@ namespace iiMenu.Modules.Categories
             if (viewId <= 0 && local.Info.UserData is int ud) viewId = ud;
             if (viewId <= 0) return;
 
-            StopRecorder(instance);
+            byte fakeId = CrashVoiceId();
 
             LoadBalancingTransport transport = instance.Client;
             var opts = new RaiseEventOptions { TargetActors = fresh.ToArray() };
-            byte[] allIds = new byte[256];
-            for (int i = 0; i < 256; i++) allIds[i] = (byte)i;
-            object[] removePayload = { (byte)0, (byte)2, allIds };
-            object[] infoPayload = { (byte)0, (byte)1, new object[] { BuildQuestInfo(local.ID, viewId, local.EvNumber) } };
+            object[] removePayload = { (byte)0, (byte)2, new byte[] { fakeId } };
+            object[] infoPayload = { (byte)0, (byte)1, new object[] { BuildQuestInfo(fakeId, viewId, 0) } };
 
             try
             {
@@ -5463,7 +5428,6 @@ namespace iiMenu.Modules.Categories
             catch { }
 
             try { transport.LoadBalancingPeer.SendOutgoingCommands(); } catch { }
-            RestoreRecorderLater();
         }
 
         public static bool FireBurstToActors(int[] voiceTargets)
@@ -5482,14 +5446,12 @@ namespace iiMenu.Modules.Categories
             if (viewId <= 0 && local.Info.UserData is int ud) viewId = ud;
             if (viewId <= 0) return false;
 
-            StopRecorder(instance);
+            byte fakeId = CrashVoiceId();
 
             LoadBalancingTransport transport = instance.Client;
             var opts = new RaiseEventOptions { TargetActors = voiceTargets };
-            byte[] allIds = new byte[256];
-            for (int i = 0; i < 256; i++) allIds[i] = (byte)i;
-            object[] removePayload = { (byte)0, (byte)2, allIds };
-            object[] infoPayload = { (byte)0, (byte)1, new object[] { BuildQuestInfo(local.ID, viewId, local.EvNumber) } };
+            object[] removePayload = { (byte)0, (byte)2, new byte[] { fakeId } };
+            object[] infoPayload = { (byte)0, (byte)1, new object[] { BuildQuestInfo(fakeId, viewId, 0) } };
 
             try
             {
@@ -5499,7 +5461,6 @@ namespace iiMenu.Modules.Categories
             catch { return false; }
 
             try { transport.LoadBalancingPeer.SendOutgoingCommands(); } catch { }
-            RestoreRecorderLater();
             return true;
         }
     }
