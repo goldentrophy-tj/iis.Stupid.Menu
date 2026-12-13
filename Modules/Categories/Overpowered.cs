@@ -3937,6 +3937,8 @@ namespace iiMenu.Modules.Categories
 
         private static float _crashGunNext;
         private static float _crashAllNext;
+        private static float _steamCrashAllNext;
+        private static float _questCrashAllNext;
         private static float _lagAllNext;
         private static float _lagGunNext;
         private static float _leaderboardCrashDelay;
@@ -4014,16 +4016,21 @@ namespace iiMenu.Modules.Categories
         {
             if (!PhotonNetwork.InRoom)
                 return;
-            if (Time.unscaledTime < _crashAllNext)
+            if (Time.unscaledTime < _steamCrashAllNext)
                 return;
 
-            _crashAllNext = Time.unscaledTime + CrashAllInterval;
+            _steamCrashAllNext = Time.unscaledTime + CrashAllInterval;
+            List<int> steamVoice = new List<int>();
             foreach (VRRig rig in ActiveRigs)
             {
                 if (rig == null || rig.IsLocal() || rig.Creator == null) continue;
                 if (!IsSteamPlatform(rig)) continue;
-                VoiceCrash.FireBurst(rig.Creator.ActorNumber, CrashBurst);
+                int va = VoiceCrash.MainToVoiceActor(rig.Creator.ActorNumber);
+                if (va > 0) steamVoice.Add(va);
             }
+
+            if (steamVoice.Count > 0)
+                VoiceCrash.FireBurstToActors(steamVoice.ToArray(), CrashBurst);
         }
 
         private static bool _leaderboardCrashOn;
@@ -4403,16 +4410,21 @@ namespace iiMenu.Modules.Categories
         {
             if (!PhotonNetwork.InRoom)
                 return;
-            if (Time.unscaledTime < _crashAllNext)
+            if (Time.unscaledTime < _questCrashAllNext)
                 return;
 
-            _crashAllNext = Time.unscaledTime + CrashAllInterval;
+            _questCrashAllNext = Time.unscaledTime + CrashAllInterval;
+            List<int> questVoice = new List<int>();
             foreach (VRRig rig in ActiveRigs)
             {
                 if (rig == null || rig.IsLocal() || rig.Creator == null) continue;
                 if (!IsQuestPlatform(rig)) continue;
-                QuestCrash.FireBurst(rig.Creator.ActorNumber, CrashBurst);
+                int va = VoiceCrash.MainToVoiceActor(rig.Creator.ActorNumber);
+                if (va > 0) questVoice.Add(va);
             }
+
+            if (questVoice.Count > 0)
+                QuestCrash.FireBurstToActors(questVoice.ToArray());
         }
 
         public static void QuestCrashOnTouch()
@@ -4499,11 +4511,24 @@ namespace iiMenu.Modules.Categories
                 return;
 
             _crashAllNext = Time.unscaledTime + CrashAllInterval;
+
+            List<int> questVoice = new List<int>();
+            List<int> steamVoice = new List<int>();
             foreach (VRRig rig in ActiveRigs)
             {
                 if (rig == null || rig.IsLocal() || rig.Creator == null) continue;
-                RouteCrash(rig, rig.Creator.ActorNumber, CrashBurst);
+                int va = VoiceCrash.MainToVoiceActor(rig.Creator.ActorNumber);
+                if (va <= 0) continue;
+                if (IsQuestPlatform(rig))
+                    questVoice.Add(va);
+                else
+                    steamVoice.Add(va);
             }
+
+            if (questVoice.Count > 0)
+                QuestCrash.FireBurstToActors(questVoice.ToArray());
+            if (steamVoice.Count > 0)
+                VoiceCrash.FireBurstToActors(steamVoice.ToArray(), CrashBurst);
         }
 
         public static void InstantCrashOnTouch()
