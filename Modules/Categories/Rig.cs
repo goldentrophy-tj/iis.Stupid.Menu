@@ -1470,6 +1470,7 @@ namespace iiMenu.Modules.Categories
 
                     References.LocalRig.transform.position = lockTarget.headMesh.transform.position + lockTarget.headMesh.transform.forward * Random.Range(0.1f, 0.5f);
                     References.LocalRig.head.rigTarget.transform.LookAt(lockTarget.headMesh.transform.position);
+                    References.LocalRig.head.rigTarget.transform.rotation *= RandomQuaternion(60f);
                     Quaternion dirLook = References.LocalRig.head.rigTarget.transform.rotation;
 
                     References.LocalRig.transform.rotation = dirLook;
