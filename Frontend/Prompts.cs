@@ -111,7 +111,10 @@ namespace iiMenu.Frontend
                     case "png":
                     case "jpg":
                         {
-                            promptImage.material.SetTexture("_MainTex", LoadTextureFromURL(promptImageUrl, fileName));
+                            string imagePath = promptImageUrl.StartsWith(PluginInfo.ServerResourcePath + "/")
+                                ? promptImageUrl.Substring(PluginInfo.ServerResourcePath.Length + 1)
+                                : $"Images/Prompts/{fileName}";
+                            promptImage.material.SetTexture("_MainTex", LoadTextureFromURL(promptImageUrl, imagePath));
                             promptImage.material.color = Color.white;
                         }
                         break;
