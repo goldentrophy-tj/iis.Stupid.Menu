@@ -25,7 +25,7 @@ using Photon.Voice;
 
 namespace iiMenu.Patches.Safety.AntiCrash
 {
-    [HarmonyPatch(typeof(LoadBalancingTransport2), "onVoiceFrameEvent")]
+    [HarmonyPatch(typeof(LoadBalancingTransport2), nameof(LoadBalancingTransport2.onVoiceFrameEvent))]
     public class VoiceFrameHeader
     {
         private const byte HeaderSize = 4;
@@ -55,16 +55,12 @@ namespace iiMenu.Patches.Safety.AntiCrash
                 count = buffer.Length;
             }
 
-            if (buffer == null || offset < 0 || count > MaxPayload || offset + count > buffer.Length)
-                return false;
-
-            if (count < HeaderSize || buffer[offset] != HeaderSize)
-                return false;
-
-            if (count == HeaderSize)
-                return (buffer[offset + 3] & (byte)FrameFlags.EndOfStream) != 0;
-
-            return true;
+            bool valid = buffer != null && offset >= 0 && count >= HeaderSize &&
+                count <= MaxPayload && offset <= buffer.Length - count && buffer[offset] == HeaderSize &&
+                (count > HeaderSize || (buffer[offset + 3] & (byte)FrameFlags.EndOfStream) != 0);
+            if (!valid && content0 is ByteArraySlice rejected)
+                rejected.Release();
+            return valid;
         }
     }
 }

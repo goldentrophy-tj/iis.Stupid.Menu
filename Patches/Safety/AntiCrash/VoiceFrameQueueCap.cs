@@ -24,7 +24,7 @@ using Photon.Voice;
 
 namespace iiMenu.Patches.Safety.AntiCrash
 {
-    [HarmonyPatch(typeof(RemoteVoice), "receiveFrame")]
+    [HarmonyPatch(typeof(RemoteVoice), nameof(RemoteVoice.receiveFrame))]
     public class VoiceFrameQueueCap
     {
         private const int MaxQueuedFrames = 128;

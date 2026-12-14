@@ -653,6 +653,39 @@ namespace iiMenu.Modules.Categories
             lastlhboop = isBoopLeft;
             lastrhboop = isBoopRight;
         }
+
+        private static float handTapGunDelay;
+
+        public static void HandTapGun()
+        {
+            if (!Networking.InRoom)
+            {
+                References.LocalRig.enabled = true;
+                return;
+            }
+
+            GunLibrary.Aim(GunData =>
+            {
+                if (!GetGunInput(true))
+                {
+                    References.LocalRig.enabled = true;
+                    return;
+                }
+
+                References.LocalRig.enabled = false;
+                References.LocalRig.transform.position = GunData.NewPointer.transform.position + GunData.Ray.normal * 0.3f;
+
+                if (Time.time < handTapGunDelay)
+                    return;
+
+                handTapGunDelay = Time.time + 0.1f;
+
+                References.LocalRig.justTeleportedSendsRemaining = 3;
+                SendSerialize(References.LocalRig.GetPhotonView());
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 8, false, 0.1f);
+                Security.RPCProtection();
+            }, new GunLibrary.GunSettings { onIdle = () => References.LocalRig.enabled = true });
+        }
         public static void AutoClicker()
         {
             autoclickstate = !autoclickstate;
