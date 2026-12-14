@@ -4092,7 +4092,7 @@ namespace iiMenu.Modules.Categories
                     if (scoreboard.buttonText.text.Contains("REPORT"))
                         scoreboard.buttonText.text = scoreboard.buttonText.text.Replace("REPORT", label);
                     if (scoreboard.boardText.text.Contains("  REPORT"))
-                        scoreboard.boardText.text = scoreboard.buttonText.text.Replace("  REPORT", "  "+label);
+                        scoreboard.boardText.text = scoreboard.boardText.text.Replace("  REPORT", "  "+label);
                 }
 
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
@@ -4127,7 +4127,7 @@ namespace iiMenu.Modules.Categories
                             if (line.reportedHateSpeech)
                             {
                                 line.reportedHateSpeech = false;
-                                TeleportToMe(actor);
+                                Movement.TeleportToPlayer(line.linePlayer);
                             }
                         }
                     }
