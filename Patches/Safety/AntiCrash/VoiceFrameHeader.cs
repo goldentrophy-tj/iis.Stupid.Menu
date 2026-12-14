@@ -25,7 +25,7 @@ using Photon.Voice;
 
 namespace iiMenu.Patches.Safety.AntiCrash
 {
-    [HarmonyPatch(typeof(LoadBalancingTransport2), "onVoiceFrameEvent")]
+    [HarmonyPatch(typeof(LoadBalancingTransport2), nameof(LoadBalancingTransport2.onVoiceFrameEvent))]
     public class VoiceFrameHeader
     {
         private const byte HeaderSize = 4;

@@ -6,7 +6,7 @@ using Photon.Voice;
 
 namespace iiMenu.Patches.Safety.AntiCrash
 {
-    [HarmonyPatch(typeof(PhotonTransportProtocol), "onVoiceEvent")]
+    [HarmonyPatch(typeof(PhotonTransportProtocol), nameof(PhotonTransportProtocol.onVoiceEvent))]
     internal static class VoiceEnvelopeGuard
     {
         internal const int MaxStreamsPerPlayer = 2;
@@ -45,7 +45,7 @@ namespace iiMenu.Patches.Safety.AntiCrash
         }
     }
 
-    [HarmonyPatch(typeof(VoiceClient), "onVoiceInfo")]
+    [HarmonyPatch(typeof(VoiceClient), nameof(VoiceClient.onVoiceInfo))]
     internal static class VoiceStreamCountGuard
     {
         private static readonly ConditionalWeakTable<Dictionary<byte, RemoteVoice>, VoiceReceiveBudget> Starts =
@@ -83,7 +83,7 @@ namespace iiMenu.Patches.Safety.AntiCrash
         }
     }
 
-    [HarmonyPatch(typeof(VoiceClient), "onFrame")]
+    [HarmonyPatch(typeof(VoiceClient), nameof(VoiceClient.onFrame))]
     internal static class VoiceStreamFrameGuard
     {
         private static readonly ConditionalWeakTable<RemoteVoice, VoiceReceiveBudget> Budgets =
