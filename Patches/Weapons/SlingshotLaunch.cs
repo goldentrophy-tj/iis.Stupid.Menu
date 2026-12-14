@@ -68,7 +68,7 @@ namespace iiMenu.Patches.Weapons
             }
         }
 
-        private static Vector3 CalcMinSpeed(Vector3 origin, VRRig targetRig)
+        internal static Vector3 CalcMinSpeed(Vector3 origin, VRRig targetRig)
         {
             Vector3 targetPos = targetRig.headMesh.transform.position;
             Vector3 targetVel = targetRig.LatestVelocity();
