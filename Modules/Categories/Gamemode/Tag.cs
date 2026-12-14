@@ -271,6 +271,35 @@ namespace iiMenu.Modules.Categories.Gamemode
             }
         }
 
+        private static Vector3 lastLeftHandLocal;
+        private static Vector3 lastRightHandLocal;
+
+        public static void VelocityTagReach()
+        {
+            Vector3 head = References.HeadCollider.transform.position;
+            Vector3 leftLocal = References.LeftHand.position - head;
+            Vector3 rightLocal = References.RightHand.position - head;
+
+            float speed = Mathf.Max((leftLocal - lastLeftHandLocal).magnitude, (rightLocal - lastRightHandLocal).magnitude) / Time.deltaTime;
+            lastLeftHandLocal = leftLocal;
+            lastRightHandLocal = rightLocal;
+
+            if (!References.LocalRig.IsTagged()) return;
+            References.Tagger.maxTagDistance = float.MaxValue;
+
+            float reach = tagReachDistance * Mathf.Clamp01(speed / 6f);
+            if (reach < 0.2f) return;
+
+            References.Tagger.tagRadiusOverride = reach;
+            References.Tagger.tagRadiusOverrideFrame = Time.frameCount + 16;
+
+            if (Manager.GetIndex("Visualize Tag Reach").enabled)
+            {
+                Visual.Visualize(PrimitiveType.Sphere, References.LeftHand.position, Quaternion.identity, new Vector3(reach, 1, reach), backgroundColor.GetCurrentColor(), -149286, 0.1f);
+                Visual.Visualize(PrimitiveType.Sphere, References.RightHand.position, Quaternion.identity, new Vector3(reach, 1, reach), backgroundColor.GetCurrentColor(), -149285, 0.1f);
+            }
+        }
+
         public static bool ValidateTag(VRRig Rig) =>
             Vector3.Distance(ServerSyncPos, Rig.transform.position) < 6f;
 
