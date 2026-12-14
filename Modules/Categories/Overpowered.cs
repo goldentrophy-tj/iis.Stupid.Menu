@@ -478,8 +478,6 @@ namespace iiMenu.Modules.Categories
                 }
             }
         }
-
-        private static float antiReportLagDelay;
         public static float setMasterDelay;
         public static float rockDebounce;
         public static float slowDelay;
@@ -3941,9 +3939,6 @@ namespace iiMenu.Modules.Categories
         private static float _questCrashAllNext;
         private static float _lagAllNext;
         private static float _lagGunNext;
-        private static float _leaderboardCrashDelay;
-        private static float _leaderboardCrashUntil;
-        private static Player _leaderboardCrashTarget;
         private static float _antiReportCrashDelay;
         private static bool _wiretapCrashRunning;
 
