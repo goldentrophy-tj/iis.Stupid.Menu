@@ -27,12 +27,17 @@ namespace iiMenu.Patches.Safety.AntiCrash
     [HarmonyPatch(typeof(VoiceClient), nameof(VoiceClient.onVoiceInfo))]
     public class VoiceInfoCrash
     {
+       
+        private const int MaxSamplingRate = 24000;
+        private const int MaxBitrate = 30000;
+
         public static bool Prefix(VoiceInfo info)
         {
             if (!AntiCrashPatches.enabled)
                 return true;
 
-            if (info.SamplingRate < 8000 || info.SamplingRate > 48000)
+            if (info.SamplingRate < 8000 || info.SamplingRate > MaxSamplingRate ||
+                info.Bitrate > MaxBitrate || !(info.UserData is int viewId) || viewId <= 0)
                 return false;
 
             if (info.Channels < 1 || info.Channels > 2)
@@ -41,9 +46,11 @@ namespace iiMenu.Patches.Safety.AntiCrash
             if (info.FrameDurationUs < 2500 || info.FrameDurationUs > 60000)
                 return false;
 
-            
             if (info.Codec == Codec.AudioOpus)
             {
+                if (info.Bitrate <= 0)
+                    return false;
+
                 switch ((OpusCodec.FrameDuration)info.FrameDurationUs)
                 {
                     case OpusCodec.FrameDuration.Frame2dot5ms:
