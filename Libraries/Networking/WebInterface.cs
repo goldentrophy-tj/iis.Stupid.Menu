@@ -176,6 +176,9 @@ namespace iiMenu.Libraries.Networking
             return fallback;
         }
 
+        private const int MaxConnections = 8;
+        private static int openConnections;
+
         private static void Accept(TcpListener server, int mine)
         {
             while (mine == generation)
@@ -183,7 +186,18 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     TcpClient client = server.AcceptTcpClient();
-                    ThreadPool.QueueUserWorkItem(_ => Handle(client));
+                    if (Interlocked.Increment(ref openConnections) > MaxConnections)
+                    {
+                        Interlocked.Decrement(ref openConnections);
+                        client.Close();
+                        continue;
+                    }
+
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        try { Handle(client); }
+                        finally { Interlocked.Decrement(ref openConnections); }
+                    });
                 }
                 catch
                 {
@@ -218,7 +232,9 @@ namespace iiMenu.Libraries.Networking
 
                     byte[] buffer = new byte[16384];
                     int length = 0;
-                    while (length < buffer.Length)
+                    System.Diagnostics.Stopwatch deadline = System.Diagnostics.Stopwatch.StartNew();
+                    // The read timeout is per read, so a client sending one byte at a time would hold this thread forever without this
+                    while (length < buffer.Length && deadline.ElapsedMilliseconds < 5000)
                     {
                         int read = stream.Read(buffer, length, buffer.Length - length);
                         if (read <= 0) break;

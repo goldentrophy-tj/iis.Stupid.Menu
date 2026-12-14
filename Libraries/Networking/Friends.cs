@@ -418,6 +418,17 @@ namespace iiMenu.Libraries.Networking
         private static readonly Dictionary<VRRig, GameObject> rightPlatform = new Dictionary<VRRig, GameObject>();
 
         private static readonly Dictionary<VRRig, float> pingDelay = new Dictionary<VRRig, float>();
+        private static readonly Dictionary<VRRig, float> projectileDelay = new Dictionary<VRRig, float>();
+
+        private static bool AllowFriendEvent(VRRig rig, float interval)
+        {
+            projectileDelay.TryGetValue(rig, out float next);
+            if (Time.time < next)
+                return false;
+
+            projectileDelay[rig] = Time.time + interval;
+            return true;
+        }
 
         public static void PlatformSpawned(bool leftHand, Vector3 position, Quaternion rotation, Vector3 scale, PrimitiveType spawnType)
         {
@@ -638,6 +649,9 @@ namespace iiMenu.Libraries.Networking
                             }
                         case "sendProjectile":
                             {
+                                if (!AllowFriendEvent(senderRig, 0.05f))
+                                    break;
+
                                 object[] projectileArgs = (object[])args[1];
 
                                 Projectile.LaunchLocalProjectile(
@@ -660,6 +674,9 @@ namespace iiMenu.Libraries.Networking
                             }
                         case "sendSnowball":
                             {
+                                if (!AllowFriendEvent(senderRig, 0.05f))
+                                    break;
+
                                 string snowballName = (string)args[1];
                                 Vector3 position = (Vector3)args[2];
                                 Vector3 velocity = (Vector3)args[3];
@@ -686,7 +703,8 @@ namespace iiMenu.Libraries.Networking
                 }
                 catch (Exception e)
                 {
-                    Logs.LogError("Error processing friend event: " + e);
+                    if (Logs.ShouldLogRepeated("friend-event", out int count))
+                        Logs.LogError($"Error processing friend event (x{count}): {e}");
                 }
             }
         }
@@ -966,6 +984,8 @@ namespace iiMenu.Libraries.Networking
                 List<string> messages = json["messages"]?.ToObject<List<string>>() ?? new List<string>();
 
                 messages.Add(message);
+                if (messages.Count > 200)
+                    messages.RemoveRange(0, messages.Count - 200);
 
                 json["messages"] = JArray.FromObject(messages);
                 File.WriteAllText(messageDataPath, json.ToString());
@@ -1553,10 +1573,23 @@ namespace iiMenu.Libraries.Networking
 
                             messageBuilder.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
 
-                        } while (!result.EndOfMessage);
+                        } while (!result.EndOfMessage && messageBuilder.Length <= MaxSocketMessage);
+
+                        if (!result.EndOfMessage)
+                        {
+                            // Too big to be anything real: stop reading it and let the next message start clean
+                            while (!(await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token)).EndOfMessage) { }
+                            continue;
+                        }
 
                         string message = messageBuilder.ToString();
-                        HandleJSON(message);
+                        try { HandleJSON(message); }
+                        catch (Exception ex)
+                        {
+                            // A bad message from one friend must not drop the connection for everyone
+                            if (Logs.ShouldLogRepeated("friend-socket", out int count))
+                                Logs.LogError($"Bad friend message (x{count}): {ex.Message}");
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -1582,12 +1615,24 @@ namespace iiMenu.Libraries.Networking
                     Logs.LogError("WebSocket not connected");
             }
 
+            private const int MaxSocketMessage = 262144;
+            private static readonly Dictionary<string, float> friendCommandDelay = new Dictionary<string, float>();
+
             public static void HandleJSON(string json)
             {
                 JObject obj = JObject.Parse(json);
 
                 string command = (string)obj["command"];
                 string from = (string)obj["from"];
+                if (command == null || from == null)
+                    return;
+
+                // Each command opens a prompt, sound or notification, so one friend cannot fire them faster than this
+                string limitKey = from + "|" + command;
+                friendCommandDelay.TryGetValue(limitKey, out float nextAllowed);
+                if (Time.unscaledTime < nextAllowed)
+                    return;
+                friendCommandDelay[limitKey] = Time.unscaledTime + 0.5f;
 
                 bool exists = instance.List.friends.TryGetValue(from, out FriendData.Friend friend);
                 string friendName = exists ? friend.currentName : from;
@@ -1656,7 +1701,8 @@ namespace iiMenu.Libraries.Networking
                             }
                             catch (Exception e)
                             {
-                                Logs.Log("Error parsing shared theme: " + e.Message);
+                                if (Logs.ShouldLogRepeated("friend-theme", out int count))
+                                    Logs.Log($"Error parsing shared theme (x{count}): {e.Message}");
                                 break;
                             }
 
@@ -1693,7 +1739,7 @@ namespace iiMenu.Libraries.Networking
                     case "notification":
                         {
                             string message = (string)obj["message"];
-                            int time = (int)obj["time"];
+                            int time = Mathf.Clamp((int)obj["time"], 500, 15000);
 
                             if (SoundEffects)
                                 Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
@@ -1710,7 +1756,11 @@ namespace iiMenu.Libraries.Networking
                                 Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/receive.ogg", "Audio/Friends/receive.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             string message = (string)obj["message"];
+                            if (message != null && message.Length > 500)
+                                message = message.Substring(0, 500);
                             string color = (string)obj["color"];
+                            if (color == null || color.Length != 6 || !color.All(Uri.IsHexDigit))
+                                color = "FFFFFF";
 
                             Console.SendNotification($"{Strings.Bracket($"#{color}", friendName.ToUpper())} {Regex.Replace(message, @"<\s*https?://[^\s>]+\s*>", "[Media]")}", 5000);
                             UpdateFriendMessage(from, $"{Strings.Bracket($"#{color}", friendName.ToUpper())} {message}        ");

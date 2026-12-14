@@ -73,6 +73,10 @@ namespace iiMenu.Libraries.Interface
         }
 
         private static readonly List<NotificationEntry> activeNotifications = new List<NotificationEntry>();
+        private const int MaxActiveNotifications = 30;
+        private const int MaxNotificationsPerSecond = 15;
+        private static float notificationWindowEnd;
+        private static int notificationsInWindow;
 
         private void Start()
         {
@@ -325,6 +329,15 @@ namespace iiMenu.Libraries.Interface
                 clearTime = notificationDecayTime;
 
             if (disableNotifications && !Manager.GetIndex("Conduct Notifications").enabled) return;
+
+            // Anything a remote player can trigger ends up here, so a flood is dropped instead of drawn, played and narrated
+            if (Time.unscaledTime >= notificationWindowEnd)
+            {
+                notificationWindowEnd = Time.unscaledTime + 1f;
+                notificationsInWindow = 0;
+            }
+            if (++notificationsInWindow > MaxNotificationsPerSecond) return;
+
             try
             {
                 if (translate)
@@ -364,6 +377,9 @@ namespace iiMenu.Libraries.Interface
                 {
                     NotifiCounter = 0;
                     PreviousNotifi = notificationText;
+
+                    if (activeNotifications.Count >= MaxActiveNotifications)
+                        activeNotifications.RemoveAt(0);
 
                     activeNotifications.Add(new NotificationEntry
                     {

@@ -68,8 +68,15 @@ namespace iiMenu.Patches.Safety.AntiGhost
             }
         }
 
+        private static float nextNotice;
+
         private static void Blocked(bool targetsSelf, int sender, int targetActorNumber)
         {
+            // Any player can send this event as fast as they like, so only the first of a burst is reported
+            if (UnityEngine.Time.unscaledTime < nextNotice)
+                return;
+            nextNotice = UnityEngine.Time.unscaledTime + 2f;
+
             Logs.LogWarning($"Blocked a {(targetsSelf ? "ghost" : "isolate")} event (207) from actor {sender} targeting actor {targetActorNumber}.");
 
             if (!GhostProtection.Notify || !PhotonNetwork.InRoom)
