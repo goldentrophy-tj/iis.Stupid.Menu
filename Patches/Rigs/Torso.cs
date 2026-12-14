@@ -56,7 +56,8 @@ namespace iiMenu.Patches.Rigs
             SpinBotForwards,    // Continuous Y spin leaned forwards (Spin Bot V4)
             SpinBotCrawling,    // Continuous Y spin leaned backwards (Spin Bot V5)
             UpsideDownSpinBot,  // Upside down continuous Y spin
-            TwerkBody           // Leaned forwards with a circular shake
+            TwerkBody,           // Leaned forwards with a circular shake
+            BellydanceBody
         }
 
         public static event Action VRRigLateUpdate;
@@ -108,9 +109,17 @@ namespace iiMenu.Patches.Rigs
                             remap = mode == PoseMode.CrawlingBody;
                             break;
                         case PoseMode.TwerkBody:
-                            float twerk = Time.time * 22f;
-                            rotation = Quaternion.Euler(-35f + Mathf.Sin(twerk) * 20f, headYaw + Mathf.Cos(twerk) * 10f, 0f);
-                            break;
+                            {
+                                float twerk = Time.time * 22f;
+                                rotation = Quaternion.Euler(35f + Mathf.Sin(twerk) * 20f, headYaw + Mathf.Cos(twerk) * 10f, 0f);
+                                break;
+                            }
+                        case PoseMode.BellydanceBody:
+                            {
+                                float twerk = Time.time * 22f;
+                                rotation = Quaternion.Euler(-35f + Mathf.Sin(twerk) * 20f, headYaw + Mathf.Cos(twerk) * 10f, 0f);
+                                break;
+                            }
                         case PoseMode.BackwardsRig:
                             rotation = Quaternion.Euler(0f, headYaw + 180f, 0f);
                             remap = false;
