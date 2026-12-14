@@ -41,6 +41,23 @@ namespace iiMenu.Patches.Safety.AntiCrash
             if (info.FrameDurationUs < 2500 || info.FrameDurationUs > 60000)
                 return false;
 
+            
+            if (info.Codec == Codec.AudioOpus)
+            {
+                switch ((OpusCodec.FrameDuration)info.FrameDurationUs)
+                {
+                    case OpusCodec.FrameDuration.Frame2dot5ms:
+                    case OpusCodec.FrameDuration.Frame5ms:
+                    case OpusCodec.FrameDuration.Frame10ms:
+                    case OpusCodec.FrameDuration.Frame20ms:
+                    case OpusCodec.FrameDuration.Frame40ms:
+                    case OpusCodec.FrameDuration.Frame60ms:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+
             return true;
         }
     }
