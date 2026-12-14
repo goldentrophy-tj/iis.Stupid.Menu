@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Patches/Safety/Telemetry/PlayfabUtil01.cs
+ * ii's Stupid Menu  Patches/Safety/Telemetry/AttributeInstallInstance.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -20,16 +20,27 @@
  */
 
 using HarmonyLib;
-using PlayFab.Internal;
+using PlayFab;
+using PlayFab.ClientModels;
 using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.Telemetry
 {
+    /// <summary>
+    /// The instance form of AttributeInstall is what PlayFabDeviceUtil calls when it has settings
+    /// without the static API. Spoof the advertising ID here too, and block when device info is off.
+    /// </summary>
     [PatchOnAwake]
-    [HarmonyPatch(typeof(PlayFabDeviceUtil), nameof(PlayFabDeviceUtil.SendDeviceInfoToPlayFab))]
-    public class PlayfabUtil01
+    [HarmonyPatch(typeof(PlayFabClientInstanceAPI), nameof(PlayFabClientInstanceAPI.AttributeInstall))]
+    public class AttributeInstallInstance
     {
-        private static bool Prefix() =>
-            false;
+        private static bool Prefix(AttributeInstallRequest request)
+        {
+            if (DeviceSpoof.disabled)
+                return false;
+
+            DeviceSpoof.ApplyAdId(request);
+            return true;
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>ii's Stupid Menu</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -136,6 +136,9 @@
     </Reference>
     <Reference Include="LIV.LCK_GorillaTag">
       <HintPath>$(ProjectDir)References/Managed/LIV.LCK_GorillaTag.dll</HintPath>
+    </Reference>
+    <Reference Include="LIV.LCKCore">
+      <HintPath>$(ProjectDir)References/Managed/LIV.LCKCore.dll</HintPath>
     </Reference>
     <Reference Include="LIV.NativeAudioBridge">
       <HintPath>$(ProjectDir)References/Managed/LIV.NativeAudioBridge.dll</HintPath>

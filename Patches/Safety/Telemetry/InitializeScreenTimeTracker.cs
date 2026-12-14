@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Patches/Safety/Telemetry/BacktraceBeforeSend.cs
+ * ii's Stupid Menu  Patches/Safety/Telemetry/InitializeScreenTimeTracker.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -20,22 +20,16 @@
  */
 
 using HarmonyLib;
-using Backtrace.Unity.Model;
+using PlayFab.Internal;
 using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.Telemetry
 {
     [PatchOnAwake]
-    [HarmonyPatch(typeof(BacktraceManager), "<Awake>b__1_0")]
-    public class BacktraceBeforeSend
+    [HarmonyPatch(typeof(PlayFabHttp), nameof(PlayFabHttp.InitializeScreenTimeTracker))]
+    public class InitializeScreenTimeTracker
     {
-        private static bool Prefix(ref BacktraceData __result)
-        {
-            if (!TelemetryPatches.enabled)
-                return true;
-
-            __result = null;
-            return false;
-        }
+        private static bool Prefix() =>
+            !DeviceSpoof.disabled;
     }
 }

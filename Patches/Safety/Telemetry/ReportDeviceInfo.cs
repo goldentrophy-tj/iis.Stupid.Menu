@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Patches/Safety/Telemetry/PlayfabUtil03.cs
+ * ii's Stupid Menu  Patches/Safety/Telemetry/ReportDeviceInfo.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -21,15 +21,22 @@
 
 using HarmonyLib;
 using PlayFab;
+using PlayFab.ClientModels;
 using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.Telemetry
 {
     [PatchOnAwake]
     [HarmonyPatch(typeof(PlayFabClientAPI), nameof(PlayFabClientAPI.ReportDeviceInfo))]
-    public class PlayfabUtil03
+    public class ReportDeviceInfo
     {
-        private static bool Prefix() =>
-            false;
+        private static bool Prefix(DeviceInfoRequest request)
+        {
+            if (DeviceSpoof.disabled)
+                return false;
+
+            DeviceSpoof.Apply(request?.Info);
+            return true;
+        }
     }
 }

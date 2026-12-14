@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Patches/Safety/Telemetry/PlayfabUtil06.cs
+ * ii's Stupid Menu  Patches/Safety/Telemetry/OnPlayFabLogin.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -20,16 +20,28 @@
  */
 
 using HarmonyLib;
+using PlayFab;
 using PlayFab.Internal;
 using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.Telemetry
 {
+    /// <summary>
+    /// OnPlayFabLogin decides whether to call AttributeInstall based on the advertising ID settings.
+    /// This game never populates them, so AttributeInstall would never fire and the ad ID would never
+    /// be sent. Fill them with the spoofed ID so the normal login flow sends a consistent fake ad ID.
+    /// </summary>
     [PatchOnAwake]
-    [HarmonyPatch(typeof(PlayFabHttp), nameof(PlayFabHttp.InitializeScreenTimeTracker))]
-    public class PlayfabUtil06
+    [HarmonyPatch(typeof(PlayFabDeviceUtil), nameof(PlayFabDeviceUtil.OnPlayFabLogin))]
+    public class OnPlayFabLogin
     {
-        private static bool Prefix() =>
-            false;
+        private static void Prefix(PlayFabApiSettings settings)
+        {
+            if (DeviceSpoof.disabled || settings == null)
+                return;
+
+            settings.AdvertisingIdType = PlayFabSettings.AD_TYPE_ANDROID_ID;
+            settings.AdvertisingIdValue = DeviceSpoof.AdId;
+        }
     }
 }

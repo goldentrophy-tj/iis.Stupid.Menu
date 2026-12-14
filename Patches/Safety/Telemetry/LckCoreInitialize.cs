@@ -1,5 +1,5 @@
 /*
- * ii's Stupid Menu  Patches/Safety/Telemetry/PlayfabUtil02.cs
+ * ii's Stupid Menu  Patches/Safety/Telemetry/LckCoreInitialize.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
  * Copyright (C) 2026  Goldentrophy Software
@@ -20,16 +20,29 @@
  */
 
 using HarmonyLib;
-using PlayFab;
+using Liv.Lck.Core;
 using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.Telemetry
 {
+    /// <summary>
+    /// LckCoreHandler initializes LIV's native core with a GameInfo struct built from the real machine
+    /// (graphics API, platform, persistent data path). It runs from a RuntimeInitializeOnLoadMethod, not
+    /// a managed API call, so the send cannot be blocked the normal way. Spoof the identifying fields
+    /// here instead. Focus-time and other telemetry events are handled separately.
+    /// </summary>
     [PatchOnAwake]
-    [HarmonyPatch(typeof(PlayFabClientInstanceAPI), nameof(PlayFabClientInstanceAPI.ReportDeviceInfo))]
-    public class PlayfabUtil02
+    [HarmonyPatch(typeof(LckCore), nameof(LckCore.Initialize))]
+    public class LckCoreInitialize
     {
-        private static bool Prefix() =>
-            false;
+        private static bool Prefix(ref GameInfo gameInfo)
+        {
+            if (DeviceSpoof.disabled)
+                return true;
+
+            gameInfo.PersistentDataPath = DeviceSpoof.PersistentDataPath;
+            gameInfo.GraphicsAPI = "Direct3D11";
+            return true;
+        }
     }
 }

@@ -870,7 +870,8 @@ namespace iiMenu.Modules
                 new Module { name = $"Invert Color {Bracket("green", "T")}", method = Safety.InvertColor, toolTip = "Press <color=green>trigger</color> to invert your player color. Only works once per room, and not inside the stump."},
 
                 new Module { name = "Unload Menu", method = () => Prompt("Are you sure you want to unload the menu?", UnloadMenu), isTogglable = false, toolTip = "Unloads the menu from your game."},
-                new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
+                new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." },
+                new Module { name = "Send No Device Info", aliases = new[] { "Disable Device Info", "Block Device Info" }, enableMethod =() => DeviceSpoof.disabled = true, disableMethod =() => DeviceSpoof.disabled = false, toolTip = "Sends nothing for device info at all. By default a fake device profile is sent instead, so this is only for people who want nothing sent whatsoever." }
             },
 
             ["Movement Mods"] = new[]
