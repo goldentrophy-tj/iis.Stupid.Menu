@@ -3528,6 +3528,8 @@ namespace iiMenu.Modules.Categories
         public static void CompactTags()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
+            int tagLayer = hoc ? 19 : 0;
+
             List<KeyValuePair<VRRig, GameObject>> nametagsCopy = compactNameTags.ToList();
             foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
             {
@@ -3556,8 +3558,6 @@ namespace iiMenu.Modules.Categories
                             compactTagBackgrounds.Remove(vrrig);
 
                             GameObject textContainer = RegisterVisual(new GameObject("iiMenu_vrctag_text"));
-                            if (hoc)
-                                textContainer.layer = 19;
 
                             GameObject infoTag = new GameObject("infotag");
                             infoTag.transform.parent = textContainer.transform;
@@ -3579,15 +3579,12 @@ namespace iiMenu.Modules.Categories
                             nameMesh.richText = true;
 
                             GameObject bgContainer = RegisterVisual(new GameObject("iiMenu_vrctag_background"));
-                            if (hoc)
-                                bgContainer.layer = 19;
 
                             GameObject infoBg = new GameObject("infobg");
                             infoBg.transform.parent = bgContainer.transform;
                             infoBg.transform.localPosition = new Vector3(0f, 0.5f, 0f);
                             infoBg.transform.localScale = Vector3.one;
                             infoBg.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                            Object.Destroy(infoBg.GetComponent<Collider>());
                             LineRenderer rendererInfo = infoBg.AddComponent<LineRenderer>();
                             rendererInfo.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererInfo.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
@@ -3597,13 +3594,13 @@ namespace iiMenu.Modules.Categories
                             rendererInfo.positionCount = 2;
                             rendererInfo.startWidth = 0.05f;
                             rendererInfo.endWidth = 0.05f;
+                            rendererInfo.sortingOrder = -1;
 
                             GameObject nameBg = new GameObject("namebg");
                             nameBg.transform.parent = bgContainer.transform;
                             nameBg.transform.localPosition = Vector3.zero;
                             nameBg.transform.localScale = Vector3.one;
                             nameBg.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                            Object.Destroy(nameBg.GetComponent<Collider>());
                             LineRenderer rendererName = nameBg.AddComponent<LineRenderer>();
                             rendererName.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererName.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
@@ -3613,6 +3610,7 @@ namespace iiMenu.Modules.Categories
                             rendererName.positionCount = 2;
                             rendererName.startWidth = 0.1f;
                             rendererName.endWidth = 0.1f;
+                            rendererName.sortingOrder = -1;
 
                             compactNameTags[vrrig] = textContainer;
                             compactTagBackgrounds[vrrig] = bgContainer;
@@ -3635,29 +3633,45 @@ namespace iiMenu.Modules.Categories
                             continue;
                         }
 
-                        string compactCreationDate = GetCreationDate(vrrig.GetPlayer().UserId, null, "MMM dd, yyyy");
-                        string tagText =
-                            $"{(vrrig.GetTruePing() > 2500 && !vrrig.IsLocal() ? "[<color=red>Unresponsive</color>] | " : "")}" +
-                            $"{(compactCreationDate != "Error" ? $"[<color=#00FFFF>{compactCreationDate}</color>] | " : "")}" +
-                            $"[{GetPrettyPlatform(vrrig)}] | " +
-                            $"[Ping: {GetPrettyPing(vrrig)}] | " +
-                            $"[FPS: {GetPrettyFPS(vrrig)}/{GetPrettyFPS(vrrig, true)}] | " +
-                            $"{(vrrig.IsVIMSubscriber() ? " | [<color=yellow>VIM Subscriber</color>]" : "")}" +
-                            $"{(vrrig.GetPlayer().IsMasterClient ? " | [<color=#00FFFF>Master</color>]" : "")}";
+                        textCont.layer = tagLayer;
+                        bgCont.layer = tagLayer;
+                        infoTextTr.gameObject.layer = tagLayer;
+                        nameTextTr.gameObject.layer = tagLayer;
+                        infoBgTr.gameObject.layer = tagLayer;
+                        nameBgTr.gameObject.layer = tagLayer;
 
-                        if (NameTagOptimize())
-                        {
-                            TextMeshPro infoText = infoTextTr.GetComponent<TextMeshPro>();
-                            infoText.SafeSetText(tagText);
-                            infoText.SafeSetFontStyle(activeFontStyle);
-                            infoText.SafeSetFont(activeFont);
-                        }
+                        List<string> infoParts = new List<string>();
+
+                        if (vrrig.GetTruePing() > 2500 && !vrrig.IsLocal())
+                            infoParts.Add("[<color=red>Unresponsive</color>]");
+
+                        string compactCreationDate = GetCreationDate(vrrig.GetPlayer().UserId, null, "MMM dd, yyyy");
+                        if (compactCreationDate != "Error")
+                            infoParts.Add($"[<color=#00FFFF>{compactCreationDate}</color>]");
+
+                        infoParts.Add($"[{GetPrettyPlatform(vrrig)}]");
+                        infoParts.Add($"[Ping: {GetPrettyPing(vrrig)}]");
+                        infoParts.Add($"[FPS: {GetPrettyFPS(vrrig)}/{GetPrettyFPS(vrrig, true)}]");
+
+                        if (vrrig.IsVIMSubscriber())
+                            infoParts.Add("[<color=yellow>VIM Subscriber</color>]");
+
+                        if (vrrig.GetPlayer().IsMasterClient)
+                            infoParts.Add("[<color=#00FFFF>Master</color>]");
+
+                        string tagText = string.Join(" | ", infoParts);
 
                         TextMeshPro tm = infoTextTr.GetComponent<TextMeshPro>();
+                        if (NameTagOptimize())
+                        {
+                            tm.SafeSetText(tagText);
+                            tm.SafeSetFontStyle(activeFontStyle);
+                            tm.SafeSetFont(activeFont);
+                        }
                         if (nameTagChams)
                             tm.Chams();
-                        string plainText = NoRichtextTags(tagText);
-                        float textWidth = tm.GetPreferredValues(plainText).x * 0.65f;
+
+                        float textWidth = tm.GetPreferredValues(NoRichtextTags(tagText)).x * 0.65f;
                         float bgHeight = textWidth + 0.15f;
 
                         string playerName = CleanPlayerName(vrrig.GetPlayer().NickName);
@@ -3702,9 +3716,7 @@ namespace iiMenu.Modules.Categories
                         textCont.transform.LookAt(References.MainCamera.transform.position);
                         textCont.transform.Rotate(0f, 180f, 0f);
 
-                        bgCont.transform.position = tagPosition - textCont.transform.forward * 0.01f;
-                        bgCont.transform.LookAt(References.MainCamera.transform.position);
-                        bgCont.transform.Rotate(0f, 180f, 0f);
+                        bgCont.transform.SetPositionAndRotation(tagPosition + textCont.transform.forward * 0.01f, textCont.transform.rotation);
                     }
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
