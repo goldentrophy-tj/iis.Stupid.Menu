@@ -1531,7 +1531,9 @@ namespace iiMenu.Libraries.Networking
 
                 try
                 {
+                    ws?.Dispose();
                     ws = new ClientWebSocket();
+                    ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                     ws.Options.SetRequestHeader("X-Iis-Key", FriendKey);
                     await ws.ConnectAsync(new Uri(FriendWebsocket), cts.Token);
 
@@ -1611,8 +1613,8 @@ namespace iiMenu.Libraries.Networking
                         cts.Token
                     );
                 }
-                else
-                    Logs.LogError("WebSocket not connected");
+                else if (Logs.ShouldLogRepeated("friend-send", out int count))
+                    Logs.LogError($"WebSocket not connected (x{count})");
             }
 
             private const int MaxSocketMessage = 262144;
