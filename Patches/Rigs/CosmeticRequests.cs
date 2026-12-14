@@ -39,12 +39,23 @@ namespace iiMenu.Patches.Rigs
         public static bool bypassCosmeticCheck;
         public static Coroutine currentCoroutine;
 
+        private static readonly System.Collections.Generic.Dictionary<int, float> nextReply = new System.Collections.Generic.Dictionary<int, float>();
+
         public static bool Prefix(VRRig __instance, PhotonMessageInfoWrapped info)
         {
             if (__instance.netView.IsMine && __instance.isLocal)
             {
                 if (CosmeticsController.hasInstance)
                 {
+                    // Every reply below is an RPC sent back, so a player spamming requests would make this client spam them right back
+                    if (ManagerRegistry.CosmeticsController.isHidingCosmeticsFromRemotePlayers || bypassCosmeticCheck)
+                    {
+                        nextReply.TryGetValue(info.senderID, out float next);
+                        if (Time.unscaledTime < next)
+                            return false;
+                        nextReply[info.senderID] = Time.unscaledTime + 0.5f;
+                    }
+
                     if (ManagerRegistry.CosmeticsController.isHidingCosmeticsFromRemotePlayers)
                     {
                         References.MyRigView?.SendRPC("RPC_HideAllCosmetics", info.Sender);

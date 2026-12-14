@@ -306,6 +306,7 @@ namespace iiMenu.Libraries.Networking
             public float outlineAmount = 1f;
             public int animatedTitleLength = -1;
             public VRRig rig;
+            public float builtAt;
 
             public string template;
             public string category;
@@ -440,6 +441,10 @@ namespace iiMenu.Libraries.Networking
                 if (remoteMenus.TryGetValue(rig, out RemoteMenu existing) && ReferenceEquals(existing.source, table))
                     continue;
 
+                // A legitimate menu sends at most once a second. Faster than that is someone making this client rebuild a whole menu over and over.
+                if (existing != null && Time.time < existing.builtAt + SendInterval)
+                    continue;
+
                 if (existing != null)
                     existing.Destroy();
 
@@ -447,6 +452,7 @@ namespace iiMenu.Libraries.Networking
                 {
                     RemoteMenu built = Build(table);
                     built.rig = rig;
+                    built.builtAt = Time.time;
                     remoteMenus[rig] = built;
                 }
                 catch (Exception swallowed)

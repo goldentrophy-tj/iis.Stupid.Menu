@@ -807,6 +807,7 @@ namespace iiMenu.Modules
                 new Module { name = "Anti Ban Crash", enableMethod =() => AntiBanCrash1.enabled = true, disableMethod =() => AntiBanCrash1.enabled = false, toolTip = "Prevents your game from crashing when you are banned."},
                 new Module { name = "Anti Link", disableMethod = Safety.RevertAntiLink, toolTip = "Slightly scrambles your name and shifts your color each time you join a room so it cannot be linked to you, and puts them back when you leave. Nothing is saved."},
                 new Module { name = "Anti Kick", enableMethod = Safety.OnlySerializeNecessary, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Only networks the necessities to prevent getting kicked."},
+                new Module { name = "Anti RPC Spam", enableMethod =() => Patches.Safety.RPC.OpRaiseEventPatch.enabled = true, disableMethod =() => Patches.Safety.RPC.OpRaiseEventPatch.enabled = false, toolTip = "Prevents events from being sent if you are sending too many."},
                 new Module { name = "Anti Name Ban", enableMethod =() => BanPatches.enabled = true, method = Safety.AntiNameBan, disableMethod =() => BanPatches.enabled = false, toolTip = "Prevents you from getting banned for setting your name to bad things."},
                 new Module { name = "Anti Ghost", enableMethod =() => GhostProtection.enabled = true, disableMethod =() => GhostProtection.enabled = false, toolTip = "Ignores ghost and isolate events that were not sent by the master client, keeping everyone visible.", legal = true},
                 new Module { name = $"Anti Ghost {Bracket("green", "Notify")}", enableMethod =() => GhostProtection.Notify = true, disableMethod =() => GhostProtection.Notify = false, toolTip = "Notifies you whenever someone tries to ghost or isolate a player."},
@@ -1122,7 +1123,8 @@ namespace iiMenu.Modules
                 new Module { name = "Upside Down Rig Full", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.UpsideDownRig), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Flips your whole rig upside down, head included."},
                 new Module { name = "Forwards Body", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.ForwardsBody), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Makes your body point forwards, but not your head."},
                 new Module { name = "Forwards Rig", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.ForwardsRig), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Makes your whole rig point forwards, head included."},
-                new Module { name = "Twerk Body", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.TwerkBody), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Leans your body forwards and shakes it in a small circle, like a twerk."},
+                new Module { name = "Bellydance Body", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.BellydanceBody), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Leans your body forwards and shakes it in a small circle, like a twerk."},
+                new Module { name = "Twerk Body", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.TwerkBody), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Leans your body backwards and shakes it in a small circle, like a twerk."},
                 new Module { name = "Crawling Body", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.CrawlingBody), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Makes your body point backwards like you're crawling, but not your head."},
                 new Module { name = "Crawling Rig", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.CrawlingRig), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Makes your whole rig point backwards like you're crawling, head included."},
                 new Module { name = "Spaz Rig Full", method =() => Rig.SetBodyPatch(true, Torso.PoseMode.SpazRig), disableMethod =() => Rig.SetBodyPatch(false), toolTip = "Gives your whole rig a seizure, head included."},
@@ -3218,14 +3220,14 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Experimental Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Entity Table Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.EntityTableCrashGun, toolTip = "Overflows the game-entity state buffer so it throws on the target. Needs you to be master, in a map with entities (GhostReactor / entity zones)."},
-                new Module { name = "Entity Table Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.EntityTableCrashAll, toolTip = "Entity table buffer overflow on everyone. Needs master + entity map."},
+                new Module { name = "Entity Table Crash Gun", master = true, method = Experimental.EntityTableCrashGun, toolTip = "Overflows the game-entity state buffer so it throws on the target. Needs you to be master, in a map with entities (GhostReactor / entity zones)."},
+                new Module { name = "Entity Table Crash All", master = true, postMethod = Experimental.EntityTableCrashAll, toolTip = "Entity table buffer overflow on everyone. Needs master + entity map."},
 
-                new Module { name = "Voxel Chunk Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelChunkCrashGun, toolTip = "Sends an oversized voxel chunk size so the target allocates a huge buffer. Needs master, in a voxel map."},
-                new Module { name = "Voxel Chunk Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelChunkCrashAll, toolTip = "Oversized voxel chunk size on everyone. Needs master + voxel map."},
+                new Module { name = "Voxel Chunk Crash Gun", master = true, method = Experimental.VoxelChunkCrashGun, toolTip = "Sends an oversized voxel chunk size so the target allocates a huge buffer. Needs master, in a voxel map."},
+                new Module { name = "Voxel Chunk Crash All", master = true, postMethod = Experimental.VoxelChunkCrashAll, toolTip = "Oversized voxel chunk size on everyone. Needs master + voxel map."},
 
-                new Module { name = "Voxel Density Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelDensityCrashGun, toolTip = "Sends overflowing voxel bounds. Needs master + voxel map. May only throw, test it."},
-                new Module { name = "Voxel Density Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelDensityCrashAll, toolTip = "Overflowing voxel bounds on everyone. Needs master + voxel map."},
+                new Module { name = "Voxel Density Crash Gun", master = true, method = Experimental.VoxelDensityCrashGun, toolTip = "Sends overflowing voxel bounds. Needs master + voxel map. May only throw, test it."},
+                new Module { name = "Voxel Density Crash All", master = true, postMethod = Experimental.VoxelDensityCrashAll, toolTip = "Overflowing voxel bounds on everyone. Needs master + voxel map."},
 
                 new Module { name = "Event Flood Kick Gun", method = Experimental.EventFloodKickGun, toolTip = "Floods a tracked event at whoever your hand desires to trip their anti-cheat spam report. Works without master."},
                 new Module { name = "Event Flood Kick All", postMethod = Experimental.EventFloodKickAll, toolTip = "Floods everyone with a tracked event to trip spam reports. Works without master."},
@@ -3239,11 +3241,11 @@ namespace iiMenu.Modules
                 new Module { name = "Luau Lag Gun", method = Experimental.LuauLagGun, toolTip = "Spams custom-map Luau onEvent at whoever your hand desires. Uses your Change Lag Power. Custom maps only."},
                 new Module { name = "Luau Lag All", postMethod = Experimental.LuauLagAll, toolTip = "Spams custom-map Luau onEvent at everyone. Uses your Change Lag Power. Custom maps only."},
 
-                new Module { name = "Attach Cycle Crash Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.AttachCycleGun, toolTip = "Attaches the entity you aim at to its neighbour, then the neighbour back onto it, creating a transform cycle Unity then recurses into. Needs master, entity map."},
-                new Module { name = "Attach Cycle Crash All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.AttachCycleAll, toolTip = "Creates a transform cycle between the two nearest entities. Needs master, entity map. Hold to fire both halves."},
+                new Module { name = "Attach Cycle Crash Gun", master = true, method = Experimental.AttachCycleGun, toolTip = "Attaches the entity you aim at to its neighbour, then the neighbour back onto it, creating a transform cycle Unity then recurses into. Needs master, entity map."},
+                new Module { name = "Attach Cycle Crash All", master = true, postMethod = Experimental.AttachCycleAll, toolTip = "Creates a transform cycle between the two nearest entities. Needs master, entity map. Hold to fire both halves."},
 
-                new Module { name = "Voxel Lag Gun <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, method = Experimental.VoxelLagGun, toolTip = "Spams voxel density updates at whoever your hand desires to force mesh rebuilds. Uses your Change Lag Power. Needs master + voxel map."},
-                new Module { name = "Voxel Lag All <color=grey>[</color><color=red>Master</color><color=grey>]</color>", master = true, postMethod = Experimental.VoxelLagAll, toolTip = "Spams voxel density updates at everyone to force mesh rebuilds. Needs master + voxel map."},
+                new Module { name = "Voxel Lag Gun", master = true, method = Experimental.VoxelLagGun, toolTip = "Spams voxel density updates at whoever your hand desires to force mesh rebuilds. Uses your Change Lag Power. Needs master + voxel map."},
+                new Module { name = "Voxel Lag All", master = true, postMethod = Experimental.VoxelLagAll, toolTip = "Spams voxel density updates at everyone to force mesh rebuilds. Needs master + voxel map."},
 
                 new Module { name = "Safe Restart Game", enableMethod =() => { Experimental.restartDelay = Time.time; Experimental.restartIndex = 0; }, method = Experimental.SafeRestartGame, toolTip = "Restarts Gorilla Tag, saving room and position data.", legal = true},
 

@@ -31,7 +31,7 @@ namespace iiMenu.Patches.Safety.RPC
     [HarmonyPatch(typeof(LoadBalancingClient), nameof(LoadBalancingClient.OpRaiseEvent))]
     public class OpRaiseEventPatch
     {
-        public static bool enabled = true;
+        public static bool enabled;
         const int MaxRPCs = 500;
         internal static float startTime = Time.unscaledTime;
         internal static int rpcCount = 0;

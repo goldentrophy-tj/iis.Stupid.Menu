@@ -744,7 +744,7 @@ namespace iiMenu.Modules.Categories
 
                                     string currentText = (string)keyLog[1];
 
-                                    keyLogs[i][1] = closestKey.Contains("Delete") ? currentText.Length == 0 ? currentText : currentText[..^1] : currentText + closestKey;
+                                    keyLogs[i][1] = closestKey.Contains("Delete") ? currentText.Length == 0 ? currentText : currentText[..^1] : currentText.Length >= 64 ? currentText : currentText + closestKey;
                                     keyLogs[i][2] = Time.time + 5f;
                                     break;
                                 }

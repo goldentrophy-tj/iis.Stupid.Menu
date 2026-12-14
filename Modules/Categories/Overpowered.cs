@@ -4092,7 +4092,7 @@ namespace iiMenu.Modules.Categories
                     if (scoreboard.buttonText.text.Contains("REPORT"))
                         scoreboard.buttonText.text = scoreboard.buttonText.text.Replace("REPORT", label);
                     if (scoreboard.boardText.text.Contains("  REPORT"))
-                        scoreboard.boardText.text = scoreboard.buttonText.text.Replace("  REPORT", "  "+label);
+                        scoreboard.boardText.text = scoreboard.boardText.text.Replace("  REPORT", "  "+label);
                 }
 
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
@@ -4127,7 +4127,7 @@ namespace iiMenu.Modules.Categories
                             if (line.reportedHateSpeech)
                             {
                                 line.reportedHateSpeech = false;
-                                TeleportToMe(actor);
+                                Movement.TeleportToPlayer(line.linePlayer);
                             }
                         }
                     }
@@ -4194,11 +4194,16 @@ namespace iiMenu.Modules.Categories
             try
             {
                 foreach (GorillaScoreBoard scoreboard in GorillaScoreboardTotalUpdater.allScoreboards)
-                    foreach (Text text in scoreboard.GetComponentsInChildren<Text>(true))
-                        foreach (string q in new[] { "LAG/CRASH", "CRASH", "LAG" })
-                            if (text.text.Contains(q))
-                                text.text = text.text.Replace(q, "REPORT");
-
+                {
+                    foreach (string q in new[] { "LAG/CRASH", "CRASH", "LAG" })
+                    {
+                        if (scoreboard.buttonText.text.Contains(q))
+                            scoreboard.buttonText.text = scoreboard.buttonText.text.Replace(q, "REPORT");
+                        if (scoreboard.boardText.text.Contains(q))
+                            scoreboard.boardText.text = scoreboard.buttonText.text.Replace(q, "  REPORT");
+                    }
+                }
+                        
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
                 {
                     line.reportButton.isOn = false;
