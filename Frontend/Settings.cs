@@ -182,6 +182,9 @@ namespace iiMenu.Frontend
         public static bool particleSpawnEffect;
         public static bool animatedTitle;
         public static bool gradientTitle;
+        public static bool gradientText;
+        public static bool rainbowText;
+        public static bool searchBarMode;
         public static Texture2D customMenuBackgroundImage;
         public static Texture2D customWatermark;
 

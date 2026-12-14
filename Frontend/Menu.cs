@@ -662,7 +662,7 @@ namespace iiMenu.Frontend
             }
 
             // Search button
-            if (!disableSearchButton && !((templateQuirks & QuirkSearchBar) != 0 && !isSearching))
+            if (!disableSearchButton && !(((templateQuirks & QuirkSearchBar) != 0 || searchBarMode) && !isSearching))
             {
                 AddSearchButton();
                 if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
@@ -846,7 +846,7 @@ namespace iiMenu.Frontend
                     if (Manager.GetIndex("Alphabetize Menu").enabled || isSearching)
                         renderButtons = AlphabetizeModules(renderButtons);
 
-                    bool searchBarRow = (templateQuirks & QuirkSearchBar) != 0 && (templateQuirks & QuirkSearchTop) == 0 && !isSearching && !disableSearchButton;
+                    bool searchBarRow = ((templateQuirks & QuirkSearchBar) != 0 || searchBarMode) && (templateQuirks & QuirkSearchTop) == 0 && !isSearching && !disableSearchButton;
                     if (searchBarRow)
                         buttonIndexOffset += 1;
 

@@ -26,11 +26,13 @@ using Photon.Voice.Unity;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Interface;
+using iiMenu.Modules.Classes;
 using iiMenu.Patches.Voice;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using static iiMenu.Libraries.Controls.Controllers;
+using static iiMenu.Modules.Classes.GunLibrary;
 using Random = UnityEngine.Random;
 using Security = iiMenu.Core.Security;
 
@@ -226,6 +228,45 @@ namespace iiMenu.Modules.Categories.Sound
         }
 
         public static void CustomSoundSpam() => SoundSpam(soundId);
+
+        private static bool handTapActive;
+        private static float handTapStart;
+
+        public static void HandTapGun()
+        {
+            GunLibrary.Aim(GunData =>
+            {
+                if (GetGunInput(true))
+                {
+                    Vector3 target = GunData.NewPointer.transform.position;
+
+                    if (!handTapActive)
+                    {
+                        handTapActive = true;
+                        handTapStart = Time.time;
+                    }
+
+                    References.LocalRig.enabled = false;
+                    References.LocalRig.transform.position = target + new Vector3(0f, -1f, 0f);
+                    References.LocalRig.rightHand.rigTarget.transform.position = target;
+
+                    // Gives the moved rig a moment to reach everyone before the sound plays
+                    if (Time.time - handTapStart > 0.1f)
+                        SoundSpam(soundId, true);
+                }
+                else
+                    StopHandTapGun();
+            }, new GunLibrary.GunSettings { onIdle = StopHandTapGun });
+        }
+
+        public static void StopHandTapGun()
+        {
+            if (!handTapActive)
+                return;
+
+            handTapActive = false;
+            References.LocalRig.enabled = true;
+        }
 
         [RunOnLaunch(LaunchPriority.Sound)]
         public static void Initialize()

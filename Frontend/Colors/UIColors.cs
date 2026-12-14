@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,7 +37,7 @@ namespace iiMenu.Frontend.Colors
 
             targetGraphic = gameObject.GetComponent<MaskableGraphic>();
 
-            if (colors.IsFlat())
+            if (colors.IsFlat() && !Frontend.Settings.rainbowText)
             {
                 Update();
                 Destroy(this);
@@ -46,8 +47,31 @@ namespace iiMenu.Frontend.Colors
             Update();
         }
 
-        public void Update() =>
+        public void Update()
+        {
+            if (targetGraphic is TMP_Text text && (Frontend.Settings.gradientText || Frontend.Settings.rainbowText))
+            {
+                text.color = Color.white;
+                text.enableVertexGradient = true;
+
+                if (Frontend.Settings.rainbowText)
+                {
+                    float time = Time.time / (Frontend.Settings.slowFadeColors ? 10f : 2f);
+                    Color left = Color.HSVToRGB(time % 1f, 1f, 1f);
+                    Color right = Color.HSVToRGB((time + 0.3f) % 1f, 1f, 1f);
+                    text.colorGradient = new VertexGradient(left, right, left, right);
+                }
+                else
+                {
+                    Color first = colors.GetColor(0);
+                    Color second = colors.GetColor(colors.colors.Length > 1 ? 1 : 0);
+                    text.colorGradient = new VertexGradient(first, second, first, second);
+                }
+                return;
+            }
+
             targetGraphic.color = colors.GetCurrentColor();
+        }
 
         public MaskableGraphic targetGraphic;
         public ExtGradient colors;

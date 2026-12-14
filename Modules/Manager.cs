@@ -281,6 +281,9 @@ namespace iiMenu.Modules
                 new Module { name = "Loop Gradients", enableMethod =() => { loopGradients = true; cacheGradients.Clear(); }, disableMethod =() => { loopGradients = false; cacheGradients.Clear(); }, toolTip = "Keeps the final color point of dynamic gradients, so cyclic themes (e.g. red to blue to red) loop back instead of only showing the first half.", legal = true},
                 new Module { name = "Flip Gradients", enableMethod = Modules.Categories.Settings.FlipGradients, disableMethod = Modules.Categories.Settings.FlipGradients, toolTip = "Flips every dynamic gradient's color points in reverse order.", legal = true},
                 new Module { name = "Gradient Title", enableMethod =() => gradientTitle = true, disableMethod =() => gradientTitle = false, toolTip = "Gives a gradient to the title of the menu depending on your theme.", legal = true},
+                new Module { name = "Gradient Text", enableMethod =() => gradientText = true, disableMethod =() => gradientText = false, toolTip = "Fades all of the menu's text from its first color to its second color.", legal = true},
+                new Module { name = "Rainbow Text", enableMethod =() => rainbowText = true, disableMethod =() => rainbowText = false, toolTip = "Makes all of the menu's text a scrolling rainbow gradient.", legal = true},
+                new Module { name = "Search Bar", enableMethod =() => searchBarMode = true, disableMethod =() => searchBarMode = false, toolTip = "Turns the search button into a \"Search...\" bar.", legal = true},
                 new Module { name = "Lowercase Mode", enableMethod =() => lowercaseMode = true, disableMethod =() => lowercaseMode = false, toolTip = "Makes the entire menu's text lowercase.", legal = true},
                 new Module { name = "Uppercase Mode", enableMethod =() => uppercaseMode = true, disableMethod =() => uppercaseMode = false, toolTip = "Makes the entire menu's text uppercase.", legal = true},
                 new Module { name = "Overflow Mode", enableMethod =() => noAutoSizeText = true, disableMethod =() => noAutoSizeText = false, toolTip = "Makes the entire menu's text overflow.", legal = true},
@@ -2787,6 +2790,7 @@ namespace iiMenu.Modules
                 ),
                 new Module { name = "Custom Sound Spam", method = Audio.CustomSoundSpam, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
 
+                new Module { name = "Hand Tap Gun", method = Audio.HandTapGun, disableMethod = Audio.StopHandTapGun, toolTip = "Moves your rig below whoever your hand desires, puts your right hand on the target, then plays the selected Custom Sound ID when holding <color=green>trigger</color>." },
                 new Module { name = "Override Tap Sound", method =() => { HandEffects.enabled = true; HandEffects.material = Audio.soundId; }, disableMethod =() => {  HandEffects.enabled = false;  HandEffects.material = -1; }, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
             },
 
