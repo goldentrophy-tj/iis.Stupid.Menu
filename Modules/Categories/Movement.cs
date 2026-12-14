@@ -6263,7 +6263,6 @@ namespace iiMenu.Modules.Categories
         }
     }
 
-    [DefaultExecutionOrder(10000)]
     public sealed class IceSkating : MonoBehaviour
     {
         private const float MinimumFloorNormalY = 0.65f;
