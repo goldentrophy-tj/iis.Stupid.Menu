@@ -658,7 +658,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HandTapGun()
         {
-            if (!Networking.InRoom || !ManagerRegistry.NetworkSystem.GameModeString.Contains("MODDED"))
+            if (!Networking.InRoom)
             {
                 References.LocalRig.enabled = true;
                 return;
