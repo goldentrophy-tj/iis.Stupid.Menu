@@ -1212,6 +1212,7 @@ namespace iiMenu.Modules
                 new Module { name = "Tag Aura All", method = Tag.TagAuraAll, toolTip = "Gives all players tag aura.", settings = "ctaRange"},
 
                 new Module { name = "Tag Reach", method = Tag.TagReach, disableMethod =() => References.Tagger.maxTagDistance = 1.2f, toolTip = "Makes your hand tag hitbox larger.", settings = "ctrRange"},
+                new Module { name = "Velocity Tag Reach", method = Tag.VelocityTagReach, disableMethod =() => References.Tagger.maxTagDistance = 1.2f, toolTip = "Makes your hand tag hitbox larger the faster you swing.", settings = "ctrRange"},
 
                 new Module { name = "Flick Tag Gun", method = Tag.FlickTagGun, toolTip = "Moves your hand to wherever your hand desires in an attempt to tag whoever your hand desires."},
 
@@ -2793,6 +2794,7 @@ namespace iiMenu.Modules
                 new Module { name = "Custom Sound Spam", method = Audio.CustomSoundSpam, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
 
                 new Module { name = "Hand Tap Gun", method = Audio.HandTapGun, disableMethod = Audio.StopHandTapGun, toolTip = "Moves your rig below whoever your hand desires, puts your right hand on the target, then plays the selected Custom Sound ID when holding <color=green>trigger</color>." },
+                new Module { name = "Hand Tap Point Gun", method = Fun.HandTapGun, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Plays hand tap sounds wherever your hand desires." },
                 new Module { name = "Override Tap Sound", method =() => { HandEffects.enabled = true; HandEffects.material = Audio.soundId; }, disableMethod =() => {  HandEffects.enabled = false;  HandEffects.material = -1; }, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
             },
 
