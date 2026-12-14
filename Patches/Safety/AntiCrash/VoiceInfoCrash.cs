@@ -33,9 +33,11 @@ namespace iiMenu.Patches.Safety.AntiCrash
 
         public static bool Prefix(VoiceInfo info)
         {
-            if (!AntiCrashPatches.enabled)
-                return true;
+            return !AntiCrashPatches.enabled || IsSupportedVoice(info);
+        }
 
+        internal static bool IsSupportedVoice(VoiceInfo info)
+        {
             if (info.SamplingRate < 8000 || info.SamplingRate > MaxSamplingRate ||
                 info.Bitrate > MaxBitrate || !(info.UserData is int viewId) || viewId <= 0)
                 return false;
@@ -46,26 +48,21 @@ namespace iiMenu.Patches.Safety.AntiCrash
             if (info.FrameDurationUs < 2500 || info.FrameDurationUs > 60000)
                 return false;
 
-            if (info.Codec == Codec.AudioOpus)
+            if (info.Codec != Codec.AudioOpus || info.Bitrate <= 0)
+                return false;
+
+            switch ((OpusCodec.FrameDuration)info.FrameDurationUs)
             {
-                if (info.Bitrate <= 0)
+                case OpusCodec.FrameDuration.Frame2dot5ms:
+                case OpusCodec.FrameDuration.Frame5ms:
+                case OpusCodec.FrameDuration.Frame10ms:
+                case OpusCodec.FrameDuration.Frame20ms:
+                case OpusCodec.FrameDuration.Frame40ms:
+                case OpusCodec.FrameDuration.Frame60ms:
+                    return true;
+                default:
                     return false;
-
-                switch ((OpusCodec.FrameDuration)info.FrameDurationUs)
-                {
-                    case OpusCodec.FrameDuration.Frame2dot5ms:
-                    case OpusCodec.FrameDuration.Frame5ms:
-                    case OpusCodec.FrameDuration.Frame10ms:
-                    case OpusCodec.FrameDuration.Frame20ms:
-                    case OpusCodec.FrameDuration.Frame40ms:
-                    case OpusCodec.FrameDuration.Frame60ms:
-                        return true;
-                    default:
-                        return false;
-                }
             }
-
-            return true;
         }
     }
 }
