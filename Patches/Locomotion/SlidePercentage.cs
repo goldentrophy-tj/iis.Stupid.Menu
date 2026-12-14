@@ -21,6 +21,8 @@
 
 using GorillaLocomotion;
 using HarmonyLib;
+using iiMenu.Modules.Categories;
+using UnityEngine;
 
 namespace iiMenu.Patches.Locomotion
 {
@@ -31,7 +33,7 @@ namespace iiMenu.Patches.Locomotion
         public static bool everythingGrippy;
         public static bool minimalSlip;
 
-        public static void Postfix(GTPlayer __instance, ref float __result)
+        public static void Postfix(GTPlayer __instance, RaycastHit raycastHit, ref float __result)
         {
             if (everythingSlippery)
                 __result = 1;
@@ -41,6 +43,9 @@ namespace iiMenu.Patches.Locomotion
 
             if (minimalSlip)
                 __result *= 0.75f;
+
+            if (IceSkating.IsSkatingFloor(__instance, raycastHit.normal))
+                __result = 1f;
         }
     }
 }

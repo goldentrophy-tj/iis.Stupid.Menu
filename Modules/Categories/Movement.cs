@@ -6262,4 +6262,107 @@ namespace iiMenu.Modules.Categories
             }
         }
     }
+
+    [DefaultExecutionOrder(10000)]
+    public sealed class IceSkating : MonoBehaviour
+    {
+        private const float MinimumFloorNormalY = 0.65f;
+        private const float MaxPushSpeed = 8f;
+        private static IceSkating active;
+
+        private GTPlayer player;
+        private CapsuleCollider body;
+        private PhysicsMaterial ice;
+        private PhysicsMaterial originalMaterial;
+        private Vector3 previousLeft, previousRight;
+        private bool sampled;
+
+        public static void StartSkating()
+        {
+            if (active == null)
+                active = References.Player.gameObject.AddComponent<IceSkating>();
+        }
+
+        public static void StopSkating()
+        {
+            if (active == null) return;
+            active.enabled = false;
+            Destroy(active);
+            active = null;
+        }
+
+        public static bool IsSkatingFloor(GTPlayer owner, Vector3 normal) =>
+            active != null && active.isActiveAndEnabled && active.player == owner && normal.y >= MinimumFloorNormalY;
+
+        private void Awake()
+        {
+            player = GetComponent<GTPlayer>();
+            body = References.BodyCollider;
+            ice = new PhysicsMaterial("Ice Skating")
+            {
+                staticFriction = 0f, dynamicFriction = 0f, frictionCombine = PhysicsMaterialCombine.Minimum
+            };
+        }
+
+        private void RestoreMaterial()
+        {
+            if (body != null && body.sharedMaterial == ice)
+                body.sharedMaterial = originalMaterial;
+        }
+
+        private void OnDisable() => RestoreMaterial();
+        private void OnDestroy() => Destroy(ice);
+
+        private void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            Vector3 left = transform.InverseTransformPoint(player.LeftHand.controllerTransform.position);
+            Vector3 right = transform.InverseTransformPoint(player.RightHand.controllerTransform.position);
+            Vector3 leftStroke = transform.TransformVector(previousLeft - left);
+            Vector3 rightStroke = transform.TransformVector(previousRight - right);
+            previousLeft = left;
+            previousRight = right;
+            bool continuous = sampled && dt > 0f && dt < 0.1f;
+            sampled = true;
+
+            bool leftDown = player.LeftHand.isColliding && player.LeftHand.slideNormal.y >= MinimumFloorNormalY;
+            bool rightDown = player.RightHand.isColliding && player.RightHand.slideNormal.y >= MinimumFloorNormalY;
+            bool grounded = player.BodyOnGround && player.bodyGroundContact.normal.y >= MinimumFloorNormalY;
+            if (grounded && body.sharedMaterial != ice)
+            {
+                originalMaterial = body.sharedMaterial;
+                body.sharedMaterial = ice;
+            }
+            else if (!grounded)
+                RestoreMaterial();
+
+            if (!continuous || (!grounded && !leftDown && !rightDown)) return;
+            Vector3 normal = grounded ? player.bodyGroundContact.normal :
+                ((leftDown ? player.LeftHand.slideNormal : Vector3.zero) +
+                 (rightDown ? player.RightHand.slideNormal : Vector3.zero)).normalized;
+            Vector3 forward = Vector3.ProjectOnPlane(player.headCollider.transform.forward, normal).normalized;
+            if (forward.sqrMagnitude < 0.5f) return;
+
+            bool handSlide = player.anyHandIsSliding && (leftDown || rightDown);
+            Rigidbody rb = References.Rigidbody;
+            Vector3 velocity = handSlide ? player.slideVelocity : rb.linearVelocity;
+            Vector3 tangent = Vector3.ProjectOnPlane(velocity, normal);
+            float speed = tangent.magnitude;
+            float turn = Movement.slideamt * 2f * dt;
+            tangent = Vector3.RotateTowards(tangent, forward * speed, turn, 0f);
+
+            float scale = player.scale;
+            float push = (leftDown ? Stroke(leftStroke) : 0f) + (rightDown ? Stroke(rightStroke) : 0f);
+            tangent += forward * Mathf.Min(push, Mathf.Max(0f, MaxPushSpeed * scale - speed));
+            Vector3 next = Vector3.Project(velocity, normal) + tangent;
+            if (handSlide) player.slideVelocity = next;
+            else rb.linearVelocity = next;
+
+            float Stroke(Vector3 displacement)
+            {
+                float distance = Vector3.Dot(displacement, forward);
+                return Mathf.Clamp(distance - 0.15f * scale * dt, 0f, 4f * scale * dt) * 2f;
+            }
+        }
+    }
 }
