@@ -4194,11 +4194,16 @@ namespace iiMenu.Modules.Categories
             try
             {
                 foreach (GorillaScoreBoard scoreboard in GorillaScoreboardTotalUpdater.allScoreboards)
-                    foreach (Text text in scoreboard.GetComponentsInChildren<Text>(true))
-                        foreach (string q in new[] { "LAG/CRASH", "CRASH", "LAG" })
-                            if (text.text.Contains(q))
-                                text.text = text.text.Replace(q, "REPORT");
-
+                {
+                    foreach (string q in new[] { "LAG/CRASH", "CRASH", "LAG" })
+                    {
+                        if (scoreboard.buttonText.text.Contains(q))
+                            scoreboard.buttonText.text = scoreboard.buttonText.text.Replace(q, "REPORT");
+                        if (scoreboard.boardText.text.Contains(q))
+                            scoreboard.boardText.text = scoreboard.buttonText.text.Replace(q, "  REPORT");
+                    }
+                }
+                        
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
                 {
                     line.reportButton.isOn = false;
