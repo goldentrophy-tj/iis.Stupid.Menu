@@ -4083,14 +4083,17 @@ namespace iiMenu.Modules.Categories
             }
 
             bool hybrid = _leaderboardCrashOn && _leaderboardLagOn;
-            string label = hybrid ? "LAG/CRASH" : _leaderboardCrashOn ? "CRASH" : "LAG";
+            string label = hybrid ? "ACTION" : _leaderboardCrashOn ? "CRASH" : "LAG";
 
             try
             {
                 foreach (GorillaScoreBoard scoreboard in GorillaScoreboardTotalUpdater.allScoreboards)
-                    foreach (Text text in scoreboard.GetComponentsInChildren<Text>(true))
-                        if (text.text.Contains("REPORT"))
-                            text.text = text.text.Replace("REPORT", label);
+                {
+                    if (scoreboard.buttonText.text.Contains("REPORT"))
+                        scoreboard.buttonText.text = scoreboard.buttonText.text.Replace("REPORT", label);
+                    if (scoreboard.boardText.text.Contains("  REPORT"))
+                        scoreboard.boardText.text = scoreboard.buttonText.text.Replace("  REPORT", "  "+label);
+                }
 
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
                 {
