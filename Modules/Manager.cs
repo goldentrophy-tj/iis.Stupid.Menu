@@ -2975,27 +2975,9 @@ namespace iiMenu.Modules
                 new Module { name = "Steam Voice Lag All", method = Overpowered.SteamVoiceLagAll, toolTip = "Lags every Steam/PC/Rift player in the room using the voice stream." },
                 new Module { name = "Steam Voice Lag On Touch", method = Overpowered.SteamVoiceLagOnTouch, toolTip = "Lags whoever touches you using the voice stream. Steam/PC/Rift only." },
 
-                new Module { name = "Instant Crash Gun", method = Overpowered.InstantCrashGun, toolTip = "Crashes whoever your hand desires, using the right payload for their platform." },
-                new Module { name = "Instant Crash All", method = Overpowered.InstantCrashAll, toolTip = "Crashes everyone in the room, using the right payload for each player." },
-                new Module { name = "Instant Crash On Touch", method = Overpowered.InstantCrashOnTouch, toolTip = "Crashes whoever touches you, using the right payload for their platform." },
-                new Module { name = "Instant Crash on Cosmetic Touch", method = Overpowered.InstantCrashOnCosmeticTouch, toolTip = "Hitting a player on the head with a held holdable cosmetic crashes them, using the right payload." },
-                new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
-                new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
+                
 
-                new Module { name = "Steam Crash Gun", method = Overpowered.SteamCrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Steam/PC/Rift only." },
-                new Module { name = "Steam Crash All", method = Overpowered.SteamCrashAll, toolTip = "Crashes every Steam/PC/Rift player in the room using the voice stream." },
-                new Module { name = "Steam Crash On Touch", method = Overpowered.SteamCrashOnTouch, toolTip = "Crashes whoever touches you using the voice stream. Steam/PC/Rift only." },
-                new Module { name = "Steam Crash on Cosmetic Touch", method = Overpowered.CrashOnCosmeticTouch, toolTip = "Hitting a Steam/PC/Rift player on the head with a held holdable cosmetic crashes them." },
-
-                new Module { name = "Quest Crash Gun", method = Overpowered.QuestCrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Quest only." },
-                new Module { name = "Quest Crash All", method = Overpowered.QuestCrashAll, toolTip = "Crashes every Quest player in the room using the voice stream." },
-                new Module { name = "Quest Crash On Touch", method = Overpowered.QuestCrashOnTouch, toolTip = "Crashes whoever touches you using the voice stream. Quest only." },
-                new Module { name = "Quest Crash on Cosmetic Touch", method = Overpowered.QuestCrashOnCosmeticTouch, toolTip = "Hitting a Quest player on the head with a held holdable cosmetic crashes them." },
-
-                new Module { name = "Free Up Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.Highest), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes the highest-actor player, freeing a slot." },
-                new Module { name = "Crash Master in Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.Lowest), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes the lowest-actor player (the master)." },
-                new Module { name = "Crash All in Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.All), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes everyone in it." },
-                new Module { name = "Crash Room", method = Overpowered.CrashRoomPrompt, isTogglable = false, toolTip = "Crashes an entire room voice lobby from the outside, without joining their game." },
+                
                 new Module { name = "Server Mute All", method = VoiceControl.ServerMuteAll, toolTip = "Mutes everyone in the server."},
                 new Module { name = "Lock Room", method =() => Overpowered.SetRoomStatus(false), isTogglable = false, toolTip = "Locks the room so no one else can join."},
                 new Module { name = "Unlock Room", method =() => Overpowered.SetRoomStatus(true), isTogglable = false, toolTip = "Unlocks the room so anyone can join."},
@@ -5029,8 +5011,26 @@ public class UpdateButtonText : MonoBehaviour
 The mod cemetary
 Every mod listed below has been removed from the menu, for one reason or another
 
+new Module { name = "Free Up Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.Highest), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes the highest-actor player, freeing a slot." },
+new Module { name = "Crash Master in Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.Lowest), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes the lowest-actor player (the master)." },
+new Module { name = "Crash All in Room", method =() => Overpowered.PromptWiretapCrash(Overpowered.WiretapCrashMode.All), isTogglable = false, toolTip = "Joins a room voice lobby (no PUN join) and crashes everyone in it." },
+new Module { name = "Crash Room", method = Overpowered.CrashRoomPrompt, isTogglable = false, toolTip = "Crashes an entire room voice lobby from the outside, without joining their game." },
+new Module { name = "Instant Crash Gun", method = Overpowered.InstantCrashGun, toolTip = "Crashes whoever your hand desires, using the right payload for their platform." },
+new Module { name = "Instant Crash All", method = Overpowered.InstantCrashAll, toolTip = "Crashes everyone in the room, using the right payload for each player." },
+new Module { name = "Instant Crash On Touch", method = Overpowered.InstantCrashOnTouch, toolTip = "Crashes whoever touches you, using the right payload for their platform." },
+new Module { name = "Instant Crash on Cosmetic Touch", method = Overpowered.InstantCrashOnCosmeticTouch, toolTip = "Hitting a player on the head with a held holdable cosmetic crashes them, using the right payload." },
+new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
+new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
 
+new Module { name = "Steam Crash Gun", method = Overpowered.SteamCrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Steam/PC/Rift only." },
+new Module { name = "Steam Crash All", method = Overpowered.SteamCrashAll, toolTip = "Crashes every Steam/PC/Rift player in the room using the voice stream." },
+new Module { name = "Steam Crash On Touch", method = Overpowered.SteamCrashOnTouch, toolTip = "Crashes whoever touches you using the voice stream. Steam/PC/Rift only." },
+new Module { name = "Steam Crash on Cosmetic Touch", method = Overpowered.CrashOnCosmeticTouch, toolTip = "Hitting a Steam/PC/Rift player on the head with a held holdable cosmetic crashes them." },
 
+new Module { name = "Quest Crash Gun", method = Overpowered.QuestCrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Quest only." },
+new Module { name = "Quest Crash All", method = Overpowered.QuestCrashAll, toolTip = "Crashes every Quest player in the room using the voice stream." },
+new Module { name = "Quest Crash On Touch", method = Overpowered.QuestCrashOnTouch, toolTip = "Crashes whoever touches you using the voice stream. Quest only." },
+new Module { name = "Quest Crash on Cosmetic Touch", method = Overpowered.QuestCrashOnCosmeticTouch, toolTip = "Hitting a Quest player on the head with a held holdable cosmetic crashes them." },
 //new Module { name = $"Projectile Crash Gun", method = Projectile.ProjectileCrashGun, toolTip = "Lags whoever your hand desires using the popcorn ball projectiles."},
 //new Module { name = $"Projectile Crash All", method = Projectile.ProjectileCrashAll, toolTip = "Lags everybody in the room using the popcorn ball projectiles."},
 new ButtonInfo { name = "Kick Master Client", enableMethod = () => Overpowered.kickCoroutine = Coroutines.instance.StartCoroutine(Overpowered.KickMasterClient()), method =() => { if (Overpowered.kickCoroutine == null) Toggle("Kick Master Client"); }, disableMethod =() => { ViewSerialization.OverrideSerialization = null; Overpowered.kickCoroutine = null; }, toolTip = "Kicks the master client from the room." },
