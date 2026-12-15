@@ -31,6 +31,7 @@ using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Tagging;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using static iiMenu.Core.Security;
@@ -318,7 +319,16 @@ namespace iiMenu.Modules.Categories.Gamemode
 
                 if (gunLocked && lockTarget != null)
                 {
-                    if (!lockTarget.IsTagged())
+                    if (Visual.IsFrozenByTimeFreeze(lockTarget))
+                    {
+                        Visual.TimeFreezeTagFrozen(lockTarget);
+                        if (lockTarget.IsTagged())
+                        {
+                            gunLocked = false;
+                            References.LocalRig.enabled = true;
+                        }
+                    }
+                    else if (!lockTarget.IsTagged())
                     {
                         References.LocalRig.enabled = false;
 
@@ -670,7 +680,10 @@ namespace iiMenu.Modules.Categories.Gamemode
                         if (gunTarget && !gunTarget.IsLocal())
                         {
                             tagGunDelay = Time.time + 0.2f;
-                            InstantTagPlayer(NetPlayerToPlayer(GetPlayerFromVRRig(gunTarget)));
+                            if (Visual.IsFrozenByTimeFreeze(gunTarget))
+                                Visual.TimeFreezeTagFrozen(gunTarget);
+                            else
+                                InstantTagPlayer(NetPlayerToPlayer(GetPlayerFromVRRig(gunTarget)));
                         }
                     }
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
