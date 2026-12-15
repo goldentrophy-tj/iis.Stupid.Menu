@@ -2843,6 +2843,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Fast Snowballs", displayName = "Fast Projectile", method = Projectile.FastSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really fast when thrown."},
                 new Module { name = "Slow Snowballs", displayName = "Slow Projectile", method = Projectile.SlowSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really slow when thrown."},
+                new Module { name = "Snowball Aimbot", enableMethod =() => SnowballLaunch.enabled = true, disableMethod =() => SnowballLaunch.enabled = false, toolTip = "Redirects your snowballs to the closest nearby players when you throw them."},
 
                 new Module { name = "Snowball Punch Mod", method = Projectile.SnowballPunchMod, toolTip = "Flings people when you punch them."},
                 new Module { name = "Snowball Boxing", method = Projectile.SnowballBoxing, toolTip = "Gives everyone the punch mod by using snowballs."},
@@ -5255,4 +5256,3 @@ new ButtonInfo { name = "Destroy on Grab", postMethod =() => Overpowered.Directi
 new ButtonInfo { name = "Obliterate on Grab", postMethod =() => Overpowered.DirectionOnGrab(Vector3.up), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Obliterates the player when they grab you." },
 new ButtonInfo { name = "Towards Point on Grab Gun", postMethod = Overpowered.TowardsPointOnGrab, disableMethod = Overpowered.DisableTowardsPointOnGrab, toolTip = "Sends the player to your target position when they grab you." },
  */
-
