@@ -2188,7 +2188,6 @@ namespace iiMenu.Modules
                 new Module { name = "Fix Tryon", method = Fun.FixTryon, isTogglable = false, toolTip = "Fixes the tryon stand."},
                 new Module { name = "Get All Tryon Cosmetics", method = Fun.GetAllTryonCosmetics, isTogglable = false, toolTip = "Equips every tryon cosmetic, all server sided."},
                 new Module { name = "Remove All Tryon Cosmetics", method = Fun.RemoveAllTryonCosmetics, isTogglable = false, toolTip = "Removes all the tryon cosmetics."},
-                new Module { name = "CosmetX", enableMethod = CosmeticUnlock.Enable, disableMethod = CosmeticUnlock.Disable, toolTip = "Unlocks every cosmetic and keeps your outfit saved between restarts. This mod is client-sided."},
                 new Module { name = "Unlock VIM", enableMethod =() => UnlockVIM.enabled = true, disableMethod =() => UnlockVIM.enabled = false, toolTip = "Unlocks access to VIM."},
                 new Module { name = "Add VIM Cosmetics To Cart", method = Fun.AddVIMCosmeticsToCart, isTogglable = false, toolTip = "Adds the VIM cosmetics to your cart."},
                 new Module { name = "Hear Server Mic", method = Fun.HearServerMic, isTogglable = false, toolTip = "Lets you hear how you sound to others."},
@@ -2845,7 +2844,6 @@ namespace iiMenu.Modules
                 new Module { name = "Fast Snowballs", displayName = "Fast Projectile", method = Projectile.FastSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really fast when thrown."},
                 new Module { name = "Slow Snowballs", displayName = "Slow Projectile", method = Projectile.SlowSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really slow when thrown."},
                 new Module { name = "Snowball Aimbot", enableMethod =() => SnowballLaunch.enabled = true, disableMethod =() => SnowballLaunch.enabled = false, toolTip = "Redirects your snowballs to the closest nearby players when you throw them."},
-                new Module { name = "Snowball Trajectory", method = Projectile.SnowballTrajectory, disableMethod = Projectile.DisableSnowballTrajectory, toolTip = "Shows where the snowballs in your hands will go when thrown."},
 
                 new Module { name = "Snowball Punch Mod", method = Projectile.SnowballPunchMod, toolTip = "Flings people when you punch them."},
                 new Module { name = "Snowball Boxing", method = Projectile.SnowballBoxing, toolTip = "Gives everyone the punch mod by using snowballs."},
