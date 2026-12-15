@@ -870,8 +870,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Invert Color {Bracket("green", "T")}", method = Safety.InvertColor, toolTip = "Press <color=green>trigger</color> to invert your player color. Only works once per room, and not inside the stump."},
 
                 new Module { name = "Unload Menu", method = () => Prompt("Are you sure you want to unload the menu?", UnloadMenu), isTogglable = false, toolTip = "Unloads the menu from your game."},
-                new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." },
-                new Module { name = "Send No Device Info", aliases = new[] { "Disable Device Info", "Block Device Info" }, enableMethod =() => DeviceSpoof.disabled = true, disableMethod =() => DeviceSpoof.disabled = false, toolTip = "Sends nothing for device info at all. By default a fake device profile is sent instead, so this is only for people who want nothing sent whatsoever." }
+                new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
             },
 
             ["Movement Mods"] = new[]
@@ -1496,6 +1495,7 @@ namespace iiMenu.Modules
                 new Module { name = "Evening Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(7), toolTip = "Sets your time of day to evening."},
                 new Module { name = "Night Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(0), toolTip = "Sets your time of day to night."},
                 new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Disables the dynamic lighting in maps that use it."},
+                new Module { name = "Time Freeze", method = Visual.TimeFreeze, disableMethod = Visual.DisableTimeFreeze, toolTip = "Allows you to Freeze Time which turns your screen gray and freezes all rigs when you click <color=green>right trigger</color>.", settings = "timeFreezeHand"},
                 new Module { name = "Shaders", enableMethod = Visual.EnableShaders, disableMethod = Visual.DisableShaders, toolTip = "Adds bloom, motion blur, and slight saturation to the game. Credits to leah / tagmonkevr for the code."},
                 new Module { name = "Wet World", enableMethod = Visual.EnableWetWorld, disableMethod = Visual.DisableWetWorld, toolTip = "Makes floors wet and mirror-like with live reflections and adds a light haze over the map, client sided."},
                 new Module { name = "Rig Glow", enableMethod = Visual.EnableRigGlow, disableMethod = Visual.DisableRigGlow, toolTip = "Makes every rig glow its own color with a bloom halo and soft colored light on nearby surfaces, client sided."},
@@ -2188,6 +2188,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fix Tryon", method = Fun.FixTryon, isTogglable = false, toolTip = "Fixes the tryon stand."},
                 new Module { name = "Get All Tryon Cosmetics", method = Fun.GetAllTryonCosmetics, isTogglable = false, toolTip = "Equips every tryon cosmetic, all server sided."},
                 new Module { name = "Remove All Tryon Cosmetics", method = Fun.RemoveAllTryonCosmetics, isTogglable = false, toolTip = "Removes all the tryon cosmetics."},
+                new Module { name = "CosmetX", enableMethod = CosmeticUnlock.Enable, disableMethod = CosmeticUnlock.Disable, toolTip = "Unlocks every cosmetic and keeps your outfit saved between restarts. This mod is client-sided."},
                 new Module { name = "Unlock VIM", enableMethod =() => UnlockVIM.enabled = true, disableMethod =() => UnlockVIM.enabled = false, toolTip = "Unlocks access to VIM."},
                 new Module { name = "Add VIM Cosmetics To Cart", method = Fun.AddVIMCosmeticsToCart, isTogglable = false, toolTip = "Adds the VIM cosmetics to your cart."},
                 new Module { name = "Hear Server Mic", method = Fun.HearServerMic, isTogglable = false, toolTip = "Lets you hear how you sound to others."},
@@ -2795,7 +2796,7 @@ namespace iiMenu.Modules
                 new Module { name = "Custom Sound Spam", method = Audio.CustomSoundSpam, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
 
                 new Module { name = "Hand Tap Gun", method = Audio.HandTapGun, disableMethod = Audio.StopHandTapGun, toolTip = "Moves your rig below whoever your hand desires, puts your right hand on the target, then plays the selected Custom Sound ID when holding <color=green>trigger</color>." },
-                new Module { name = "Hand Tap Point Gun", method = Fun.HandTapGun, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Plays hand tap sounds wherever your hand desires." },
+                new Module { name = "Hand Tap Point Gun", method = Fun.HandTapGun, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Plays the selected Sound ID wherever your hand desires." },
                 new Module { name = "Override Tap Sound", method =() => { HandEffects.enabled = true; HandEffects.material = Audio.soundId; }, disableMethod =() => {  HandEffects.enabled = false;  HandEffects.material = -1; }, toolTip = "Plays the selected sound when holding <color=green>grip</color>." },
             },
 
@@ -2844,6 +2845,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fast Snowballs", displayName = "Fast Projectile", method = Projectile.FastSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really fast when thrown."},
                 new Module { name = "Slow Snowballs", displayName = "Slow Projectile", method = Projectile.SlowSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really slow when thrown."},
                 new Module { name = "Snowball Aimbot", enableMethod =() => SnowballLaunch.enabled = true, disableMethod =() => SnowballLaunch.enabled = false, toolTip = "Redirects your snowballs to the closest nearby players when you throw them."},
+                new Module { name = "Snowball Trajectory", method = Projectile.SnowballTrajectory, disableMethod = Projectile.DisableSnowballTrajectory, toolTip = "Shows where the snowballs in your hands will go when thrown."},
 
                 new Module { name = "Snowball Punch Mod", method = Projectile.SnowballPunchMod, toolTip = "Flings people when you punch them."},
                 new Module { name = "Snowball Boxing", method = Projectile.SnowballBoxing, toolTip = "Gives everyone the punch mod by using snowballs."},
@@ -3135,6 +3137,7 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("ctaRange", () => Tag.TagAuraRangeNames, Tag.tagAuraIndex, Tag.ApplyTagAuraRange, "Changes the range of the tag aura mods.", overlapText: "Change Tag Aura Range"),
                 ButtonHelper.Create("ctrRange", () => Tag.TagReachDistanceNames, Tag.tagRangeIndex, Tag.ApplyTagReachDistance, "Changes the range of the tag reach mods.", overlapText: "Change Tag Reach Distance"),
+                ButtonHelper.Create("timeFreezeHand", () => Visual.TimeFreezeHandNames, Visual.timeFreezeHand, Visual.ApplyTimeFreezeHand, "Picks which hand's trigger freezes time.", overlapText: "Change Time Freeze Hand"),
 
                 new Module { name = "Fake Lag Others", toolTip = "Makes fake lag affect other players' rigs."},
                 new Module { name = "Disable Fake Lag Self", toolTip = "Excludes yourself from fake lag." },
@@ -5256,3 +5259,4 @@ new ButtonInfo { name = "Destroy on Grab", postMethod =() => Overpowered.Directi
 new ButtonInfo { name = "Obliterate on Grab", postMethod =() => Overpowered.DirectionOnGrab(Vector3.up), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Obliterates the player when they grab you." },
 new ButtonInfo { name = "Towards Point on Grab Gun", postMethod = Overpowered.TowardsPointOnGrab, disableMethod = Overpowered.DisableTowardsPointOnGrab, toolTip = "Sends the player to your target position when they grab you." },
  */
+
