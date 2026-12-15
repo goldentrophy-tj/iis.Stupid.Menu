@@ -33,6 +33,7 @@ using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Networking;
+using iiMenu.Modules.Categories.Gamemode;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Rigs;
 using System;
@@ -545,7 +546,8 @@ namespace iiMenu.Modules.Categories
 
         private static readonly Dictionary<TimeOfDayDependentAudio, float> ambientObjects = new Dictionary<TimeOfDayDependentAudio, float>();
 
-        private static bool previousFullbrightStatus;
+        private static readonly Dictionary<GameLightingManager, bool> fullbrightManagers = new Dictionary<GameLightingManager, bool>();
+        private static float fullbrightDelay;
 
         private static float removeBlindfoldDelay;
 
@@ -1431,15 +1433,155 @@ namespace iiMenu.Modules.Categories
         {
             if (fullBright)
             {
-                previousFullbrightStatus = ManagerRegistry.GameLightingManager.customVertexLightingEnabled;
-                ManagerRegistry.GameLightingManager.SetCustomDynamicLightingEnabled(false);
+                if (Time.time < fullbrightDelay)
+                    return;
+
+                fullbrightDelay = Time.time + 0.5f;
+
+                foreach (GameLightingManager lightingManager in GetAllType<GameLightingManager>())
+                {
+                    if (lightingManager == null)
+                        continue;
+
+                    if (!fullbrightManagers.ContainsKey(lightingManager))
+                        fullbrightManagers[lightingManager] = lightingManager.customVertexLightingEnabled;
+
+                    lightingManager.SetCustomDynamicLightingEnabled(false);
+                }
             }
             else
             {
-                if (previousFullbrightStatus)
-                    ManagerRegistry.GameLightingManager.SetCustomDynamicLightingEnabled(true);
+                foreach (KeyValuePair<GameLightingManager, bool> pair in fullbrightManagers)
+                {
+                    if (pair.Key != null && pair.Value)
+                        pair.Key.SetCustomDynamicLightingEnabled(true);
+                }
+
+                fullbrightManagers.Clear();
+                fullbrightDelay = 0f;
             }
         }
+        private static bool timeFrozen;
+        private static bool lastFreezeTrigger;
+        private static readonly List<VRRig> frozenRigs = new List<VRRig>();
+        private static readonly Dictionary<VRRig, float> freezeTagDelay = new Dictionary<VRRig, float>();
+
+        public static bool IsFrozenByTimeFreeze(VRRig rig) =>
+            timeFrozen && rig != null && frozenRigs.Contains(rig);
+
+        public static void TimeFreeze()
+        {
+            bool trigger = rightTrigger > 0.5f;
+            if (trigger && !lastFreezeTrigger)
+                SetTimeFreeze(!timeFrozen);
+            lastFreezeTrigger = trigger;
+
+            if (!timeFrozen)
+                return;
+
+            if (!Networking.InRoom)
+            {
+                SetTimeFreeze(false);
+                return;
+            }
+
+            ApplyGreyZone(true);
+            frozenRigs.RemoveAll(rig => rig == null || !Players.ActiveRigs.Contains(rig));
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.IsLocal() || frozenRigs.Contains(rig))
+                    continue;
+
+                rig.enabled = false;
+                frozenRigs.Add(rig);
+            }
+
+            if (!References.LocalRig.IsTagged())
+                return;
+
+            foreach (VRRig rig in frozenRigs.ToArray())
+            {
+                if (Vector3.Distance(References.LeftHand.position, rig.headMesh.transform.position) < 0.45f ||
+                    Vector3.Distance(References.RightHand.position, rig.headMesh.transform.position) < 0.45f)
+                    TimeFreezeTagFrozen(rig);
+            }
+        }
+
+        public static void TimeFreezeTagFrozen(VRRig rig)
+        {
+            if (!IsFrozenByTimeFreeze(rig) || rig.IsTagged() || !References.LocalRig.IsTagged())
+                return;
+
+            if (freezeTagDelay.TryGetValue(rig, out float next) && Time.time < next)
+                return;
+
+            freezeTagDelay[rig] = Time.time + 0.5f;
+
+            if (PhotonNetwork.IsMasterClient)
+                AddInfected(rig.GetPlayer());
+            else
+                Coroutines.instance.StartCoroutine(FreezeTagRoutine(rig));
+        }
+
+        private static IEnumerator FreezeTagRoutine(VRRig rig)
+        {
+            rig.enabled = true;
+
+            for (int i = 0; i < 5; i++)
+                yield return null;
+
+            if (rig != null && !rig.IsTagged())
+                yield return Gamemode.Tag.InstantTagCoroutine(rig);
+
+            if (timeFrozen && rig != null && frozenRigs.Contains(rig))
+                rig.enabled = false;
+        }
+
+        private static void SetTimeFreeze(bool active)
+        {
+            timeFrozen = active;
+
+            if (!active)
+            {
+                foreach (VRRig rig in frozenRigs)
+                {
+                    if (rig != null && Players.ActiveRigs.Contains(rig))
+                        rig.enabled = true;
+                }
+
+                frozenRigs.Clear();
+                freezeTagDelay.Clear();
+            }
+
+            ApplyGreyZone(active);
+        }
+
+        private static void ApplyGreyZone(bool active)
+        {
+            GreyZoneManager manager = ManagerRegistry.GreyZoneManager;
+            if (manager == null)
+                return;
+
+            if (active)
+            {
+                manager.greyZoneActive = true;
+                manager.photonConnectedDuringActivation = Networking.InRoom;
+                manager.greyZoneActivationTime = Networking.InRoom ? PhotonNetwork.Time : Time.time;
+            }
+            else
+            {
+                manager.greyZoneActive = false;
+                manager.ForceStopGreyZone();
+            }
+        }
+
+        public static void DisableTimeFreeze()
+        {
+            SetTimeFreeze(false);
+            lastFreezeTrigger = false;
+        }
+
         public static void RemoveBlindfold()
         {
             if (Networking.InRoom && Time.time > removeBlindfoldDelay)
