@@ -39,6 +39,7 @@
   <ItemGroup>
     <EmbeddedResource Include="*/LICENSE" />
     <EmbeddedResource Include="Resources/Client/*" />
+    <EmbeddedResource Include="Resources/Server/Audio/Mods/Fun/Soundboard/Sounds/carol.ogg" />
   </ItemGroup>
 
   <!-- AssemblyPublicizer usage inspired from GorillaShirts -->

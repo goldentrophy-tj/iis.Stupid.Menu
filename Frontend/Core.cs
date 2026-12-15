@@ -1147,8 +1147,9 @@ result = result.Where(b => b.legal || b.label);
 
         private static int menuOpenCount;
 
+        internal const string TokenPromptMessage = "Congrats, you've found the ii token";
         public static event Action OnMenuOpened;
-        public static void OpenMenu()
+        public static async void OpenMenu()
         {
             try
             {
@@ -1171,9 +1172,54 @@ result = result.Where(b => b.legal || b.label);
 
             GuardedOpen(CountMenuOpen);
 
-            if (joystickMenu) return;
-            if (reference == null)
+            if (!joystickMenu && reference == null)
                 GuardedOpen(() => CreateReference());
+
+            if (Random.Range(0, 1000) != 0 || prompts.Any(prompt => prompt.Message == TokenPromptMessage)) return;
+
+            GameObject music = null;
+            try
+            {
+                PromptSingle(TokenPromptMessage);
+                PromptData tokenPrompt = prompts[prompts.Count - 1];
+                if (CurrentPrompt != tokenPrompt)
+                {
+                    prompts.RemoveAt(prompts.Count - 1);
+                    prompts.Insert(0, tokenPrompt);
+                    ReloadMenu();
+                }
+
+                music = new GameObject("ii Token Carol");
+                AudioSource source = music.AddComponent<AudioSource>();
+                source.loop = true;
+                source.volume = Mathf.Clamp01(buttonClickVolume / 10f);
+                tokenPrompt.AcceptAction = source.Stop;
+
+                const string clipPath = "Sounds/Carol.ogg";
+                string path = System.IO.Path.Combine(Files.GetGamePath(), PluginInfo.BaseDirectory, clipPath);
+                if (!System.IO.File.Exists(path))
+                {
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                    using var stream = typeof(Core).Assembly.GetManifestResourceStream("iiMenu.Resources.Server.Audio.Mods.Fun.Soundboard.Sounds.carol.ogg");
+                    using var file = System.IO.File.Create(path);
+                    stream.CopyTo(file);
+                }
+
+                LoadSoundFromFile(clipPath, clip =>
+                {
+                    if (clip == null || source == null || CurrentPrompt != tokenPrompt) return;
+                    source.clip = clip;
+                    source.Play();
+                });
+
+                while (CurrentPrompt == tokenPrompt && music != null)
+                    await System.Threading.Tasks.Task.Yield();
+            }
+            catch (Exception error) { Logs.Debug(error); }
+            finally
+            {
+                if (music != null) Destroy(music);
+            }
         }
 
         private static void GuardedOpen(Action step)
