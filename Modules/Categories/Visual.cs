@@ -1463,6 +1463,9 @@ namespace iiMenu.Modules.Categories
         }
         private static bool timeFrozen;
         private static bool lastFreezeTrigger;
+        public static int timeFreezeHand;
+        public static readonly string[] TimeFreezeHandNames = { "Right", "Left" };
+        public static void ApplyTimeFreezeHand(int index) => timeFreezeHand = index;
         private static readonly List<VRRig> frozenRigs = new List<VRRig>();
         private static readonly Dictionary<VRRig, float> freezeTagDelay = new Dictionary<VRRig, float>();
 
@@ -1471,7 +1474,7 @@ namespace iiMenu.Modules.Categories
 
         public static void TimeFreeze()
         {
-            bool trigger = rightTrigger > 0.5f;
+            bool trigger = (timeFreezeHand == 0 ? rightTrigger : leftTrigger) > 0.5f;
             if (trigger && !lastFreezeTrigger)
                 SetTimeFreeze(!timeFrozen);
             lastFreezeTrigger = trigger;
