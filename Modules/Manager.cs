@@ -3543,6 +3543,7 @@ namespace iiMenu.Modules
                 new Module { name = "Leetus", method =() => Files.Start("https://github.com/leetus"), isTogglable = false, toolTip = "Leetus has contributed to ii's <b>Stupid</b> Menu. He made minor optimizations to mods in the menu."},
                 new Module { name = "ZlothY", method =() => Files.Start("https://github.com/ZlothY29IQ"), isTogglable = false, toolTip = "ZlothY has contributed to the original ii's <b>Stupid</b> Menu, and gave Kingofnetflix ideas and help throughout parts of <b>Seralyth (Menu)</b>."},
                 new Module { name = "Lucy", method =() => Files.Start("https://github.com/LucyLikesBananas"), isTogglable = false, toolTip = "Lucy helped with the virtual stump mods."},
+                new Module { name = "Seb", method =() => Files.Start("https://github.com/sebdasloth"), isTogglable = false, toolTip = "Seb helped with visual mods like <b>Wet World</b> and rig glows."},
                 new Module { name = "Cha554",method =() => Files.Start("https://github.com/Cha554"), isTogglable = false, toolTip = "Cha554 helped with development of Qubit, the base project."},
 
                 new Module { name = "Graze", method =() => Files.Start("https://github.com/The-Graze"), isTogglable = false, toolTip = "Graze gave me permission to use their color detection system and Media Control buttons."},
