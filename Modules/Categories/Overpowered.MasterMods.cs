@@ -51,6 +51,7 @@ namespace iiMenu.Modules.Categories
 {
     public static partial class Overpowered
     {
+        // Credits to Malachi_New <@1276116949893517363>
         public static void VIMKickGun()
         {
             if (!References.LocalRig.IsVIMSubscriber())
@@ -65,6 +66,7 @@ namespace iiMenu.Modules.Categories
             });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void VIMKickAll()
         {
             if (!References.LocalRig.IsVIMSubscriber())
@@ -75,6 +77,7 @@ namespace iiMenu.Modules.Categories
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => RoomControls.KickPlayer(p.ActorNumber));
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void VirtualStumpKickGun()
         {
             if (!Networking.InRoom)
@@ -126,6 +129,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void VirtualStumpKickAll()
         {
             if (!Networking.InRoom)
@@ -176,6 +180,7 @@ namespace iiMenu.Modules.Categories
 
         #region Zone Table Crash
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ZoneTableCrashGun()
         {
             GunLibrary.Target(gunTarget =>
@@ -188,6 +193,7 @@ namespace iiMenu.Modules.Categories
             }, new GunLibrary.GunSettings { locks = true });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ZoneTableCrashAll()
         {
             GameEntityManager manager = ManagerRegistry.GameEntityManager;
@@ -321,6 +327,7 @@ namespace iiMenu.Modules.Categories
                     SetTargetScore(target, int.MinValue);
             });
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAllTargets()
         {
             foreach (HitTargetNetworkState target in GetAllType<HitTargetNetworkState>())
@@ -343,6 +350,7 @@ namespace iiMenu.Modules.Categories
 
         #endregion
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SpazRankedState()
         {
             if (Time.time < rankedStateSpazDelay) return;
@@ -358,6 +366,7 @@ namespace iiMenu.Modules.Categories
         private static bool logSpamActive;
         private static GorillaNetworking.GorillaNetworkJoinTrigger[] joinTriggers;
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void LogSpamAll()
         {
             if (!logSpamActive)
@@ -380,6 +389,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void LogSpamTargets()
         {
             if (!Networking.InRoom || Networking.IsMasterClient)
@@ -408,6 +418,7 @@ namespace iiMenu.Modules.Categories
                 Notifications.SendFormat("red", "ERROR", "You are not master client.");
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void LogSpamVoice()
         {
             if (!Networking.InRoom)
@@ -427,6 +438,7 @@ namespace iiMenu.Modules.Categories
             client.OpRaiseEvent((byte)202, eventData, new Photon.Realtime.RaiseEventOptions { Receivers = Photon.Realtime.ReceiverGroup.All }, new ExitGames.Client.Photon.SendOptions { Reliability = false, Channel = 0 });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void LogSpamBlocks()
         {
             if (!Networking.IsMasterClient)
@@ -445,6 +457,7 @@ namespace iiMenu.Modules.Categories
                 References.LocalRig.transform.position, Quaternion.identity, 0);
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void LogSpamEntities(int hash)
         {
             GTZone zone = References.LocalRig.zoneEntity.currentZone;

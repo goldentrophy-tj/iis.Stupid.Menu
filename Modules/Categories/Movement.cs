@@ -889,6 +889,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Cycles your spawn point through the different alarm clocks.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetAlarmClock()
         {
             var manager = GorillaTagScripts.Subscription.AlarmClocks.AlarmClockManager.Instance;

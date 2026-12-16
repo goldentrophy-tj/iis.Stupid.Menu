@@ -1890,6 +1890,7 @@ namespace iiMenu.Modules.Categories
             }, new GunLibrary.GunSettings { when = () => Time.time > kickDelay });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void StumpKickAll()
         {
             if (Networking.InRoom)
@@ -2661,6 +2662,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAudioGun()
         {
             GunLibrary.Aim(GunData =>
@@ -2694,6 +2696,7 @@ namespace iiMenu.Modules.Categories
             });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAudioAll()
         {
             if (rightTrigger > 0.5f)
@@ -2742,6 +2745,7 @@ namespace iiMenu.Modules.Categories
             RPCProtection();
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAudioPlayer(NetPlayer target)
         {
             References.MyRigView?.SendRPC("RPC_PlayHandTap", target, 111, false, 0.1f);

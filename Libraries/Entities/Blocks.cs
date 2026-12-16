@@ -604,6 +604,7 @@ namespace iiMenu.Libraries.Entities
         /// <summary>
         /// Shoot someone to encase them in an igloo of blocks, or shoot the ground to build one there.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void IglooGun()
         {
             GunLibrary.Target(gunTarget =>
@@ -649,6 +650,7 @@ namespace iiMenu.Libraries.Entities
         /// <summary>
         /// Shoot and make circles of blocks along each axis at wherever your hand desires.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void EllipsoidGun()
         {
             GunLibrary.Point(NewPointer =>

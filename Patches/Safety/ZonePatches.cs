@@ -76,6 +76,7 @@ namespace iiMenu.Patches.Safety
     /// carry the audio break entity hash, so your audio can't be broken remotely.
     /// </summary>
     [HarmonyPatch(typeof(GameEntityManager), nameof(GameEntityManager.CreateItemRPC))]
+    // Credits to Malachi_New <@1276116949893517363>
     public class AntiBreakAudio
     {
         public static bool enabled;
@@ -87,6 +88,7 @@ namespace iiMenu.Patches.Safety
         public static bool enabledBreakMovement;
         public static bool enabledKick;
 
+        // Credits to Malachi_New <@1276116949893517363>
         private static bool Prefix(int[] entityTypeId, int[] netId, PhotonMessageInfo info)
         {
             if (!enabled && !enabledBreakMovement && !enabledKick)

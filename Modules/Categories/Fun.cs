@@ -4402,6 +4402,7 @@ $@"{largeNewLine}
         /// <summary>
         /// Equips every tryon cosmetic, server sided.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void GetAllTryonCosmetics()
         {
             if (tryonBusy) { Notifications.SendFormat("red", "ERROR", "Something else is running, please wait until it's done."); return; }
@@ -4510,6 +4511,7 @@ $@"{largeNewLine}
         /// <summary>
         /// Adds the VIM store cosmetics to your cart.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void AddVIMCosmeticsToCart()
         {
             if (GameObject.Find("GTFC Scene") == null)

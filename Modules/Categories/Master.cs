@@ -1235,6 +1235,7 @@ namespace iiMenu.Modules.Categories
         public static void SuperInfectionCrashAll() =>
             GameEntities.GameEntityCrash(ManagerRegistry.GameEntityManager, RpcTarget.Others);
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SuperInfectionBreakAudioGun()
         {
             GunLibrary.Target(lockTarget =>
@@ -1243,6 +1244,7 @@ namespace iiMenu.Modules.Categories
             }, new GunLibrary.GunSettings { locks = true });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SuperInfectionBreakAudioAll() =>
             GameEntities.CreateItem(RpcTarget.Others, Gadgets.GadgetByName["WristJetGadgetPropellor"], References.BodyCollider.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         public static void SpazPropHuntObjects()
@@ -1505,6 +1507,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Sports scoreboard control. Team 0 is blue, team 1 is orange, team 2 resets.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BeachScore(int team)
         {
             if (!Networking.InRoom || Networking.IsMasterClient)
@@ -1524,6 +1527,7 @@ namespace iiMenu.Modules.Categories
         }
 
         private static float beachSpazDelay;
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BeachScoreSpaz()
         {
             if (Time.time < beachSpazDelay) return;
@@ -1539,6 +1543,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Fossil hunt deposit control. Sets the fossil count on the deposit in the fossil hunt map.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetFossils(int value, string mode = null)
         {
             if (!Networking.IsMasterClient)
@@ -1571,8 +1576,10 @@ namespace iiMenu.Modules.Categories
             entity.RequestState(newState);
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void FossilSpaz() => SetFossils(0, "Spaz");
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakFossilHunt()
         {
             if (!Networking.IsMasterClient)
@@ -1595,6 +1602,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Ranked control. Sets the ranked countdown threshold: 0.001e9 to break, 3 to fix, -67 to force start.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetRankedThreshold(float value)
         {
             if (!Networking.InRoom || Networking.IsMasterClient)
@@ -1617,6 +1625,7 @@ namespace iiMenu.Modules.Categories
         }
 
         private static float rankedSpazDelay;
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SpazRankedCountdown()
         {
             if (Time.time < rankedSpazDelay) return;
@@ -1638,6 +1647,7 @@ namespace iiMenu.Modules.Categories
         /// Breaks the movement of a player by spawning the break movement entity on them.
         /// Locked to the ghost reactor map, where the game allows these entities.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementPlayer(VRRig target)
         {
             if (!Networking.IsMasterClient)
@@ -1665,11 +1675,13 @@ namespace iiMenu.Modules.Categories
             iiMenu.Core.Security.RPCProtection();
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementGun()
         {
             GunLibrary.Target(gunTarget => BreakMovementPlayer(gunTarget), new GunLibrary.GunSettings { locks = true });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementAll()
         {
             if (!Networking.IsMasterClient)
@@ -1682,6 +1694,7 @@ namespace iiMenu.Modules.Categories
                 BreakMovementPlayer(rig);
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementAllExceptGun()
         {
             GunLibrary.Target(gunTarget =>
@@ -1700,6 +1713,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Breaks the movement of whoever you touch.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementTouch()
         {
             foreach (VRRig rig in Players.ActiveRigs)
@@ -1716,6 +1730,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Breaks the movement of whoever touches you.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakMovementOnTouch()
         {
             foreach (VRRig rig in Players.ActiveRigs)
@@ -1798,6 +1813,7 @@ namespace iiMenu.Modules.Categories
         private static readonly Dictionary<int, Vector3> coverPositions = new Dictionary<int, Vector3>();
 
         /// <summary>Removes the cover blocks placed by <see cref="CoverObject"/> for that slot.</summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void UncoverObject(int n)
         {
             if (!coverPositions.TryGetValue(n, out Vector3 position))
@@ -1816,6 +1832,7 @@ namespace iiMenu.Modules.Categories
         /// Drops a frozen block over a monke blocks location, blocking it off. 0 entrance, 1 board,
         /// 2 computer, 3 gamemode changer, 4 size changers, 5 private plots, 6 elevator, 7 ShareMyBlocks.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void CoverObject(int n)
         {
             Vector3 position;
@@ -2300,6 +2317,7 @@ namespace iiMenu.Modules.Categories
         private static bool InGRZone(VRRig rig) =>
             rig != null && (rig.zoneEntity.currentZone == GTZone.ghostReactor || rig.zoneEntity.currentZone == GTZone.ghostReactorDrill);
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ZoneKickAll()
         {
             foreach (VRRig rig in Players.ActiveRigs.Where(r => r != null && !r.IsLocal() && InGRZone(r)))

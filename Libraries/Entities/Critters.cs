@@ -511,6 +511,7 @@ namespace iiMenu.Libraries.Entities
         /// <summary>
         /// Breaks the critters manager, disabling all critters equipment. Requires master client.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakCritters()
         {
             if (!iiMenu.Core.Networking.IsMasterClient)

@@ -128,6 +128,7 @@ namespace iiMenu.Modules.Categories.Gamemode
 
             Visual.Visualize(PrimitiveType.Sphere, targetRig.headMesh.transform.position, Quaternion.identity, new Vector3(0.1f, 0.1f, 0.1f), Color.green, -91752, 0.1f);
         }
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BlasterLaserSpam()
         {
             if (rightGrab)
@@ -612,6 +613,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// Breaks the super infection gamemode by destroying its entity manager.
         /// Makes terminals unusable, items wont spawn, and resources cant be claimed.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakSuperGameMode()
         {
             if (!Networking.IsMasterClient)
@@ -800,6 +802,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// <summary>
         /// Breaks everyone's audio in ghost reactor by burying them in audio entities.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAudioAll()
         {
             List<Player> inZone = PhotonNetwork.PlayerList.Where(p => p.IsLocal == false && InGhostReactor(iiMenu.Extensions.Players.GetVRRigFromPlayer(p))).ToList();
@@ -826,6 +829,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// <summary>
         /// Breaks whoever your hand desires's audio in ghost reactor by burying them in audio entities.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void BreakAudioGun()
         {
             GunLibrary.Target(gunTarget =>
@@ -916,6 +920,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// <summary>
         /// Shoot and instantly spawn a sphere of 102 selected items.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ItemInstaSphereGun()
         {
             GunLibrary.Point(NewPointer =>
@@ -944,6 +949,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// <summary>
         /// Shoot and make circles along each axis with selected items, cycling X, Y, Z every full revolution.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ItemEllipsoidGun()
         {
             GunLibrary.Point(NewPointer =>

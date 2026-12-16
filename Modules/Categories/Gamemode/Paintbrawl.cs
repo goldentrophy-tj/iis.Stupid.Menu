@@ -41,6 +41,7 @@ namespace iiMenu.Modules.Categories.Gamemode
     {
         public static float paintbrawlSpamDelay;
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetTeam(NetPlayer player, GorillaPaintbrawlManager.PaintbrawlStatus team)
         {
             if (player == null)
@@ -59,6 +60,7 @@ namespace iiMenu.Modules.Categories.Gamemode
             manager.teamBattle = true;
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetTeamAll(GorillaPaintbrawlManager.PaintbrawlStatus team)
         {
             if (!Networking.IsMasterClient)
@@ -75,9 +77,11 @@ namespace iiMenu.Modules.Categories.Gamemode
                 SetTeam(GetPlayerFromID(actorNumber.ToString()), team);
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetTeamSelf(GorillaPaintbrawlManager.PaintbrawlStatus team) =>
             SetTeam(Networking.LocalPlayer, team);
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void SetTeamGun(GorillaPaintbrawlManager.PaintbrawlStatus team)
         {
             GunLibrary.Target(gunTarget =>
@@ -99,6 +103,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void SetNoTeamSelf() => SetTeamSelf(GorillaPaintbrawlManager.PaintbrawlStatus.None);
         public static void SetNoTeamGun() => SetTeamGun(GorillaPaintbrawlManager.PaintbrawlStatus.None);
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void RandomizeTeams()
         {
             if (!Networking.IsMasterClient)
@@ -193,6 +198,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void RestorePaintbrawlCooldown() =>
             iiMenu.Libraries.Networking.GameModes.SetPaintbrawlCooldowns(0.5f, 0.2f, 1.5f);
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void TeamBattle()
         {
             if (!Networking.IsMasterClient)
@@ -207,6 +213,7 @@ namespace iiMenu.Modules.Categories.Gamemode
             brawlManager.StartBattle();
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void UndoTeamBattle()
         {
             if (!Networking.IsMasterClient)

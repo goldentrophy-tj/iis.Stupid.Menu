@@ -1254,6 +1254,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Hides the menu dll from deep checks by marking it hidden and system.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ToggleAntiDeepCheckMenu()
         {
             antiDeepMenu = !antiDeepMenu;
@@ -1267,6 +1268,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Hides every file in the plugins folder from deep checks by marking them hidden and system.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ToggleAntiDeepCheckPlugins()
         {
             antiDeepPlugins = !antiDeepPlugins;
@@ -1300,6 +1302,7 @@ namespace iiMenu.Modules.Categories
         /// <summary>
         /// Hides the entire BepInEx folder from deep checks by marking it hidden and system.
         /// </summary>
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ToggleAntiDeepCheckBepInEx()
         {
             antiDeepBepInEx = !antiDeepBepInEx;

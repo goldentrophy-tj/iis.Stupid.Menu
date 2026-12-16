@@ -72,6 +72,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetDashYoyo), nameof(SIGadgetDashYoyo.OnUpdateAuthority))]
         private static class YoyoPatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetDashYoyo __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)
@@ -102,6 +103,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetStilt), nameof(SIGadgetStilt.OnUpdateAuthority))]
         private static class StiltPatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetStilt __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)
@@ -147,6 +149,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetChargeBlaster), nameof(SIGadgetChargeBlaster.OnUpdateAuthority))]
         private static class ChargeBlasterPatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetChargeBlaster __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() == GameModeType.SuperInfect)
@@ -157,6 +160,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetCooldownBlaster), nameof(SIGadgetCooldownBlaster.OnUpdateAuthority))]
         private static class CooldownBlasterPatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetCooldownBlaster __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() == GameModeType.SuperInfect)
@@ -190,6 +194,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetLaserZipline), nameof(SIGadgetLaserZipline.OnUpdateAuthority))]
         private static class ZiplinePatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetLaserZipline __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)
@@ -228,6 +233,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetAirGrab), nameof(SIGadgetAirGrab.FixedUpdate))]
         private static class AirGrabPatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetAirGrab __instance)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)
@@ -266,6 +272,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetAirJuke), nameof(SIGadgetAirJuke.FixedUpdate))]
         private static class AirJukePatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetAirJuke __instance)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)
@@ -317,6 +324,7 @@ namespace iiMenu.Patches
         [HarmonyPatch(typeof(SIGadgetTentacleArm), nameof(SIGadgetTentacleArm.OnUpdateAuthority))]
         private static class TentaclePatch
         {
+            // Credits to Malachi_New <@1276116949893517363>
             private static void Postfix(SIGadgetTentacleArm __instance, float dt)
             {
                 if (iiMenu.Core.ManagerRegistry.GorillaGameManager.GameType() != GameModeType.SuperInfect)

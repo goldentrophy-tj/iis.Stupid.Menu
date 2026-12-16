@@ -98,6 +98,7 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void OrbitMonsters()
         {
             MonkeyeAI[] them = GetAllType<MonkeyeAI>();
@@ -159,11 +160,13 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void ResetMonsters()
         {
             MoveMonsters(new[] { MonsterHome, MonsterHome, MonsterHome, MonsterHome });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void MonsterStackGun()
         {
             GunLibrary.Point(NewPointer =>
@@ -179,6 +182,7 @@ namespace iiMenu.Modules.Categories
             });
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void MonsterFloatGun()
         {
             GunLibrary.Target(gunTarget =>
@@ -231,9 +235,11 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void MonsterBreakMovementGun() =>
             GunLibrary.Target(gunTarget => MonsterReplaceGun(gunTarget, true), new GunLibrary.GunSettings { locks = true });
 
+        // Credits to Malachi_New <@1276116949893517363>
         public static void DropPlayerGun() =>
             GunLibrary.Target(gunTarget => MonsterReplaceGun(gunTarget, false), new GunLibrary.GunSettings { locks = true });
 
