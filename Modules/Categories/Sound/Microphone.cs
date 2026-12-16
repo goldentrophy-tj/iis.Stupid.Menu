@@ -446,27 +446,58 @@ namespace iiMenu.Modules.Categories.Sound
         }
         public static void MaskVoice()
         {
+            Coroutines.instance.StartCoroutine(StartMaskVoice());
+        }
+        private static IEnumerator StartMaskVoice()
+        {
             Module mod = Manager.GetIndex("Mask Voice");
 
             if (Application.platform != RuntimePlatform.WindowsPlayer)
             {
                 PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
-                return;
+                yield break;
             }
 
             if (Environment.OSVersion.Version.Major < 10)
             {
                 PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
-                return;
+                yield break;
             }
 
-            if (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
+            // Stop our own recognizer before counting the speech system, or a re-enable sees its own leftover.
+            DisableMaskVoice();
+
+            Module vc = Manager.GetIndex("Voice Commands");
+            Module ai = Manager.GetIndex("AI Assistant");
+            if (vc.enabled)
+            {
+                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", () => Manager.Toggle(vc.name, true), () => mod.SetEnabled(false));
+                yield break;
+            }
+            if (ai.enabled)
             {
                 PromptSingle("You can not use Mask Voice while you have another voice-related mod on.", () => mod.SetEnabled(false), "Ok");
-                return;
+                yield break;
             }
 
-            DisableMaskVoice();
+            // Stop/Dispose are async, so wait for the speech system to settle instead of rejecting on a lingering state.
+            while (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
+            {
+                if (!mod.enabled)
+                    yield break;
+
+                if (PhraseRecognitionSystem.Status == SpeechSystemStatus.Failed)
+                {
+                    Notifications.SendFormat("red", "ERROR", "Mask Voice could not start listening.", 4000);
+                    mod.SetEnabled(false);
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            if (!mod.enabled)
+                yield break;
 
             DictationRecognizer recognizer = new DictationRecognizer();
             drec = recognizer;
