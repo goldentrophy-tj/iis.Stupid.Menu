@@ -41,6 +41,14 @@ namespace iiMenu.Patches.Netcode
                     if ((string)opts.CustomProps["fan_club"] == "true")
                         opts.CustomProps["fan_club"] = "false";
                 }
+                // Quest players without crossplay sit in PROTECTED rooms (ranked ones are tagged Quest), and the matchmaker filters on this tag
+                if (Manager.GetIndex("Join Quest Rooms").enabled && opts.isPublic && opts.CustomProps != null && opts.CustomProps.ContainsKey("platform"))
+                {
+                    string tag = opts.CustomProps.ContainsKey("mmrTier") ? "Quest" : "PROTECTED";
+                    opts.CustomProps["platform"] = tag;
+                    if (opts.SearchFilter != null && opts.SearchFilter.ContainsKey("platform"))
+                        opts.SearchFilter["platform"] = tag;
+                }
                 return true;
             }
         }
