@@ -1198,22 +1198,30 @@ namespace iiMenu.Frontend
                     }
                 }
 
-                if (settingsButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _))
-                {
-                    buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
-                    buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
+                bool showSettings = settingsButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _);
+                bool showFavorite = ((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !showSettings && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null;
+                bool showBind = bindButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && (method.isTogglable || method.isSetting || method.method != null);
 
-                    RenderSettingsButton(method, offset, columnY);
+                int iconCount = (showSettings ? 1 : 0) + (showFavorite ? 1 : 0) + (showBind ? 1 : 0);
+                if (iconCount > 0)
+                {
+                    float iconShrink = 0.127f * iconCount;
+                    buttonObject.transform.localScale -= new Vector3(0f, iconShrink, 0f);
+                    buttonObject.transform.localPosition += new Vector3(0f, iconShrink * 0.5f, 0f);
+                }
+
+                float iconColumnY = showBind ? 0.1f : 0f;
+
+                if (showSettings)
+                {
+                    RenderSettingsButton(method, offset, columnY + iconColumnY);
                     hasSettingsButton = true;
                 }
+                else if (showFavorite)
+                    RenderFavoriteButton(method, offset, columnY + iconColumnY);
 
-                if (((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !hasSettingsButton && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null)
-                {
-                    buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
-                    buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
-
-                    RenderFavoriteButton(method, offset, columnY);
-                }
+                if (showBind)
+                    RenderBindButton(method, offset, columnY);
 
                 bool shouldSwap = swapButtonColors && buttonIndex < 0;
 
@@ -1597,7 +1605,7 @@ namespace iiMenu.Frontend
         private static readonly Dictionary<string, Material> iconMaterials = new Dictionary<string, Material>();
         private static Module searchBarModule;
 
-        public static void CreateIconButton(string relatedText, string icon, Vector2 position, float columnY, Vector3 scale, string settingsFor = null, string favoriteFor = null, int iconColorIndex = 1, ExtGradient colors = null)
+        public static void CreateIconButton(string relatedText, string icon, Vector2 position, float columnY, Vector3 scale, string settingsFor = null, string favoriteFor = null, string bindFor = null, int iconColorIndex = 1, ExtGradient colors = null)
         {
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
@@ -1614,6 +1622,7 @@ namespace iiMenu.Frontend
             button.relatedText = relatedText;
             button.settingsFor = settingsFor;
             button.favoriteFor = favoriteFor;
+            button.bindFor = bindFor;
 
             ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
             colorChanger.colors = colors ?? buttonColors[0];
@@ -1653,6 +1662,10 @@ namespace iiMenu.Frontend
         public static void RenderFavoriteButton(Module method, float offset, float columnY = 0f) =>
             CreateIconButton(method.name + " Favorite", "heart", new Vector2((thinMenu ? -0.399f : -0.599f) * templateMenuWidth, 0.28f - offset), columnY,
                 new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f), favoriteFor: method.name, iconColorIndex: favorites.Contains(method.name) ? 2 : 1);
+
+        public static void RenderBindButton(Module method, float offset, float columnY = 0f) =>
+            CreateIconButton(method.name + " Bind", "update", new Vector2((thinMenu ? -0.399f : -0.599f) * templateMenuWidth, 0.28f - offset), columnY,
+                new Vector3(0.09f, 0.102f * 0.9f, ButtonSize * 0.8f * 0.9f), bindFor: method.name, iconColorIndex: method.customBind != null || method.rebindKey != null ? 2 : 1);
 
         public static void AddTemplateSideIcons()
         {

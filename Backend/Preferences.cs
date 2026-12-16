@@ -103,6 +103,7 @@ namespace iiMenu.Backend
         {
             public Dictionary<string, SavedButtonState> buttons = new Dictionary<string, SavedButtonState>();
             public List<string> favorites = new List<string>();
+            public Dictionary<string, List<string>> customCategories = new Dictionary<string, List<string>>();
             public List<string> quickActions = new List<string>();
             public List<string> skipButtons = new List<string>();
             public List<string> warnedButtons = new List<string>();
@@ -153,6 +154,7 @@ namespace iiMenu.Backend
             }
 
             data.favorites = favorites.ToList();
+            data.customCategories = Modules.Categories.CustomCategories.Export();
             data.quickActions = quickActions.ToList();
             data.skipButtons = skipButtons.ToList();
             data.warnedButtons = warnedButtons.ToList();
@@ -532,6 +534,9 @@ namespace iiMenu.Backend
                 }
                 catch (Exception e) { Logs.Log("Error restoring favorites/quickActions/skipButtons: " + e.Message); }
 
+                try { Modules.Categories.CustomCategories.Import(data.customCategories); }
+                catch (Exception e) { Logs.Log("Error restoring custom categories: " + e.Message); }
+
                 try
                 {
                     ModBindings.Clear();
@@ -599,6 +604,7 @@ namespace iiMenu.Backend
                 }
 
                 merged.favorites = liveSnapshot.favorites;
+                merged.customCategories = liveSnapshot.customCategories;
                 merged.quickActions = liveSnapshot.quickActions;
                 merged.warnedButtons = liveSnapshot.warnedButtons;
                 merged.skipButtons = liveSnapshot.skipButtons;

@@ -117,6 +117,7 @@ namespace iiMenu.Frontend
         public static bool lockButtonSize;
         public static bool settingsButton;
         public static bool favoriteButton;
+        public static bool bindButton;
         public static bool hideTitle;
         public static bool flipMenu;
         public static bool shinyMenu;

@@ -3786,7 +3786,11 @@ namespace iiMenu.Modules.Categories
         }
         public static void CategorySettings()
         {
-            List<Module> buttons = new List<Module> { new Module { name = "Exit Menu Settings", method = () => { Manager.CurrentCategoryName = "Settings"; Manager.modules["Temporary Category"] = Array.Empty<Module>(); }, isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true } };
+            List<Module> buttons = new List<Module>
+            {
+                new Module { name = "Exit Menu Settings", method = () => { Manager.CurrentCategoryName = "Settings"; Manager.modules["Temporary Category"] = Array.Empty<Module>(); }, isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true },
+                new Module { name = "Custom Categories", method = CustomCategories.OpenList, isTogglable = false, toolTip = "Create your own categories and add any existing mods into them.", legal = true }
+            };
 
             foreach (var button in Manager.modules["Main"])
             {
@@ -3797,11 +3801,11 @@ namespace iiMenu.Modules.Categories
                 buttons.Add(new Module
                 {
                     name = $"Category{button.name.Hash()}",
-                    displayName = button.name,
+                    displayName = button.RenderName,
                     enabled = !skipButtons.Contains(button.name),
                     enableMethod = () => skipButtons.Remove(button.name),
                     disableMethod = () => skipButtons.Add(button.name),
-                    toolTip = "Toggles the visibility of the category " + button.name + ".",
+                    toolTip = "Toggles the visibility of the category " + button.RenderName + ".",
                     hideFromArraylist = true,
                     legal = true
                 });
@@ -3897,6 +3901,145 @@ namespace iiMenu.Modules.Categories
                 return;
             IsRebinding = true;
             BindInput = bind;
+        }
+
+        private static readonly (string Code, string Label)[] BindOptions =
+        {
+            ("A", "A"), ("B", "B"), ("X", "X"), ("Y", "Y"),
+            ("LG", "Left Grip"), ("RG", "Right Grip"),
+            ("LT", "Left Trigger"), ("RT", "Right Trigger"),
+            ("LJ", "Left Joystick"), ("RJ", "Right Joystick")
+        };
+
+        private static string bindReturnCategory;
+        private static int bindReturnPage;
+        private static int bindReturnOffset;
+
+        public static void OpenBindMenu(string modName)
+        {
+            Module target = Manager.GetIndex(modName);
+            if (target == null)
+                return;
+
+            bindReturnCategory = Manager.CurrentCategoryName;
+            bindReturnPage = isSearching ? 0 : pageNumber;
+            bindReturnOffset = isSearching ? 0 : pageOffset;
+
+            IsBinding = false;
+            IsRebinding = false;
+
+            if (isSearching)
+            {
+                isSearching = false;
+                DestroyKeyboard();
+            }
+
+            List<Module> buttons = new List<Module>
+            {
+                new Module { name = "Exit Bind Menu", method = CloseBindMenu, isTogglable = false, toolTip = "Returns you back without changing the bind.", legal = true },
+                new Module { name = "Clear Keybind", method = () => { ClearKeybind(target); CloseBindMenu(); }, isTogglable = false, toolTip = "Removes this mod's keybind.", legal = true },
+                new Module { name = "Clear Rebind", method = () => { ClearRebind(target); CloseBindMenu(); }, isTogglable = false, toolTip = "Removes this mod's rebind.", legal = true }
+            };
+
+            foreach (var option in BindOptions)
+            {
+                string code = option.Code;
+                string label = option.Label;
+
+                buttons.Add(new Module
+                {
+                    name = $"BindKeybind:{code}:{modName.Hash()}",
+                    displayName = "Keybind " + label + (target.customBind == code ? " (current)" : ""),
+                    method = () => { ApplyKeybind(target, code); CloseBindMenu(); },
+                    isTogglable = false,
+                    toolTip = "Binds this mod to " + label + ".",
+                    legal = true
+                });
+            }
+
+            foreach (var option in BindOptions)
+            {
+                string code = option.Code;
+                string label = option.Label;
+
+                buttons.Add(new Module
+                {
+                    name = $"BindRebind:{code}:{modName.Hash()}",
+                    displayName = "Rebind " + label + (target.rebindKey == code ? " (current)" : ""),
+                    method = () => { ApplyRebind(target, code); CloseBindMenu(); },
+                    isTogglable = false,
+                    toolTip = "Rebinds this mod's button to " + label + ".",
+                    legal = true
+                });
+            }
+
+            Manager.modules["Temporary Category"] = buttons.ToArray();
+            Manager.CurrentCategoryName = "Temporary Category";
+        }
+
+        public static void CloseBindMenu()
+        {
+            Manager.CurrentCategoryName = bindReturnCategory;
+            pageNumber = bindReturnPage;
+            pageOffset = bindReturnOffset;
+            ReloadMenu();
+        }
+
+        public static void ApplyKeybind(Module target, string input)
+        {
+            if (target == null)
+                return;
+
+            foreach (var bind in ModBindings)
+                bind.Value.Remove(target.name);
+
+            target.customBind = input;
+            if (!ModBindings.TryGetValue(input, out List<string> binds))
+            {
+                binds = new List<string>();
+                ModBindings[input] = binds;
+            }
+            binds.Add(target.name);
+
+            References.LocalRig?.PlayHandTapLocal(50, rightHand, 0.4f);
+            Preferences.Save();
+            Notifications.SendFormat("purple", "BINDS", $"Successfully binded {target.RenderName} to <color=green>{input}</color>.");
+        }
+
+        public static void ClearKeybind(Module target)
+        {
+            if (target == null)
+                return;
+
+            foreach (var bind in ModBindings)
+                bind.Value.Remove(target.name);
+
+            target.customBind = null;
+            References.LocalRig?.PlayHandTapLocal(48, rightHand, 0.4f);
+            Preferences.Save();
+            Notifications.SendFormat("purple", "BINDS", $"Removed the keybind from {target.RenderName}.");
+        }
+
+        public static void ApplyRebind(Module target, string input)
+        {
+            if (target == null)
+                return;
+
+            target.rebindKey = target.rebindKey == input ? null : input;
+            References.LocalRig?.PlayHandTapLocal(50, rightHand, 0.4f);
+            Preferences.Save();
+            Notifications.SendFormat("purple", "REBINDS", $"Rebinded {target.RenderName} to <color=green>{input}</color>.");
+        }
+
+        public static void ClearRebind(Module target)
+        {
+            if (target == null)
+                return;
+
+            target.rebindKey = null;
+            References.LocalRig?.PlayHandTapLocal(48, rightHand, 0.4f);
+            Preferences.Save();
+            Notifications.SendFormat("purple", "REBINDS", $"Removed the rebind from {target.RenderName}.");
         }
 
         public static void RemoveRebinds()
