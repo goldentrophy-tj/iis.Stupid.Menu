@@ -29,9 +29,14 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Patches.Voice;
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
+using UnityEngine.Networking;
 using Valve.Newtonsoft.Json.Linq;
 using static iiMenu.Core.Security;
 using static iiMenu.Frontend.Core;
@@ -41,6 +46,8 @@ using static iiMenu.Libraries.Audio.Sounds;
 using static iiMenu.Libraries.Controls.Controllers;
 using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Libraries.Core.Files;
+using Process = System.Diagnostics.Process;
+using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 
 namespace iiMenu.Modules.Categories.Sound
 {
@@ -236,6 +243,14 @@ namespace iiMenu.Modules.Categories.Sound
                 method = () => LoadSoundLibrary(),
                 isTogglable = false,
                 toolTip = "Opens a public audio library, where you can download your own sounds."
+            });
+
+            soundButtons.Add(new Module
+            {
+                name = "Download Sound From Link",
+                method = DownloadSoundFromLink,
+                isTogglable = false,
+                toolTip = "Downloads the audio of a YouTube, SoundCloud or other link into your sound folder. The tools it needs are downloaded the first time you use it."
             });
 
             soundButtons.Add(ButtonHelper.CreateNumeric("Change Soundboard Volume", 0, 100, Mathf.RoundToInt(Fun.soundboardVolumeIndex / 0.05f), Fun.ApplySoundboardVolume, v => (v * 0.05f).ToString(), "Changes the volume of your sounds.", overlapText: "Change Default Soundboard Volume"));
@@ -571,6 +586,232 @@ namespace iiMenu.Modules.Categories.Sound
 
             Notifications.SendFormat("green", "SUCCESS", "Successfully downloaded " + name + " to the soundboard.");
         }
+        #region Download From Link
+        private static bool linkBusy;
+        private const string YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
+        private const string FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
+
+        public static void DownloadSoundFromLink()
+        {
+            if (Application.platform != RuntimePlatform.WindowsPlayer)
+            {
+                Notifications.SendFormat("red", "ERROR", "Downloading from a link only works on Windows.");
+                return;
+            }
+
+            if (linkBusy)
+            {
+                Notifications.SendFormat("red", "ERROR", "A link download is already running.");
+                return;
+            }
+
+            PromptSingleText("Type a link to a video or sound. Leave it empty to use the link in your clipboard.", () =>
+            {
+                string link = string.IsNullOrWhiteSpace(keyboardInput) ? GUIUtility.systemCopyBuffer : keyboardInput;
+                if (!Uri.TryCreate(link?.Trim(), UriKind.Absolute, out Uri uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    Notifications.SendFormat("red", "ERROR", "That is not a valid link.");
+                    return;
+                }
+
+                Coroutines.instance.StartCoroutine(DownloadFromLink(uri.AbsoluteUri));
+            }, "Download");
+        }
+
+        private static IEnumerator FetchText(string url, Action<string> done)
+        {
+            using UnityWebRequest request = UnityWebRequest.Get(url);
+            request.timeout = 30;
+            yield return request.SendWebRequest();
+            done(request.result == UnityWebRequest.Result.Success ? request.downloadHandler.text : null);
+        }
+
+        private static bool HashMatches(string file, string expected)
+        {
+            using SHA256 sha = SHA256.Create();
+            using FileStream stream = File.OpenRead(file);
+            return string.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", ""), expected, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Both tools are checked against the checksum their publisher lists before they are ever run
+        private static IEnumerator EnsureLinkTools(Action<bool> done)
+        {
+            string dir = Path.GetFullPath($"{PluginInfo.BaseDirectory}/Tools");
+            string ytdlp = Path.Combine(dir, "yt-dlp.exe");
+            string ffmpeg = Path.Combine(dir, "ffmpeg.exe");
+
+            if (File.Exists(ytdlp) && File.Exists(ffmpeg))
+            {
+                done(true);
+                yield break;
+            }
+
+            Directory.CreateDirectory(dir);
+            Notifications.SendFormat("green", "INFO", "Downloading the tools for link downloads. This only happens once and can take a few minutes.");
+
+            if (!File.Exists(ytdlp))
+            {
+                string sums = null;
+                yield return FetchText(YtDlpUrl + "SHA2-256SUMS", text => sums = text);
+                string expected = sums?.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.EndsWith("  yt-dlp.exe"))?.Split(' ')[0];
+
+                string temp = ytdlp + ".dl";
+                if (expected != null)
+                    yield return DownloadToFile(YtDlpUrl + "yt-dlp.exe", temp, "yt-dlp.exe", 600);
+
+                if (expected == null || !File.Exists(temp) || !HashMatches(temp, expected))
+                {
+                    if (File.Exists(temp))
+                        File.Delete(temp);
+
+                    Notifications.SendFormat("red", "ERROR", "Could not download yt-dlp.");
+                    done(false);
+                    yield break;
+                }
+
+                File.Move(temp, ytdlp);
+            }
+
+            if (!File.Exists(ffmpeg))
+            {
+                string expected = null;
+                yield return FetchText(FfmpegUrl + ".sha256", text => expected = text?.Trim().Split(' ')[0]);
+
+                string zipPath = Path.Combine(dir, "ffmpeg.zip");
+                if (!string.IsNullOrEmpty(expected))
+                    yield return DownloadToFile(FfmpegUrl, zipPath, "ffmpeg.zip", 900);
+
+                bool ok = false;
+                try
+                {
+                    if (File.Exists(zipPath) && HashMatches(zipPath, expected))
+                    {
+                        using ZipArchive zip = ZipFile.OpenRead(zipPath);
+                        ZipArchiveEntry entry = zip.Entries.FirstOrDefault(e => e.FullName.EndsWith("/bin/ffmpeg.exe"));
+                        if (entry != null)
+                        {
+                            string temp = ffmpeg + ".tmp";
+                            using (Stream input = entry.Open())
+                            using (FileStream output = File.Create(temp))
+                                input.CopyTo(output);
+
+                            File.Move(temp, ffmpeg);
+                            ok = true;
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logs.LogError("Could not unpack ffmpeg: " + e.Message);
+                }
+
+                if (File.Exists(zipPath))
+                    File.Delete(zipPath);
+
+                if (!ok)
+                {
+                    Notifications.SendFormat("red", "ERROR", "Could not download ffmpeg.");
+                    done(false);
+                    yield break;
+                }
+            }
+
+            done(true);
+        }
+
+        private static IEnumerator DownloadFromLink(string link)
+        {
+            linkBusy = true;
+
+            bool ready = false;
+            yield return EnsureLinkTools(ok => ready = ok);
+            if (!ready)
+            {
+                linkBusy = false;
+                yield break;
+            }
+
+            string toolDir = Path.GetFullPath($"{PluginInfo.BaseDirectory}/Tools");
+            string soundDir = Path.GetFullPath(Path.Combine(PluginInfo.BaseDirectory, "Sounds", (Audio.Subdirectory ?? "").TrimStart('/')));
+            Directory.CreateDirectory(soundDir);
+
+            StringBuilder log = new StringBuilder();
+            DateTime started = DateTime.UtcNow.AddSeconds(-2);
+
+            using Process process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = Path.Combine(toolDir, "yt-dlp.exe"),
+                    Arguments = $"--no-config --no-playlist --no-progress --windows-filenames --max-filesize 100M --match-filter \"duration<=900\" --ffmpeg-location \"{toolDir}\" -x --audio-format mp3 -o \"{soundDir}\\%(title).80B.%(ext)s\" -- \"{link}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                }
+            };
+
+            void Collect(object sender, System.Diagnostics.DataReceivedEventArgs e)
+            {
+                if (e.Data == null) return;
+                lock (log) log.AppendLine(e.Data);
+            }
+
+            process.OutputDataReceived += Collect;
+            process.ErrorDataReceived += Collect;
+
+            bool launched = false;
+            try
+            {
+                process.Start();
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+                launched = true;
+            }
+            catch (Exception e)
+            {
+                Logs.LogError("Could not start yt-dlp: " + e.Message);
+            }
+
+            if (launched)
+            {
+                Notifications.SendFormat("green", "INFO", "Downloading the sound...");
+
+                float startTime = Time.realtimeSinceStartup;
+                while (!process.HasExited)
+                {
+                    if (Time.realtimeSinceStartup - startTime > 300f)
+                    {
+                        try { process.Kill(); } catch { }
+                        break;
+                    }
+                    yield return null;
+                }
+
+                process.WaitForExit(2000);
+            }
+
+            string[] saved = Directory.GetFiles(soundDir, "*.mp3").Where(file => File.GetLastWriteTimeUtc(file) >= started).ToArray();
+            linkBusy = false;
+
+            if (saved.Length > 0)
+            {
+                Soundboard.CachedButtons.Remove(Audio.Subdirectory ?? "");
+                if (Manager.CurrentCategoryName == "Soundboard")
+                    LoadSoundboard();
+
+                Notifications.SendFormat("green", "SUCCESS", "Downloaded " + Path.GetFileNameWithoutExtension(saved[0]) + " to the soundboard.");
+                yield break;
+            }
+
+            string error;
+            lock (log)
+                error = log.ToString().Split('\n').Select(line => line.Trim()).LastOrDefault(line => line.StartsWith("ERROR:"));
+
+            Logs.LogWarning("Link download failed: " + log);
+            Notifications.SendFormat("red", "ERROR", error ?? "Nothing new was downloaded. It may already be in your library, or the video is over 15 minutes long.");
+        }
+        #endregion
         public static void PlaySoundboardSound(object file, string hash, bool loopAudio, bool bind)
         {
             bool[] bindings = {

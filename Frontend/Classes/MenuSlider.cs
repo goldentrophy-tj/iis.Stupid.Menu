@@ -38,6 +38,7 @@ namespace iiMenu.Frontend.Classes
 
         private BoxCollider track;
         private bool dragging;
+        private bool armed;
         private int lastValue = int.MinValue;
 
         private void Awake() =>
@@ -114,8 +115,18 @@ namespace iiMenu.Frontend.Classes
             {
                 Vector3 hand = buttonCollider.transform.position;
                 float radius = buttonCollider.radius * buttonCollider.transform.lossyScale.x;
-                if ((track.ClosestPoint(hand) - hand).sqrMagnitude <= radius * radius)
-                    return hand;
+
+                // Plain math on the transform: ClosestPoint reads the physics copy of the collider, which is stale on the frame the menu spawns
+                Vector3 local = transform.InverseTransformPoint(hand);
+                Vector3 nearest = transform.TransformPoint(new Vector3(Mathf.Clamp(local.x, -0.5f, 0.5f), Mathf.Clamp(local.y, -0.5f, 0.5f), Mathf.Clamp(local.z, -0.5f, 0.5f)));
+                if ((nearest - hand).sqrMagnitude > radius * radius)
+                {
+                    armed = true;
+                    return null;
+                }
+
+                // A hand already on the slider when the menu spawns must leave it before it can move the value
+                return armed ? hand : (Vector3?)null;
             }
 
             return null;
