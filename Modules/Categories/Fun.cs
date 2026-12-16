@@ -82,7 +82,7 @@ using Soundboard = iiMenu.Modules.Categories.Sound.Soundboard;
 
 namespace iiMenu.Modules.Categories
 {
-    public static class Fun
+    public static partial class Fun
     {
         #region Types
         public class MicPitchShifter : VoiceComponent
@@ -1734,9 +1734,9 @@ namespace iiMenu.Modules.Categories
             GRPlayer GRPlayer = GRPlayer.Get(Target.ActorNumber);
             VRRig Rig = GetVRRigFromPlayer(Target);
 
-            int netId = ManagerRegistry.GhostReactor.GameEntityManager.CreateTypeNetId(Fun.ObjectByName["GhostReactorEnemyChaserArmored"]);
+            int netId = ManagerRegistry.GameEntityManager.CreateTypeNetId(Fun.ObjectByName["GhostReactorEnemyChaserArmored"]);
 
-            ManagerRegistry.GhostReactor.GameEntityManager.photonView.RPC("CreateItemRPC", Target, new[] { netId }, new[] { (int)ManagerRegistry.GhostReactor.GameEntityManager.zone }, new[] { Fun.ObjectByName["GhostReactorEnemyChaserArmored"] }, new[] { BitPackUtils.PackWorldPosForNetwork(Rig.transform.position) }, new[] { BitPackUtils.PackQuaternionForNetwork(Rig.transform.rotation) }, new[] { 0L }, new[] { 0 });
+            ManagerRegistry.GameEntityManager.photonView.RPC("CreateItemRPC", Target, new[] { netId }, new[] { (int)ManagerRegistry.GameEntityManager.zone }, new[] { Fun.ObjectByName["GhostReactorEnemyChaserArmored"] }, new[] { BitPackUtils.PackWorldPosForNetwork(Rig.transform.position) }, new[] { BitPackUtils.PackQuaternionForNetwork(Rig.transform.rotation) }, new[] { 0L }, new[] { 0 });
 
             ManagerRegistry.GhostReactor.GhostReactorManager.gameAgentManager.photonView.RPC("ApplyBehaviorRPC", Target, new[] { netId }, new byte[] { 6 });
 
@@ -1748,7 +1748,7 @@ namespace iiMenu.Modules.Categories
             yield return null;
             yield return null;
 
-            ManagerRegistry.GhostReactor.GameEntityManager.photonView.RPC("DestroyItemRPC", Target, new[] { netId });
+            ManagerRegistry.GameEntityManager.photonView.RPC("DestroyItemRPC", Target, new[] { netId });
 
             Security.RPCProtection();
         }
@@ -4322,7 +4322,7 @@ $@"{largeNewLine}
 
             Color itemColor = Color.cyan;
 
-            foreach (GameEntity entity in ManagerRegistry.GhostReactor.GameEntityManager.entities)
+            foreach (GameEntity entity in ManagerRegistry.GameEntityManager.entities)
             {
                 if (entity == null)
                     continue;
@@ -4338,7 +4338,7 @@ $@"{largeNewLine}
                 GameEntity closest = null;
                 float closestDist = float.MaxValue;
 
-                foreach (GameEntity entity in ManagerRegistry.GhostReactor.GameEntityManager.entities)
+                foreach (GameEntity entity in ManagerRegistry.GameEntityManager.entities)
                 {
                     if (entity == null)
                         continue;

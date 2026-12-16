@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Modules/Categories/Settings.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -3490,36 +3490,6 @@ namespace iiMenu.Modules.Categories
                     displayName = $"Guardian Release {targetName}",
                     method =() => Overpowered.GuardianReleasePlayer(player),
                     toolTip = $"Drops {targetName}. Requires guardian."
-                },
-                new Module {
-                    name = "Barrel Fling Player",
-                    displayName = $"Barrel Fling {targetName}",
-                    method =() => Overpowered.BarrelFlingPlayer(player),
-                    toolTip = $"Flings {targetName} with barrels."
-                },
-                new Module {
-                    name = "Barrel Obliterate Player",
-                    displayName = $"Barrel Obliterate {targetName}",
-                    method =() => Overpowered.BarrelObliteratePlayer(player),
-                    toolTip = $"Obliterates {targetName} with barrels."
-                },
-                new Module {
-                    name = "Barrel Crash Player",
-                    displayName = $"Barrel Crash {targetName}",
-                    method =() => Overpowered.BarrelCrashPlayer(player),
-                    toolTip = $"Crashes {targetName} with barrels."
-                },
-                new Module {
-                    name = "Barrel Kick Player",
-                    displayName = $"Barrel Kick {targetName}",
-                    method =() => Overpowered.BarrelKickPlayer(player),
-                    toolTip = $"Kicks {targetName} to the stump with barrels."
-                },
-                new Module {
-                    name = "City Kick Player",
-                    displayName = $"City Kick {targetName}",
-                    method =() => Overpowered.CityKickPlayer(player),
-                    toolTip = $"Kicks {targetName} to the city with barrels."
                 },
                 new Module {
                     name = "Stump Kick Player",

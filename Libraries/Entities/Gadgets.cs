@@ -61,7 +61,7 @@ namespace iiMenu.Libraries.Entities
 
             int hash = GadgetByName["MegaChargeBlasterGadget"];
 
-            GameEntityManager gameEntityManager = ManagerRegistry.SuperInfection.GameEntityManager;
+            GameEntityManager gameEntityManager = ManagerRegistry.GameEntityManager;
             if (gameEntityManager == null)
                 return null;
 

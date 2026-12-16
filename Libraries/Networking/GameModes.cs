@@ -426,16 +426,16 @@ namespace iiMenu.Libraries.Networking
 
         public static void RequestGrab(this GameEntity gameEntity, bool isLeftHand, Vector3 localPosition, Quaternion localRotation, GameEntityManager manager = null)
         {
-            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GhostReactor.GameEntityManager;
+            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GameEntityManager;
             if (gameEntityManager.IsAuthority())
-                (manager ?? ManagerRegistry.GhostReactor.GameEntityManager).photonView.RPC("GrabEntityRPC", RpcTarget.All, new object[] { gameEntity.id, isLeftHand, BitPackUtils.PackHandPosRotForNetwork(localPosition, localRotation), iiMenu.Core.Networking.LocalPlayer.GetPlayer() });
+                (manager ?? ManagerRegistry.GameEntityManager).photonView.RPC("GrabEntityRPC", RpcTarget.All, new object[] { gameEntity.id, isLeftHand, BitPackUtils.PackHandPosRotForNetwork(localPosition, localRotation), iiMenu.Core.Networking.LocalPlayer.GetPlayer() });
             else
-                (manager ?? ManagerRegistry.GhostReactor.GameEntityManager).RequestGrabEntity(gameEntity.id, isLeftHand, localPosition, localRotation);
+                (manager ?? ManagerRegistry.GameEntityManager).RequestGrabEntity(gameEntity.id, isLeftHand, localPosition, localRotation);
         }
 
         public static void RequestThrow(this GameEntity gameEntity, bool isLeftHand, Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 angVelocity, GameEntityManager manager = null)
         {
-            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GhostReactor.GameEntityManager;
+            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GameEntityManager;
             if (gameEntityManager.IsAuthority())
                 gameEntityManager.photonView.RPC("ThrowEntityRPC", RpcTarget.All, new object[] { gameEntity.id, isLeftHand, position, rotation, velocity, angVelocity, iiMenu.Core.Networking.LocalPlayer.GetPlayer(), PhotonNetwork.Time });
             else

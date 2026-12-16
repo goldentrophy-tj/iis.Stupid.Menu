@@ -44,6 +44,8 @@ using static iiMenu.Extensions.GameObj;
 using Random = UnityEngine.Random;
 using Security = iiMenu.Core.Security;
 using static iiMenu.Core.Security;
+using Manager = iiMenu.Modules.Manager;
+using Module = iiMenu.Modules.Module;
 
 namespace iiMenu.Modules.Categories.Gamemode
 {
@@ -52,14 +54,14 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void SuperInfectionTextGun()
         {
             TextGun.Render(Fun.textToRender, position =>
-                GameEntities.CreateItems(RpcTarget.All, Enumerable.Repeat(Gadgets.GadgetByName["SIGadgetDashYoyo"], position.Count).ToArray(), position.ToArray(), Enumerable.Repeat(Quaternion.identity, position.Count).ToArray(), null, ManagerRegistry.SuperInfection.GameEntityManager));
+                GameEntities.CreateItems(RpcTarget.All, Enumerable.Repeat(Gadgets.GadgetByName["SIGadgetDashYoyo"], position.Count).ToArray(), position.ToArray(), Enumerable.Repeat(Quaternion.identity, position.Count).ToArray(), null, ManagerRegistry.GameEntityManager));
         }
         public static void SuperInfectionDrawGun()
         {
             GunLibrary.Point(NewPointer =>
             {
                 int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, objectIds[Random.Range(0, objectIds.Length)], ManagerRegistry.SuperInfection.GameEntityManager));
+                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, objectIds[Random.Range(0, objectIds.Length)], ManagerRegistry.GameEntityManager));
             });
         }
         public static void InfiniteResources()
@@ -351,13 +353,13 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void SpamGadgetGrip(int objectId)
         {
             if (rightGrab)
-                GameEntities.CreateItem(RpcTarget.All, objectId, References.RightHand.position, RandomQuaternion(), References.RightHand.forward * ShootStrength, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, objectId, References.RightHand.position, RandomQuaternion(), References.RightHand.forward * ShootStrength, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         }
         public static void SpamGadgetGun(int objectId)
         {
             GunLibrary.Point(NewPointer =>
             {
-                GameEntities.CreateItem(RpcTarget.All, objectId, NewPointer.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, objectId, NewPointer.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             });
         }
         public static void GadgetSpamGrip()
@@ -373,17 +375,17 @@ namespace iiMenu.Modules.Categories.Gamemode
         public static void RainGadgets()
         {
             int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + new Vector3(Random.Range(-3f, 3f), 4f, Random.Range(-3f, 3f)), Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + new Vector3(Random.Range(-3f, 3f), 4f, Random.Range(-3f, 3f)), Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         }
         public static void GadgetAura()
         {
             int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + RandomVector3().normalized * 2f, Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + RandomVector3().normalized * 2f, Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         }
         public static void GadgetFountain()
         {
             int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + Vector3.up * 3f, Quaternion.identity, RandomVector3(15f), Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + Vector3.up * 3f, Quaternion.identity, RandomVector3(15f), Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         }
         public static void ResourceSpamGrip()
         {
@@ -405,6 +407,9 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// <summary>Random item mode: 0 off, 1 all, 2 SuperInfection, 3 GhostReactor, 4 grabbables, 5 GR grabbables, 6 non-grabbables.</summary>
         public static int ItemRandomizerMode;
 
+        /// <summary>When enabled, the entity mods spawn a random entity instead of the selected one.</summary>
+        public static bool randomEntity;
+
         public static void SetItemRandomizer(int mode) =>
             ItemRandomizerMode = mode;
 
@@ -417,7 +422,8 @@ namespace iiMenu.Modules.Categories.Gamemode
         /// </summary>
         private static int ResolveItemId()
         {
-            if (ItemRandomizerMode == 0)
+            int mode = randomEntity ? 1 : ItemRandomizerMode;
+            if (mode == 0)
                 return SelectedItemId;
 
             // Re-roll every 0.2s so bursts share one pick, like a per-shot random.
@@ -425,10 +431,10 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 randomItemCacheTime = Time.time;
 
-                GameEntityManager manager = ManagerRegistry.SuperInfection.GameEntityManager;
+                GameEntityManager manager = ManagerRegistry.GameEntityManager;
                 IEnumerable<KeyValuePair<int, GameObject>> factory = GameEntityManager.itemPrefabFactory;
 
-                IEnumerable<KeyValuePair<int, GameObject>> pool = ItemRandomizerMode switch
+                IEnumerable<KeyValuePair<int, GameObject>> pool = mode switch
                 {
                     2 => factory.Where(e => e.Value.name.StartsWith("SI_")),
                     3 => factory.Where(e => e.Value.name.Contains("GhostReactor")),
@@ -456,9 +462,9 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 itemDelay = Time.time + 0.1f;
                 if (rightGrab)
-                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.RightHand.position + new Vector3(0f, 0.15f, 0f), References.RightHand.rotation, Vector3.down * 0.1f, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.RightHand.position + new Vector3(0f, 0.15f, 0f), References.RightHand.rotation, Vector3.down * 0.1f, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
                 else if (leftGrab)
-                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LeftHand.position + new Vector3(0f, 0.15f, 0f), References.LeftHand.rotation, Vector3.down * 0.1f, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LeftHand.position + new Vector3(0f, 0.15f, 0f), References.LeftHand.rotation, Vector3.down * 0.1f, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             }
         }
 
@@ -471,9 +477,9 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 itemDelay = Time.time + 0.1f;
                 if (rightGrab)
-                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.RightHand.position, References.RightHand.rotation, References.RightHand.rotation * Vector3.forward * -15f, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.RightHand.position, References.RightHand.rotation, References.RightHand.rotation * Vector3.forward * -15f, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
                 else if (leftGrab)
-                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LeftHand.position, References.LeftHand.rotation, References.LeftHand.rotation * Vector3.forward * -15f, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                    GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LeftHand.position, References.LeftHand.rotation, References.LeftHand.rotation * Vector3.forward * -15f, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             }
         }
 
@@ -487,7 +493,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                 itemDelay = Time.time + 0.1f;
                 float angle = Time.frameCount / 30f;
                 Vector3 position = References.LocalRig.transform.position + new Vector3(Mathf.Cos(angle) * 0.9f, 0f, Mathf.Sin(angle) * 0.9f);
-                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(Vector3.up, References.LocalRig.transform.position - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(Vector3.up, References.LocalRig.transform.position - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             }
         }
 
@@ -498,7 +504,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         {
             GunLibrary.Point(NewPointer =>
             {
-                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), NewPointer.transform.position + new Vector3(0f, 0.14f, 0f), Quaternion.identity, Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), NewPointer.transform.position + new Vector3(0f, 0.14f, 0f), Quaternion.identity, Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             });
         }
 
@@ -509,7 +515,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         {
             Vector3 randomDirection = Random.onUnitSphere;
             Vector3 position = References.LocalRig.transform.position + randomDirection * 1.2f;
-            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(References.LocalRig.transform.position - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(References.LocalRig.transform.position - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
         }
 
         /// <summary>
@@ -521,7 +527,7 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 Vector3 randomDirection = Random.onUnitSphere;
                 Vector3 position = NewPointer.transform.position + new Vector3(0f, 0.9f, 0f) + randomDirection * 0.85f;
-                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(NewPointer.transform.position + new Vector3(0f, 0.9f, 0f) - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.LookRotation(NewPointer.transform.position + new Vector3(0f, 0.9f, 0f) - position), Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
             });
         }
 
@@ -536,7 +542,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                 return;
             }
 
-            GameEntityManager manager = ManagerRegistry.SuperInfection.GameEntityManager;
+            GameEntityManager manager = ManagerRegistry.GameEntityManager;
             if (manager == null)
                 return;
 
@@ -569,7 +575,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                     GameEntity gameEntity = null;
                     float closestDist = float.MaxValue;
 
-                    foreach (GameEntity entity in ManagerRegistry.SuperInfection.GameEntityManager.entities)
+                    foreach (GameEntity entity in ManagerRegistry.GameEntityManager.entities)
                     {
                         if (entity != null)
                         {
@@ -587,13 +593,13 @@ namespace iiMenu.Modules.Categories.Gamemode
                         Overpowered.destroyDelay = Time.time + 0.02f;
                         if (Networking.IsMasterClient)
                         {
-                            ManagerRegistry.SuperInfection.GameEntityManager.photonView.RPC("DestroyItemRPC", RpcTarget.All, new[] { gameEntity.GetNetId() });
+                            ManagerRegistry.GameEntityManager.photonView.RPC("DestroyItemRPC", RpcTarget.All, new[] { gameEntity.GetNetId() });
                             Security.RPCProtection();
                         }
                         else
                         {
-                            gameEntity.RequestGrab(true, Vector3.zero, Quaternion.identity, ManagerRegistry.SuperInfection.GameEntityManager);
-                            gameEntity.RequestThrow(true, References.BodyCollider.transform.position - (Vector3.up * 14f), Quaternion.identity, Vector3.zero, Vector3.zero, ManagerRegistry.SuperInfection.GameEntityManager);
+                            gameEntity.RequestGrab(true, Vector3.zero, Quaternion.identity, ManagerRegistry.GameEntityManager);
+                            gameEntity.RequestThrow(true, References.BodyCollider.transform.position - (Vector3.up * 14f), Quaternion.identity, Vector3.zero, Vector3.zero, ManagerRegistry.GameEntityManager);
                         }
                     }
                 }
@@ -924,7 +930,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                     rotations[i] = Quaternion.LookRotation(center - positions[i]);
                 }
 
-                GameEntityManager manager = ManagerRegistry.SuperInfection.GameEntityManager;
+                GameEntityManager manager = ManagerRegistry.GameEntityManager;
                 RaiseCreateItems(manager, new[] { PhotonNetwork.LocalPlayer.ActorNumber }, BuildCreateItemsPayload(manager, Enumerable.Repeat(ResolveItemId(), InstantBatchCount).ToArray(), positions, rotations));
                 RPCProtection();
             });
@@ -969,7 +975,7 @@ namespace iiMenu.Modules.Categories.Gamemode
                         break;
                 }
 
-                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, rotation, Vector3.zero, Vector3.zero, 0L, ManagerRegistry.SuperInfection.GameEntityManager);
+                GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, rotation, Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
                 RPCProtection();
 
                 if (ellipsoidAngle >= 360f)
@@ -987,6 +993,199 @@ namespace iiMenu.Modules.Categories.Gamemode
                     ellipsoidAxis = 1;
                 }
             });
+        }
+
+        #endregion
+
+        #region Entity Browser
+
+        private static string entityBrowserReturnCategory;
+
+        /// <summary>Every spawnable entity type, keyed by type hash and shown by prefab name.</summary>
+        public static Dictionary<int, string> GetAllEntityData()
+        {
+            Dictionary<int, string> data = new Dictionary<int, string>();
+            try
+            {
+                foreach (KeyValuePair<int, GameObject> prefab in GameEntityManager.itemPrefabFactory)
+                {
+                    if (prefab.Value == null)
+                        continue;
+
+                    data[prefab.Key] = prefab.Value.name.Replace("(Clone)", "");
+                }
+            }
+            catch { }
+            return data;
+        }
+
+        public static void SelectEntity(int typeId, string name)
+        {
+            SelectedItemId = typeId;
+            ItemRandomizerMode = 0;
+            Notifications.SendFormat("green", "SUCCESS", "Successfully selected entity " + name + ".");
+        }
+
+        /// <summary>Opens a temporary category listing every spawnable entity, like the building block browser.</summary>
+        public static void EntityBrowser()
+        {
+            entityBrowserReturnCategory = Manager.CurrentCategoryName;
+            Fun.rememberdirectory = iiMenu.Frontend.Settings.pageNumber;
+
+            List<Module> buttons = new List<Module>
+            {
+                new Module { name = "Exit Entity Browser", method = CloseEntityBrowser, isTogglable = false, toolTip = "Returns you back to the entity mods." }
+            };
+
+            foreach (KeyValuePair<int, string> entity in GetAllEntityData().OrderBy(e => e.Value))
+            {
+                buttons.Add(new Module
+                {
+                    name = $"SelectEntity{entity.Key}",
+                    displayName = entity.Value,
+                    method = () => SelectEntity(entity.Key, entity.Value),
+                    isTogglable = false,
+                    toolTip = $"Selects the entity \"{entity.Value}\" to be used for the entity mods."
+                });
+            }
+
+            Manager.modules["Temporary Category"] = buttons.ToArray();
+            Manager.CurrentCategoryName = "Temporary Category";
+        }
+
+        public static void CloseEntityBrowser()
+        {
+            iiMenu.Frontend.Settings.pageNumber = Fun.rememberdirectory;
+            Manager.CurrentCategoryName = string.IsNullOrEmpty(entityBrowserReturnCategory) ? "Ghost Reactor Mods" : entityBrowserReturnCategory;
+        }
+
+        /// <summary>Aim at an entity to select its type for the entity mods.</summary>
+        public static void SelectEntityGun()
+        {
+            GunLibrary.Aim(gunData =>
+            {
+                if (GetGunInput(true))
+                {
+                    GameEntity entity = gunData.Ray.collider.GetComponentInParent<GameEntity>();
+                    if (entity != null)
+                        SelectEntity(entity.typeId, entity.typeId.ToString());
+                }
+            });
+        }
+
+        public static void ItemRain()
+        {
+            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LocalRig.transform.position + new Vector3(Random.Range(-3f, 3f), 4f, Random.Range(-3f, 3f)), Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
+        }
+
+        public static void ItemAura()
+        {
+            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LocalRig.transform.position + RandomVector3().normalized * 2f, Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
+        }
+
+        public static void ItemFountain()
+        {
+            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), References.LocalRig.transform.position + Vector3.up * 3f, Quaternion.identity, RandomVector3(15f), Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
+        }
+
+        private static Vector3? itemTrailLastPosition;
+        private const float ItemTrailSpacing = 1f;
+
+        /// <summary>Resets the trail so enabling it doesn't spawn at an old position.</summary>
+        public static void EnableItemTrail() =>
+            itemTrailLastPosition = References.BodyCollider.transform.position;
+
+        /// <summary>Places the selected entity at your body whenever you move far enough.</summary>
+        public static void ItemTrail()
+        {
+            Vector3 position = References.BodyCollider.transform.position;
+            itemTrailLastPosition ??= position;
+
+            if (Vector3.Distance(position, itemTrailLastPosition.Value) < ItemTrailSpacing)
+                return;
+
+            itemTrailLastPosition = position;
+            GameEntities.CreateItem(RpcTarget.All, ResolveItemId(), position, Quaternion.identity, Vector3.zero, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
+        }
+
+        public static void ItemTextGun()
+        {
+            TextGun.Render(Fun.textToRender, positions =>
+                GameEntities.CreateItems(RpcTarget.All, Enumerable.Repeat(ResolveItemId(), positions.Count).ToArray(), positions.ToArray(), Enumerable.Repeat(Quaternion.identity, positions.Count).ToArray(), null, ManagerRegistry.GameEntityManager));
+        }
+
+        public static void ItemDrawGun()
+        {
+            GunLibrary.Point(NewPointer =>
+            {
+                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, ResolveItemId(), ManagerRegistry.GameEntityManager));
+            });
+        }
+
+        #endregion
+
+        #region Global Active Crash / Break Audio
+
+        private static int ResolveActiveAudioHash()
+        {
+            foreach (KeyValuePair<int, GameObject> prefab in GameEntityManager.itemPrefabFactory)
+            {
+                if (prefab.Value == null)
+                    continue;
+
+                string name = prefab.Value.name;
+                if (name.IndexOf("Audio", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    name.IndexOf("Speaker", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return prefab.Key;
+            }
+
+            if (Gadgets.GadgetByName.TryGetValue("WristJetGadgetPropellor", out int propeller))
+                return propeller;
+
+            return AudioBreakEntityHash;
+        }
+
+        private static bool TryGetActiveEntityManager(out GameEntityManager manager)
+        {
+            manager = ManagerRegistry.GameEntityManager;
+            if (manager == null)
+            {
+                Notifications.SendFormat("red", "ERROR", "You are not in an entity zone.");
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Crashes whoever your hand desires using the global active entity manager.</summary>
+        public static void ActiveEntityCrashGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+                GameEntities.GameEntityCrash(manager, gunTarget.GetPlayer(), gunTarget.transform.position);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        public static void ActiveEntityCrashAll()
+        {
+            if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+            GameEntities.GameEntityCrash(manager, RpcTarget.Others);
+        }
+
+        /// <summary>Breaks the audio of whoever your hand desires using the global active entity manager.</summary>
+        public static void ActiveEntityBreakAudioGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+                GameEntities.CreateItem(gunTarget.GetPlayer(), ResolveActiveAudioHash(), gunTarget.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, manager);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        public static void ActiveEntityBreakAudioAll()
+        {
+            if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+            GameEntities.CreateItem(RpcTarget.Others, ResolveActiveAudioHash(), References.BodyCollider.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, manager);
         }
 
         #endregion

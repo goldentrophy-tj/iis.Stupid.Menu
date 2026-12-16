@@ -65,7 +65,7 @@ using Random = UnityEngine.Random;
 
 namespace iiMenu.Modules.Categories
 {
-    public static class Overpowered
+    public static partial class Overpowered
     {
         // Sends the subscriber time of day RPC. Players accept it from the master client in private rooms,
         // and the room-wide effect applies to everyone who is subscribed or in a subscription room.
@@ -361,37 +361,113 @@ namespace iiMenu.Modules.Categories
         public static readonly float[] LagDelays = { 0.1f, 0.25f, 1f, 3f, 8f };
 
         public static int lagTypeIndex;
-        public static readonly string[] LagTypeNames = { "Default", "Backup" };
+        public static readonly string[] LagTypeNames = { "Default", "Backup", "Best" };
 
-        private static float lagDebounce;
-
-        public static byte LagEvent
+        public class LagMethod
         {
-            get
+            public string Name;
+            public int MaxPower;
+            public float MinDelay;
+            public bool Master;
+            private readonly byte EventCode;
+            private readonly object Data;
+            private float _nextFire;
+            private float _lastMasterWarn;
+
+            public LagMethod(string name, byte eventCode, object data, int maxPower = 0, float minDelay = 0f, bool master = false)
             {
-                return lagTypeIndex switch
+                Name = name;
+                EventCode = eventCode;
+                Data = data;
+                MaxPower = maxPower;
+                MinDelay = minDelay;
+                Master = master;
+            }
+
+            public void Run(object target)
+            {
+                if (!Networking.InRoom) return;
+                if (Time.time < _nextFire) return;
+
+                if (Master && !Networking.IsMasterClient)
                 {
-                    0 => 3,
-                    1 => 186,
-                    _ => 3,
-                };
+                    if (Time.time > _lastMasterWarn)
+                    {
+                        _lastMasterWarn = Time.time + 1f;
+                        Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                    }
+                    return;
+                }
+
+                if (target is VRRig rig) target = rig.GetPhotonPlayer();
+                if (target is NetPlayer netPlayer) target = netPlayer.GetPlayer();
+                if (target == null) return;
+
+                RaiseEventOptions options = BuildOptions(target);
+                if (options == null) return;
+
+                _nextFire = Time.time + Mathf.Max(lagDelay, MinDelay);
+
+                int power = MaxPower > 0 ? Mathf.Min(lagAmount, MaxPower) : lagAmount;
+                options.CachingOption = EventCaching.DoNotCache;
+
+                for (int i = 0; i < power; i++)
+                    ManagerRegistry.NetworkingClient.OpRaiseEvent(EventCode, Data, options, SendOptions.SendUnreliable);
+
+                RPCProtection();
+            }
+
+            private static RaiseEventOptions BuildOptions(object target)
+            {
+                RaiseEventOptions options = new RaiseEventOptions();
+                switch (target)
+                {
+                    case RpcTarget rpcTarget:
+                        options.Receivers = rpcTarget == RpcTarget.All ? ReceiverGroup.All :
+                                            rpcTarget == RpcTarget.MasterClient ? ReceiverGroup.MasterClient :
+                                            ReceiverGroup.Others;
+                        break;
+
+                    case Player player:
+                        if (player.ActorNumber <= 0) return null;
+                        options.TargetActors = new[] { player.ActorNumber };
+                        break;
+
+                    case int actor:
+                        if (actor <= 0) return null;
+                        options.TargetActors = new[] { actor };
+                        break;
+
+                    case int[] actors:
+                        if (actors == null || actors.Length == 0) return null;
+                        options.TargetActors = actors;
+                        break;
+
+                    case ReceiverGroup group:
+                        options.Receivers = group;
+                        break;
+
+                    default:
+                        options.Receivers = ReceiverGroup.Others;
+                        break;
+                }
+                return options;
             }
         }
 
-        public static object LagData
+        public static class LagManager
         {
-            get
+            public static readonly LagMethod[] Methods =
             {
-                return lagTypeIndex switch
-                {
-                    0 => default,
-                    1 => new object[] { float.NaN },
-                    _ => default,
-                };
-            }
+                new LagMethod("3", 3, null),
+                new LagMethod("186", 186, new object[] { float.NaN })
+            };
+
+            public static LagMethod Current => lagTypeIndex == 1 ? Methods[1] : Methods[0];
+
+            public static void Run(object target) => Current.Run(target);
         }
 
-        public const int BarrelIndex = 618;
 
         private static float notifyTime;
 
@@ -1653,46 +1729,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void ApplyLagType(int index) => lagTypeIndex = index;
 
-        public static void LagPlayer(object target)
-        {
-            if (!Networking.InRoom) return;
-            if (Time.time < lagDebounce) return;
-
-            if (target is VRRig rig) target = rig.GetPhotonPlayer();
-            if (target is NetPlayer NetPlayer) target = NetPlayer.GetPlayer();
-
-            lagDebounce = Time.time + lagDelay;
-
-            byte eventIndex = LagEvent;
-            object data = LagData;
-            SendOptions sendOptions = SendOptions.SendUnreliable;
-            RaiseEventOptions raiseEventOptions = RaiseEventOptions.Default;
-
-            switch (target)
-            {
-                case RpcTarget rpcTarget:
-                    raiseEventOptions.Receivers =
-                        rpcTarget == RpcTarget.All ? ReceiverGroup.All :
-                        rpcTarget == RpcTarget.MasterClient ? ReceiverGroup.MasterClient :
-                        ReceiverGroup.Others;
-                    break;
-
-                case Player player:
-                    raiseEventOptions.TargetActors = new[] { player.ActorNumber };
-                    break;
-
-                case int[] actorNumbers:
-                    raiseEventOptions.TargetActors = actorNumbers;
-                    break;
-            }
-
-            raiseEventOptions.CachingOption = EventCaching.DoNotCache;
-
-            for (int i = 0; i < lagAmount; i++)
-                ManagerRegistry.NetworkingClient.OpRaiseEvent(eventIndex, data, raiseEventOptions, sendOptions);
-
-            RPCProtection();
-        }
+        public static void LagPlayer(object target) => LagManager.Run(target);
 
         public static void LagGun()
         {
@@ -1741,250 +1778,6 @@ namespace iiMenu.Modules.Categories
                 LagPlayer(touchedPlayers);
         }
 
-        public static void BarrelFlingGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + Vector3.down * 0.2f, Vector3.up * 15000, Random.rotation, new RaiseEventOptions { TargetActors = new[] { lockTarget.GetPlayer().ActorNumber } });
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-        public static void BarrelFlingAll()
-        {
-            foreach (var TargetRig in Players.ActiveRigs.Where(TargetRig => !TargetRig.IsTagged()))
-                ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + Vector3.down * 0.2f, Vector3.up * 15000, Random.rotation, new RaiseEventOptions { TargetActors = new[] { TargetRig.GetPlayer().ActorNumber } });
-        }
-        public static void BarrelObliterateGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + Vector3.down * 0.2f, lockTarget.bodyTransform.up * int.MaxValue, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { lockTarget.GetPlayer().ActorNumber } });
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        public static void BarrelObliterateAll()
-        {
-            foreach (var TargetRig in Players.ActiveRigs.Where(TargetRig => !TargetRig.IsTagged()))
-                ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + Vector3.down * 0.2f, lockTarget.bodyTransform.up * int.MaxValue, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { TargetRig.GetPlayer().ActorNumber } });
-        }
-        public static void BarrelPunchMod()
-        {
-            foreach (VRRig rig in Players.ActiveRigs)
-            {
-                if (!rig.isLocal && (Vector3.Distance(References.LeftHand.position, rig.headMesh.transform.position) < 0.25f || Vector3.Distance(References.RightHand.position, rig.headMesh.transform.position) < 0.25f))
-                {
-                    Vector3 targetDirection = rig.headMesh.transform.position - References.HeadCollider.transform.position;
-                    ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + (References.HeadCollider.transform.position - rig.headMesh.transform.position).normalized * 0.1f, targetDirection.normalized * 50f, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(rig.GetPlayer()).ActorNumber } });
-
-                    if (Manager.GetIndex("Graphic Punch Mod").enabled)
-                        Projectile.SendProjectile(ThrowableProjectiles.FindProjectile("Apple"), rig.headMesh.transform.position, Vector3.down * 600f, new Color32(100, 0, 0, 255));
-                }
-            }
-        }
-
-        public static void BarrelCrashGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null && lockTarget.GetPlayer() != null)
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + Vector3.down * 0.2f, lockTarget.bodyTransform.up * 10000f, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { lockTarget.GetPlayer().ActorNumber } });
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        public static void BarrelCrashAll()
-        {
-            foreach (var TargetRig in Players.ActiveRigs.Where(TargetRig => !TargetRig.IsLocal() && !TargetRig.IsTagged() && TargetRig.GetPlayer() != null))
-                ThrowableProjectiles.SendBarrelProjectile(TargetRig.transform.position + Vector3.down * 0.2f, TargetRig.bodyTransform.up * 10000f, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { TargetRig.GetPlayer().ActorNumber } });
-        }
-
-        public static void BarrelKickGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                {
-                    Vector3 targetDirection = new Vector3(-71.33718f, 101.4977f, -93.09029f) - lockTarget.headMesh.transform.position;
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + (lockTarget.headMesh.transform.position - new Vector3(-71.33718f, 101.4977f, -93.09029f)).normalized * 0.1f, targetDirection.normalized * 50f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { lockTarget.GetPlayer().ActorNumber } });
-                }
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        public static void BarrelKickAll()
-        {
-            foreach (VRRig TargetRig in Players.ActiveRigs)
-            {
-                if (TargetRig.IsTagged()) continue;
-
-                Vector3 targetDirection = new Vector3(-71.33718f, 101.4977f, -93.09029f) - TargetRig.headMesh.transform.position;
-                ThrowableProjectiles.SendBarrelProjectile(TargetRig.transform.position + (TargetRig.headMesh.transform.position - new Vector3(-71.33718f, 101.4977f, -93.09029f)).normalized * 0.1f, targetDirection.normalized * 50f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { TargetRig.GetPlayer().ActorNumber } });
-            }
-        }
-
-        public static void BarrelFlingTowardsGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + (References.HeadCollider.transform.position - lockTarget.headMesh.transform.position).normalized * 0.1f, (References.BodyCollider.transform.position - lockTarget.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(lockTarget.GetPlayer()).ActorNumber } });
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        public static void BarrelFlingTowardsAll()
-        {
-            foreach (var TargetRig in Players.ActiveRigs.Where(TargetRig => !TargetRig.IsTagged()))
-                ThrowableProjectiles.SendBarrelProjectile(TargetRig.transform.position + (References.HeadCollider.transform.position - TargetRig.headMesh.transform.position).normalized * 0.1f, (References.BodyCollider.transform.position - TargetRig.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(TargetRig.GetPlayer()).ActorNumber } }, true);
-        }
-
-        public static void CityKickGun()
-        {
-            GunLibrary.Aim(GunData =>
-            {
-                RaycastHit Ray = GunData.Ray;
-
-                if (gunLocked && lockTarget != null)
-                    ThrowableProjectiles.SendBarrelProjectile(lockTarget.transform.position + (lockTarget.transform.position - new Vector3(-71.14215f, 13.73829f, -95.17883f)).normalized * 0.1f, (new Vector3(-71.14215f, 13.73829f, -95.17883f) - lockTarget.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { NetPlayerToPlayer(lockTarget.GetPlayer()).ActorNumber } });
-
-                if (GetGunInput(true))
-                {
-                    VRRig gunTarget = Ray.collider?.GetComponentInParent<VRRig>();
-                    if (gunTarget && !gunTarget.IsLocal())
-                    {
-                        gunLocked = true;
-                        lockTarget = gunTarget;
-                    }
-                }
-            }, new GunLibrary.GunSettings
-            {
-                onIdle = () =>
-                {
-                    if (gunLocked)
-                    {
-                        gunLocked = false;
-                        References.LocalRig.enabled = true;
-                    }
-                }
-            });
-        }
-
-        public static void CityKickAll()
-        {
-            foreach (VRRig TargetRig in Players.ActiveRigs)
-            {
-                if (TargetRig.IsTagged()) continue;
-                ThrowableProjectiles.SendBarrelProjectile(TargetRig.transform.position + (TargetRig.transform.position - new Vector3(-71.14215f, 13.73829f, -95.17883f)).normalized * 0.1f, (new Vector3(-71.14215f, 13.73829f, -95.17883f) - TargetRig.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { TargetRig.GetPlayer().ActorNumber } });
-            }
-        }
         public static bool IsModded(bool notify)
         {
             if (!Networking.InRoom) return false;
@@ -2911,42 +2704,6 @@ namespace iiMenu.Modules.Categories
 
         #region Player-target gun variants
         // One-shot versions of the gun mods that act on a specific player, used by the Players tab.
-
-        public static void BarrelFlingPlayer(NetPlayer target)
-        {
-            VRRig rig = GetVRRigFromPlayer(target);
-            if (rig == null) return;
-            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, Vector3.up * 15000, Random.rotation, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
-        }
-
-        public static void BarrelObliteratePlayer(NetPlayer target)
-        {
-            VRRig rig = GetVRRigFromPlayer(target);
-            if (rig == null) return;
-            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, rig.bodyTransform.up * int.MaxValue, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
-        }
-
-        public static void BarrelCrashPlayer(NetPlayer target)
-        {
-            VRRig rig = GetVRRigFromPlayer(target);
-            if (rig == null) return;
-            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + Vector3.down * 0.2f, rig.bodyTransform.up * 10000f, Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)), new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
-        }
-
-        public static void BarrelKickPlayer(NetPlayer target)
-        {
-            VRRig rig = GetVRRigFromPlayer(target);
-            if (rig == null) return;
-            Vector3 targetDirection = new Vector3(-71.33718f, 101.4977f, -93.09029f) - rig.headMesh.transform.position;
-            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + (rig.headMesh.transform.position - new Vector3(-71.33718f, 101.4977f, -93.09029f)).normalized * 0.1f, targetDirection.normalized * 50f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
-        }
-
-        public static void CityKickPlayer(NetPlayer target)
-        {
-            VRRig rig = GetVRRigFromPlayer(target);
-            if (rig == null) return;
-            ThrowableProjectiles.SendBarrelProjectile(rig.transform.position + (rig.transform.position - new Vector3(-71.14215f, 13.73829f, -95.17883f)).normalized * 0.1f, (new Vector3(-71.14215f, 13.73829f, -95.17883f) - rig.transform.position).normalized * 5000f, Quaternion.identity, new RaiseEventOptions { TargetActors = new[] { target.ActorNumber } });
-        }
 
         public static void StumpKickPlayer(NetPlayer player)
         {

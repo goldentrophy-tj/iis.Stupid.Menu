@@ -81,36 +81,6 @@ namespace iiMenu.Modules.Categories.Regional
                 Security.RPCProtection();
             }
         }
-        public static bool weakBarrelFling;
-
-        public static void BarrelGun()
-        {
-            if (weakBarrelFling)
-            {
-                BarrelFlingGun();
-                return;
-            }
-
-            GunLibrary.Aim(GunData =>
-            {
-                if (GetGunInput(true))
-                    ThrowableProjectiles.SendBarrelProjectile(GunData.NewPointer.transform.position + Vector3.up, Vector3.zero, Quaternion.identity);
-            });
-        }
-
-        private static void BarrelFlingGun()
-        {
-            GunLibrary.Target(gunTarget =>
-            {
-                if (!GetGunInput(true))
-                    return;
-
-                // Fire from below the target, straight up through them
-                Vector3 origin = gunTarget.transform.position + Vector3.down * 1.5f;
-                ThrowableProjectiles.SendBarrelProjectile(origin, Vector3.up * 100f, Quaternion.identity);
-            }, new GunLibrary.GunSettings { locks = true });
-        }
-
         private static bool? wasNearElevator;
 
         /// <summary>

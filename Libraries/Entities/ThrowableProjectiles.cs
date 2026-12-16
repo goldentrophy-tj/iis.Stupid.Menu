@@ -41,7 +41,7 @@ using static iiMenu.Modules.Categories.Overpowered;
 namespace iiMenu.Libraries.Entities
 {
     /// <summary>
-    /// The projectile cache and lookup system shared by the projectile mods, plus the barrel-projectile sender.
+    /// The projectile cache and lookup system shared by the projectile mods,.
     /// </summary>
     public static class ThrowableProjectiles
     {
@@ -240,52 +240,6 @@ namespace iiMenu.Libraries.Entities
                     break;
             }
             return name;
-        }
-        public static void SendBarrelProjectile(Vector3 pos, Vector3 vel, Quaternion rot, RaiseEventOptions options = null, bool disableCooldown = false)
-        {
-            options ??= new RaiseEventOptions { Receivers = ReceiverGroup.Others };
-
-            int index = BarrelIndex;
-
-            if (Projectile.DisableThrowableCoroutine != null)
-                Coroutines.instance.StopCoroutine(Projectile.DisableThrowableCoroutine);
-
-            Projectile.DisableThrowableCoroutine = Coroutines.instance.StartCoroutine(Projectile.DisableThrowable(index));
-            TransferrableObject transferrableObject = References.LocalRig.myBodyDockPositions.allObjects[index];
-
-            if (transferrableObject == null)
-            {
-                if (!CosmeticsOwned.Contains("Lucky Smash Barrel"))
-                {
-                    References.LocalRig.transform.position = TryOnRoom.transform.position;
-                    ManagerRegistry.CosmeticsController.PressWardrobeItemButton(ManagerRegistry.CosmeticsController.allCosmetics.FirstOrDefault(c => string.Equals(c.overrideDisplayName, "Lucky Smash Barrel", StringComparison.OrdinalIgnoreCase)), false, false);
-                }
-                References.LocalRig.SetActiveTransferrableObjectIndex(1, index);
-                transferrableObject = References.LocalRig.myBodyDockPositions.allObjects[index];
-            }
-
-            if (transferrableObject == null)
-            {
-                Logs.LogError("Lucky smash barrel not found, cannot send barrel projectile.");
-                return;
-            }
-
-            DeployableObject barrel = transferrableObject.GetComponent<DeployableObject>();
-            if (!disableCooldown && barrel.m_spamChecker.CanCallNow(Time.unscaledTime))
-            {
-                transferrableObject.currentState = TransferrableObject.PositionState.InRightHand;
-
-                object[] data = {
-                    barrel._deploySignal._signalID,
-                    ManagerRegistry.NetworkSystem.ServerTimestamp,
-                    BitPackUtils.PackWorldPosForNetwork(pos),
-                    BitPackUtils.PackQuaternionForNetwork(rot),
-                    BitPackUtils.PackWorldPosForNetwork(vel)
-                };
-                PhotonNetwork.RaiseEvent(177, data, options, SendOptions.SendReliable);
-                barrel._child.Deploy(barrel, pos, rot, vel);
-                RPCProtection();
-            }
         }
     }
 }

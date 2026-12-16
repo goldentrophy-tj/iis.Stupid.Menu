@@ -97,6 +97,11 @@ namespace iiMenu.Core
             get => (GorillaAmbushManager)GorillaGameManager.instance;
         }
 
+        public static GameEntityManager GameEntityManager
+        {
+            get => GameEntityManager.activeManager;
+        }
+
         public static GorillaPaintbrawlManager GorillaPaintbrawlManager
         {
             get => (GorillaPaintbrawlManager)GorillaGameManager.instance;

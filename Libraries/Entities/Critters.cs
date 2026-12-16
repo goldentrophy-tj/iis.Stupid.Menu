@@ -507,5 +507,23 @@ namespace iiMenu.Libraries.Entities
 
         public static Coroutine CritterCoroutine;
         public static float critterGrabDelay;
+
+        /// <summary>
+        /// Breaks the critters manager, disabling all critters equipment. Requires master client.
+        /// </summary>
+        public static void BreakCritters()
+        {
+            if (!iiMenu.Core.Networking.IsMasterClient)
+            {
+                iiMenu.Libraries.Interface.Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                return;
+            }
+
+            CrittersManager instance = CrittersManager.instance;
+            if (instance == null)
+                return;
+
+            PhotonNetwork.Destroy(((Component)instance).gameObject.GetPhotonView());
+        }
     }
 }

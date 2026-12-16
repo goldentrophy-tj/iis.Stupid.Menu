@@ -94,7 +94,7 @@ namespace iiMenu.Modules.Categories.Regional
         {
             GunLibrary.Point(NewPointer =>
             {
-                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, Fun.ObjectByName["GhostReactorCollectibleCore"], ManagerRegistry.GhostReactor.GameEntityManager));
+                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, Fun.ObjectByName["GhostReactorCollectibleCore"], ManagerRegistry.GameEntityManager));
             });
         }
         public static void DestroyEntityGun()
@@ -106,7 +106,7 @@ namespace iiMenu.Modules.Categories.Regional
                     GameEntity gameEntity = null;
                     float closestDist = float.MaxValue;
 
-                    foreach (GameEntity entity in ManagerRegistry.GhostReactor.GameEntityManager.entities)
+                    foreach (GameEntity entity in ManagerRegistry.GameEntityManager.entities)
                     {
                         if (entity != null)
                         {
@@ -124,7 +124,7 @@ namespace iiMenu.Modules.Categories.Regional
                         Overpowered.destroyDelay = Time.time + 0.02f;
                         if (Networking.IsMasterClient)
                         {
-                            ManagerRegistry.GhostReactor.GameEntityManager.photonView.RPC("DestroyItemRPC", RpcTarget.All, new[] { gameEntity.GetNetId() });
+                            ManagerRegistry.GameEntityManager.photonView.RPC("DestroyItemRPC", RpcTarget.All, new[] { gameEntity.GetNetId() });
                             Security.RPCProtection();
                         }
                         else
@@ -139,7 +139,7 @@ namespace iiMenu.Modules.Categories.Regional
 
         public static void DestroyAllEnemies()
         {
-            GameEntityManager manager = ManagerRegistry.GhostReactor.GameEntityManager;
+            GameEntityManager manager = ManagerRegistry.GameEntityManager;
             if (manager == null)
                 return;
 

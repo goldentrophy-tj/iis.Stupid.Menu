@@ -1295,7 +1295,7 @@ namespace iiMenu.Modules.Categories
             Color coreESPColor = ThemedColor(new Color(0.41f, 0.05f, 0.70f));
 
             int coreType = Fun.ObjectByName["GhostReactorCollectibleCore"];
-            List<GameEntity> cores = FilterEntities(ManagerRegistry.GhostReactor.GameEntityManager.entities, entity => entity.typeId == coreType);
+            List<GameEntity> cores = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => entity.typeId == coreType);
             if (cores.Count <= 0)
                 return;
 
@@ -1363,7 +1363,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(new Color(0.41f, 0.05f, 0.70f));
 
-            List<GameEntity> enemies = FilterEntities(ManagerRegistry.GhostReactor.GameEntityManager.entities, entity => entity.gameObject.name.IndexOf("enemy", StringComparison.OrdinalIgnoreCase) >= 0);
+            List<GameEntity> enemies = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => entity.gameObject.name.IndexOf("enemy", StringComparison.OrdinalIgnoreCase) >= 0);
             if (enemies.Count <= 0)
                 return;
 
@@ -1419,7 +1419,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(Color.green);
 
-            List<GameEntity> resources = FilterEntities(ManagerRegistry.SuperInfection.GameEntityManager.entities, entity => entity.gameObject.name.Contains("Resource"));
+            List<GameEntity> resources = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => entity.gameObject.name.Contains("Resource"));
             if (resources.Count <= 0)
                 return;
 

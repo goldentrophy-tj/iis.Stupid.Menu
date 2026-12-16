@@ -75,7 +75,7 @@ namespace iiMenu.Libraries.Entities
 
         public static void CreateItem(object target, int hash, Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 angVelocity, long sendData = 0L, GameEntityManager manager = null)
         {
-            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GhostReactor.GameEntityManager;
+            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GameEntityManager;
             if (iiMenu.Core.Networking.IsMasterClient)
             {
                 if (gameEntityManager.m_RpcSpamChecks.m_callLimiters[(int)GameEntityManager.RPC.CreateItem].CanCallNow())
@@ -203,7 +203,7 @@ namespace iiMenu.Libraries.Entities
 
         public static void CreateItems(object target, int[] hashes, Vector3[] positions, Quaternion[] rotations, long[] sendData = null, GameEntityManager manager = null)
         {
-            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GhostReactor.GameEntityManager;
+            GameEntityManager gameEntityManager = manager ?? ManagerRegistry.GameEntityManager;
             if (iiMenu.Core.Networking.IsMasterClient)
             {
                 if (gameEntityManager.m_RpcSpamChecks.m_callLimiters[(int)GameEntityManager.RPC.CreateItems].CanCallNow())
