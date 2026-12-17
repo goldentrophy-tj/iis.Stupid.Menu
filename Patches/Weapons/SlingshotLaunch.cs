@@ -68,7 +68,7 @@ namespace iiMenu.Patches.Weapons
             }
         }
 
-        internal static Vector3 CalcMinSpeed(Vector3 origin, VRRig targetRig)
+        internal static Vector3 CalcMinSpeed(Vector3 origin, VRRig targetRig, float speedMultiplier = 1f)
         {
             Vector3 targetPos = targetRig.headMesh.transform.position;
             Vector3 targetVel = targetRig.LatestVelocity();
@@ -90,7 +90,7 @@ namespace iiMenu.Patches.Weapons
             x = displacementXZ.magnitude;
 
             float minSpeed = Mathf.Sqrt(g * (y + Mathf.Sqrt(x * x + y * y)));
-            float launchSpeed = minSpeed * 2.5f;
+            float launchSpeed = Mathf.Max(minSpeed, minSpeed * 2.5f * speedMultiplier);
 
             return CalcVelocity(displacement, launchSpeed);
         }

@@ -38,21 +38,56 @@ namespace iiMenu.Patches.Weapons
     {
         public static bool enabled;
 
-        // GrowingSnowballThrowable overrides LaunchSnowballLocal, so patch both; it is the local launch that spawns the visible projectile.
+        // GrowingSnowballThrowable overrides PerformSnowballThrowAuthority, so patch both.
         private static IEnumerable<MethodBase> TargetMethods() => new MethodBase[]
         {
-            AccessTools.Method(typeof(SnowballThrowable), "LaunchSnowballLocal", new[] { typeof(Vector3), typeof(Vector3), typeof(float), typeof(bool), typeof(Color) }),
-            AccessTools.Method(typeof(GrowingSnowballThrowable), "LaunchSnowballLocal", new[] { typeof(Vector3), typeof(Vector3), typeof(float), typeof(bool), typeof(Color) }),
+            AccessTools.Method(typeof(SnowballThrowable), "PerformSnowballThrowAuthority"),
+            AccessTools.Method(typeof(GrowingSnowballThrowable), "PerformSnowballThrowAuthority"),
         };
 
-        public static void Prefix(SnowballThrowable __instance, Vector3 location, ref Vector3 velocity)
+        public static bool Prefix(SnowballThrowable __instance)
+        {
+            if (!enabled)
+                return true;
+
+            ProjectileEntry entry = GetAll()?.FirstOrDefault(e => e.ThrowableLeft == __instance || e.ThrowableRight == __instance);
+            if (entry == null)
+                return true;
+
+            bool leftHand = entry.ThrowableLeft == __instance;
+            if (leftHand ? leftTrigger > 0.5f : rightTrigger > 0.5f)
+                return true;
+
+            Transform head = References.HeadCollider.transform;
+            VRRig targetRig = Players.ActiveRigs
+                .Where(rig => rig != null && !rig.isLocal)
+                .OrderBy(rig => Vector3.Angle(head.forward, (rig.transform.position - head.position).normalized) + Vector3.Distance(head.position, rig.transform.position) * 0.1f)
+                .FirstOrDefault();
+
+            if (targetRig == null)
+                return true;
+
+            Vector3 position = __instance.transform.position;
+            Vector3 velocity = SlingshotLaunch.CalcMinSpeed(position, targetRig, 0.5f);
+            int size = __instance is GrowingSnowballThrowable growing ? growing.SizeLevel : -1;
+
+            Projectile.SendProjectile(entry, position, velocity, null, size, null, leftHand ? ThrowableHand.Left : ThrowableHand.Right, true);
+            __instance.SetSnowballActiveLocal(false);
+
+            return false;
+        }
+
+        public static void Debug()
         {
             if (!enabled)
                 return;
 
-            ProjectileEntry entry = GetAll()?.FirstOrDefault(e => e.ThrowableLeft == __instance || e.ThrowableRight == __instance);
-            bool leftHand = entry != null && entry.ThrowableLeft == __instance;
-            if (entry != null && (leftHand ? leftTrigger > 0.5f : rightTrigger > 0.5f))
+            ProjectileEntry entry = GetAll()?.FirstOrDefault(e => e.ThrowableLeft != null || e.ThrowableRight != null);
+            if (entry == null)
+                return;
+
+            bool leftHand = entry.ThrowableLeft != null;
+            if (leftHand ? leftTrigger > 0.5f : rightTrigger > 0.5f)
                 return;
 
             Transform head = References.HeadCollider.transform;
@@ -64,7 +99,7 @@ namespace iiMenu.Patches.Weapons
             if (targetRig == null)
                 return;
 
-            velocity = SlingshotLaunch.CalcMinSpeed(location, targetRig);
+            Visual.Visualize(PrimitiveType.Sphere, targetRig.headMesh.transform.position, Quaternion.identity, new Vector3(0.1f, 0.1f, 0.1f), Color.green, -91753, 0.1f);
         }
     }
 }

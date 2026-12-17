@@ -233,7 +233,7 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 NetPlayer owner = GetPlayerFromVRRig(gunTarget);
                 if (!Networking.IsMasterClient)
-                    Notifications.SendFormat("red", "ERROR", "You are not master client.");
+                    KillPaintbrawlPlayer(owner);
                 else
                     SetPaintbrawlHealth(owner, 0);
             });
@@ -350,55 +350,6 @@ namespace iiMenu.Modules.Categories.Gamemode
                 }
             }
         }
-
-        #region Projectile AimBots / UnGodMode
-
-        /// <summary>
-        /// Paintbrawl hard aimbot: teleports your slingshot projectile to the nearest enemy, through walls, anywhere.
-        /// </summary>
-        public static void HardAimbot()
-        {
-            foreach (SlingshotProjectile projectile in GetAllType<SlingshotProjectile>())
-            {
-                if (projectile == null)
-                    continue;
-
-                VRRig nearest = Players.ActiveRigs
-                    .Where(rig => !rig.isLocal && rig != null)
-                    .OrderBy(rig => Vector3.Distance(rig.transform.position, projectile.transform.position))
-                    .FirstOrDefault();
-
-                if (nearest != null)
-                {
-                    projectile.transform.position = nearest.headMesh.transform.position;
-                    projectile.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Paintbrawl soft aimbot: when your projectile gets within 2 meters of an enemy, teleports the ball to them.
-        /// </summary>
-        public static void SoftAimbot()
-        {
-            foreach (SlingshotProjectile projectile in GetAllType<SlingshotProjectile>())
-            {
-                if (projectile == null)
-                    continue;
-
-                VRRig nearest = Players.ActiveRigs
-                    .Where(rig => !rig.isLocal && rig != null)
-                    .OrderBy(rig => Vector3.Distance(rig.transform.position, projectile.transform.position))
-                    .FirstOrDefault();
-
-                if (nearest != null && Vector3.Distance(nearest.transform.position, projectile.transform.position) < 1.9f)
-                {
-                    projectile.transform.position = nearest.headMesh.transform.position;
-                    projectile.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
-                }
-            }
-        }
-
         /// <summary>
         /// Undoes god mode for everyone in paintbrawl.
         /// </summary>
@@ -410,7 +361,5 @@ namespace iiMenu.Modules.Categories.Gamemode
         }
 
         public static void UnGodModeSelf() => SetPaintbrawlHealth(Networking.LocalPlayer, 1);
-
-        #endregion
     }
 }

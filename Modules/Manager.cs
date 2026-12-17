@@ -1449,11 +1449,7 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Paintbrawl God Mode All", method = Master.PaintbrawlGodModeAll, isTogglable = false, toolTip = "Gives everyone god mode in paintbrawl." },
                 new Module { master = true, name = "Paintbrawl No God Mode Gun", method = Paintbrawl.UnGodModeGun, toolTip = "Undoes god mode for whoever your hand desires in paintbrawl."},
                 new Module { master = true, name = "Paintbrawl No All", method = Paintbrawl.UnGodModeAll, isTogglable = false, toolTip = "Undoes god mode for everyone in paintbrawl."},
-                new Module { master = true, name = "Paintbrawl No Self", method = Paintbrawl.UnGodModeSelf, isTogglable = false, toolTip = "Undoes god mode for yourself in paintbrawl."},
-                new Module { master = true, name = "Paintbrawl Hard Aimbot", method = Paintbrawl.HardAimbot, toolTip = "Shoot people through walls anywhere."},
-                new Module { master = true, name = "Paintbrawl Soft Aimbot", method = Paintbrawl.SoftAimbot, toolTip = "When the projectile gets near someone in a 2 meter radius, itll teleport the ball to the player and hit them."},
-                new Module { master = true, name = "Paintbrawl Hit Gun", method = Master.PaintbrawlHitGun, toolTip = "Reports a slingshot hit on whoever your hand desires in paintbrawl." },
-                new Module { master = true, name = "Paintbrawl Hit All", method = Master.PaintbrawlHitAll, isTogglable = false, toolTip = "Reports a slingshot hit on everyone else in paintbrawl." },
+                new Module { master = true, name = "Paintbrawl No Self", method = Paintbrawl.UnGodModeSelf, isTogglable = false, toolTip = "Undoes god mode for yourself in paintbrawl."}
             },
 
             ["Visual Mods"] = new[]
@@ -2668,7 +2664,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Fast Snowballs", displayName = "Fast Projectiles", method = Projectile.FastSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really fast when thrown."},
                 new Module { name = "Slow Snowballs", displayName = "Slow Projectiles", method = Projectile.SlowSnowballs, disableMethod = Projectile.FixSnowballs, toolTip = "Makes projectiles go really slow when thrown."},
-                new Module { name = "Snowball Aimbot", enableMethod =() => SnowballLaunch.enabled = true, disableMethod =() => SnowballLaunch.enabled = false, toolTip = "Redirects your snowballs to the closest nearby players when you throw them."},
+                new Module { name = "Snowball Aimbot", enableMethod =() => SnowballLaunch.enabled = true, method = SnowballLaunch.Debug, disableMethod =() => SnowballLaunch.enabled = false, toolTip = "Redirects your snowballs to the closest nearby players when you throw them."},
 
                 new Module { name = "Snowball Punch Mod", method = Projectile.SnowballPunchMod, toolTip = "Flings people when you punch them."},
                 new Module { name = "Snowball Boxing", method = Projectile.SnowballBoxing, toolTip = "Gives everyone the punch mod by using snowballs."},

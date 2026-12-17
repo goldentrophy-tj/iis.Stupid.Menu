@@ -2221,21 +2221,6 @@ namespace iiMenu.Modules.Categories
                 GameModes.SetPaintbrawlHealth(player.ActorNumber, 4);
         }
 
-        public static void PaintbrawlHitGun()
-        {
-            GunLibrary.Target(gunTarget =>
-            {
-                GameModes.ReportPaintbrawlHit(GetPlayerFromVRRig(gunTarget));
-                materialDelay = Time.time + 0.3f;
-            }, new GunLibrary.GunSettings { when = () => Time.time > materialDelay });
-        }
-
-        public static void PaintbrawlHitAll()
-        {
-            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
-                GameModes.ReportPaintbrawlHit(player);
-        }
-
         public static void TakeoverAllTerminals()
         {
             if (!Networking.IsMasterClient)
