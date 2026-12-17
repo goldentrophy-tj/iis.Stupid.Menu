@@ -1209,7 +1209,7 @@ namespace iiMenu.Modules.Categories
                     if (Time.time > pressButtonDelay)
                     {
                         pressButtonDelay = Time.time + 0.1f;
-                        References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
+                        References.MyRigView?.SendRPC("RPC_PlayHandTap", lockTarget.GetPlayer(), 67, false, 0.1f);
                         Security.RPCProtection();
                         Safety.MarkAntiReportTriggered(lockTarget.GetPlayer()?.UserId, lockTarget.GetPlayer()?.NickName);
                     }
