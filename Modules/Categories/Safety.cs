@@ -81,6 +81,7 @@ namespace iiMenu.Modules.Categories
         private static bool antiReportFlagsLoadFailed;
         private static readonly HashSet<string> antiReportFlagged = new HashSet<string>();
         private static readonly Dictionary<string, bool> antiReportHandNear = new Dictionary<string, bool>();
+        private static readonly Dictionary<string, float> antiReportLocalArmed = new Dictionary<string, float>();
         private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
         private static readonly Dictionary<VRRig, GameObject> antiReportTags = new Dictionary<VRRig, GameObject>();
 
@@ -431,21 +432,12 @@ namespace iiMenu.Modules.Categories
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        private static bool AnyHandNearButton(Vector3 position)
-        {
-            foreach (VRRig rig in Players.ActiveRigs)
-            {
-                if (rig == null)
-                    continue;
-
-                if (Vector3.Distance(rig.rightHandTransform.position, position) < antiReportNametagRange
-                    || Vector3.Distance(rig.leftHandTransform.position, position) < antiReportNametagRange
-                    || Vector3.Distance(rig.rightHand.syncPos, position) < antiReportNametagRange
-                    || Vector3.Distance(rig.leftHand.syncPos, position) < antiReportNametagRange)
-                    return true;
-            }
-            return false;
-        }
+        private static bool HandNearButton(VRRig rig, Vector3 position) =>
+            rig != null
+            && (Vector3.Distance(rig.rightHandTransform.position, position) < antiReportNametagRange
+                || Vector3.Distance(rig.leftHandTransform.position, position) < antiReportNametagRange
+                || Vector3.Distance(rig.rightHand.syncPos, position) < antiReportNametagRange
+                || Vector3.Distance(rig.leftHand.syncPos, position) < antiReportNametagRange);
 
         public static void AntiReportNametags()
         {
@@ -462,10 +454,16 @@ namespace iiMenu.Modules.Categories
                     antiReportNames[np.UserId] = CleanPlayerName(np.NickName);
                 }
 
-                // A hand was on their report button last frame and now they are gone: they dodged the report.
+                // A hand was on their report button last frame, or my hand was within the last 0.5s, and now
+                // they are gone: they dodged the report.
                 foreach (KeyValuePair<string, bool> state in antiReportHandNear.ToList())
                 {
-                    if (!state.Value || roomIds.Contains(state.Key))
+                    if (roomIds.Contains(state.Key))
+                        continue;
+
+                    bool armed = state.Value
+                        || (antiReportLocalArmed.TryGetValue(state.Key, out float until) && Time.time <= until);
+                    if (!armed)
                         continue;
 
                     FlagAntiReport(state.Key, antiReportNames.TryGetValue(state.Key, out string n) ? n : null);
@@ -473,6 +471,9 @@ namespace iiMenu.Modules.Categories
 
                 foreach (string stale in antiReportNames.Keys.Where(k => !roomIds.Contains(k)).ToList())
                     antiReportNames.Remove(stale);
+
+                foreach (string expired in antiReportLocalArmed.Where(a => Time.time > a.Value || !roomIds.Contains(a.Key)).Select(a => a.Key).ToList())
+                    antiReportLocalArmed.Remove(expired);
 
                 antiReportHandNear.Clear();
                 foreach (string id in roomIds)
@@ -484,8 +485,17 @@ namespace iiMenu.Modules.Categories
                     if (subjectId == null || !roomIds.Contains(subjectId) || line.reportButton == null)
                         continue;
 
-                    if (AnyHandNearButton(line.reportButton.transform.position))
+                    Vector3 button = line.reportButton.transform.position;
+                    foreach (VRRig rig in Players.ActiveRigs)
+                    {
+                        if (!HandNearButton(rig, button))
+                            continue;
+
                         antiReportHandNear[subjectId] = true;
+                        // Only my own hand opens the 0.5s grace window; other players' hands stay instant.
+                        if (rig.isLocal)
+                            antiReportLocalArmed[subjectId] = Time.time + 0.5f;
+                    }
                 }
             }
 
@@ -525,6 +535,7 @@ namespace iiMenu.Modules.Categories
                 UnityEngine.Object.Destroy(tag);
             antiReportTags.Clear();
             antiReportHandNear.Clear();
+            antiReportLocalArmed.Clear();
         }
 
         private static readonly Dictionary<string, float> antiReportTriggerPending = new Dictionary<string, float>();
