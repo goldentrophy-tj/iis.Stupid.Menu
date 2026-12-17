@@ -494,12 +494,16 @@ namespace iiMenu.Modules.Categories.Gamemode
 
         public static void TagAll()
         {
-            if (!Networking.InRoom) return;
-
             static void TurnOff()
             {
                 Manager.GetIndex("Tag All").SetEnabled(false);
                 ReloadMenu();
+            }
+
+            if (!Networking.InRoom)
+            {
+                TurnOff();
+                return;
             }
 
             if (ManagerRegistry.GorillaGameManager != null && ManagerRegistry.GorillaGameManager.GameType() == GameModeType.HuntDown)
