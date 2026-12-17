@@ -10,7 +10,7 @@
 	<a href="https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest"><img src="https://img.shields.io/badge/download-latest-brightgreen?style=for-the-badge"></a>
 	<a href="https://discord.gg/iidk2"><img src="https://img.shields.io/discord/1500168360787447909?label=discord&style=for-the-badge&color=blueviolet"></a>
 	<br>
-	[Main Site](https://iidk.online) - [Mirror](https://iidk.space)
+	<a href="https://iidk.online">Main Site</a> - <a href="https://iidk.space">Mirror</a>
 </p>
 
 ---

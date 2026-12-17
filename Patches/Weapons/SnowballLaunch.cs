@@ -76,6 +76,7 @@ namespace iiMenu.Patches.Weapons
             int size = __instance is GrowingSnowballThrowable growing ? growing.SizeLevel : -1;
 
             Projectile.SendProjectile(entry, position, velocity, null, size, null, leftHand ? ThrowableHand.Left : ThrowableHand.Right, true);
+            __instance.LaunchSnowballLocal(position, velocity, __instance.transform.lossyScale.x, false, Color.white);
             __instance.SetSnowballActiveLocal(false);
 
             return false;
