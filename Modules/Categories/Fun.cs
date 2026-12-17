@@ -1653,12 +1653,13 @@ namespace iiMenu.Modules.Categories
                 RoomSystem.SendMonkePointsRedeemed(50);
             }
         }
+        private static float lastTimeSparkles;
         public static void SparklyRig()
         {
             if (!Networking.InRoom) return;
-            if (rightTrigger > 0.5f && Time.time > lastTimeDingied)
+            if (Time.time > lastTimeSparkles)
             {
-                lastTimeDingied = Time.time + References.LocalRig.updateQuestCallLimit.GetDelay();
+                lastTimeSparkles = Time.time + References.LocalRig.updateQuestCallLimit.GetDelay();
                 References.LocalRig.SetQuestScore(References.LocalRig.currentQuestScore);
             }
         }
