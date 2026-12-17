@@ -80,7 +80,7 @@ namespace iiMenu.Modules.Categories
         private static bool antiReportFlagsLoaded;
         private static bool antiReportFlagsLoadFailed;
         private static readonly HashSet<string> antiReportFlagged = new HashSet<string>();
-        private const float antiReportLeaveWindow = 0.5f;
+        private const float antiReportLeaveWindow = 0.2f;
         private static readonly Dictionary<string, float> antiReportLastNear = new Dictionary<string, float>();
         private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
         private static readonly Dictionary<VRRig, GameObject> antiReportTags = new Dictionary<VRRig, GameObject>();
@@ -527,9 +527,6 @@ namespace iiMenu.Modules.Categories
             antiReportLastNear.Clear();
         }
 
-        private static readonly Dictionary<string, float> antiReportTriggerPending = new Dictionary<string, float>();
-        private static readonly Dictionary<string, string> antiReportTriggerNames = new Dictionary<string, string>();
-
         public static void FlagAntiReport(string userId, string displayName)
         {
             if (string.IsNullOrEmpty(userId))
@@ -541,13 +538,16 @@ namespace iiMenu.Modules.Categories
                 SaveAntiReportFlags();
         }
 
-        // A player the Trigger Anti Report mods just tapped: if they drop before the deadline, they had anti report.
+        private static readonly Dictionary<string, float> antiReportTriggerPending = new Dictionary<string, float>();
+        private static readonly Dictionary<string, string> antiReportTriggerNames = new Dictionary<string, string>();
+
+        // A player a Trigger Anti Report mod just reported: if they drop within 0.5s of the call, they had anti report.
         public static void MarkAntiReportTriggered(string userId, string displayName)
         {
-            if (string.IsNullOrEmpty(userId))
+            if (string.IsNullOrEmpty(userId) || userId == Networking.LocalPlayer?.UserId)
                 return;
 
-            antiReportTriggerPending[userId] = Time.time + 2f;
+            antiReportTriggerPending[userId] = Time.time + 0.2f;
             antiReportTriggerNames[userId] = displayName;
         }
 
@@ -556,10 +556,18 @@ namespace iiMenu.Modules.Categories
             if (antiReportTriggerPending.Count == 0)
                 return;
 
+            // If I am the one who left, everyone reads as gone. Drop the pending list instead of flagging them all.
+            if (!Networking.InRoom)
+            {
+                antiReportTriggerPending.Clear();
+                antiReportTriggerNames.Clear();
+                return;
+            }
+
             foreach (KeyValuePair<string, float> pending in antiReportTriggerPending.ToList())
             {
                 if (Time.time > pending.Value)
-                    // Deadline passed: they stayed (or the entry is stale), so never flag them.
+                    // Window passed: they stayed (or the entry is stale), so never flag them.
                     RemoveTriggerPending(pending.Key);
                 else if (GetPlayerFromID(pending.Key) == null)
                 {

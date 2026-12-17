@@ -1332,7 +1332,7 @@ namespace iiMenu.Modules.Categories
             }
             ViewSerialization.OverrideSerialization = null;
 
-            if (!plr.InRoom())
+            if (Networking.InRoom && !plr.InRoom())
                 Safety.FlagAntiReport(plr.UserId, plr.NickName);
 
             yield break;
@@ -1379,6 +1379,13 @@ namespace iiMenu.Modules.Categories
                 yield return null;
             }
             ViewSerialization.OverrideSerialization = null;
+
+            float watchEnd = Time.time + 1f;
+            while (Time.time < watchEnd)
+            {
+                Safety.ProcessAntiReportTriggered();
+                yield return null;
+            }
         }
 
         public static void TriggerAntiReportOnJoinHook() =>
