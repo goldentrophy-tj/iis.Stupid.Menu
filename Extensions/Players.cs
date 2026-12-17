@@ -55,6 +55,9 @@ namespace iiMenu.Extensions
         #endregion
 
         #region Player
+        public static NetPlayer GetNetPlayer(this Player self) =>
+            Players.PlayerToNetPlayer(self);
+
         public static VRRig VRRig(this Player self) =>
             Players.GetVRRigFromPlayer(self);
 
@@ -87,6 +90,9 @@ namespace iiMenu.Extensions
 
         public static Player NetPlayerToPlayer(NetPlayer p) =>
             p.GetPlayerRef();
+
+        public static NetPlayer PlayerToNetPlayer(Player p) =>
+            GetPlayerFromID(p.UserId);
 
         public static Player GetRandomPlayer(bool includeSelf = false)
         {
