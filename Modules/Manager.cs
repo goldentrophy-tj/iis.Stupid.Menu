@@ -1680,20 +1680,6 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Fun Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { master = true, name = "Slow Monsters", enableMethod = Fun.SlowMonsters, disableMethod = Fun.FixMonsters, toolTip = "Slows down the basement monsters." },
-                new Module { master = true, name = "Fast Monsters", enableMethod = Fun.FastMonsters, disableMethod = Fun.FixMonsters, toolTip = "Speeds up the basement monsters." },
-                new Module { master = true, name = $"Grab Monsters {Bracket("green", "G")}", method = Fun.GrabMonsters, toolTip = "Puts the basement monsters in your hand." },
-                new Module { master = true, name = "Monster Gun", method = Fun.MonsterGun, toolTip = "Moves the basement monsters to wherever your hand desires." },
-                new Module { master = true, name = "Spaz Monsters", method = Fun.SpazMonsters, toolTip = "Gives the basement monsters a seizure." },
-                new Module { master = true, name = "Orbit Monsters", method = Fun.OrbitMonsters, toolTip = "Orbits the basement monsters around you." },
-                new Module { master = true, name = "Destroy Monsters", method = Fun.DestroyMonsters, isTogglable = false, toolTip = "Sends the basement monsters to hell." },
-                new Module { master = true, name = "Monster Stack Gun", method = Fun.MonsterStackGun, toolTip = "Stacks the OG basement monsters at wherever your hand desires. Requires master client and the OG basement."},
-                new Module { master = true, name = "Monster Float Gun", method = Fun.MonsterFloatGun, toolTip = "Floats whoever your hand desires using the OG basement monsters. Requires master client and the OG basement."},
-                new Module { master = true, name = "Monster Orbit", method = Fun.OrbitMonsters, toolTip = "Orbits the OG basement monsters around you. Requires master client and the OG basement."},
-                new Module { master = true, name = "Monster Break Movement Gun", method = Fun.MonsterBreakMovementGun, toolTip = "Breaks the movement of whoever your hand desires using the OG basement monsters. The target must be inside the maze. Requires master client and the OG basement."},
-                new Module { master = true, name = "Drop Player Gun", method = Fun.DropPlayerGun, toolTip = "Instantly drops whoever your hand desires using the OG basement monsters. The target must be inside the maze. Requires master client and the OG basement."},
-                new Module { master = true, name = "Reset Monsters", method = Fun.ResetMonsters, isTogglable = false, toolTip = "Resets the OG basement monsters to their home positions. Requires master client and the OG basement."},
-
                 new Module { name = "Echolocation", enableMethod = Echolocation.Enable, method = Echolocation.Update, disableMethod = Echolocation.Disable, toolTip = "Turns your screen black like a bat. Players are highlighted, and the world around sounds or movement lights up for a moment.", settings = "Change Echolocation Mode"},
 
                 new Module { name = "Force Friend", enableMethod =() => Friending.forceFriendEnabled = true, method = Friending.ForceFriend, disableMethod =() => Friending.forceFriendEnabled = false, toolTip = "Instantly friends anyone standing at the friend machine with you, without them pressing the button."},
@@ -2430,6 +2416,23 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Become Beach Ball", method = Balls.BecomeBeachBall, disableMethod = Rig.EnableRig, toolTip = "Turns you into the beach ball." },
                 new Module { master = true, name = "Freeze Beach Ball", method = Balls.FreezeBeachBall, disableMethod = Balls.UnfreezeBeachBall, toolTip = "Freezes the beach ball's position and velocity." },
                 new Module { master = true, name = "Destroy Beach Ball", method = Balls.DestroyBeachBall, isTogglable = false, toolTip = "Sends the beach ball to hell." },
+
+
+                new Module { master = true, name = "Slow Monsters", enableMethod = Fun.SlowMonsters, disableMethod = Fun.FixMonsters, toolTip = "Slows down the basement monsters." },
+                new Module { master = true, name = "Fast Monsters", enableMethod = Fun.FastMonsters, disableMethod = Fun.FixMonsters, toolTip = "Speeds up the basement monsters." },
+                new Module { master = true, name = $"Grab Monsters {Bracket("green", "G")}", method = Fun.GrabMonsters, toolTip = "Puts the basement monsters in your hand." },
+                new Module { master = true, name = "Monster Gun", method = Fun.MonsterGun, toolTip = "Moves the basement monsters to wherever your hand desires." },
+                new Module { master = true, name = "Spaz Monsters", method = Fun.SpazMonsters, toolTip = "Gives the basement monsters a seizure." },
+                new Module { master = true, name = "Orbit Monsters", method = Fun.OrbitMonsters, toolTip = "Orbits the basement monsters around you." },
+                new Module { master = true, name = "Destroy Monsters", method = Fun.DestroyMonsters, isTogglable = false, toolTip = "Sends the basement monsters to hell." },
+                new Module { master = true, name = "Monster Stack Gun", method = Fun.MonsterStackGun, toolTip = "Stacks the OG basement monsters at wherever your hand desires. Requires master client and the OG basement."},
+                new Module { master = true, name = "Monster Float Gun", method = Fun.MonsterFloatGun, toolTip = "Floats whoever your hand desires using the OG basement monsters. Requires master client and the OG basement."},
+                new Module { master = true, name = "Monster Orbit", method = Fun.OrbitMonsters, toolTip = "Orbits the OG basement monsters around you. Requires master client and the OG basement."},
+                new Module { master = true, name = "Monster Break Movement Gun", method = Fun.MonsterBreakMovementGun, toolTip = "Breaks the movement of whoever your hand desires using the OG basement monsters. The target must be inside the maze. Requires master client and the OG basement."},
+                new Module { master = true, name = "Drop Player Gun", method = Fun.DropPlayerGun, toolTip = "Instantly drops whoever your hand desires using the OG basement monsters. The target must be inside the maze. Requires master client and the OG basement."},
+                new Module { master = true, name = "Reset Monsters", method = Fun.ResetMonsters, isTogglable = false, toolTip = "Resets the OG basement monsters to their home positions. Requires master client and the OG basement."},
+
+
                 new Module { name = "ID Card Gun", method = IDCard.IDCardGun, toolTip = "Moves the ID card to wherever your hand desires." },
                 new Module { name = $"Grab ID Card {Bracket("green", "G")}", method = IDCard.GrabIDCard, toolTip = "Forces the ID card into your hand when holding <color=green>grip</color>." },
                 new Module { name = "Orbit ID Card", method = IDCard.OrbitIDCard, toolTip = "Orbits the ID card around you." },
