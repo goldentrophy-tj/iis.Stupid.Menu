@@ -1277,12 +1277,12 @@ namespace iiMenu.Modules.Categories
             if (Time.time > pressButtonDelay)
             {
                 pressButtonDelay = Time.time + 0.1f;
-                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, 67, false, 0.1f);
                 Security.RPCProtection();
             }
         }
 
-        private static IEnumerator AntiReportCoroutine(NetPlayer plr) 
+        private static IEnumerator AntiReportCoroutine(NetPlayer plr)
         {
             var endWaitTime = Time.time + 0.5f;
             yield return new WaitUntil(() => Time.time > endWaitTime || plr.VRRig().Active());
@@ -1651,6 +1651,15 @@ namespace iiMenu.Modules.Categories
             {
                 lastTimeDingied = Time.time + References.LocalRig.fxSettings.GetDelay(10);
                 RoomSystem.SendMonkePointsRedeemed(50);
+            }
+        }
+        public static void SparklyRig()
+        {
+            if (!Networking.InRoom) return;
+            if (rightTrigger > 0.5f && Time.time > lastTimeDingied)
+            {
+                lastTimeDingied = Time.time + References.LocalRig.updateQuestCallLimit.GetDelay();
+                References.LocalRig.SetQuestScore(References.LocalRig.currentQuestScore);
             }
         }
         public static void MaxQuestScore()

@@ -19,8 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using GorillaTagScripts.Subscription;
 using Photon.Pun;
 using iiMenu.Core;
+using iiMenu.Extensions;
 using iiMenu.Libraries.Entities;
 using iiMenu.Modules.Classes;
 using UnityEngine;
@@ -56,6 +58,28 @@ namespace iiMenu.Modules.Categories.Regional
                 Security.RPCProtection();
             }
         }
+        public static void StoreFreeCosmeticEffectSpam() =>
+            FreeCosmeticEffectSpam("City_Pretty/CosmeticsRoomAnchor/nicegorillastore_prefab/nicegorillastore_Layout_2_prefab/Dept_StoreEntrance/FreeCosmeticKiosk");
+
+        public static void CityFreeCosmeticEffectSpam() =>
+            FreeCosmeticEffectSpam("City_Pretty/12_11_VIM_Week/Claim Area/FreeCosmeticKiosk");
+
+        private static void FreeCosmeticEffectSpam(string path)
+        {
+            if (!Networking.InRoom || References.LocalRig == null)
+                return;
+
+            if (!References.LocalRig.fxSettings.CanCallNow(13))
+                return;
+
+            FreeCosmeticKiosk kiosk = GetObject(path)?.GetComponent<FreeCosmeticKiosk>();
+            if (kiosk == null)
+                return;
+
+            kiosk.TriggerCelebration(Networking.LocalPlayer);
+            Security.RPCProtection();
+        }
+
         public static void BasementDoorSpam()
         {
             if (!Networking.InRoom) return;

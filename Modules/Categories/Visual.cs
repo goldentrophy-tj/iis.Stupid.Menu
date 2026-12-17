@@ -715,6 +715,8 @@ namespace iiMenu.Modules.Categories
 
         private static readonly Dictionary<VRRig, GameObject> targetFPSNameTags = new Dictionary<VRRig, GameObject>();
 
+        private static readonly Dictionary<VRRig, GameObject> questScoreNametags = new Dictionary<VRRig, GameObject>();
+
         private static readonly Dictionary<VRRig, GameObject> idNameTags = new Dictionary<VRRig, GameObject>();
 
         private static readonly Dictionary<VRRig, GameObject> platformTags = new Dictionary<VRRig, GameObject>();
@@ -2866,6 +2868,42 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(nametag.Value);
 
             fpsNametags.Clear();
+        }
+        public static void QuestScoreTags()
+        {
+            PruneRigObjects(questScoreNametags);
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                try
+                {
+                    if (!vrrig.isLocal || selfNameTag)
+                    {
+                        if (!questScoreNametags.ContainsKey(vrrig))
+                        {
+                            questScoreNametags.Add(vrrig, CreateNameTag("iiMenu_QuestScoretag"));
+                        }
+
+                        GameObject nameTag = questScoreNametags[vrrig];
+                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+
+                        if (NameTagOptimize())
+                        {
+                            tmp.SafeSetText($"Quest Score: {vrrig.currentQuestScore}");
+                            StyleNameTag(tmp, vrrig);
+                        }
+                        PlaceNameTag(nameTag, tmp, vrrig);
+                    }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+        public static void DisableQuestScoreTags()
+        {
+            foreach (KeyValuePair<VRRig, GameObject> nametag in questScoreNametags)
+                Object.Destroy(nametag.Value);
+
+            questScoreNametags.Clear();
         }
         public static void TargetFPSTags()
         {

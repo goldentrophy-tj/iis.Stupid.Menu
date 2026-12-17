@@ -1560,6 +1560,7 @@ namespace iiMenu.Modules
                 new Module { name = "Velocity Name Tags", method = Visual.VelocityTags, disableMethod = Visual.DisableVelocityTags, toolTip = "Gives players name tags above their heads that show their velocity."},
                 new Module { name = "FPS Name Tags", method = Visual.FPSTags, disableMethod = Visual.DisableFPSTags, toolTip = "Gives players name tags above their heads that show their FPS."},
                 new Module { name = "Target FPS Name Tags", method = Visual.TargetFPSTags, disableMethod = Visual.DisableTargetFPSTags, toolTip = "Gives players name tags above their heads that show their maximum FPS."},
+                new Module { name = "Quest Score Name Tags", method = Visual.QuestScoreTags, disableMethod = Visual.DisableQuestScoreTags, toolTip = "Gives players name tags above their heads that show their quest score."},
                 new Module { name = "ID Name Tags", method = Visual.IDTags, disableMethod = Visual.DisableIDTags, toolTip = "Gives players name tags above their heads that show their ID."},
                 new Module { name = "Shiny Rock Nametags", method = Visual.ShinyRockTags, disableMethod = Visual.DisableShinyRockTags, toolTip = "Gives players name tags above their heads that show how many shiny rocks their cosmetics are worth."},
                 new Module { name = "Platform Name Tags", method = Visual.PlatformTags, disableMethod = Visual.DisablePlatformTags, toolTip = "Gives players name tags above their heads that show what platform they're playing on.", legal = true},
@@ -1800,6 +1801,7 @@ namespace iiMenu.Modules
                 new Module { name = "Rainbow Bracelet", method = Fun.RainbowBracelet, disableMethod = Fun.RemoveRainbowBracelet, toolTip = "Gives you a rainbow party bracelet."},
 
                 new Module { name = $"Quest Noises {Bracket("green", "T")}", method = Fun.QuestNoises, toolTip = "Makes noises at the quest machine in city when holding <color=green>trigger</color>."},
+                new Module { name = $"Sparkly Rig", method = Fun.SparklyRig, toolTip = "Makes your rig sparkle."},
                 new Module { name = "Max Quest Score", method = Fun.MaxQuestScore, toolTip = "Gives you the maximum quest score in the game (99999)."},
                 new Module { name = "Custom Quest Score", method = Fun.CustomQuestScore, toolTip = "Gives you a custom quest score. You can change this in the settings.", settings = "Change Custom Quest Score"},
 
@@ -2176,6 +2178,9 @@ namespace iiMenu.Modules
                 new Module { name = "Spawn Bracelet", method =() => Fun.SetBracelet(true), isTogglable = false, toolTip = "Gives you the friendship bracelet."},
                 new Module { name = "Remove Bracelet", method =() => Fun.SetBracelet(false), isTogglable = false, toolTip = "Removes the friendship bracelet."},
                 new Module { name = "Spam Bracelet", method = Fun.SpamBracelet, toolTip = "Toggles the friendship bracelet on and off constantly."},
+
+                new Module { name = "Store Free Cosmetic Effect Spam", method = City.StoreFreeCosmeticEffectSpam, toolTip = "Spams the free cosmetic claim effect at the city department store kiosk."},
+                new Module { name = "City Free Cosmetic Effect Spam", method = City.CityFreeCosmeticEffectSpam, toolTip = "Spams the free cosmetic claim effect at the city VIM Week claim kiosk."},
             },
 
 

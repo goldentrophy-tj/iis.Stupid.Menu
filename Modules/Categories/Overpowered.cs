@@ -463,9 +463,24 @@ namespace iiMenu.Modules.Categories
                 new LagMethod("186", 186, new object[] { float.NaN })
             };
 
-            public static LagMethod Current => lagTypeIndex == 1 ? Methods[1] : Methods[0];
+            private static float _lastMissingWarn;
 
-            public static void Run(object target) => Current.Run(target);
+            public static LagMethod Current => Methods == null || Methods.Length == 0 ? null : Methods[lagTypeIndex >= 0 && lagTypeIndex < Methods.Length ? lagTypeIndex : 0];
+
+            public static void Run(object target)
+            {
+                LagMethod method = Current;
+                if (method == null)
+                {
+                    if (Time.time > _lastMissingWarn)
+                    {
+                        _lastMissingWarn = Time.time + 1f;
+                        Notifications.SendFormat("red", "ERROR", "There is no current lag method.");
+                    }
+                    return;
+                }
+                method.Run(target);
+            }
         }
 
 
