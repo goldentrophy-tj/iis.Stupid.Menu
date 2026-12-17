@@ -2716,8 +2716,8 @@ namespace iiMenu.Modules.Categories
                     tag = CreateNameTag("iiMenu_FortniteNameTag");
                     fortniteNameTags.Add(rig, tag);
                     TextMeshPro text = tag.GetComponent<TextMeshPro>();
-                    text.font = LiberationSans != null ? LiberationSans : TMP_Settings.defaultFontAsset;
-                    text.fontStyle = FontStyles.Bold;
+                    text.SafeSetFont(activeFont);
+                    text.SafeSetFontStyle(activeFontStyle);
                     text.fontSize = 3.6f;
                     text.color = Color.white;
                     text.textWrappingMode = TextWrappingModes.NoWrap;

@@ -515,6 +515,8 @@ namespace iiMenu.Modules.Categories
                 TMPro.TextMeshPro tmp = tag.GetOrAddComponent<TMPro.TextMeshPro>();
                 tmp.SafeSetText("Anti Report");
                 tmp.color = new Color(0.65f, 0.3f, 1f);
+                tmp.SafeSetFontStyle(Frontend.Resources.Fonts.activeFontStyle);
+                tmp.SafeSetFont(Frontend.Resources.Fonts.activeFont);
                 Visual.PlaceNameTag(tag, tmp, rig);
             }
         }
