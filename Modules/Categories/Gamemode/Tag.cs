@@ -520,9 +520,7 @@ namespace iiMenu.Modules.Categories.Gamemode
             {
                 if (instantTag)
                 {
-                    InstantTagAll();
-                    Notifications.SendFormat("green", "SUCCESS", "Everyone is tagged!");
-                    TurnOff();
+                    InstantTagAll(() => { TurnOff(); Notifications.SendFormat("green", "SUCCESS", "Everyone is tagged!"); });
                     return;
                 }
 
@@ -691,7 +689,8 @@ namespace iiMenu.Modules.Categories.Gamemode
             });
         }
 
-        public static void InstantTagAll()
+        private static Coroutine iTagAll;
+        public static void InstantTagAll(Action successAction)
         {
             if (!References.LocalRig.IsTagged())
             {
@@ -699,34 +698,47 @@ namespace iiMenu.Modules.Categories.Gamemode
                 return;
             }
 
-            Coroutines.instance.StartCoroutine(InstantTagAllCoroutine());
+            iTagAll ??= Coroutines.instance.StartCoroutine(InstantTagAllCoroutine(successAction));
         }
 
-        private static IEnumerator InstantTagAllCoroutine()
+        private static IEnumerator InstantTagAllCoroutine(Action successAction)
         {
-            Vector3 archiveRigPosition = References.LocalRig.transform.position;
+            if (!Players.ActiveRigs.Any(vrrig => vrrig != null && !vrrig.IsTagged()))
+            {
+                iTagAll = null;
+                successAction();
+                yield break;
+            }
 
             foreach (VRRig vrrig in Players.ActiveRigs.ToArray())
             {
                 if (vrrig == null || vrrig.IsTagged() || !References.LocalRig.IsTagged())
                     continue;
 
+                Vector3 archiveRigPosition = References.LocalRig.transform.position;
                 References.LocalRig.transform.position = vrrig.transform.position;
                 References.LocalRig.justTeleportedSendsRemaining = 3;
                 SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
+                References.LocalRig.transform.position = archiveRigPosition;
 
-                // Wait for the master to receive the teleported position before reporting.
                 yield return null;
                 yield return null;
 
                 if (vrrig != null && ValidateTag(vrrig))
                     GameMode.ReportTag(GetPlayerFromVRRig(vrrig));
-            }
 
-            References.LocalRig.transform.position = archiveRigPosition;
+                RPCProtection();
+            }
 
             SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { PhotonNetwork.MasterClient.ActorNumber } });
             RPCProtection();
+
+            yield return new WaitForSeconds(0.2f + (PhotonNetwork.MasterClient.GetNetPlayer().VRRig().GetPing()/1000f));
+
+            iTagAll = null;
+
+            if (Players.ActiveRigs.Any(vrrig => vrrig != null && !vrrig.IsTagged()))
+                successAction();
         }
 
         public static void HuntTagAll()
