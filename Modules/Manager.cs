@@ -2854,8 +2854,8 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Spaz Room Time", method = Overpowered.SpazRoomTime, disableMethod = Overpowered.StopSpazRoomTime, toolTip = "Changes the time of day for everyone in the room to a random one every 0.1 seconds. Requires master client.", subscription = true },
                 new Module { master = true, name = "Reset Room Time", method =() => Overpowered.SetRoomTimeOfDay(-1), isTogglable = false, toolTip = "Returns the time of day to normal for everyone in the room. Requires master client.", subscription = true },
 
-                new Module { master = true, name = "Critters Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
-                new Module { master = true, name = "Critters Crash All", method = Overpowered.CrashLobby, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
+                new Module { master = true, name = "Critters Crash Gun", method = Overpowered.CritterCrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
+                new Module { master = true, name = "Critters Crash All", method = Overpowered.CritterCrashLobby, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
                 new Module { name = "Critters Freeze Master", method = Overpowered.CrittersFreeze, isTogglable = false, toolTip = "Repeatedly crashes whoever owns the critters guard until nobody is left. Works without master client." },
 
                 new Module { name = "Projectile Lag Gun", method = Projectile.ProjectileLagGun, toolTip = "Lags whoever your hand desires using the balloon animal projectiles."},
@@ -2925,12 +2925,12 @@ namespace iiMenu.Modules
                 new Module { name = "Leaderboard Lag", method = Overpowered.LeaderboardLag, disableMethod = Overpowered.DisableLeaderboardLag, toolTip = "Turns the Report button red and lags them until clicked again." },
                 new Module { name = "Anti Report Lag", method = Overpowered.AntiReportLag, toolTip = "Lags whoever tries to report you." },
 
-                new Module { name = "Steam Voice Lag Gun", method = Overpowered.SteamVoiceLagGun, toolTip = "Lags whoever your hand desires using the voice stream. Steam/PC/Rift only." },
-                new Module { name = "Steam Voice Lag All", method = Overpowered.SteamVoiceLagAll, toolTip = "Lags every Steam/PC/Rift player in the room using the voice stream." },
-                new Module { name = "Steam Voice Lag On Touch", method = Overpowered.SteamVoiceLagOnTouch, toolTip = "Lags whoever touches you using the voice stream. Steam/PC/Rift only." },
-
-                
-
+                new Module { master = true, name = "Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
+                new Module { master = true, name = "Crash All", method = Overpowered.CrashAll, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
+                new Module { master = true, name = "Crash Aura", method = Overpowered.CrashAura, toolTip = "Crashes nearby players using critter ownership. Requires master client." },
+                new Module { master = true, name = "Crash On Touch", method = Overpowered.CrashOnTouch, toolTip = "Crashes whoever you touch using critter ownership. Requires master client." },
+                new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
+                new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
                 
                 new Module { name = "Server Mute All", method = VoiceControl.ServerMuteAll, toolTip = "Mutes everyone in the server."},
                 new Module { name = "Lock Room", method =() => Overpowered.SetRoomStatus(false), isTogglable = false, toolTip = "Locks the room so no one else can join."},
