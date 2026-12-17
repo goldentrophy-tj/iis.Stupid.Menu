@@ -233,8 +233,8 @@ namespace iiMenu.Libraries.Networking
                 }
 
                 int[] NetworkedActors = GetAllNetworkActorNumbers();
-                int[] RigTargets = RigNetworking && !VRRig.LocalRig.enabled ? GetRigTargetActorNumbers() : NetworkedActors;
-                if (RigTargets.Length > 0 && RigNetworking && !VRRig.LocalRig.enabled && Time.time > updateRigDelay)
+                int[] RigTargets = RigNetworking && !References.LocalRig.enabled ? GetRigTargetActorNumbers() : NetworkedActors;
+                if (RigTargets.Length > 0 && RigNetworking && !References.LocalRig.enabled && Time.time > updateRigDelay)
                 {
                     updateRigDelay = Time.time + 0.2f;
 
@@ -263,7 +263,7 @@ namespace iiMenu.Libraries.Networking
                             if (pingObject == null)
                                 pingObject = new GameObject("ii_PingLine");
 
-                            Color targetColor = VRRig.LocalRig.playerColor;
+                            Color targetColor = References.LocalRig.playerColor;
                             targetColor.a = 0.15f;
 
                             LineRenderer pingLine = pingObject.GetOrAddComponent<LineRenderer>();
@@ -961,7 +961,7 @@ namespace iiMenu.Libraries.Networking
             {
                 command = "message",
                 target = uid,
-                color = ColorToHex(VRRig.LocalRig.playerColor),
+                color = ColorToHex(References.LocalRig.playerColor),
                 message,
             }));
 
@@ -1478,7 +1478,7 @@ namespace iiMenu.Libraries.Networking
             {
                 name = $"Message{friendTarget}",
                 displayName = "Message",
-                method = () => PromptText("What would you like to send?", () => { SendFriendMessage(friendTarget, keyboardInput); UpdateFriendMessage(friendTarget, $"        {Strings.Bracket($"#{ColorToHex(VRRig.LocalRig.playerColor)}", PhotonNetwork.NickName.ToUpper())} {keyboardInput}"); ShowChatMessages(friendTarget); ReloadMenu(); }, null, "Done", "Cancel"),
+                method = () => PromptText("What would you like to send?", () => { SendFriendMessage(friendTarget, keyboardInput); UpdateFriendMessage(friendTarget, $"        {Strings.Bracket($"#{ColorToHex(References.LocalRig.playerColor)}", PhotonNetwork.NickName.ToUpper())} {keyboardInput}"); ShowChatMessages(friendTarget); ReloadMenu(); }, null, "Done", "Cancel"),
                 isTogglable = false,
                 toolTip = $"Sends a message to {friend.currentName}.",
                 legal = true
