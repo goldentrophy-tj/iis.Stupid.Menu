@@ -20,6 +20,7 @@
  */
 
 using HarmonyLib;
+using iiMenu.Core;
 using iiMenu.Modules;
 using Photon.Pun;
 using System.Collections.Generic;
@@ -52,7 +53,7 @@ namespace iiMenu.Patches.Netcode
             if (!SmoothRig.Active || SmoothRig.Tick % (SmoothRig.RigRate / SmoothRig.BaseRate) == 0)
                 return true;
 
-            VRRig rig = VRRig.LocalRig;
+            VRRig rig = References.LocalRig;
             if (rig != null && rig.netView != null && rig.netView.GetView == view)
                 return true;
 

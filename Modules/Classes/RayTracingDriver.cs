@@ -1133,7 +1133,7 @@ namespace iiMenu.Modules.Classes
 
         private void ScanRigs()
         {
-            VRRig local = VRRig.LocalRig;
+            VRRig local = References.LocalRig;
             VRRig[] found = FindObjectsByType<VRRig>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
             HashSet<VRRig> foundSet = new HashSet<VRRig>(found);

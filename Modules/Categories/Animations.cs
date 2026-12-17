@@ -277,15 +277,15 @@ namespace iiMenu.Modules.Categories
 
             if (playing != null && (playing.clip != null || playing.file != null))
                 Movement.FortniteEmotes.StopCustom();
-            else if (VRRig.LocalRig != null)
-                VRRig.LocalRig.enabled = true;
+            else if (References.LocalRig != null)
+                References.LocalRig.enabled = true;
 
             playing = null;
         }
 
         private static void Run(string key)
         {
-            if (GorillaTagger.Instance == null || VRRig.LocalRig == null)
+            if (GorillaTagger.Instance == null || References.LocalRig == null)
                 return;
 
             if (requested == key && active != key)
@@ -351,7 +351,7 @@ namespace iiMenu.Modules.Categories
                 return true;
             }
 
-            VRRig rig = VRRig.LocalRig;
+            VRRig rig = References.LocalRig;
             Transform body = GorillaTagger.Instance.bodyCollider.transform;
             anchorOffset = rig.transform.position - body.position;
             anchorRotation = Quaternion.Euler(0f, rig.transform.eulerAngles.y, 0f);
@@ -384,7 +384,7 @@ namespace iiMenu.Modules.Categories
             float t = position - index;
             Frame a = recording.frames[index], b = recording.frames[index + 1];
 
-            VRRig rig = VRRig.LocalRig;
+            VRRig rig = References.LocalRig;
             Vector3 origin = GorillaTagger.Instance.bodyCollider.transform.position + anchorOffset;
 
             rig.enabled = false;
@@ -455,7 +455,7 @@ namespace iiMenu.Modules.Categories
 
         public static void Record()
         {
-            VRRig rig = VRRig.LocalRig;
+            VRRig rig = References.LocalRig;
             if (rig == null || active != null)
                 return;
 

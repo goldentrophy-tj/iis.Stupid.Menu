@@ -5875,14 +5875,14 @@ namespace iiMenu.Modules.Categories
             {
                 try
                 {
-                    VRRig.LocalRig.transform.Find("rig/head/gorillaface").gameObject.layer = LayerMask.NameToLayer("Default");
-                    foreach (GameObject cosmetic in VRRig.LocalRig.cosmetics)
+                    References.LocalRig.transform.Find("rig/head/gorillaface").gameObject.layer = LayerMask.NameToLayer("Default");
+                    foreach (GameObject cosmetic in References.LocalRig.cosmetics)
                     {
-                        if (!cosmetic.activeSelf || cosmetic.transform.parent != VRRig.LocalRig.mainCamera.transform.Find("HeadCosmetics"))
+                        if (!cosmetic.activeSelf || cosmetic.transform.parent != References.LocalRig.mainCamera.transform.Find("HeadCosmetics"))
                             continue;
 
                         portedCosmetics.Add(cosmetic);
-                        cosmetic.transform.SetParent(VRRig.LocalRig.headMesh.transform, false);
+                        cosmetic.transform.SetParent(References.LocalRig.headMesh.transform, false);
                         cosmetic.transform.localPosition += new Vector3(0f, 0.1333f, 0.1f);
                     }
                 }
@@ -5893,11 +5893,11 @@ namespace iiMenu.Modules.Categories
             {
                 try
                 {
-                    VRRig.LocalRig.transform.Find("rig/head/gorillaface").gameObject.layer = LayerMask.NameToLayer("MirrorOnly");
+                    References.LocalRig.transform.Find("rig/head/gorillaface").gameObject.layer = LayerMask.NameToLayer("MirrorOnly");
                     foreach (GameObject cosmetic in portedCosmetics)
                     {
                         if (cosmetic == null) continue;
-                        cosmetic.transform.SetParent(VRRig.LocalRig.mainCamera.transform.Find("HeadCosmetics"), false);
+                        cosmetic.transform.SetParent(References.LocalRig.mainCamera.transform.Find("HeadCosmetics"), false);
                         cosmetic.transform.localPosition -= new Vector3(0f, 0.1333f, 0.1f);
                     }
                 }
@@ -5908,7 +5908,7 @@ namespace iiMenu.Modules.Categories
 
             private static void CurlFingers(Fingers fingers)
             {
-                VRRig rig = VRRig.LocalRig;
+                VRRig rig = References.LocalRig;
                 if (fingers == Fingers.None) return;
 
                 if (fingers == Fingers.RightMiddle || fingers == Fingers.BothMiddle || fingers == Fingers.AllFour)
@@ -5934,7 +5934,7 @@ namespace iiMenu.Modules.Categories
 
             private static bool StartEmote(Emote emote)
             {
-                VRRig rig = VRRig.LocalRig;
+                VRRig rig = References.LocalRig;
                 bool alreadyEmoting = kyle != null;
 
                 if (alreadyEmoting)
@@ -6042,7 +6042,7 @@ namespace iiMenu.Modules.Categories
 
             private static Animator SpawnRig()
             {
-                if (GTPlayer.Instance == null || VRRig.LocalRig == null)
+                if (GTPlayer.Instance == null || References.LocalRig == null)
                     return null;
 
                 if (!IsDownloaded || !LoadBundle())
@@ -6065,7 +6065,7 @@ namespace iiMenu.Modules.Categories
                     return null;
                 }
 
-                VRRig rig = VRRig.LocalRig;
+                VRRig rig = References.LocalRig;
                 rig.enabled = false;
                 DisableCosmetics();
                 sessionTraversal = true;
@@ -6155,9 +6155,9 @@ namespace iiMenu.Modules.Categories
 
                 AudioOut.Stop();
 
-                if (VRRig.LocalRig != null)
+                if (References.LocalRig != null)
                 {
-                    VRRig.LocalRig.enabled = true;
+                    References.LocalRig.enabled = true;
                     EnableCosmetics();
                 }
 
@@ -6175,7 +6175,7 @@ namespace iiMenu.Modules.Categories
 
             private static void FollowEmote()
             {
-                VRRig rig = VRRig.LocalRig;
+                VRRig rig = References.LocalRig;
                 rig.enabled = false;
 
                 Transform spine = kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2");
@@ -6226,7 +6226,7 @@ namespace iiMenu.Modules.Categories
 
             private static void Run(int index)
             {
-                if (GTPlayer.Instance == null || VRRig.LocalRig == null || !EnsureDownloaded(index) || !LoadBundle())
+                if (GTPlayer.Instance == null || References.LocalRig == null || !EnsureDownloaded(index) || !LoadBundle())
                     return;
 
                 if (requested == index && active != index)
