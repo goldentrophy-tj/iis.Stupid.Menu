@@ -50,7 +50,11 @@ namespace iiMenu.Patches.Weapons
             if (!enabled)
                 return true;
 
-            ProjectileEntry entry = GetAll()?.FirstOrDefault(e => e.ThrowableLeft == __instance || e.ThrowableRight == __instance);
+            ProjectileEntry entry = GetAll()?.FirstOrDefault(e =>
+            {
+                e.Resolve();
+                return e.ThrowableLeft == __instance || e.ThrowableRight == __instance;
+            });
             if (entry == null)
                 return true;
 
@@ -82,7 +86,11 @@ namespace iiMenu.Patches.Weapons
             if (!enabled)
                 return;
 
-            ProjectileEntry entry = GetAll()?.FirstOrDefault(e => e.ThrowableLeft != null || e.ThrowableRight != null);
+            ProjectileEntry entry = GetAll()?.FirstOrDefault(e =>
+            {
+                e.Resolve();
+                return e.ThrowableLeft != null || e.ThrowableRight != null;
+            });
             if (entry == null)
                 return;
 

@@ -4940,10 +4940,10 @@ public class UpdateButtonText : MonoBehaviour
             targetButtonText = targetButtonText.Replace(" <color=grey>[</color><color=green>", $" <color=grey>[</color><color={inputTextColor}>");
 
         if (button.master)
-            targetButtonText += $" {Bracket(iiMenu.Core.Networking.IsMasterClient ? "green" : "red", "Master")}";
+            targetButtonText += $" {Bracket(iiMenu.Core.Networking.IsMasterClient ? inputTextColor : "red", "Master")}";
 
         if (button.subscription)
-            targetButtonText += $" {Bracket(GorillaTagScripts.SubscriptionManager.IsLocalSubscribed() ? "green" : "yellow", "VIM")}";
+            targetButtonText += $" {Bracket(GorillaTagScripts.SubscriptionManager.IsLocalSubscribed() ? inputTextColor : "yellow", "VIM")}";
 
         if (button.clientSided)
             targetButtonText += $" {Bracket("#00FFFF", "CS")}";
