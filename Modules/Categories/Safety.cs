@@ -31,6 +31,7 @@ using iiMenu.Patches.Safety.AntiCheat;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice.Unity;
+using Valve.Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -73,6 +74,15 @@ namespace iiMenu.Modules.Categories
         public static bool smartAntiReport;
         public static int buttonClickTime;
         public static string buttonClickPlayer;
+
+        private const float antiReportNametagRange = 0.5f;
+        private static readonly string AntiReportFlagsPath = $"{PluginInfo.BaseDirectory}/AntiReportFlags.json";
+        private static bool antiReportFlagsLoaded;
+        private static bool antiReportFlagsLoadFailed;
+        private static readonly HashSet<string> antiReportFlagged = new HashSet<string>();
+        private static readonly Dictionary<string, bool> antiReportHandNear = new Dictionary<string, bool>();
+        private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
+        private static readonly Dictionary<VRRig, GameObject> antiReportTags = new Dictionary<VRRig, GameObject>();
 
         public static bool antiMute;
 
@@ -383,6 +393,188 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        public static void LoadAntiReportFlags()
+        {
+            if (antiReportFlagsLoaded)
+                return;
+
+            try
+            {
+                if (File.Exists(AntiReportFlagsPath))
+                    foreach (string id in JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(AntiReportFlagsPath)) ?? new List<string>())
+                        antiReportFlagged.Add(id);
+
+                // Only now is the in-memory set a superset of the file, so saving cannot drop saved IDs.
+                antiReportFlagsLoaded = true;
+                antiReportFlagsLoadFailed = false;
+            }
+            catch (Exception swallowed)
+            {
+                antiReportFlagsLoadFailed = true;
+                Logs.Debug(swallowed);
+            }
+        }
+
+        private static void SaveAntiReportFlags()
+        {
+            LoadAntiReportFlags();
+
+            // Never overwrite a file we have not read cleanly, or a read error would wipe the saved list.
+            if (!antiReportFlagsLoaded || antiReportFlagsLoadFailed)
+                return;
+
+            try
+            {
+                Directory.CreateDirectory(PluginInfo.BaseDirectory);
+                File.WriteAllText(AntiReportFlagsPath, JsonConvert.SerializeObject(antiReportFlagged.ToList(), Formatting.Indented));
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        private static bool AnyHandNearButton(Vector3 position)
+        {
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null)
+                    continue;
+
+                if (Vector3.Distance(rig.rightHandTransform.position, position) < antiReportNametagRange
+                    || Vector3.Distance(rig.leftHandTransform.position, position) < antiReportNametagRange
+                    || Vector3.Distance(rig.rightHand.syncPos, position) < antiReportNametagRange
+                    || Vector3.Distance(rig.leftHand.syncPos, position) < antiReportNametagRange)
+                    return true;
+            }
+            return false;
+        }
+
+        public static void AntiReportNametags()
+        {
+            LoadAntiReportFlags();
+
+            if (Networking.InRoom)
+            {
+                HashSet<string> roomIds = new HashSet<string>();
+                foreach (var np in ManagerRegistry.NetworkSystem.AllNetPlayers)
+                {
+                    if (np?.UserId == null)
+                        continue;
+                    roomIds.Add(np.UserId);
+                    antiReportNames[np.UserId] = CleanPlayerName(np.NickName);
+                }
+
+                // A hand was on their report button last frame and now they are gone: they dodged the report.
+                foreach (KeyValuePair<string, bool> state in antiReportHandNear.ToList())
+                {
+                    if (!state.Value || roomIds.Contains(state.Key))
+                        continue;
+
+                    FlagAntiReport(state.Key, antiReportNames.TryGetValue(state.Key, out string n) ? n : null);
+                }
+
+                foreach (string stale in antiReportNames.Keys.Where(k => !roomIds.Contains(k)).ToList())
+                    antiReportNames.Remove(stale);
+
+                antiReportHandNear.Clear();
+                foreach (string id in roomIds)
+                    antiReportHandNear[id] = false;
+
+                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                {
+                    string subjectId = line.linePlayer?.UserId;
+                    if (subjectId == null || !roomIds.Contains(subjectId) || line.reportButton == null)
+                        continue;
+
+                    if (AnyHandNearButton(line.reportButton.transform.position))
+                        antiReportHandNear[subjectId] = true;
+                }
+            }
+
+            Visual.PruneRigObjects(antiReportTags);
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null)
+                    continue;
+
+                var player = GetPlayerFromVRRig(rig);
+                bool flagged = player?.UserId != null && antiReportFlagged.Contains(player.UserId);
+
+                if (!flagged)
+                {
+                    if (antiReportTags.TryGetValue(rig, out GameObject old))
+                    {
+                        UnityEngine.Object.Destroy(old);
+                        antiReportTags.Remove(rig);
+                    }
+                    continue;
+                }
+
+                if (!antiReportTags.ContainsKey(rig))
+                    antiReportTags.Add(rig, Visual.CreateNameTag("iiMenu_AntiReportTag"));
+
+                GameObject tag = antiReportTags[rig];
+                TMPro.TextMeshPro tmp = tag.GetOrAddComponent<TMPro.TextMeshPro>();
+                tmp.SafeSetText("Anti Report");
+                tmp.color = new Color(0.65f, 0.3f, 1f);
+                Visual.PlaceNameTag(tag, tmp, rig);
+            }
+        }
+
+        public static void DisableAntiReportNametags()
+        {
+            foreach (GameObject tag in antiReportTags.Values)
+                UnityEngine.Object.Destroy(tag);
+            antiReportTags.Clear();
+            antiReportHandNear.Clear();
+        }
+
+        private static readonly Dictionary<string, float> antiReportTriggerPending = new Dictionary<string, float>();
+        private static readonly Dictionary<string, string> antiReportTriggerNames = new Dictionary<string, string>();
+
+        public static void FlagAntiReport(string userId, string displayName)
+        {
+            if (string.IsNullOrEmpty(userId))
+                return;
+
+            LoadAntiReportFlags();
+            Notifications.SendFormat("purple", "ANTI-REPORT", $"{(string.IsNullOrEmpty(displayName) ? "A player" : displayName)} had anti report on, they have been disconnected.", 5000);
+            if (antiReportFlagged.Add(userId))
+                SaveAntiReportFlags();
+        }
+
+        // A player the Trigger Anti Report mods just tapped: if they drop before the deadline, they had anti report.
+        public static void MarkAntiReportTriggered(string userId, string displayName)
+        {
+            if (string.IsNullOrEmpty(userId))
+                return;
+
+            antiReportTriggerPending[userId] = Time.time + 2f;
+            antiReportTriggerNames[userId] = displayName;
+        }
+
+        public static void ProcessAntiReportTriggered()
+        {
+            if (antiReportTriggerPending.Count == 0)
+                return;
+
+            foreach (KeyValuePair<string, float> pending in antiReportTriggerPending.ToList())
+            {
+                if (Time.time > pending.Value)
+                    // Deadline passed: they stayed (or the entry is stale), so never flag them.
+                    RemoveTriggerPending(pending.Key);
+                else if (GetPlayerFromID(pending.Key) == null)
+                {
+                    FlagAntiReport(pending.Key, antiReportTriggerNames.TryGetValue(pending.Key, out string name) ? name : null);
+                    RemoveTriggerPending(pending.Key);
+                }
+            }
+        }
+
+        private static void RemoveTriggerPending(string userId)
+        {
+            antiReportTriggerPending.Remove(userId);
+            antiReportTriggerNames.Remove(userId);
+        }
+
         private static bool OverlappingButton(VRRig vrrig, Vector3 position) =>
             new[] {
                 vrrig.rightHandTransform.position,
@@ -581,7 +773,7 @@ namespace iiMenu.Modules.Categories
 
                 if (!(Time.time > antiReportDelay)) return;
                 antiReportDelay = Time.time + 1f;
-                Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, you have been disconnected.");
+                Notifications.SendFormat("purple", "ANTI-REPORT", GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, you have been disconnected.");
             });
         }
 
@@ -594,7 +786,7 @@ namespace iiMenu.Modules.Categories
                 Security.RPCProtection();
 
                 antiReportDelay = Time.time + 1f;
-                Notifications.SendFormat("purple", "ANTI-REPORT", "" + GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, you have been disconnected and will be reconnected shortly.");
+                Notifications.SendFormat("purple", "ANTI-REPORT", GetPlayerFromVRRig(vrrig).NickName + " attempted to report you, you have been disconnected and will be reconnected shortly.");
             });
         }
 

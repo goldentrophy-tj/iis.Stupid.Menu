@@ -19,7 +19,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using HarmonyLib;
 using ExitGames.Client.Photon;
 using GorillaExtensions;
 using GorillaGameModes;
@@ -27,10 +26,7 @@ using GorillaLocomotion.Gameplay;
 using GorillaLocomotion.Swimming;
 using GorillaNetworking;
 using GorillaTagScripts;
-using Photon.Pun;
-using Photon.Realtime;
-using Photon.Voice;
-using Photon.Voice.Unity;
+using HarmonyLib;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -44,6 +40,10 @@ using iiMenu.Modules.Classes;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Rigs;
 using iiMenu.Patches.Voice;
+using Photon.Pun;
+using Photon.Realtime;
+using Photon.Voice;
+using Photon.Voice.Unity;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -1189,6 +1189,8 @@ namespace iiMenu.Modules.Categories
             {
                 RaycastHit Ray = GunData.Ray;
 
+                Safety.ProcessAntiReportTriggered();
+
                 if (gunLocked && lockTarget != null)
                 {
                     References.LocalRig.enabled = false;
@@ -1209,6 +1211,7 @@ namespace iiMenu.Modules.Categories
                         pressButtonDelay = Time.time + 0.1f;
                         References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
                         Security.RPCProtection();
+                        Safety.MarkAntiReportTriggered(lockTarget.GetPlayer()?.UserId, lockTarget.GetPlayer()?.NickName);
                     }
                 }
 
@@ -1236,25 +1239,146 @@ namespace iiMenu.Modules.Categories
 
         public static void TriggerAntiReportAll()
         {
-            References.LocalRig.enabled = false;
+            Safety.ProcessAntiReportTriggered();
 
-            try
+            ViewSerialization.OverrideSerialization = () =>
             {
-                Player triggerAntiReportTarget = GetRandomPlayer(false);
-                foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where NetPlayerToPlayer(line.linePlayer) == triggerAntiReportTarget && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                MassSerialize(true, new[] { References.LocalRig.GetPhotonView() });
+
+                Vector3 archivePos = References.LocalRig.transform.position;
+                Vector3 archivePosLeft = References.LocalRig.leftHand.rigTarget.position;
+                Vector3 archivePosRight = References.LocalRig.rightHand.rigTarget.position;
+                foreach (NetPlayer Player in ManagerRegistry.NetworkSystem.PlayerListOthers)
                 {
-                    References.LocalRig.transform.position = report.transform.position;
-                    References.LocalRig.leftHand.rigTarget.transform.position = report.transform.position;
-                    References.LocalRig.rightHand.rigTarget.transform.position = report.transform.position;
+                    try
+                    {
+                        foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where line.linePlayer == Player && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                        {
+                            References.LocalRig.justTeleportedSendsRemaining = 3;
+                            References.LocalRig.transform.position = report.transform.position;
+                            References.LocalRig.leftHand.rigTarget.transform.position = report.transform.position;
+                            References.LocalRig.rightHand.rigTarget.transform.position = report.transform.position;
+                        }
+                    }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
+                    SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { Player.ActorNumber } });
+                    Safety.MarkAntiReportTriggered(Player.UserId, Player.NickName);
                 }
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+                Core.Security.RPCProtection();
+
+                References.LocalRig.transform.position = archivePos;
+                References.LocalRig.leftHand.rigTarget.position = archivePosLeft;
+                References.LocalRig.rightHand.rigTarget.position = archivePosRight;
+
+                return false;
+            };
 
             if (Time.time > pressButtonDelay)
             {
                 pressButtonDelay = Time.time + 0.1f;
                 References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 67, false, 0.1f);
                 Security.RPCProtection();
+            }
+        }
+
+        private static IEnumerator AntiReportCoroutine(NetPlayer plr) 
+        {
+            var endWaitTime = Time.time + 0.5f;
+            yield return new WaitUntil(() => Time.time > endWaitTime || plr.VRRig().Active());
+
+            ViewSerialization.OverrideSerialization = () =>
+            {
+                MassSerialize(true, new PhotonView[] { References.LocalRig.GetPhotonView() });
+                SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = PhotonNetwork.PlayerList.Where(plar => plar.ActorNumber != plr.ActorNumber).Select(plar => plar.ActorNumber).ToArray() });
+
+                Vector3 archivePos = References.LocalRig.transform.position;
+                Vector3 archivePosLeft = References.LocalRig.leftHand.rigTarget.position;
+                Vector3 archivePosRight = References.LocalRig.rightHand.rigTarget.position;
+
+                try
+                {
+                    foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where line.linePlayer == plr && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                    {
+                        References.LocalRig.justTeleportedSendsRemaining = 3;
+                        References.LocalRig.transform.position = report.transform.position;
+                        References.LocalRig.leftHand.rigTarget.transform.position = report.transform.position;
+                        References.LocalRig.rightHand.rigTarget.transform.position = report.transform.position;
+                    }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+                SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { plr.ActorNumber } });
+
+                Core.Security.RPCProtection();
+
+                References.LocalRig.transform.position = archivePos;
+                References.LocalRig.leftHand.rigTarget.position = archivePosLeft;
+                References.LocalRig.rightHand.rigTarget.position = archivePosRight;
+
+                return true;
+            };
+
+            var endTime = Time.time + 0.5f;
+
+            while (Time.time < endTime || !plr.InRoom())
+            {
+                yield return null;
+                if (Time.time > pressButtonDelay)
+                {
+                    pressButtonDelay = Time.time + 0.1f;
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", plr, 67, false, 0.1f);
+                    Security.RPCProtection();
+                }
+            }
+            ViewSerialization.OverrideSerialization = null;
+
+            if (!plr.InRoom())
+                Safety.FlagAntiReport(plr.UserId, plr.NickName);
+
+            yield break;
+        }
+        private static void TriggerAntiReportJoinHook(NetPlayer plr) =>
+            Coroutines.instance.StartCoroutine(AntiReportCoroutine(plr));
+
+        public static void TriggerAntiReportOnJoin(bool enable)
+        {
+            if (enable)
+            {
+                ManagerRegistry.NetworkSystem.OnPlayerJoined += TriggerAntiReportJoinHook;
+            }
+            else
+            {
+                ManagerRegistry.NetworkSystem.OnPlayerJoined -= TriggerAntiReportJoinHook;
+                ViewSerialization.OverrideSerialization = null;
+            }
+        }
+
+        
+
+        private static IEnumerator TriggerAntiReportAllCoroutine()
+        {
+            var endWaitTime = Time.time + 0.5f;
+            yield return new WaitUntil(() => Time.time > endWaitTime || PhotonNetwork.MasterClient.VRRig().Active());
+
+            TriggerAntiReportAll();
+            yield return new WaitForSeconds(0.5f);
+            ViewSerialization.OverrideSerialization = null;
+            Safety.ProcessAntiReportTriggered();
+        }
+
+        public static void TriggerAntiReportOnJoinHook() =>
+            Coroutines.instance.StartCoroutine(TriggerAntiReportAllCoroutine());
+
+        public static void TriggerAntiReportOnRoomJoin(bool enable)
+        {
+            if (enable)
+            {
+                ManagerRegistry.NetworkSystem.OnJoinedRoomEvent += TriggerAntiReportOnJoinHook;
+            }
+            else
+            {
+                ManagerRegistry.NetworkSystem.OnJoinedRoomEvent -= TriggerAntiReportOnJoinHook;
+                ViewSerialization.OverrideSerialization = null;
             }
         }
 

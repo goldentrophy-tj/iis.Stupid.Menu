@@ -842,6 +842,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
                 new Module { name = "Report Counter", enableMethod = Safety.EnableReportCounter, method = Safety.ReportCounter, disableMethod = Safety.DisableReportCounter, toolTip = "Changes the REPORT text on each scoreboard line to show how many different people have reported them this room, like REPORT (x8)."},
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
+                new Module { name = "Anti Report Nametags", method = Safety.AntiReportNametags, disableMethod = Safety.DisableAntiReportNametags, toolTip = "Watches who disconnects while a hand is near their report button, flags them as having anti report, saves them to a file, and shows a purple Anti Report nametag above anyone flagged before."},
 
                 new Module { name = "Anti Guardian Fling", enableMethod =() => AntiGuardianFling.enabled = true, disableMethod =() => AntiGuardianFling.enabled = false, toolTip = "Prevents guardians from grabbing and flinging you."},
                 new Module { name = $"Anti Deep Check {Bracket("green", "Overlay")}", method = Safety.ToggleAntiDeepCheckMenu, toolTip = "Hides the menu file from deep checks."},
@@ -1779,7 +1780,9 @@ namespace iiMenu.Modules
                 new Module { name = "Report All", method = Fun.ReportAll, isTogglable = false, toolTip = "Reports everyone in the room for cheating."},
 
                 new Module { name = "Trigger Anti Report Gun", method = Fun.TriggerAntiReportGun, toolTip = "Triggers whoever your hand desires' anti report if enabled."},
-                new Module { name = "Trigger Anti Report All", method = Fun.TriggerAntiReportAll, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Triggers everyone in the room's anti report if enabled."},
+                new Module { name = "Trigger Anti Report All", method = Fun.TriggerAntiReportAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Triggers everyone in the room's anti report if enabled."},
+                new Module { name = "Trigger Anti Report on Join", enableMethod =() => Fun.TriggerAntiReportOnJoin(true), disableMethod =() => Fun.TriggerAntiReportOnJoin(false), toolTip = "Triggers players' anti report if enabled when they join your room."},
+                new Module { name = "Trigger Anti Report All on Room Join", enableMethod =() => Fun.TriggerAntiReportOnRoomJoin(true), disableMethod =() => Fun.TriggerAntiReportOnRoomJoin(false), toolTip = "Triggers everyone in the room's anti report if enabled."},
                 new Module { name = "Bypass Anti Report", method = Fun.BypassAntiReport, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Bypasses anti report mods when reporting players."},
 
                 new Module { name = "Break Mod Checkers", enableMethod = Fun.BreakModCheckers, disableMethod = Safety.BypassModCheckers, toolTip = "Tells players using mod checkers that you have every mod possible."},
@@ -5193,10 +5196,10 @@ new ButtonInfo { name = "Slow Lucy", method =() => Fun.SlowLucy(), toolTip = "Ma
 new ButtonInfo { name = "Anti Lucy", enableMethod =() => LucyRise.enabled = true, disableMethod =() => LucyRise.enabled = false, toolTip = "Prevents lucy from moving you."},
 new ButtonInfo { name = "Disable Lucy",  enableMethod =() => LucyChaser.enabled = true, disableMethod =() => LucyChaser.enabled = false, toolTip = "Prevents lucy from spawning."},
 new ButtonInfo { name = "Anti Lurker", enableMethod =() => LurkerStates.enabled = true, method = Safety.AntiLurker, disableMethod =() => LurkerStates.enabled = false, toolTip = "Prevents the lurker ghost from possessing you."},
-new ButtonInfo { name = "Kick on Grab", postMethod =() => Overpowered.TowardsPositionOnGrab(new Vector3(-71.33718f, 101.4977f, -93.09029f)), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Kicks the player when they grab you." },
-new ButtonInfo { name = "Crash on Grab", postMethod =() => Overpowered.DirectionOnGrab(new Vector3(10000, 10000, 10000)), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Crashes the player when they grab you." },
-new ButtonInfo { name = "Destroy on Grab", postMethod =() => Overpowered.DirectionOnGrab(new Vector3(1f, -1f, 1f)), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Destroys the player when they grab you." },
-new ButtonInfo { name = "Obliterate on Grab", postMethod =() => Overpowered.DirectionOnGrab(Vector3.up), disableMethod =() => VRRig.LocalRig.enabled = true, toolTip = "Obliterates the player when they grab you." },
+new ButtonInfo { name = "Kick on Grab", postMethod =() => Overpowered.TowardsPositionOnGrab(new Vector3(-71.33718f, 101.4977f, -93.09029f)), disableMethod =() => References.LocalRig.enabled = true, toolTip = "Kicks the player when they grab you." },
+new ButtonInfo { name = "Crash on Grab", postMethod =() => Overpowered.DirectionOnGrab(new Vector3(10000, 10000, 10000)), disableMethod =() => References.LocalRig.enabled = true, toolTip = "Crashes the player when they grab you." },
+new ButtonInfo { name = "Destroy on Grab", postMethod =() => Overpowered.DirectionOnGrab(new Vector3(1f, -1f, 1f)), disableMethod =() => References.LocalRig.enabled = true, toolTip = "Destroys the player when they grab you." },
+new ButtonInfo { name = "Obliterate on Grab", postMethod =() => Overpowered.DirectionOnGrab(Vector3.up), disableMethod =() => References.LocalRig.enabled = true, toolTip = "Obliterates the player when they grab you." },
 new ButtonInfo { name = "Towards Point on Grab Gun", postMethod = Overpowered.TowardsPointOnGrab, disableMethod = Overpowered.DisableTowardsPointOnGrab, toolTip = "Sends the player to your target position when they grab you." },
  */
 
