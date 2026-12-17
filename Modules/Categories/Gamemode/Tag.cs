@@ -518,18 +518,19 @@ namespace iiMenu.Modules.Categories.Gamemode
             }
             else
             {
+                if (!References.LocalRig.IsTagged())
+                {
+                    Notifications.SendFormat("red", "ERROR", "You must be tagged.");
+                    TurnOff();
+                    return;
+                }
+
                 if (instantTag)
                 {
                     InstantTagAll(() => { TurnOff(); Notifications.SendFormat("green", "SUCCESS", "Everyone is tagged!"); });
                     return;
                 }
 
-                if (!References.LocalRig.IsTagged())
-                {
-                    Notifications.SendFormat("red", "ERROR", "You must be tagged.");
-                    TurnOff();
-                }
-                else
                 {
                     bool isInfectedPlayers = Players.ActiveRigs.Any(vrrig => !vrrig.IsTagged());
                     if (isInfectedPlayers)
