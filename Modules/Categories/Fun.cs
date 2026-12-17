@@ -1320,7 +1320,7 @@ namespace iiMenu.Modules.Categories
 
             var endTime = Time.time + 0.5f;
 
-            while (Time.time < endTime || !plr.InRoom())
+            while (Time.time < endTime || plr.InRoom())
             {
                 yield return null;
                 if (Time.time > pressButtonDelay)
@@ -1337,8 +1337,13 @@ namespace iiMenu.Modules.Categories
 
             yield break;
         }
-        private static void TriggerAntiReportJoinHook(NetPlayer plr) =>
+        private static void TriggerAntiReportJoinHook(NetPlayer plr)
+        {
+            if (plr == null || plr.UserId == Networking.LocalPlayer?.UserId)
+                return;
+
             Coroutines.instance.StartCoroutine(AntiReportCoroutine(plr));
+        }
 
         public static void TriggerAntiReportOnJoin(bool enable)
         {
@@ -1361,9 +1366,19 @@ namespace iiMenu.Modules.Categories
             yield return new WaitUntil(() => Time.time > endWaitTime || PhotonNetwork.MasterClient.VRRig().Active());
 
             TriggerAntiReportAll();
-            yield return new WaitForSeconds(0.5f);
+            var endTime = Time.time + 0.5f;
+            while (Time.time < endTime)
+            {
+                Safety.ProcessAntiReportTriggered();
+                if (Time.time > pressButtonDelay)
+                {
+                    pressButtonDelay = Time.time + 0.1f;
+                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, 67, false, 0.1f);
+                    Security.RPCProtection();
+                }
+                yield return null;
+            }
             ViewSerialization.OverrideSerialization = null;
-            Safety.ProcessAntiReportTriggered();
         }
 
         public static void TriggerAntiReportOnJoinHook() =>
