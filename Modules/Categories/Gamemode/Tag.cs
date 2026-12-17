@@ -302,7 +302,7 @@ namespace iiMenu.Modules.Categories.Gamemode
         }
 
         public static bool ValidateTag(VRRig Rig) =>
-            Vector3.Distance(ServerSyncPos, Rig.transform.position) < 6f;
+            Vector3.Distance(ServerPos, Rig.transform.position) < 6f;
 
         public static void TagGun()
         {

@@ -22,10 +22,23 @@
 using HarmonyLib;
 using Photon.Pun;
 using iiMenu.Core;
+using iiMenu.Libraries.Networking;
 using System;
 
 namespace iiMenu.Patches.Netcode
 {
+    // Update ServerSyncPos after the rig is written, so manual SendSerialize calls update it too.
+    [HarmonyPatch(typeof(PhotonNetwork), nameof(PhotonNetwork.OnSerializeWrite))]
+    public class SerializeWritePosSync
+    {
+        public static void Postfix(PhotonView view)
+        {
+            VRRig rig = References.LocalRig;
+            if (rig != null && rig.netView != null && rig.netView.GetView == view)
+                Serialization.OnSerialize();
+        }
+    }
+
     [HarmonyPatch(typeof(PhotonNetwork), nameof(PhotonNetwork.RunViewUpdate))]
     public class ViewSerialization
     {

@@ -213,7 +213,6 @@ namespace iiMenu.Libraries.Networking
         [RunOnLaunch(LaunchPriority.Serialization)]
         public static void Initialize()
         {
-            ViewSerialization.OnSerialize += OnSerialize;
             RigSerialization.OnPlayerSerialize += OnPlayerSerialize;
         }
     }
