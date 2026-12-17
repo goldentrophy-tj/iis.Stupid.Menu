@@ -80,8 +80,8 @@ namespace iiMenu.Modules.Categories
         private static bool antiReportFlagsLoaded;
         private static bool antiReportFlagsLoadFailed;
         private static readonly HashSet<string> antiReportFlagged = new HashSet<string>();
-        private static readonly Dictionary<string, bool> antiReportHandNear = new Dictionary<string, bool>();
-        private static readonly Dictionary<string, float> antiReportLocalArmed = new Dictionary<string, float>();
+        private const float antiReportLeaveWindow = 0.5f;
+        private static readonly Dictionary<string, float> antiReportLastNear = new Dictionary<string, float>();
         private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
         private static readonly Dictionary<VRRig, GameObject> antiReportTags = new Dictionary<VRRig, GameObject>();
 
@@ -454,30 +454,21 @@ namespace iiMenu.Modules.Categories
                     antiReportNames[np.UserId] = CleanPlayerName(np.NickName);
                 }
 
-                // A hand was on their report button last frame, or my hand was within the last 0.5s, and now
-                // they are gone: they dodged the report.
-                foreach (KeyValuePair<string, bool> state in antiReportHandNear.ToList())
+                // Flag someone who left within the window after a hand was last near their report button.
+                foreach (KeyValuePair<string, float> near in antiReportLastNear.ToList())
                 {
-                    if (roomIds.Contains(state.Key))
+                    if (roomIds.Contains(near.Key))
                         continue;
 
-                    bool armed = state.Value
-                        || (antiReportLocalArmed.TryGetValue(state.Key, out float until) && Time.time <= until);
-                    if (!armed)
-                        continue;
+                    if (Time.time - near.Value <= antiReportLeaveWindow)
+                        FlagAntiReport(near.Key, antiReportNames.TryGetValue(near.Key, out string n) ? n : null);
 
-                    FlagAntiReport(state.Key, antiReportNames.TryGetValue(state.Key, out string n) ? n : null);
+                    // They left, so stop tracking them either way.
+                    antiReportLastNear.Remove(near.Key);
                 }
 
                 foreach (string stale in antiReportNames.Keys.Where(k => !roomIds.Contains(k)).ToList())
                     antiReportNames.Remove(stale);
-
-                foreach (string expired in antiReportLocalArmed.Where(a => Time.time > a.Value || !roomIds.Contains(a.Key)).Select(a => a.Key).ToList())
-                    antiReportLocalArmed.Remove(expired);
-
-                antiReportHandNear.Clear();
-                foreach (string id in roomIds)
-                    antiReportHandNear[id] = false;
 
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
                 {
@@ -491,10 +482,9 @@ namespace iiMenu.Modules.Categories
                         if (!HandNearButton(rig, button))
                             continue;
 
-                        antiReportHandNear[subjectId] = true;
-                        // Only my own hand opens the 0.5s grace window; other players' hands stay instant.
-                        if (rig.isLocal)
-                            antiReportLocalArmed[subjectId] = Time.time + 0.5f;
+                        // Record the latest moment any hand was near, so a stale touch expires after the window.
+                        antiReportLastNear[subjectId] = Time.time;
+                        break;
                     }
                 }
             }
@@ -534,8 +524,7 @@ namespace iiMenu.Modules.Categories
             foreach (GameObject tag in antiReportTags.Values)
                 UnityEngine.Object.Destroy(tag);
             antiReportTags.Clear();
-            antiReportHandNear.Clear();
-            antiReportLocalArmed.Clear();
+            antiReportLastNear.Clear();
         }
 
         private static readonly Dictionary<string, float> antiReportTriggerPending = new Dictionary<string, float>();
