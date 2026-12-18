@@ -6217,12 +6217,15 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in toRemove)
                 breadcrumbs.Remove(rig);
 
+            if (References.LocalRig == null)
+                return;
+
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
 
             foreach (var rig in Players.ActiveRigs)
             {
-                if (!(!rig.isLocal))
+                if (rig == null || rig.head == null || !(!rig.isLocal))
                     continue;
 
                 if (!breadcrumbs.TryGetValue(rig, out TrailRenderer trail))

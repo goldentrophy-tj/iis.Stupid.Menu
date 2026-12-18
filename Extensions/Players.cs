@@ -454,7 +454,7 @@ namespace iiMenu.Extensions
             rig.netView;
 
         public static PhotonView GetPhotonView(this VRRig rig) =>
-            rig.netView.GetView;
+            rig?.netView?.GetView;
 
         public static ProjectileWeapon GetSlingshot(this VRRig rig) =>
             rig.projectileWeapon;

@@ -1141,6 +1141,9 @@ namespace iiMenu.Modules.Categories
         public static void CopyMovementPlayer(NetPlayer player, bool fingers = true)
         {
             VRRig targetRig = GetVRRigFromPlayer(player);
+            if (targetRig == null || References.LocalRig == null)
+                return;
+
             References.LocalRig.enabled = false;
 
             References.LocalRig.transform.position = targetRig.syncPos;

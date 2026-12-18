@@ -2669,6 +2669,9 @@ namespace iiMenu.Modules.Categories
 
         public static void NameCycle(string[] names)
         {
+            if (names == null || names.Length == 0)
+                return;
+
             if (Time.time > nameCycleDelay)
             {
                 nameCycleIndex++;
@@ -2706,7 +2709,9 @@ namespace iiMenu.Modules.Categories
                 return;
             }
             if (string.IsNullOrEmpty(name))
-                name = PhotonNetwork.LocalPlayer.NickName;
+                name = PhotonNetwork.LocalPlayer?.NickName;
+            if (string.IsNullOrEmpty(name))
+                return;
             int length = Mathf.Clamp((int)Mathf.PingPong(Time.time / 0.25f, name.Length) + 1, 1, name.Length);
 
             ChangeName(name[..length]);

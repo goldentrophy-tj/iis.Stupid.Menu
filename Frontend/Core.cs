@@ -82,7 +82,7 @@ namespace iiMenu.Frontend
                     switch (Controllers.GetLeftControllerType())
                     {
                         case Controllers.ControllerType.ValveIndex:
-                            leftGrab = References.InputPoller.leftControllerGripFloat > 0.75f;
+                            leftGrab = References.InputPoller?.leftControllerGripFloat > 0.75f;
                             break;
                         case Controllers.ControllerType.VIVE:
                             leftPrimary = leftJoystickClick;
@@ -92,7 +92,7 @@ namespace iiMenu.Frontend
                     switch (Controllers.GetRightControllerType())
                     {
                         case Controllers.ControllerType.ValveIndex:
-                            rightGrab = References.InputPoller.rightControllerGripFloat > 0.75f;
+                            rightGrab = References.InputPoller?.rightControllerGripFloat > 0.75f;
                             break;
                         case Controllers.ControllerType.VIVE:
                             rightPrimary = rightJoystickClick;

@@ -1672,6 +1672,9 @@ namespace iiMenu.Modules.Categories
         {
             foreach (SnowballMaker Maker in new[] { SnowballMaker.leftHandInstance, SnowballMaker.rightHandInstance })
             {
+                if (Maker?.snowballs == null)
+                    continue;
+
                 foreach (SnowballThrowable Throwable in Maker.snowballs)
                 {
                     Throwable.linSpeedMultiplier = 10f;
