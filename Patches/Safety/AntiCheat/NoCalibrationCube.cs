@@ -25,10 +25,11 @@ using static iiMenu.Patches.PatchHandler;
 
 namespace iiMenu.Patches.Safety.AntiCheat
 {
-    // CalibrationCube scans every loaded assembly from Start (via OnCollisionExit(null)) and leaves
-    // GorillaComputer.includeUpdatedServerSynchTest flagged when it sees an unexpected one. Patched on
-    // awake so the scan never runs, while Awake/RecalibrateSize stay intact so height calibration
-    // still works.
+    // CalibrationCube scans every loaded assembly inside OnCollisionExit and leaves
+    // GorillaComputer.includeUpdatedServerSynchTest flagged when it sees an unexpected one. Start just
+    // calls OnCollisionExit(null), so prefixing both kills the scan while Awake/RecalibrateSize stay
+    // intact. OnCollisionEnter/OnTriggerEnter/OnTriggerExit are empty in-game, so they are left unpatched:
+    // Harmony fails to patch those tiny bodies and that failure was taking the whole class down.
     [SecurityPatch]
     [PatchOnAwake]
     [HarmonyPatch(typeof(CalibrationCube))]
@@ -47,21 +48,6 @@ namespace iiMenu.Patches.Safety.AntiCheat
                 GorillaComputer.instance.includeUpdatedServerSynchTest = 0;
             return false;
         }
-
-        [HarmonyPatch(nameof(CalibrationCube.OnCollisionEnter))]
-        [HarmonyPrefix]
-        private static bool OnCollisionEnterPrefix() =>
-            false;
-
-        [HarmonyPatch(nameof(CalibrationCube.OnTriggerEnter))]
-        [HarmonyPrefix]
-        private static bool OnTriggerEnterPrefix() =>
-            false;
-
-        [HarmonyPatch(nameof(CalibrationCube.OnTriggerExit))]
-        [HarmonyPrefix]
-        private static bool OnTriggerExitPrefix() =>
-            false;
     }
 
     // Belt and suspenders: force the flag clean at the moment the request is built, in case the
