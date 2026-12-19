@@ -68,7 +68,6 @@ namespace iiMenu.Frontend
             lastRenderButtons = null;
             builtSignature = null;
 
-            bool showTokenDecor = CurrentPrompt?.Message == TokenPromptMessage;
             if (clickGUI)
             {
                 menu = dropdownMenu ? Libraries.Interface.DropdownMenu.CreateMenuObject() : xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
@@ -79,15 +78,6 @@ namespace iiMenu.Frontend
                     Modules.Categories.Settings.InitializeClickGUI();
 
                 RecenterMenu();
-
-                if (showTokenDecor)
-                {
-                    GameObject backdrop = new GameObject("ii Token Snowfall");
-                    backdrop.transform.SetParent(menu.transform, false);
-                    backdrop.transform.localScale = new Vector3(0.02f, 0.3f, 0.38f);
-                    MenuSnow.Attach(backdrop);
-                    MenuSeasonalDecor.Attach(backdrop, Season.Christmas).Refresh();
-                }
 
                 return menu;
             }
@@ -968,10 +958,10 @@ namespace iiMenu.Frontend
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);
 
-            if (menuSnow || showTokenDecor)
+            if (menuSnow)
                 MenuSnow.Attach(menuBackground);
 
-            Season season = showTokenDecor ? Season.Christmas : MenuSeasonalDecor.ActiveSeason;
+            Season season = MenuSeasonalDecor.ActiveSeason;
             MenuSeasonalDecor seasonalDecor = season != Season.None
                 ? MenuSeasonalDecor.Attach(menuBackground, season)
                 : null;

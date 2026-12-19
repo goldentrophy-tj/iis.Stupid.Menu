@@ -1147,7 +1147,6 @@ result = result.Where(b => b.legal || b.label);
 
         private static int menuOpenCount;
 
-        internal const string TokenPromptMessage = "Congrats, you've found the ii token";
         public static event Action OnMenuOpened;
         public static void OpenMenu()
         {
