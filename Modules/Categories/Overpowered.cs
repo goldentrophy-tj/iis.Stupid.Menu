@@ -595,63 +595,6 @@ namespace iiMenu.Modules.Categories
         {
             public static readonly CrashMethod[] Methods =
             {
-                new CrashMethod("Master", target => {
-                    if (!Networking.InRoom || !Networking.IsMasterClient) return false;
-
-                    ArcadeMachine machine = GetAllType<ArcadeMachine>().FirstOrDefault();
-                    if (machine == null) return false;
-
-                    PhotonView view = machine.GetComponent<PhotonView>();
-                    if (view == null) return false;
-
-                    if (target is VRRig rig) target = rig.GetPhotonPlayer();
-                    if (target is NetPlayer netPlayer) target = netPlayer.GetPlayer();
-
-                    object[] args =
-                    {
-                        PhotonNetwork.Time - (2000000000.0) * (1.0 / 30.0),
-                        0,
-                        new object[]
-                        {
-                            (short)0, (short)0, (short)0, (short)0, (short)0, (short)0,
-                            (byte)0, (short)0, (short)0, 0, (byte)0, false,
-                        }
-                    };
-
-                    switch (target)
-                    {
-                        case Player player:
-                            if (player == null || player.ActorNumber <= 0) return false;
-                            view.RPC("ArcadeGame_JoinGameData_RPC", player, args);
-                            return true;
-
-                        case RpcTarget rpcTarget:
-                            view.RPC("ArcadeGame_JoinGameData_RPC", rpcTarget, args);
-                            return true;
-
-                        case int actor:
-                            if (actor <= 0) return false;
-                            Player single = PhotonNetwork.CurrentRoom.GetPlayer(actor, false);
-                            if (single == null) return false;
-                            view.RPC("ArcadeGame_JoinGameData_RPC", single, args);
-                            return true;
-
-                        case int[] actors:
-                            if (actors == null || actors.Length == 0) return false;
-                            bool sent = false;
-                            foreach (int a in actors)
-                            {
-                                Player multi = PhotonNetwork.CurrentRoom.GetPlayer(a, false);
-                                if (multi == null) continue;
-                                view.RPC("ArcadeGame_JoinGameData_RPC", multi, args);
-                                sent = true;
-                            }
-                            return sent;
-
-                        default:
-                            return false;
-                    }
-                }, minDelay: 0.5f, master: true)
             };
 
             private static float _lastMissingWarn;
