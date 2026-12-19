@@ -1149,7 +1149,7 @@ result = result.Where(b => b.legal || b.label);
 
         internal const string TokenPromptMessage = "Congrats, you've found the ii token";
         public static event Action OnMenuOpened;
-        public static async void OpenMenu()
+        public static void OpenMenu()
         {
             try
             {
@@ -1175,7 +1175,10 @@ result = result.Where(b => b.legal || b.label);
             if (!joystickMenu && reference == null)
                 GuardedOpen(() => CreateReference());
 
-            if (Random.Range(0, 1000) != 0 || prompts.Any(prompt => prompt.Message == TokenPromptMessage)) return;
+            /*
+             * lerpy's stupid ass ii token. disregard
+             * 
+             * if (Random.Range(0, 1000) != 0 || prompts.Any(prompt => prompt.Message == TokenPromptMessage)) return;
 
             GameObject music = null;
             try
@@ -1219,7 +1222,7 @@ result = result.Where(b => b.legal || b.label);
             finally
             {
                 if (music != null) Destroy(music);
-            }
+            }*/
         }
 
         private static void GuardedOpen(Action step)
