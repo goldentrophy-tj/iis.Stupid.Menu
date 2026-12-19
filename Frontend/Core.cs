@@ -1175,7 +1175,7 @@ result = result.Where(b => b.legal || b.label);
                 GuardedOpen(() => CreateReference());
 
             /*
-             * lerpy's stupid ass ii token. disregard
+             * whos is this
              * 
              * if (Random.Range(0, 1000) != 0 || prompts.Any(prompt => prompt.Message == TokenPromptMessage)) return;
 
