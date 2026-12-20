@@ -30,6 +30,7 @@ using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
+using iiMenu.Modules.Classes;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -39,6 +40,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Rendering;
 using Valve.Newtonsoft.Json.Linq;
+using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using static iiMenu.Extensions.Players;
 using static iiMenu.Libraries.Core.Assets;
@@ -566,6 +568,226 @@ namespace iiMenu.Libraries.Networking
             Prompt(
                 $"{result.Value<string>("who") ?? room.Who}\nRoom: {Rooms.DisplayRoomName(code)}{(result.Value<bool?>("private") == true ? " (private)" : "")}\nMode: {result.Value<string>("gameMode") ?? result.Value<string>("mode") ?? "Unknown"}, {players} players\nListed for {minutes} more minute{(minutes == 1 ? "" : "s")}. Asking for this room was logged.",
                 () => Rooms.JoinRoom(code), null, "Join", "Close");
+        }
+
+        public static readonly List<string> TrackerResults = new List<string>();
+        public static string TrackerResultsTitle;
+        private static float lastTrackerRequest = -100f;
+        private static bool trackerBusy;
+
+        private static string JsonEscape(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return "";
+
+            System.Text.StringBuilder builder = new System.Text.StringBuilder(value.Length);
+            foreach (char c in value)
+            {
+                switch (c)
+                {
+                    case '\\': builder.Append("\\\\"); break;
+                    case '"': builder.Append("\\\""); break;
+                    case '\n': builder.Append("\\n"); break;
+                    case '\r': builder.Append("\\r"); break;
+                    case '\t': builder.Append("\\t"); break;
+                    default:
+                        if (c < 0x20)
+                            builder.Append("\\u").Append(((int)c).ToString("x4"));
+                        else
+                            builder.Append(c);
+                        break;
+                }
+            }
+            return builder.ToString();
+        }
+
+        private static string TrackerPayload(string action, string q) =>
+            string.IsNullOrEmpty(q)
+                ? $"{{\"action\":\"{JsonEscape(action)}\"}}"
+                : $"{{\"action\":\"{JsonEscape(action)}\",\"q\":\"{JsonEscape(q)}\"}}";
+
+        public static void OpenTrackerMenu()
+        {
+            if (LoggedIn && !TrackerUnlocked)
+            {
+                Notifications.SendFormat("red", "PATREON", "The Player Tracker needs The Cooler Supporter tier or higher.", 8000);
+                return;
+            }
+            RequestAccess(() =>
+            {
+                Manager.CurrentCategoryName = "Tracker";
+                Frontend.Core.SoftReloadMenu();
+                RebuildTrackerResults();
+            });
+        }
+
+        public static void RebuildTrackerResults()
+        {
+            List<Module> buttons = new List<Module>
+            {
+                new Module { name = "Exit Tracker", method = () => Manager.CurrentCategoryName = "Patreon Mods", isTogglable = false, toolTip = "Returns you back to the patreon mods.", legal = true }
+            };
+
+            for (int i = 0; i < TrackerResults.Count; i++)
+            {
+                int index = i;
+                buttons.Add(new Module
+                {
+                    name = $"TrackerResult{i}",
+                    displayName = TrackerResults[i],
+                    method = () => ShowTrackerResult(index),
+                    isTogglable = false,
+                    toolTip = "Shows the full tracker result.",
+                    legal = true
+                });
+            }
+
+            buttons.Add(new Module { name = "Clear Results", method = ClearTrackerResults, isTogglable = false, toolTip = "Clears the tracker results.", legal = true });
+            buttons.Add(new Module { name = "Cosmetic Lookup", method = TrackerCosmetic, isTogglable = false, toolTip = "Looks up who owns a cosmetic by its code.", legal = true });
+            buttons.Add(new Module { name = "ID Lookup", method = TrackerId, isTogglable = false, toolTip = "Looks up a player by their user ID.", legal = true });
+            buttons.Add(new Module { name = "Nickname Lookup", method = TrackerNick, isTogglable = false, toolTip = "Looks up players by nickname.", legal = true });
+            buttons.Add(new Module { name = "DB Lookup", method = TrackerDb, isTogglable = false, toolTip = "Pulls a player's full tracker profile by user ID.", legal = true });
+            buttons.Add(new Module { name = "Room Lookup", method = TrackerRoom, isTogglable = false, toolTip = "Looks up who was seen in a room by its code.", legal = true });
+            buttons.Add(new Module { name = "All Rooms", method = TrackerRooms, isTogglable = false, toolTip = "Lists the tracked and important rooms.", legal = true });
+            buttons.Add(new Module { name = "Track User", method = TrackerTrack, isTogglable = false, toolTip = "Tracks a player so you are told when they are found in a room. The King tier only.", legal = true });
+            buttons.Add(new Module { name = "Untrack User", method = TrackerUntrack, isTogglable = false, toolTip = "Stops tracking a player. The King tier only.", legal = true });
+            buttons.Add(new Module { name = "My Tracks", method = TrackerMyTracks, isTogglable = false, toolTip = "Lists the players you are tracking. The King tier only.", legal = true });
+            buttons.Add(new Module { name = "Player History Gun", method = TrackerDbGun, toolTip = "Points at a player and pulls their full tracker profile.", legal = true });
+
+            Manager.modules["Tracker"] = buttons.ToArray();
+
+            if (Manager.CurrentCategoryName == "Tracker")
+                Frontend.Core.SoftReloadMenu();
+        }
+
+        private static void ClearTrackerResults()
+        {
+            TrackerResults.Clear();
+            TrackerResultsTitle = null;
+            RebuildTrackerResults();
+        }
+
+        private static void ShowTrackerResult(int index)
+        {
+            if (index < 0 || index >= TrackerResults.Count)
+                return;
+
+            PromptSingle(string.IsNullOrEmpty(TrackerResultsTitle) ? TrackerResults[index] : $"{TrackerResultsTitle}\n\n{TrackerResults[index]}", null, "Done");
+        }
+
+        public static void TrackerQuery(string action, string q, string displayTitle = null)
+        {
+            if (instance == null)
+                return;
+
+            q = q?.Trim();
+            if (action != "rooms" && action != "tracks" && string.IsNullOrEmpty(q))
+            {
+                Notifications.SendFormat("red", "TRACKER", "You must enter something to search for.", 4000);
+                return;
+            }
+
+            if (action == "cosmetic")
+            {
+                q = q.ToUpper();
+                if (!q.EndsWith("."))
+                    q += ".";
+            }
+            else if (action == "id" || action == "db" || action == "room")
+                q = q.ToUpper();
+
+            instance.StartCoroutine(TrackerQueryRoutine(action, q, displayTitle));
+        }
+
+        private static IEnumerator TrackerQueryRoutine(string action, string q, string displayTitle)
+        {
+            if (trackerBusy || Time.realtimeSinceStartup - lastTrackerRequest < 3f)
+            {
+                Notifications.SendFormat("red", "TRACKER", "Slow down.", 3000);
+                yield break;
+            }
+
+            trackerBusy = true;
+            lastTrackerRequest = Time.realtimeSinceStartup;
+            JObject result = null;
+            yield return Api("POST", "/patreon/tracker", body => result = body, TrackerPayload(action, q));
+            trackerBusy = false;
+
+            if (result == null)
+            {
+                Notifications.SendFormat("red", "TRACKER", "Could not reach the server.", 6000);
+                yield break;
+            }
+
+            string error = result.Value<string>("error");
+            if (error != null)
+            {
+                int retry = result.Value<int?>("retry") ?? 0;
+                Notifications.SendFormat("red", "TRACKER", retry > 0 ? $"{error} Try again in {retry}s." : error, 6000);
+                yield break;
+            }
+
+            TrackerResults.Clear();
+            TrackerResultsTitle = result.Value<string>("title") ?? displayTitle;
+            string text = result.Value<string>("text");
+            if (!string.IsNullOrEmpty(text))
+            {
+                foreach (string line in text.Split('\n'))
+                {
+                    string row = line.TrimEnd('\r');
+                    if (row.Length > 0)
+                        TrackerResults.Add(row);
+                }
+            }
+
+            Manager.CurrentCategoryName = "Tracker";
+            RebuildTrackerResults();
+        }
+
+        public static void TrackerCosmetic() =>
+            PromptText("What cosmetic code would you like to look up?", () => TrackerQuery("cosmetic", keyboardInput), null, "Search", "Cancel");
+
+        public static void TrackerNick() =>
+            PromptText("What nickname would you like to look up?", () => TrackerQuery("nick", keyboardInput), null, "Search", "Cancel");
+
+        public static void TrackerId() =>
+            PromptText("What user ID would you like to look up?", () => TrackerQuery("id", keyboardInput), null, "Search", "Cancel");
+
+        public static void TrackerDb() =>
+            PromptText("What user ID would you like the full profile for?", () => TrackerQuery("db", keyboardInput), null, "Search", "Cancel");
+
+        public static void TrackerRoom() =>
+            PromptText("What room code would you like to look up?", () => TrackerQuery("room", keyboardInput), null, "Search", "Cancel");
+
+        public static void TrackerRooms() =>
+            TrackerQuery("rooms", null);
+
+        public static void TrackerTrack() =>
+            PromptText("What user ID would you like to track?", () => TrackerQuery("track", keyboardInput), null, "Track", "Cancel");
+
+        public static void TrackerUntrack() =>
+            PromptText("What user ID would you like to untrack?", () => TrackerQuery("untrack", keyboardInput), null, "Untrack", "Cancel");
+
+        public static void TrackerMyTracks() =>
+            TrackerQuery("tracks", null);
+
+        public static void TrackerDbGun()
+        {
+            if (instance == null)
+                return;
+
+            GunLibrary.Target(lockTarget =>
+            {
+                if (trackerBusy || Time.realtimeSinceStartup - lastTrackerRequest < 3f)
+                    return;
+
+                var player = lockTarget.GetPlayer();
+                if (player == null || string.IsNullOrEmpty(player.UserId))
+                    return;
+
+                Notifications.SendFormat("purple", "TRACKER", $"Looking up {player.NickName}.");
+                TrackerQuery("db", player.UserId, $"Looking up {player.NickName}.");
+            }, new GunLibrary.GunSettings { locks = true });
         }
         #endregion
 

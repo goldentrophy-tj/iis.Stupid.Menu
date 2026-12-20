@@ -841,6 +841,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Message Limit", method = Safety.DisableMessageLimit, isTogglable = false, toolTip = "Removes the retry limit on submitting developer messages."},
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
                 new Module { name = "Report Counter", enableMethod = Safety.EnableReportCounter, method = Safety.ReportCounter, disableMethod = Safety.DisableReportCounter, toolTip = "Changes the REPORT text on each scoreboard line to show how many different people have reported them this room, like REPORT (x8)."},
+                new Module { name = "Report Reputation Bot", enableMethod = Safety.EnableReportReputationBot, disableMethod = Safety.DisableReportReputationBot, toolTip = "When two other players report the same player for the same reason, you report them alongside them so your own reports keep their weight." },
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
                 new Module { name = "Anti Report Nametags", method = Safety.AntiReportNametags, disableMethod = Safety.DisableAntiReportNametags, toolTip = "Watches who disconnects while a hand is near their report button, flags them as having anti report, saves them to a file, and shows a purple Anti Report nametag above anyone flagged before."},
 
@@ -3660,6 +3661,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Patreon Mods", method = () => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
                 new Module { name = "Player Tracker", method = Patreon.OpenTracker, isTogglable = false, toolTip = "Shows the tracked and important players from the last 10 minutes.", legal = true, patreon = true},
+                new Module { name = "Tracker Commands", method = Patreon.OpenTrackerMenu, isTogglable = false, toolTip = "Search the player tracker from inside the menu: cosmetics, user IDs, nicknames, rooms, and your personal tracks.", legal = true, patreon = true },
+                new Module { name = "Player History Gun", method = Patreon.TrackerDbGun, toolTip = "Points at a player and pulls their full tracker profile.", legal = true, patreon = true },
                 new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu.", patreon = true},
                 new Module { name = "Disable Patreon Indicators", enableMethod =() => Patreon.IndicatorsEnabled = false, disableMethod =() => Patreon.IndicatorsEnabled = true, toolTip = "Disables the memberships that appear above people's head with the menu.", patreon = true}
             },

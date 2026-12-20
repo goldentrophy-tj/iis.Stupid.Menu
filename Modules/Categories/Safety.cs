@@ -672,6 +672,125 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static readonly Dictionary<string, HashSet<string>> reportReputation = new Dictionary<string, HashSet<string>>();
+        private static readonly Dictionary<string, float> reportReputationFired = new Dictionary<string, float>();
+        private static float lastReportReputationTime = -100f;
+
+        public static void EnableReportReputationBot() =>
+            ManagerRegistry.NetworkingClient.EventReceived += EventReceived_ReportReputation;
+
+        public static void DisableReportReputationBot()
+        {
+            ManagerRegistry.NetworkingClient.EventReceived -= EventReceived_ReportReputation;
+            reportReputation.Clear();
+            reportReputationFired.Clear();
+            lastReportReputationTime = -100f;
+        }
+
+        private static int ReportReputationReason(object raw)
+        {
+            if (raw == null)
+                return -1;
+
+            int reason;
+            if (raw is GorillaPlayerLineButton.ButtonType type)
+                reason = (int)type;
+            else if (!int.TryParse(raw.ToString(), out reason))
+                return -1;
+
+            return reason >= 0 && reason <= 2 ? reason : -1;
+        }
+
+        private static void PruneReportReputation()
+        {
+            HashSet<string> present = new HashSet<string>();
+            if (PhotonNetwork.CurrentRoom != null)
+                foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
+                    if (!string.IsNullOrEmpty(player.UserId))
+                        present.Add(player.UserId);
+
+            foreach (string key in reportReputation.Keys.ToList())
+            {
+                int split = key.LastIndexOf(':');
+                string subjectId = split > 0 ? key.Substring(0, split) : key;
+                if (!present.Contains(subjectId))
+                    reportReputation.Remove(key);
+            }
+
+            foreach (string key in reportReputationFired.Keys.ToList())
+                if (Time.time - reportReputationFired[key] >= 300f)
+                    reportReputationFired.Remove(key);
+        }
+
+        private static void EventReceived_ReportReputation(EventData data)
+        {
+            try
+            {
+                if (!Networking.InRoom)
+                {
+                    reportReputation.Clear();
+                    reportReputationFired.Clear();
+                    return;
+                }
+
+                if (data.Code != 50)
+                    return;
+
+                if (!(data.CustomData is object[] args) || args.Length < 3)
+                    return;
+
+                PruneReportReputation();
+
+                string subjectId = args[0] as string;
+                int reason = ReportReputationReason(args[1]);
+                if (string.IsNullOrEmpty(subjectId) || reason < 0)
+                    return;
+
+                if (subjectId == PhotonNetwork.LocalPlayer.UserId)
+                    return;
+
+                Player reporter = PhotonNetwork.CurrentRoom?.GetPlayer(data.Sender, false);
+                string reporterId = reporter?.UserId;
+                if (string.IsNullOrEmpty(reporterId) || reporter.IsLocal || reporterId == subjectId)
+                    return;
+
+                string key = subjectId + ":" + reason;
+                if (!reportReputation.TryGetValue(key, out HashSet<string> reporters))
+                    reportReputation[key] = reporters = new HashSet<string>();
+
+                reporters.Add(reporterId);
+                if (reporters.Count < 2)
+                    return;
+
+                if (reportReputationFired.TryGetValue(key, out float fired) && Time.time - fired < 300f)
+                    return;
+
+                if (Time.time - lastReportReputationTime < 15f)
+                    return;
+
+                GorillaPlayerLineButton.ButtonType buttonType = reason == 0 ? GorillaPlayerLineButton.ButtonType.HateSpeech : reason == 1 ? GorillaPlayerLineButton.ButtonType.Cheating : GorillaPlayerLineButton.ButtonType.Toxicity;
+
+                GorillaPlayerScoreboardLine line = GorillaScoreboardTotalUpdater.allScoreboardLines.FirstOrDefault(l => l != null && l.linePlayer?.UserId == subjectId);
+                if (line != null && ((buttonType == GorillaPlayerLineButton.ButtonType.Cheating && line.reportedCheating) || (buttonType == GorillaPlayerLineButton.ButtonType.HateSpeech && line.reportedHateSpeech) || (buttonType == GorillaPlayerLineButton.ButtonType.Toxicity && line.reportedToxicity)))
+                    return;
+
+                string nickname = args[2] as string;
+                if (string.IsNullOrEmpty(nickname))
+                    nickname = line?.linePlayer?.NickName;
+                if (string.IsNullOrEmpty(nickname))
+                    nickname = "Player";
+                if (nickname.Length > 12)
+                    nickname = nickname[..12];
+
+                GorillaPlayerScoreboardLine.ReportPlayer(subjectId, buttonType, nickname);
+                reportReputationFired[key] = Time.time;
+                lastReportReputationTime = Time.time;
+
+                Notifications.SendFormat("purple", "REPORT REPUTATION", $"{nickname} was reported for {buttonType} alongside the others.");
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
         public static bool rememberReporters;
         private static HashSet<string> knownReporters;
         private static readonly HashSet<string> warnedReporters = new HashSet<string>();
