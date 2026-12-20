@@ -513,10 +513,10 @@ namespace iiMenu.Backend
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
 
-            if (request.result != UnityWebRequest.Result.Success) yield break;
+            string responseText = request.downloadHandler?.text;
+            if (string.IsNullOrEmpty(responseText)) yield break;
             try
             {
-                string responseText = request.downloadHandler.text;
                 Dictionary<string, object> responseJson = JsonConvert.DeserializeObject<Dictionary<string, object>>(responseText);
 
                 int avotes = Convert.ToInt32(responseJson["a-votes"]);
