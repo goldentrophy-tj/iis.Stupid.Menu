@@ -1194,6 +1194,52 @@ namespace iiMenu.Modules.Categories.Gamemode
             GameEntities.CreateItem(RpcTarget.Others, ResolveActiveAudioHash(), References.BodyCollider.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, manager);
         }
 
+        private static readonly Vector3 EntityCrashPosition = new Vector3(-18.16644f, -0.8543062f, -29.59246f);
+        private const int EntityCrashDupeCount = 8;
+
+        private static int RandomEntityHash()
+        {
+            List<int> keys = GameEntityManager.itemPrefabFactory.Keys.ToList();
+            return keys.Count > 0 ? keys[Random.Range(0, keys.Count)] : ResolveItemId();
+        }
+
+        /// <summary>Spawns a random entity at your position, only for whoever your hand desires.</summary>
+        public static void EntityLagGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+                GameEntities.CreateItem(gunTarget.GetPlayer(), RandomEntityHash(), References.BodyCollider.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, manager);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        public static void EntityLagAll()
+        {
+            if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+            GameEntities.CreateItem(RpcTarget.Others, RandomEntityHash(), References.BodyCollider.transform.position, RandomQuaternion(), Vector3.zero, Vector3.zero, 0L, manager);
+        }
+
+        private static void SpawnEntityCrashBatch(object target, GameEntityManager manager)
+        {
+            GameEntities.CreateItems(target, Enumerable.Repeat(RandomEntityHash(), EntityCrashDupeCount).ToArray(), Enumerable.Repeat(EntityCrashPosition, EntityCrashDupeCount).ToArray(), Enumerable.Repeat(Quaternion.identity, EntityCrashDupeCount).ToArray(), null, manager);
+        }
+
+        /// <summary>Spawns 8 random entities at a fixed spot, only for whoever your hand desires.</summary>
+        public static void EntityCrashDupeGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+                SpawnEntityCrashBatch(gunTarget.GetPlayer(), manager);
+            }, new GunLibrary.GunSettings { locks = true });
+        }
+
+        public static void EntityCrashDupeAll()
+        {
+            if (!TryGetActiveEntityManager(out GameEntityManager manager)) return;
+            SpawnEntityCrashBatch(RpcTarget.Others, manager);
+        }
+
         #endregion
     }
 }
