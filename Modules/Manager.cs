@@ -3654,9 +3654,9 @@ namespace iiMenu.Modules
             ["Patreon Mods"] = new[]
             {
                 new Module { name = "Exit Patreon Mods", method = () => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
-                new Module { name = "Patreon Rooms", method =() => { Patreon.RebuildRooms(); CurrentCategoryName = "Patreon Rooms"; }, isTogglable = false, toolTip = "Shows the tracked and important rooms from the last 10 minutes.", legal = true},
-                new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu."},
-                new Module { name = "Disable Patreon Indicators", enableMethod =() => Patreon.IndicatorsEnabled = false, disableMethod =() => Patreon.IndicatorsEnabled = true, toolTip = "Disables the memberships that appear above people's head with the menu."}
+                new Module { name = "Player Tracker", method = Patreon.OpenTracker, isTogglable = false, toolTip = "Shows the tracked and important players from the last 10 minutes.", legal = true, patreon = true},
+                new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu.", patreon = true},
+                new Module { name = "Disable Patreon Indicators", enableMethod =() => Patreon.IndicatorsEnabled = false, disableMethod =() => Patreon.IndicatorsEnabled = true, toolTip = "Disables the memberships that appear above people's head with the menu.", patreon = true}
             },
 
             ["Voice Changers"] = new[]
@@ -4130,6 +4130,13 @@ namespace iiMenu.Modules
 
                             if (target.label)
                                 return;
+
+                            if (target.patreon && !Libraries.Networking.Patreon.LoggedIn)
+                            {
+                                if (fromMenu)
+                                    Libraries.Networking.Patreon.RequestAccess(() => Toggle(target.name, false));
+                                return;
+                            }
 
                             if (fromMenu)
                                 Backend.Telemetry.RecordModule(target.name, target.legacy, target.detected);
@@ -4635,6 +4642,7 @@ namespace iiMenu.Modules
                     Module button = activeModules[i];
                     if (!(button.enabled || button.label)) continue;
                     if (button.method == null && button.postMethod == null) continue;
+                    if (button.patreon && !Libraries.Networking.Patreon.LoggedIn) continue;
                     if (button.postMethod != null) postActions.Add(button);
                     if (button.firstFrame) button.firstFrame = false;
                     else if (button.method != null)

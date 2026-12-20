@@ -78,6 +78,7 @@ namespace iiMenu.Modules
         public bool legal;
         public bool master;
         public bool clientSided;
+        public bool patreon;
 
         public string customBind;
         public string rebindKey;
