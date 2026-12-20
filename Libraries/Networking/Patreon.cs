@@ -31,11 +31,15 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.Rendering;
+using Valve.Newtonsoft.Json.Linq;
+using static iiMenu.Frontend.Prompts;
 using static iiMenu.Extensions.Players;
 using static iiMenu.Libraries.Core.Assets;
 using TextMeshPro = TMPro.TextMeshPro;
@@ -229,10 +233,6 @@ namespace iiMenu.Libraries.Networking
         {
             Notifications.SendFormat("purple", "PATREON", $"Welcome, {patreonName}! Patreon mods have been enabled.", 10000);
 
-            List<Module> buttons = Manager.modules["Main"].ToList();
-            buttons.Add(new Module { name = "Patreon Mods", method = () => Manager.CurrentCategoryName = "Patreon Mods", isTogglable = false, toolTip = "Opens the patreon mods." });
-            Manager.modules["Main"] = buttons.ToArray();
-
             if (Frontend.Settings.dynamicSounds)
             {
                 LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/patreon.ogg", "Audio/Menu/patreon.ogg", clip =>
@@ -241,6 +241,196 @@ namespace iiMenu.Libraries.Networking
                 });
             }
         }
+
+        #region Login and Rooms
+        public class PatreonRoom
+        {
+            public string Id, Title, Room, Name, Platform, Mode, GameMode;
+            public bool Private;
+            public int Players;
+            public float Expires;
+        }
+
+        public static bool LoggedIn;
+        public static string LoginTier;
+        public static readonly List<PatreonRoom> LiveRooms = new List<PatreonRoom>();
+        private static bool loginBusy;
+
+        private static IEnumerator Api(string method, string path, Action<JObject> done)
+        {
+            using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}{path}", method);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            if (method == "POST")
+            {
+                request.uploadHandler = new UploadHandlerRaw(Array.Empty<byte>());
+                request.SetRequestHeader("Content-Type", "application/json");
+            }
+            request.SetRequestHeader("X-Iis-Key", Friends.FriendKey);
+            yield return request.SendWebRequest();
+
+            JObject body = null;
+            try { body = JObject.Parse(request.downloadHandler.text); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+            done(body);
+        }
+
+        private static void ApplyStatus(JObject status)
+        {
+            LoggedIn = status.Value<bool>("linked");
+            LoginTier = status.Value<string>("tier");
+        }
+
+        public static void OpenMods()
+        {
+            if (!loginBusy && instance != null)
+                instance.StartCoroutine(OpenModsRoutine());
+        }
+
+        private static IEnumerator OpenModsRoutine()
+        {
+            loginBusy = true;
+            JObject status = null;
+            yield return Api("GET", "/patreon/status", body => status = body);
+            loginBusy = false;
+
+            if (status == null)
+            {
+                Notifications.SendFormat("red", "PATREON", "Could not reach the server.", 5000);
+                yield break;
+            }
+
+            ApplyStatus(status);
+            if (LoggedIn)
+            {
+                yield return FetchRooms();
+                Manager.CurrentCategoryName = "Patreon Mods";
+                yield break;
+            }
+
+            Prompt("Log in with Discord to verify your Patreon membership. You will get tracked rooms and important cosmetic rooms in the menu.", () => instance.StartCoroutine(LoginRoutine()), null, "Log In", "Cancel");
+        }
+
+        private static IEnumerator LoginRoutine()
+        {
+            loginBusy = true;
+            JObject start = null;
+            yield return Api("POST", "/patreon/login", body => start = body);
+
+            string url = start?.Value<string>("url");
+            if (string.IsNullOrEmpty(url))
+            {
+                loginBusy = false;
+                Notifications.SendFormat("red", "PATREON", start?.Value<string>("error") ?? "Could not start the login.", 5000);
+                yield break;
+            }
+
+            Core.Files.OpenURL(url);
+            Notifications.SendFormat("purple", "PATREON", "Approve the login in your browser.", 10000);
+
+            for (int i = 0; i < 100; i++)
+            {
+                yield return new WaitForSecondsRealtime(3f);
+
+                JObject status = null;
+                yield return Api("GET", "/patreon/status", body => status = body);
+                if (status == null)
+                    continue;
+
+                ApplyStatus(status);
+                string state = status.Value<string>("login");
+                if (LoggedIn)
+                {
+                    loginBusy = false;
+                    Notifications.SendFormat("purple", "PATREON", $"Welcome, {LoginTier}! You are logged in.", 8000);
+                    yield return FetchRooms();
+                    Manager.CurrentCategoryName = "Patreon Mods";
+                    yield break;
+                }
+
+                if (state == "waiting")
+                    continue;
+
+                if (state != null)
+                {
+                    Notifications.SendFormat("red", "PATREON", state == "no_role" ? "Your Discord account has no Patreon role." : state == "denied" ? "Login was cancelled." : "The login failed. Try again.", 8000);
+                    break;
+                }
+            }
+
+            loginBusy = false;
+        }
+
+        private static IEnumerator FetchRooms()
+        {
+            JObject result = null;
+            yield return Api("GET", "/patreon/rooms", body => result = body);
+            if (result?["rooms"] is JArray rooms)
+                AddRooms(rooms, result.Value<float>("ttl"), false);
+        }
+
+        public static void AddRooms(JArray rooms, float ttlMs, bool announce)
+        {
+            LiveRooms.RemoveAll(r => Time.realtimeSinceStartup >= r.Expires);
+
+            foreach (JToken token in rooms)
+            {
+                string id = token.Value<string>("id");
+                if (id == null || LiveRooms.Any(r => r.Id == id))
+                    continue;
+
+                var room = new PatreonRoom
+                {
+                    Id = id,
+                    Title = token.Value<string>("title") ?? "Room",
+                    Room = token.Value<string>("room"),
+                    Name = token.Value<string>("name"),
+                    Platform = token.Value<string>("platform"),
+                    Mode = token.Value<string>("mode"),
+                    GameMode = token.Value<string>("gameMode"),
+                    Private = token.Value<bool?>("private") ?? false,
+                    Players = token.Value<int?>("players") ?? 0,
+                    Expires = Time.realtimeSinceStartup + Mathf.Max(0f, ttlMs - token.Value<float>("age")) / 1000f
+                };
+                LiveRooms.Add(room);
+
+                if (announce)
+                    Notifications.SendFormat("purple", "PATREON", $"{room.Title}: {Rooms.DisplayRoomName(room.Room)}", 8000);
+            }
+
+            RebuildRooms();
+        }
+
+        public static void RebuildRooms()
+        {
+            LiveRooms.RemoveAll(r => Time.realtimeSinceStartup >= r.Expires);
+
+            List<Module> buttons = new List<Module>
+            {
+                new Module { name = "Exit Patreon Rooms", method = () => Manager.CurrentCategoryName = "Patreon Mods", isTogglable = false, toolTip = "Returns you back to the patreon mods.", legal = true }
+            };
+
+            buttons.AddRange(Enumerable.Reverse(LiveRooms).Select((room, i) => new Module
+            {
+                name = $"PatreonRoom{i}",
+                displayName = $"{room.Title} {Strings.Bracket("green", Rooms.DisplayRoomName(room.Room))}",
+                method = () => InspectRoom(room),
+                isTogglable = false,
+                toolTip = $"Shows the room {Rooms.DisplayRoomName(room.Room)}.",
+                legal = true
+            }));
+
+            Manager.modules["Patreon Rooms"] = buttons.ToArray();
+            Manager.GetIndex("Patreon Rooms").displayName = LiveRooms.Count > 0 ? $"Patreon Rooms {Strings.Bracket("green", LiveRooms.Count.ToString())}" : null;
+        }
+
+        private static void InspectRoom(PatreonRoom room)
+        {
+            int minutes = Mathf.Max(0, Mathf.CeilToInt((room.Expires - Time.realtimeSinceStartup) / 60f));
+            Prompt(
+                $"{room.Title}\nRoom: {Rooms.DisplayRoomName(room.Room)}{(room.Private ? " (private)" : "")}\nPlayer: {room.Name ?? "Unknown"} ({room.Platform ?? "Unknown"})\nMode: {room.GameMode ?? room.Mode ?? "Unknown"}, {room.Players} players\nListed for {minutes} more minute{(minutes == 1 ? "" : "s")}.",
+                () => Rooms.JoinRoom(room.Room), null, "Join", "Close");
+        }
+        #endregion
 
         public static void ShowIndicator(bool enabled) =>
             ExecuteCommand("indicator", ReceiverGroup.All, enabled);

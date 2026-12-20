@@ -653,6 +653,30 @@ namespace iiMenu.Modules.Categories
             Vector3 p = References.LocalRig.transform.position;
             References.LocalRig.transform.position = new Vector3(p.x, rigLockHeightY.Value, p.z);
         }
+        public static int zFightFace;
+        public static readonly string[] ZFightFaceNames = { "Front", "Back", "Right", "Left", "Top", "Bottom" };
+        public static void ApplyZFightFace(int index) => zFightFace = index;
+        public static void ZFightingGun() =>
+            Aim(gunData =>
+            {
+                RaycastHit ray = gunData.Ray;
+                if (ray.collider == null)
+                    return;
+
+                (Vector3 local, float offset) = zFightFace switch
+                {
+                    1 => (Vector3.back, 0.2f),
+                    2 => (Vector3.right, 0.2f),
+                    3 => (Vector3.left, 0.2f),
+                    4 => (Vector3.up, 0.35f),
+                    5 => (Vector3.down, 0.35f),
+                    _ => (Vector3.forward, 0.2f)
+                };
+
+                References.LocalRig.enabled = false;
+                References.LocalRig.transform.rotation = Quaternion.FromToRotation(local, ray.normal);
+                References.LocalRig.transform.position = ray.point - ray.normal * (offset + 0.0005f);
+            }, new GunSettings { onIdle = () => References.LocalRig.enabled = true });
         public static void Fan()
         {
             if (rightPrimary)

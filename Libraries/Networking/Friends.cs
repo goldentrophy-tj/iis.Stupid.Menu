@@ -1691,6 +1691,12 @@ namespace iiMenu.Libraries.Networking
                             Prompt($"{friendName} has shared their preferences with you, would you like to use them?", () => { Preferences.ImportFromText(preferences); });
                             break;
                         }
+                    case "patreonroom":
+                        {
+                            if (from == "Server" && obj["rooms"] is JArray patreonRooms)
+                                Patreon.AddRooms(patreonRooms, (float)obj["ttl"], true);
+                            break;
+                        }
                     case "theme":
                         {
                             if (!ThemeSharing)

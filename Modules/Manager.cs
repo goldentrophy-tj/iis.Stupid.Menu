@@ -135,7 +135,8 @@ namespace iiMenu.Modules
                 new Module { name = "Legacy Mods", displayName = "<color=orange>Legacy Mods</color>", method = EnterLegacyTab, isTogglable = false, toolTip = "Opens the legacy mods."},
 
                 new Module { name = "Achievements", method = Achievements.LoadTab, isTogglable = false, toolTip = "Opens the achievements page.", legal = true},
-                new Module { name = "Credits", method =() => CurrentCategoryName = "Credits", isTogglable = false, toolTip = "Opens the credits page.", legal = true}
+                new Module { name = "Credits", method =() => CurrentCategoryName = "Credits", isTogglable = false, toolTip = "Opens the credits page.", legal = true},
+                new Module { name = "Patreon Mods", method = Patreon.OpenMods, isTogglable = false, toolTip = "Opens the patreon mods. Asks you to log in with Discord first.", legal = true}
             },
 
             ["Settings"] = new[]
@@ -165,7 +166,6 @@ namespace iiMenu.Modules
                 new Module { name = "Overpowered Settings", method =() => CurrentCategoryName = "Overpowered Settings", isTogglable = false, toolTip = "Opens the settings for the overpowered mods."},
                 new Module { name = "Detected Settings", method =() => CurrentCategoryName = "Detected Settings", isTogglable = false, toolTip = "Opens the settings for the detected mods."},
                 new Module { name = "Projectile Settings", method =() => CurrentCategoryName = "Projectile Settings", isTogglable = false, toolTip = "Opens the settings for the projectiles."},
-                new Module { name = "Patreon Settings", method =() => CurrentCategoryName = "Patreon Settings", isTogglable = false, toolTip = "Opens the settings for the Patreon mods."},
             },
 
             ["Menu Settings"] = new[]
@@ -1106,6 +1106,7 @@ namespace iiMenu.Modules
                 new Module { name = "Amputate Rig", method = Rig.AmputateRig, disableMethod =() => References.LocalRig.enabled = true, toolTip = "Removes all of your limbs from your rig."},
                 new Module { name = "Decapitate Rig", enableMethod =() => Torso.VRRigLateUpdate += Rig.DecapitateRigUpdate, disableMethod =() => Torso.VRRigLateUpdate -= Rig.DecapitateRigUpdate, toolTip = "Removes the head from your rig."},
                 new Module { name = "Static Body Tracking", enableMethod =() => Torso.VRRigLateUpdate += Rig.VRRigLateUpdate_FakeFBT, disableMethod =() => Torso.VRRigLateUpdate -= Rig.VRRigLateUpdate_FakeFBT, toolTip = "Fakes full body tracking by making your rig follow your camera orientation."},
+                new Module { name = "Z Fighting Gun", method = Rig.ZFightingGun, disableMethod =() => References.LocalRig.enabled = true, settings = "zFightFace", toolTip = "Points at a surface and embeds your rig just into it so it z-fights. Pick which face in settings."},
                 new Module { name = "Freeze Rig Height", enableMethod =() => Torso.VRRigLateUpdate += Rig.FreezeRigHeight, method =() => ghostException = true, disableMethod =() => { Torso.VRRigLateUpdate -= Rig.FreezeRigHeight; ghostException = false; Rig.rigLockHeightY = null; }, toolTip = "Freezes your rig's Y position where it was when enabled, while your real body keeps moving."},
                 new Module { name = "Control Rig Rotation", enableMethod =() => Torso.VRRigLateUpdate += Rig.VRRigLateUpdate_Control, disableMethod =() => Torso.VRRigLateUpdate -= Rig.VRRigLateUpdate_Control, toolTip = "Control your rig rotation with your joysticks or arrow keys. Click either joystick or enter to reset rotation."},
                 new Module { name = "Control Body Rotation", postMethod = Rig.ControlBodyRotation, toolTip = "Control your body rotation with your joysticks or arrow keys. Click either joystick or enter to reset rotation."},
@@ -3086,6 +3087,7 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("ctaRange", () => Tag.TagAuraRangeNames, Tag.tagAuraIndex, Tag.ApplyTagAuraRange, "Changes the range of the tag aura mods.", overlapText: "Change Tag Aura Range"),
                 ButtonHelper.Create("ctrRange", () => Tag.TagReachDistanceNames, Tag.tagRangeIndex, Tag.ApplyTagReachDistance, "Changes the range of the tag reach mods.", overlapText: "Change Tag Reach Distance"),
                 ButtonHelper.Create("timeFreezeHand", () => Visual.TimeFreezeHandNames, Visual.timeFreezeHand, Visual.ApplyTimeFreezeHand, "Picks which hand's trigger freezes time.", overlapText: "Change Time Freeze Hand"),
+                ButtonHelper.Create("zFightFace", () => Rig.ZFightFaceNames, Rig.zFightFace, Rig.ApplyZFightFace, "Picks which face of your rig z-fights the surface.", overlapText: "Change Z Fighting Face"),
 
                 new Module { name = "Fake Lag Others", toolTip = "Makes fake lag affect other players' rigs."},
                 new Module { name = "Disable Fake Lag Self", toolTip = "Excludes yourself from fake lag." },
@@ -3652,12 +3654,8 @@ namespace iiMenu.Modules
             ["Patreon Mods"] = new[]
             {
                 new Module { name = "Exit Patreon Mods", method = () => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
-                new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu."}
-            },
-
-            ["Patreon Settings"] = new[]
-            {
-                new Module { name = "Exit Patreon Settings", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+                new Module { name = "Patreon Rooms", method =() => { Patreon.RebuildRooms(); CurrentCategoryName = "Patreon Rooms"; }, isTogglable = false, toolTip = "Shows the tracked and important rooms from the last 10 minutes.", legal = true},
+                new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu."},
                 new Module { name = "Disable Patreon Indicators", enableMethod =() => Patreon.IndicatorsEnabled = false, disableMethod =() => Patreon.IndicatorsEnabled = true, toolTip = "Disables the memberships that appear above people's head with the menu."}
             },
 
