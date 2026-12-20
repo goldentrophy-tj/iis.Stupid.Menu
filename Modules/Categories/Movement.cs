@@ -5689,6 +5689,7 @@ namespace iiMenu.Modules.Categories
 
             public static bool Traversal;
             private static bool sessionTraversal;
+            private static bool fullRotation;
 
             public static bool IsPlaying => kyle != null;
 
@@ -5753,7 +5754,8 @@ namespace iiMenu.Modules.Categories
                         value => $"{value * 5}%", "Adjusts emote playback and broadcast volume in 5% steps. Applies immediately."),
                     Frontend.Classes.ButtonHelper.CreateNumeric("Emote Speed", 3, 30, 10, ApplyEmoteSpeed,
                         value => $"{value * 10}%", "Speeds up or slows down the emote animation and its audio in 10% steps. Applies immediately."),
-                    new Module { name = "Traversal Emotes", enableMethod = () => Traversal = true, disableMethod = () => Traversal = false, toolTip = "The emote rig follows you around instead of you leaving your body for the third person view." }
+                    new Module { name = "Traversal Emotes", enableMethod = () => Traversal = true, disableMethod = () => Traversal = false, toolTip = "The emote rig follows you around instead of you leaving your body for the third person view." },
+                    new Module { name = "Full Body Rotation", enableMethod = () => fullRotation = true, disableMethod = () => fullRotation = false, toolTip = "Matches the emote's pitch and roll too instead of only turning your body left and right." }
                 };
 
                 for (int i = 0; i < AllEmotes.Count; i++)
@@ -6193,7 +6195,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 rig.transform.position = spine.position - spine.right / 2.5f;
-                rig.transform.rotation = Quaternion.Euler(0f, spine.rotation.eulerAngles.y, 0f);
+                rig.transform.rotation = fullRotation ? spine.rotation : Quaternion.Euler(0f, spine.rotation.eulerAngles.y, 0f);
 
                 rig.leftHand.rigTarget.transform.position = leftHand.position;
                 rig.rightHand.rigTarget.transform.position = rightHand.position;

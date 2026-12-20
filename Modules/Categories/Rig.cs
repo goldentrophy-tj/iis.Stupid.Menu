@@ -1887,8 +1887,9 @@ namespace iiMenu.Modules.Categories
 
                     if (!Manager.GetIndex("Reverse Intercourse").enabled)
                     {
-                        References.LocalRig.transform.position = lockTarget.transform.position + lockTarget.transform.forward * -(0.2f + Mathf.Sin(Time.frameCount / 8f) * 0.1f);
-                        References.LocalRig.transform.rotation = lockTarget.transform.rotation;
+                        float stroke = ThrustStroke();
+                        References.LocalRig.transform.position = lockTarget.transform.position + lockTarget.transform.forward * -(0.2f + stroke * 0.1f);
+                        References.LocalRig.transform.rotation = lockTarget.transform.rotation * Quaternion.Euler(-stroke * 10f, 0f, 0f);
 
                         References.LocalRig.leftHand.rigTarget.transform.position = lockTarget.transform.position + lockTarget.transform.right * -0.2f + lockTarget.transform.up * -0.4f;
                         References.LocalRig.rightHand.rigTarget.transform.position = lockTarget.transform.position + lockTarget.transform.right * 0.2f + lockTarget.transform.up * -0.4f;
@@ -1898,8 +1899,9 @@ namespace iiMenu.Modules.Categories
                     }
                     else
                     {
-                        References.LocalRig.transform.position = lockTarget.transform.position + lockTarget.transform.forward * (0.2f + Mathf.Sin(Time.frameCount / 8f) * 0.1f);
-                        References.LocalRig.transform.rotation = lockTarget.transform.rotation;
+                        float stroke = ThrustStroke();
+                        References.LocalRig.transform.position = lockTarget.transform.position + lockTarget.transform.forward * (0.2f + stroke * 0.1f);
+                        References.LocalRig.transform.rotation = lockTarget.transform.rotation * Quaternion.Euler(stroke * 10f, 0f, 0f);
 
                         References.LocalRig.leftHand.rigTarget.transform.position = lockTarget.transform.position + lockTarget.transform.right * -0.2f + lockTarget.transform.up * -0.4f;
                         References.LocalRig.rightHand.rigTarget.transform.position = lockTarget.transform.position + lockTarget.transform.right * 0.2f + lockTarget.transform.up * -0.4f;
@@ -1952,22 +1954,30 @@ namespace iiMenu.Modules.Categories
                 }
             });
         }
+        private static float ThrustStroke() => Mathf.Sin(Time.frameCount / 8f);
+
+        private static int intercourseStroke = -1;
         public static void IntercourseNoises()
         {
-            if (Time.frameCount % 45 == 0)
+            const float StrokeFrames = Mathf.PI * 16f;
+            int stroke = (int)(Time.frameCount / StrokeFrames);
+            float phase = Time.frameCount - stroke * StrokeFrames;
+            if (phase < StrokeFrames * 0.75f || stroke == intercourseStroke)
+                return;
+
+            intercourseStroke = stroke;
+
+            if (Networking.InRoom)
             {
-                if (Networking.InRoom)
-                {
-                    References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 64, true, 0.1f);
+                References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.All, 64, true, 0.1f);
 
-                    if (Manager.GetIndex("Splash Intercourse").enabled)
-                        Fun.WaterSplash(References.LocalRig.transform.position, References.LocalRig.transform.rotation);
+                if (Manager.GetIndex("Splash Intercourse").enabled)
+                    Fun.WaterSplash(References.LocalRig.transform.position, References.LocalRig.transform.rotation);
 
-                    RPCProtection();
-                }
-                else
-                    References.LocalRig.PlayHandTapLocal(64, true, 999999f);
+                RPCProtection();
             }
+            else
+                References.LocalRig.PlayHandTapLocal(64, true, 999999f);
         }
         public static void IntercourseAll()
         {
@@ -1992,8 +2002,9 @@ namespace iiMenu.Modules.Categories
 
                     if (!Manager.GetIndex("Reverse Intercourse").enabled)
                     {
-                        References.LocalRig.transform.position = targetRig.transform.position + targetRig.transform.forward * -(0.2f + Mathf.Sin(Time.frameCount / 8f) * 0.1f);
-                        References.LocalRig.transform.rotation = targetRig.transform.rotation;
+                        float stroke = ThrustStroke();
+                        References.LocalRig.transform.position = targetRig.transform.position + targetRig.transform.forward * -(0.2f + stroke * 0.1f);
+                        References.LocalRig.transform.rotation = targetRig.transform.rotation * Quaternion.Euler(-stroke * 10f, 0f, 0f);
 
                         References.LocalRig.leftHand.rigTarget.transform.position = targetRig.transform.position + targetRig.transform.right * -0.2f + targetRig.transform.up * -0.4f;
                         References.LocalRig.rightHand.rigTarget.transform.position = targetRig.transform.position + targetRig.transform.right * 0.2f + targetRig.transform.up * -0.4f;
@@ -2003,8 +2014,9 @@ namespace iiMenu.Modules.Categories
                     }
                     else
                     {
-                        References.LocalRig.transform.position = targetRig.transform.position + targetRig.transform.forward * (0.2f + Mathf.Sin(Time.frameCount / 8f) * 0.1f);
-                        References.LocalRig.transform.rotation = targetRig.transform.rotation;
+                        float stroke = ThrustStroke();
+                        References.LocalRig.transform.position = targetRig.transform.position + targetRig.transform.forward * (0.2f + stroke * 0.1f);
+                        References.LocalRig.transform.rotation = targetRig.transform.rotation * Quaternion.Euler(stroke * 10f, 0f, 0f);
 
                         References.LocalRig.leftHand.rigTarget.transform.position = targetRig.transform.position + targetRig.transform.right * -0.2f + targetRig.transform.up * -0.4f;
                         References.LocalRig.rightHand.rigTarget.transform.position = targetRig.transform.position + targetRig.transform.right * 0.2f + targetRig.transform.up * -0.4f;
