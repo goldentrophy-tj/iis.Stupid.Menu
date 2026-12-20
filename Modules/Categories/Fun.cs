@@ -5015,7 +5015,8 @@ $@"{largeNewLine}
         public static void TeleportToOrigin() { try { References.Player.TeleportTo(Vector3.zero, Quaternion.identity); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
 
         static Rigidbody GetRigidbody() { try { return References.Rigidbody; } catch { return null; } }
-        public static void LockHeight() { try { var rb = GetRigidbody(); if (rb != null) rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static float? lockHeightY;
+        public static void LockHeight() { try { var rb = GetRigidbody(); if (rb != null) { lockHeightY ??= rb.position.y; Vector3 p = rb.position; rb.position = new Vector3(p.x, lockHeightY.Value, p.z); rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); } } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportUp() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.up * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void TeleportDown() { try { References.Player.TeleportTo(References.LocalRig.transform.position + Vector3.down * TeleportDistanceIndex, References.LocalRig.transform.rotation); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void FastTurn() { try { References.Player.Turn(Time.deltaTime * 180f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }

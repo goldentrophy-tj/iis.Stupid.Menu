@@ -68,6 +68,7 @@ namespace iiMenu.Modules.Categories
         private static NetPlayer weepingAngelPlayer;
         private static bool weepingAngelFrozen;
         public static Vector3? startPosition;
+        public static float? rigLockHeightY;
         public static Vector3 stillBeybladeStartPos = Vector3.zero;
         public static int SpinBotSpeed = 180;
         public static readonly Dictionary<VRRig, Vector3> followPositions = new Dictionary<VRRig, Vector3>();
@@ -367,11 +368,11 @@ namespace iiMenu.Modules.Categories
         {
             References.LocalRig.enabled = false;
 
-            var (leftPosition, leftRotation, _, _, _) = Controllers.GetTrueLeftHand();
-            var (rightPosition, rightRotation, _, _, _) = Controllers.GetTrueRightHand();
+            var (_, leftRotation, _, _, _) = Controllers.GetTrueLeftHand();
+            var (_, rightRotation, _, _, _) = Controllers.GetTrueRightHand();
 
-            References.LocalRig.leftHand.rigTarget.transform.position = leftPosition;
-            References.LocalRig.rightHand.rigTarget.transform.position = rightPosition;
+            References.LocalRig.leftHand.rigTarget.transform.position = References.LeftHand.position;
+            References.LocalRig.rightHand.rigTarget.transform.position = References.RightHand.position;
 
             References.LocalRig.leftHand.rigTarget.transform.rotation = leftRotation;
             References.LocalRig.rightHand.rigTarget.transform.rotation = rightRotation;
@@ -646,6 +647,12 @@ namespace iiMenu.Modules.Categories
         }
         public static void TorsoPatch_VRRigLateUpdate() =>
             References.LocalRig.transform.rotation *= Quaternion.Euler(0f, Time.time * SpinBotSpeed % 360f, 0f);
+        public static void FreezeRigHeight()
+        {
+            rigLockHeightY ??= References.LocalRig.transform.position.y;
+            Vector3 p = References.LocalRig.transform.position;
+            References.LocalRig.transform.position = new Vector3(p.x, rigLockHeightY.Value, p.z);
+        }
         public static void Fan()
         {
             if (rightPrimary)
