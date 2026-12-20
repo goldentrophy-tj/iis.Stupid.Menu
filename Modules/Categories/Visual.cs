@@ -4821,7 +4821,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntBoneESP()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
@@ -5007,7 +5007,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntSkeletonESP()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             GorillaHuntManager sillyComputer = ManagerRegistry.GorillaHuntManager;
@@ -5185,7 +5185,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntWireframeESP()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             List<VRRig> toRemove = new List<VRRig>();
@@ -5566,7 +5566,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntChams()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             GorillaHuntManager sillyComputer = ManagerRegistry.GorillaHuntManager;
@@ -5680,7 +5680,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntBoxESP()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
@@ -6106,7 +6106,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HollowHuntBoxESP()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
@@ -6265,7 +6265,7 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntBreadcrumbs()
         {
-            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
             List<VRRig> toRemove = new List<VRRig>();
@@ -6396,7 +6396,8 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom) return;
             try
             {
-                switch (ManagerRegistry.GorillaGameManager.GameType())
+                GorillaGameManager gameManager = ManagerRegistry.GorillaGameManager;
+                switch (gameManager != null ? gameManager.GameType() : GameModeType.None)
                 {
                     case GameModeType.Infection:
                     case GameModeType.InfectionCompetitive:
@@ -6420,9 +6421,6 @@ namespace iiMenu.Modules.Categories
         public static void CasualTracers()
         {
             if (DoPerformanceCheck())
-                return;
-
-            if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
             float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -6450,9 +6448,6 @@ namespace iiMenu.Modules.Categories
         public static void NearestTracer()
         {
             if (DoPerformanceCheck())
-                return;
-
-            if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
             float lineWidth = tracerWidth * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -6488,9 +6483,6 @@ namespace iiMenu.Modules.Categories
         public static void InfectionTracers()
         {
             if (DoPerformanceCheck())
-                return;
-
-            if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
             bool transparentTheme = TransparentVisuals;
@@ -6602,9 +6594,6 @@ namespace iiMenu.Modules.Categories
             if (DoPerformanceCheck())
                 return;
 
-            if (ManagerRegistry.GorillaGameManager == null)
-                return;
-
             _ = Manager.GetIndex("Hidden on Camera").enabled;
 
             foreach (VRRig playerRig in Players.ActiveRigs)
@@ -6631,9 +6620,6 @@ namespace iiMenu.Modules.Categories
         public static void InfectionBeacons()
         {
             if (DoPerformanceCheck())
-                return;
-
-            if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
             _ = Manager.GetIndex("Hidden on Camera").enabled;
@@ -6741,9 +6727,6 @@ namespace iiMenu.Modules.Categories
             if (DoPerformanceCheck())
                 return;
 
-            if (ManagerRegistry.GorillaGameManager == null)
-                return;
-
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
             bool transparentTheme = TransparentVisuals;
             bool hiddenOnCamera = Manager.GetIndex("Hidden on Camera").enabled;
@@ -6772,7 +6755,7 @@ namespace iiMenu.Modules.Categories
                 nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                 nameTagText.color = tagColor;
 
-                _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
+                nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                 foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                 {
@@ -6788,9 +6771,6 @@ namespace iiMenu.Modules.Categories
         public static void InfectionDistanceESP()
         {
             if (DoPerformanceCheck())
-                return;
-
-            if (ManagerRegistry.GorillaGameManager == null)
                 return;
 
             bool followMenuTheme = Manager.GetIndex("Follow Menu Theme").enabled;
@@ -6840,7 +6820,7 @@ namespace iiMenu.Modules.Categories
                 nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                 nameTagText.color = tagColor;
 
-                _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
+                nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                 foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                 {
@@ -6901,7 +6881,7 @@ namespace iiMenu.Modules.Categories
                     nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                     nameTagText.color = tagColor;
 
-                    _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
+                    nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                     foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                     {
@@ -6931,7 +6911,7 @@ namespace iiMenu.Modules.Categories
                     nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
                     nameTagText.color = tagColor;
 
-                    _ = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
+                    nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
 
                     foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
                     {
@@ -7094,6 +7074,8 @@ namespace iiMenu.Modules.Categories
 
             if (destroy || isLineRenderQueued)
                 linePool.Clear();
+
+            isLineRenderQueued = false;
         }
 
         public static void CleanVisualsOnLeave(VRRig rig = null)
