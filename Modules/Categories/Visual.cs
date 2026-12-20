@@ -2693,6 +2693,115 @@ namespace iiMenu.Modules.Categories
             return anchor.position + anchor.up * (GetIndicatorDistance(rig) * rig.scaleFactor);
         }
 
+        private static readonly Dictionary<VRRig, GameObject> playerCards = new Dictionary<VRRig, GameObject>();
+        private static readonly Lazy<Material> cardMaterial = new Lazy<Material>(() => new Material(GameObj.FindShader("Sprites/Default")));
+
+        private static LineRenderer CardStroke(Transform parent, string name, float width, params Vector3[] points)
+        {
+            var line = new GameObject(name).AddComponent<LineRenderer>();
+            line.transform.SetParent(parent, false);
+            line.sharedMaterial = cardMaterial.Value;
+            line.useWorldSpace = false;
+            line.alignment = LineAlignment.TransformZ;
+            line.widthMultiplier = width;
+            line.numCornerVertices = 3;
+            line.positionCount = points.Length;
+            line.SetPositions(points);
+            return line;
+        }
+
+        private static GameObject CreatePlayerCard()
+        {
+            var card = RegisterVisual(new GameObject("Player Card"));
+            Transform root = card.transform;
+            var frame = CardStroke(root, "Frame", 0.012f, new Vector2(-0.34f, -0.38f), new Vector2(-0.34f, 0.38f),
+                new Vector2(0.34f, 0.38f), new Vector2(0.34f, -0.38f));
+            frame.loop = true;
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    CardStroke(frame.transform, "Corner", 0.022f, new Vector2(x * 0.29f, y * 0.42f),
+                        new Vector2(x * 0.38f, y * 0.42f), new Vector2(x * 0.38f, y * 0.33f));
+
+            var border = CardStroke(root, "Border", 0.32f, new Vector2(-0.46f, 0.60f), new Vector2(0.46f, 0.60f));
+            var panel = CardStroke(root, "Panel", 0.304f, new Vector3(-0.46f, 0.60f, -0.002f), new Vector3(0.46f, 0.60f, -0.002f));
+            border.numCapVertices = panel.numCapVertices = 8;
+            panel.sortingOrder = 1;
+            var label = new GameObject("Label").AddComponent<TextMeshPro>();
+            label.transform.SetParent(root, false);
+            label.transform.localPosition = new Vector3(0f, 0.60f, -0.008f);
+            label.rectTransform.sizeDelta = new Vector2(0.82f, 0.27f);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.3f;
+            label.fontSizeMax = 1.1f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.GetComponent<Renderer>().sortingOrder = 3;
+
+            var flame = CardStroke(root, "Fire", 0.012f, new Vector2(-0.03f, 0.01f), new Vector2(-0.015f, 0f),
+                new Vector2(0f, 0.055f), new Vector2(0.035f, 0.01f), new Vector2(0.038f, -0.015f),
+                new Vector2(0.02f, -0.035f), new Vector2(-0.01f, -0.04f), new Vector2(-0.033f, -0.02f));
+            flame.loop = true;
+            flame.transform.localPosition = new Vector3(0.48f, 0.65f, -0.008f);
+            flame.startColor = new Color32(255, 105, 48, 255);
+            flame.endColor = new Color32(255, 208, 90, 255);
+            flame.sortingOrder = 3;
+            var dot = CardStroke(root, "Player Color", 0.048f, new Vector3(-0.48f, 0.65f, -0.008f), new Vector3(-0.479f, 0.65f, -0.008f));
+            dot.numCapVertices = 8;
+            dot.sortingOrder = 2;
+            var badge = CardStroke(root, "Distance", 0.10f, new Vector3(-0.095f, 0.54f, -0.004f), new Vector3(0.095f, 0.54f, -0.004f));
+            badge.numCapVertices = 5;
+            badge.startColor = badge.endColor = new Color32(255, 255, 255, 35);
+            badge.sortingOrder = 2;
+            return card;
+        }
+
+        internal static void PlayerCards(bool enabled)
+        {
+            if (!enabled)
+            {
+                foreach (var card in playerCards.Values)
+                    Object.Destroy(card);
+                playerCards.Clear();
+                return;
+            }
+
+            PruneRigObjects(playerCards);
+            Transform camera = References.MainCamera.transform;
+            Color start = backgroundColor.GetCurrentColor();
+            Color end = backgroundColor.GetCurrentColor(0.5f);
+            foreach (var rig in Players.ActiveRigs)
+            {
+                if (rig.isLocal) continue;
+                if (!playerCards.TryGetValue(rig, out var card))
+                    playerCards.Add(rig, card = CreatePlayerCard());
+
+                Transform root = card.transform;
+                root.position = rig.headMesh.transform.position - Vector3.up * (0.23f * rig.scaleFactor);
+                root.rotation = Quaternion.LookRotation(root.position - camera.position, camera.up);
+                root.localScale = Vector3.one * rig.scaleFactor;
+                var frame = root.GetChild(0).GetComponent<LineRenderer>();
+                frame.startColor = start;
+                frame.endColor = end;
+                foreach (Transform corner in frame.transform)
+                {
+                    var line = corner.GetComponent<LineRenderer>();
+                    line.startColor = start;
+                    line.endColor = end;
+                }
+                var panel = root.GetChild(2).GetComponent<LineRenderer>();
+                panel.startColor = Color.Lerp(Color.black, start, 0.23f);
+                panel.endColor = Color.Lerp(Color.black, end, 0.42f);
+                var label = root.GetChild(3).GetComponent<TextMeshPro>();
+                label.SafeSetFont(activeFont);
+                var name = CleanPlayerName(rig.GetPlayer().NickName);
+                float meters = Vector3.Distance(camera.position, rig.headMesh.transform.position);
+                label.SafeSetText($"<b><noparse>{name}</noparse></b>\n<size=78%>{meters:F1} m</size>");
+                root.GetChild(4).gameObject.SetActive(rig.IsTagged());
+                var dot = root.GetChild(5).GetComponent<LineRenderer>();
+                dot.startColor = dot.endColor = rig.GetColor();
+            }
+        }
+
         private static readonly Dictionary<VRRig, GameObject> fortniteNameTags = new Dictionary<VRRig, GameObject>();
         private static Material fortniteNameTagMaterial;
 

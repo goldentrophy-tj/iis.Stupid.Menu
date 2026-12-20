@@ -1553,6 +1553,7 @@ namespace iiMenu.Modules
                 new Module { name = "Visualize Wind Barriers", aliases = new[] { "Visualize Air" }, method = Visual.VisualizeWindBarriers, toolTip = "Visualizes the wind barriers."},
                 new Module { name = "Visualize Map Triggers", method = Visual.VisualizeMapTriggers, toolTip = "Visualizes the map loading and unloading triggers."},
 
+                new Module { name = "Gorillaware Nametags", method = () => Visual.PlayerCards(true), disableMethod = () => Visual.PlayerCards(false), toolTip = "Shows a themed player frame, name, distance, and a flame when tagged." },
                 new Module { name = "Name Tags", method = Visual.NameTags, disableMethod = Visual.DisableNameTags, toolTip = "Gives players name tags above their heads that show their nickname.", legal = true},
                 new Module { name = "Fortnite Name Tags", method = Visual.FortniteNameTags, disableMethod = Visual.DisableFortniteNameTags, clientSided = true, toolTip = "Shows compact white player names with a blue teammate dot and dark shadow, inspired by Fortnite. Only visible to you.", legal = true},
                 new Module { name = "Velocity Name Tags", method = Visual.VelocityTags, disableMethod = Visual.DisableVelocityTags, toolTip = "Gives players name tags above their heads that show their velocity."},
