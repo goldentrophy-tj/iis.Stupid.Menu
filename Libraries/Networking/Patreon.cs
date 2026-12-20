@@ -252,6 +252,7 @@ namespace iiMenu.Libraries.Networking
         }
 
         public static bool LoggedIn;
+        public static bool TrackerUnlocked;
         public static string LoginTier;
         public static readonly List<PatreonRoom> LiveRooms = new List<PatreonRoom>();
         private static bool loginBusy;
@@ -278,6 +279,7 @@ namespace iiMenu.Libraries.Networking
         private static void ApplyStatus(JObject status)
         {
             LoggedIn = status.Value<bool>("linked");
+            TrackerUnlocked = LoggedIn && status.Value<bool>("tracker");
             LoginTier = status.Value<string>("tier");
         }
 
@@ -421,7 +423,10 @@ namespace iiMenu.Libraries.Networking
 
                 if (state != null)
                 {
-                    Notifications.SendFormat("red", "PATREON", state == "no_role" ? "Your Discord account has no Patreon role." : state == "denied" ? "Login was cancelled." : "The login failed. Try again.", 8000);
+                    Notifications.SendFormat("red", "PATREON", state == "no_role" ? "Your Discord account has no Patreon role."
+                        : state == "denied" ? "Login was cancelled."
+                        : state == "not_linked" ? "Run /link in the Discord server with your user ID first, then log in."
+                        : "The login failed. Try again.", 8000);
                     break;
                 }
             }
@@ -433,8 +438,15 @@ namespace iiMenu.Libraries.Networking
         /// Opens the tracker. Rooms arrive as "who was found" only; the room code is asked for
         /// one button press at a time, so the tracker cannot be used as a free room lookup.
         /// </summary>
-        public static void OpenTracker() =>
+        public static void OpenTracker()
+        {
+            if (LoggedIn && !TrackerUnlocked)
+            {
+                Notifications.SendFormat("red", "PATREON", "The Player Tracker needs The Cooler Supporter tier or higher.", 8000);
+                return;
+            }
             RequestAccess(() => instance.StartCoroutine(OpenTrackerRoutine()));
+        }
 
         private static IEnumerator OpenTrackerRoutine()
         {
