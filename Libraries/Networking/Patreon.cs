@@ -285,8 +285,13 @@ namespace iiMenu.Libraries.Networking
 
         public static void OpenMods()
         {
-            if (!loginBusy && instance != null)
-                instance.StartCoroutine(OpenModsRoutine());
+            if (loginBusy || instance == null)
+                return;
+
+            // Set the category here, not in the coroutine: the menu redraws once the button's method returns, so a name
+            // set after a network round-trip would land on a page that was already drawn.
+            Manager.CurrentCategoryName = "Patreon Mods";
+            instance.StartCoroutine(OpenModsRoutine());
         }
 
         /// <summary>Re-reads the login without prompting. Called at startup so saved Patreon mods know if they may run.</summary>
@@ -371,7 +376,6 @@ namespace iiMenu.Libraries.Networking
             if (LoggedIn)
             {
                 yield return FetchRooms();
-                Manager.CurrentCategoryName = "Patreon Mods";
                 yield break;
             }
 
@@ -445,13 +449,20 @@ namespace iiMenu.Libraries.Networking
                 Notifications.SendFormat("red", "PATREON", "The Player Tracker needs The Cooler Supporter tier or higher.", 8000);
                 return;
             }
-            RequestAccess(() => instance.StartCoroutine(OpenTrackerRoutine()));
+            RequestAccess(() =>
+            {
+                // Same reason as OpenMods: the category has to change during the press, before the menu redraws.
+                // RebuildRooms first so the category exists even when no rooms have arrived yet.
+                RebuildRooms();
+                Manager.CurrentCategoryName = "Player Tracker";
+                Frontend.Core.SoftReloadMenu();
+                instance.StartCoroutine(OpenTrackerRoutine());
+            });
         }
 
         private static IEnumerator OpenTrackerRoutine()
         {
             yield return FetchRooms();
-            Manager.CurrentCategoryName = "Player Tracker";
         }
 
         private static IEnumerator FetchRooms()
@@ -507,7 +518,13 @@ namespace iiMenu.Libraries.Networking
             }));
 
             Manager.modules["Player Tracker"] = buttons.ToArray();
-            Manager.GetIndex("Player Tracker").displayName = LiveRooms.Count > 0 ? $"Player Tracker {Strings.Bracket("green", LiveRooms.Count.ToString())}" : null;
+
+            Module trackerButton = Manager.GetIndex("Player Tracker");
+            if (trackerButton != null)
+                trackerButton.displayName = LiveRooms.Count > 0 ? $"Player Tracker {Strings.Bracket("green", LiveRooms.Count.ToString())}" : null;
+
+            if (Manager.CurrentCategoryName == "Player Tracker")
+                Frontend.Core.SoftReloadMenu();
         }
 
         private static void InspectRoom(PatreonRoom room)
