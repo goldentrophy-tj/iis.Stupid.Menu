@@ -615,9 +615,11 @@ namespace iiMenu.Libraries.Networking
             }
             RequestAccess(() =>
             {
+                // Same reason as OpenTracker: build the category before the menu redraws into it, or the redraw
+                // walks a category that does not exist yet.
+                RebuildTrackerResults();
                 Manager.CurrentCategoryName = "Tracker";
                 Frontend.Core.SoftReloadMenu();
-                RebuildTrackerResults();
             });
         }
 
