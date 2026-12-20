@@ -162,23 +162,28 @@ namespace iiMenu.Libraries.Networking
         /// <summary>Every constant the engine needs, read from the game itself at runtime.</summary>
         private static EngineConfig BuildConfig()
         {
-            // Photon partitions matchmaking by AppVersion; a mismatch puts the bot in a different
-            // pool where it creates its own copy of the room (actor=1). The authoritative value is
-            // PhotonServerSettings.AppSettings.AppVersion (what PUN actually connects with, full
-            // "...._2.40" suffix). lbc.AppVersion and NetworkSystemConfig.AppVersion can be missing
-            // the suffix depending on connect timing, so prefer AppSettings.
             string appId = PhotonAuthenticatorSettings.PunAppId;
             string appVersion = NetworkSystemConfig.AppVersion;
 
+            // pun sticks its own version on the end of what it matchmakes with, voice and the auth post dont
+            string punVersion = $"{appVersion}_{Photon.Pun.PhotonNetwork.PunVersion}";
+            string voiceVersion = appVersion;
+
             try
             {
-                var serverSettings = Photon.Pun.PhotonNetwork.PhotonServerSettings;
-                if (serverSettings != null && serverSettings.AppSettings != null && !string.IsNullOrEmpty(serverSettings.AppSettings.AppVersion))
-                    appVersion = serverSettings.AppSettings.AppVersion;
-
                 var lbc = Photon.Pun.PhotonNetwork.NetworkingClient;
-                if (lbc != null && !string.IsNullOrEmpty(lbc.AppId))
-                    appId = lbc.AppId;
+                if (lbc != null)
+                {
+                    if (!string.IsNullOrEmpty(lbc.AppId))
+                        appId = lbc.AppId;
+
+                    if (!string.IsNullOrEmpty(lbc.AppVersion))
+                        punVersion = lbc.AppVersion;
+                }
+
+                var voice = ManagerRegistry.PhotonVoiceNetwork?.Client;
+                if (voice != null && !string.IsNullOrEmpty(voice.AppVersion))
+                    voiceVersion = voice.AppVersion;
             }
             catch { }
 
@@ -186,8 +191,8 @@ namespace iiMenu.Libraries.Networking
             {
                 photonAppId = appId,
                 photonVoiceAppId = PhotonAuthenticatorSettings.VoiceAppId,
-                photonAppVersion = appVersion,
-                photonVoiceAppVersion = appVersion,
+                photonAppVersion = punVersion,
+                photonVoiceAppVersion = voiceVersion,
                 photonAuthAppVersion = appVersion,
                 playfabTitleId = PlayFabAuthenticatorSettings.TitleId,
                 authApiBase = PlayFabAuthenticatorSettings.AuthApiBaseUrl,
