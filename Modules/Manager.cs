@@ -4914,6 +4914,10 @@ public class UpdateButtonText : MonoBehaviour
                 case Controllers.ControllerType.VIVE:
                     targetButtonText = targetButtonText.Replace("<color=green>X</color>", "<color=green>LTP</color>");
                     break;
+                case Controllers.ControllerType.SteamFrame:
+                    targetButtonText = targetButtonText.Replace("<color=green>X</color>", "<color=green>DD</color>");
+                    targetButtonText = targetButtonText.Replace("<color=green>Y</color>", "<color=green>DU</color>");
+                    break;
             }
             switch (Controllers.GetRightControllerType())
             {

@@ -104,7 +104,7 @@ irm https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/I
 |Pico 4/Pro|✅|✅|
 |Pico 4 Ultra Pro|✅|⚠️|
 |Valve Index|✅|✅|
-|Steam Frame|✅|✅|
+|<details><summary>Steam Frame</summary>D-Pad Down = Left Primary<br>D-Pad Left, Up, Right = Left Secondary<br>A = Right Primary<br>B, X, Y = Right Secondary</details>|✅|✅|
 |HTC VIVE/Pro|✅|⚠️|
 |HP Reverb G1/G2|✅|⚠️|
 |<details><summary>PC</summary>E = Right Primary<br>R = Right Secondary<br>F = Left Primary<br>G = Left Secondary<br>1 = Left Grip<br>2 = Right Grip<br>3 = Left Trigger<br>4 = Right Trigger<br>Enter = Joystick Click<br>Left Alt = Left Override<br>Q = Keyboard<br>Arrow Keys = Joystick</details>|✅|✅|

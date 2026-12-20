@@ -25,6 +25,7 @@ using iiMenu.Modules;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
@@ -61,6 +62,7 @@ namespace iiMenu.Libraries.Controls
 
         private static bool gamepadUnavailable;
         private static bool steamUnavailable;
+        private static bool openVRUnavailable;
 
         public static bool GamepadActive
         {
@@ -200,7 +202,8 @@ namespace iiMenu.Libraries.Controls
             Quest2,
             Quest3,
             ValveIndex,
-            VIVE
+            VIVE,
+            SteamFrame
         }
 
         private static readonly Dictionary<bool, ControllerInfo> controllerInfo = new Dictionary<bool, ControllerInfo>
@@ -214,13 +217,32 @@ namespace iiMenu.Libraries.Controls
             { "quest2", ControllerType.Quest2 },
             { "quest3", ControllerType.Quest3 },
             { "knuckles", ControllerType.ValveIndex },
-            { "vive", ControllerType.VIVE }
+            { "vive", ControllerType.VIVE },
+            { "frame", ControllerType.SteamFrame }
         };
 
         private struct ControllerInfo
         {
             public ControllerType type;
             public float dataCacheTime;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string GetOpenVRControllerType(bool left)
+        {
+            CVRSystem system = OpenVR.System;
+            if (system == null)
+                return null;
+
+            uint index = system.GetTrackedDeviceIndexForControllerRole(left ? ETrackedControllerRole.LeftHand : ETrackedControllerRole.RightHand);
+            if (index == OpenVR.k_unTrackedDeviceIndexInvalid)
+                return null;
+
+            StringBuilder type = new StringBuilder(64);
+            ETrackedPropertyError error = ETrackedPropertyError.TrackedProp_Success;
+            system.GetStringTrackedDeviceProperty(index, ETrackedDeviceProperty.Prop_ControllerType_String, type, 64, ref error);
+
+            return error == ETrackedPropertyError.TrackedProp_Success ? type.ToString() : null;
         }
 
         public static ControllerType GetControllerType(bool left)
@@ -244,6 +266,17 @@ namespace iiMenu.Libraries.Controls
                     if (controllerName.IndexOf(kvp.Key, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     controllerType = kvp.Value;
                     break;
+                }
+
+                // the frame shows up under whatever name steamvr feels like, the controller type is the only thing valve promises
+                if (Frontend.Settings.IsSteam && !openVRUnavailable)
+                {
+                    try
+                    {
+                        if (GetOpenVRControllerType(left) == "frame_controller")
+                            controllerType = ControllerType.SteamFrame;
+                    }
+                    catch { openVRUnavailable = true; }
                 }
 
                 info = new ControllerInfo

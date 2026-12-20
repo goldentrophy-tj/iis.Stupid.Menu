@@ -3154,6 +3154,7 @@ namespace iiMenu.Modules.Categories
                     videoName = "q2";
                     break;
                 case Controllers.ControllerType.Quest3:
+                case Controllers.ControllerType.SteamFrame:
                     videoName = "q3";
                     break;
                 case Controllers.ControllerType.ValveIndex:
