@@ -657,17 +657,104 @@ namespace iiMenu.Modules.Categories
         public static readonly string[] ZFightFaceNames = { "Front", "Back", "Right", "Left", "Top", "Bottom" };
         public static void ApplyZFightFace(int index) => zFightFace = index;
 
-        private const float zFightHeadRadius = 0.2f;
-        private const float zFightHandRadius = 0.12f;
-        private static readonly Vector3 zFightBodyHalf = new Vector3(0.3f, 0.35f, 0.25f);
         private static readonly Vector3 zFightHeadLocal = new Vector3(0f, 0.3f, 0f);
         private static readonly Vector3 zFightLeftHandLocal = new Vector3(-0.3f, 0f, 0.1f);
         private static readonly Vector3 zFightRightHandLocal = new Vector3(0.3f, 0f, 0.1f);
 
+        private static Mesh zFightMesh;
+        private static Vector3[] zFightVerts;
+        private static BoneWeight[] zFightWeights;
+        private static Matrix4x4[] zFightBindposes;
+        private static Matrix4x4[] zFightBoneMatrices = new Matrix4x4[0];
+        private static readonly List<Vector3> zFightContactVerts = new List<Vector3>();
+
+        private static void CacheZFightMesh(SkinnedMeshRenderer skin)
+        {
+            Mesh mesh = skin.sharedMesh;
+            if (mesh == null || mesh == zFightMesh)
+                return;
+
+            zFightMesh = mesh;
+            zFightVerts = mesh.vertices;
+            zFightWeights = mesh.boneWeights;
+            zFightBindposes = mesh.bindposes;
+        }
+
+        /// <summary>
+        /// Skins the shared mesh vertices in software from the current bone transforms, no BakeMesh.
+        /// Returns how far the skin reaches along faceLocal (in rig-local space) and the average local
+        /// position of the vertices at that extreme, so the contact patch lands on the aim point.
+        /// </summary>
+        private static bool ComputeZFightExtent(VRRig rig, Vector3 faceLocal, out float extent, out Vector3 contactLocal)
+        {
+            extent = float.MinValue;
+            contactLocal = Vector3.zero;
+
+            SkinnedMeshRenderer skin = rig.mainSkin;
+            if (skin == null)
+                return false;
+
+            CacheZFightMesh(skin);
+            if (zFightMesh == null || zFightVerts == null || zFightWeights == null || zFightBindposes == null)
+                return false;
+            if (zFightVerts.Length == 0 || zFightWeights.Length != zFightVerts.Length)
+                return false;
+
+            Transform[] bones = skin.bones;
+            if (bones == null || bones.Length == 0)
+                return false;
+
+            int boneCount = Mathf.Min(bones.Length, zFightBindposes.Length);
+            if (zFightBoneMatrices.Length < boneCount)
+                zFightBoneMatrices = new Matrix4x4[boneCount];
+
+            for (int i = 0; i < boneCount; i++)
+                zFightBoneMatrices[i] = bones[i] != null ? bones[i].localToWorldMatrix * zFightBindposes[i] : Matrix4x4.identity;
+
+            Matrix4x4 toRig = rig.transform.worldToLocalMatrix;
+            zFightContactVerts.Clear();
+
+            for (int i = 0; i < zFightVerts.Length; i++)
+            {
+                Vector3 v = zFightVerts[i];
+                BoneWeight bw = zFightWeights[i];
+                Vector3 world = Vector3.zero;
+
+                if (bw.weight0 > 0f && bw.boneIndex0 >= 0 && bw.boneIndex0 < boneCount)
+                    world += bw.weight0 * zFightBoneMatrices[bw.boneIndex0].MultiplyPoint3x4(v);
+                if (bw.weight1 > 0f && bw.boneIndex1 >= 0 && bw.boneIndex1 < boneCount)
+                    world += bw.weight1 * zFightBoneMatrices[bw.boneIndex1].MultiplyPoint3x4(v);
+                if (bw.weight2 > 0f && bw.boneIndex2 >= 0 && bw.boneIndex2 < boneCount)
+                    world += bw.weight2 * zFightBoneMatrices[bw.boneIndex2].MultiplyPoint3x4(v);
+                if (bw.weight3 > 0f && bw.boneIndex3 >= 0 && bw.boneIndex3 < boneCount)
+                    world += bw.weight3 * zFightBoneMatrices[bw.boneIndex3].MultiplyPoint3x4(v);
+
+                Vector3 local = toRig.MultiplyPoint3x4(world);
+                float depth = Vector3.Dot(local, faceLocal);
+                if (depth > extent)
+                {
+                    extent = depth;
+                    zFightContactVerts.Clear();
+                    zFightContactVerts.Add(local);
+                }
+                else if (depth >= extent - 0.02f)
+                    zFightContactVerts.Add(local);
+            }
+
+            if (zFightContactVerts.Count == 0)
+                return false;
+
+            for (int i = 0; i < zFightContactVerts.Count; i++)
+                contactLocal += zFightContactVerts[i];
+            contactLocal /= zFightContactVerts.Count;
+
+            return true;
+        }
+
         /// <summary>
         /// Presses the chosen face of the body flat onto whatever the ray hits. The rig is put into a
         /// fixed pose (head and hands locked to the body, so IK never changes) and the face depth is
-        /// worked out from that pose's head, hands and body bounds instead of the skinned mesh.
+        /// read from the real skinned mesh vertices (manual bone skinning, no BakeMesh).
         /// </summary>
         public static void ZFightingGun() =>
             Aim(gunData =>
@@ -689,44 +776,19 @@ namespace iiMenu.Modules.Categories
                     _ => Vector3.forward
                 };
 
-                Vector3 into = -ray.normal;
-                float bodyExtent = Mathf.Sqrt(
-                    Mathf.Pow(faceLocal.x * zFightBodyHalf.x, 2f) +
-                    Mathf.Pow(faceLocal.y * zFightBodyHalf.y, 2f) +
-                    Mathf.Pow(faceLocal.z * zFightBodyHalf.z, 2f));
-
-                float extent = bodyExtent;
-                Vector3 contact = Vector3.zero;
-
-                float headExtent = Vector3.Dot(zFightHeadLocal, faceLocal) + zFightHeadRadius;
-                if (headExtent > extent)
-                {
-                    extent = headExtent;
-                    contact = zFightHeadLocal;
-                }
-
-                float leftExtent = Vector3.Dot(zFightLeftHandLocal, faceLocal) + zFightHandRadius;
-                if (leftExtent > extent)
-                {
-                    extent = leftExtent;
-                    contact = zFightLeftHandLocal;
-                }
-
-                float rightExtent = Vector3.Dot(zFightRightHandLocal, faceLocal) + zFightHandRadius;
-                if (rightExtent > extent)
-                {
-                    extent = rightExtent;
-                    contact = zFightRightHandLocal;
-                }
-
-                Quaternion rotation = Quaternion.FromToRotation(faceLocal, into);
-                rig.transform.rotation = rotation;
-                rig.transform.position = ray.point + into * 0.004f - rotation * contact;
-
                 Transform body = rig.transform;
-                rig.head.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightHeadLocal), rotation);
-                rig.leftHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightLeftHandLocal), rotation);
-                rig.rightHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightRightHandLocal), rotation);
+                Vector3 into = -ray.normal;
+
+                if (ComputeZFightExtent(rig, faceLocal, out _, out Vector3 contact))
+                {
+                    Quaternion rotation = Quaternion.FromToRotation(faceLocal, into);
+                    body.rotation = rotation;
+                    body.position = ray.point + into * 0.004f - rotation * contact;
+                }
+
+                rig.head.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightHeadLocal), body.rotation);
+                rig.leftHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightLeftHandLocal), body.rotation);
+                rig.rightHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightRightHandLocal), body.rotation);
                 FixRigHandRotation();
             }, new GunSettings { onIdle = () => References.LocalRig.enabled = true });
         public static void Fan()
