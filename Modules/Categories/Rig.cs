@@ -656,27 +656,88 @@ namespace iiMenu.Modules.Categories
         public static int zFightFace;
         public static readonly string[] ZFightFaceNames = { "Front", "Back", "Right", "Left", "Top", "Bottom" };
         public static void ApplyZFightFace(int index) => zFightFace = index;
+
+        private static Mesh zFightBake;
+        private static readonly List<Vector3> zFightVerts = new List<Vector3>();
+        private static int zFightBakeFrame = -1;
+
+        private static readonly List<Vector3> zFightContact = new List<Vector3>();
+
+        /// <summary>
+        /// Presses the chosen face of the body flat onto whatever the ray hits. The old version used a
+        /// guessed offset per face, so the rig hovered in front of walls. This bakes the skinned mesh,
+        /// finds the real extreme vertices along the face direction and slides the rig until that patch
+        /// sits on the surface, so the skin actually overlaps the wall and z-fights.
+        /// </summary>
         public static void ZFightingGun() =>
             Aim(gunData =>
             {
                 RaycastHit ray = gunData.Ray;
-                if (ray.collider == null)
+                VRRig rig = References.LocalRig;
+                if (ray.collider == null || rig == null || rig.mainSkin == null || rig.mainSkin.sharedMesh == null)
                     return;
 
-                (Vector3 local, float offset) = zFightFace switch
+                rig.enabled = false;
+
+                Vector3 faceLocal = zFightFace switch
                 {
-                    1 => (Vector3.back, 0.2f),
-                    2 => (Vector3.right, 0.2f),
-                    3 => (Vector3.left, 0.2f),
-                    4 => (Vector3.up, 0.35f),
-                    5 => (Vector3.down, 0.35f),
-                    _ => (Vector3.forward, 0.2f)
+                    1 => Vector3.back,
+                    2 => Vector3.right,
+                    3 => Vector3.left,
+                    4 => Vector3.up,
+                    5 => Vector3.down,
+                    _ => Vector3.forward
                 };
 
-                References.LocalRig.enabled = false;
-                References.LocalRig.transform.rotation = Quaternion.FromToRotation(local, ray.normal);
-                References.LocalRig.transform.position = ray.point - ray.normal * (offset + 0.0005f);
+                Vector3 into = -ray.normal;
+                rig.transform.rotation = Quaternion.FromToRotation(rig.transform.rotation * faceLocal, into) * rig.transform.rotation;
+
+                BakeZFight(rig);
+                if (zFightVerts.Count == 0)
+                    return;
+
+                Transform skin = rig.mainSkin.transform;
+                Vector3 pivot = rig.transform.position;
+                float extent = float.MinValue;
+
+                for (int i = 0; i < zFightVerts.Count; i++)
+                    extent = Mathf.Max(extent, Vector3.Dot(skin.TransformPoint(zFightVerts[i]) - pivot, into));
+
+                // Vertices within 6 cm of the deepest one are the patch actually touching the wall.
+                // Centre that patch on the aim point instead of the pivot, so the body is flush on the
+                // spot you pointed at rather than off to one side.
+                zFightContact.Clear();
+                for (int i = 0; i < zFightVerts.Count; i++)
+                {
+                    Vector3 relative = skin.TransformPoint(zFightVerts[i]) - pivot;
+                    if (Vector3.Dot(relative, into) >= extent - 0.06f)
+                        zFightContact.Add(relative);
+                }
+
+                Vector3 tangential = Vector3.zero;
+                if (zFightContact.Count > 0)
+                {
+                    for (int i = 0; i < zFightContact.Count; i++)
+                        tangential += zFightContact[i];
+                    tangential /= zFightContact.Count;
+                    tangential -= into * Vector3.Dot(tangential, into);
+                }
+
+                rig.transform.position = ray.point + ray.normal * (extent - 0.004f) - tangential;
             }, new GunSettings { onIdle = () => References.LocalRig.enabled = true });
+
+        private static void BakeZFight(VRRig rig)
+        {
+            if (zFightBake == null)
+                zFightBake = new Mesh();
+
+            if (zFightBakeFrame == Time.frameCount)
+                return;
+
+            zFightBakeFrame = Time.frameCount;
+            rig.mainSkin.BakeMesh(zFightBake);
+            zFightBake.GetVertices(zFightVerts);
+        }
         public static void Fan()
         {
             if (rightPrimary)
