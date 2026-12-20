@@ -620,10 +620,14 @@ namespace iiMenu.Frontend
 
                         Destroy(ghostRigHolder);
 
-                        GhostRig.transform.Find("VR Constraints/LeftArm/Left Arm IK/SlideAudio").gameObject.SetActive(false);
-                        GhostRig.transform.Find("VR Constraints/RightArm/Right Arm IK/SlideAudio").gameObject.SetActive(false);
-                        GhostRig.transform.Find("rig/body_pivot/SlideAudio").gameObject.SetActive(false);
-                        GhostRig.GetComponent<OwnershipGaurd>().enabled = false;
+                        foreach (AudioSource slideAudio in GhostRig.GetComponentsInChildren<AudioSource>(true))
+                        {
+                            if (slideAudio.name == "SlideAudio")
+                                slideAudio.gameObject.SetActive(false);
+                        }
+
+                        if (GhostRig.TryGetComponent(out OwnershipGaurd ownershipGuard))
+                            ownershipGuard.enabled = false;
 
                         Mesh ghostMesh = Instantiate(GhostRig.mainSkin.sharedMesh);
                         ghostMesh.colors32 = Enumerable.Repeat((Color32)Color.white, ghostMesh.vertexCount).ToArray();
