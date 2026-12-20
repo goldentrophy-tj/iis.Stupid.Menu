@@ -793,6 +793,7 @@ namespace iiMenu.Modules
                 new Module { name = "Watchdog Mark All", aliases = new[] { "Mark All Players" }, method = Safety.WatchdogMarkAll, isTogglable = false, toolTip = "Adds everyone currently in the room to your watchlist." },
                 new Module { name = "Watchdog Clear", method = Safety.WatchdogClear, isTogglable = false, toolTip = "Clears your watchlist." },
                 new Module { name = "Microphone Safety Gate", aliases = new[] { "Mic Safety Gate" }, method = Safety.MicSafetyGate, disableMethod = Safety.DisableMicSafetyGate, toolTip = "Mutes your microphone whenever someone can reach your report button, unmutes once they can't." },
+                new Module { name = "Anti Microphone Spam", method = Safety.AntiMicrophoneSpam, disableMethod = Safety.DisableAntiMicrophoneSpam, toolTip = "Mutes anyone whose microphone stays far louder than their usual for a few seconds, using the normal mute button so the mute still counts." },
 
                 new Module { name = "No Finger Movement", aliases = new[] { "Disable Fingers" }, postMethod = Safety.NoFinger, toolTip = "Makes your fingers not move, so you can use wall walk without getting called out." },
 

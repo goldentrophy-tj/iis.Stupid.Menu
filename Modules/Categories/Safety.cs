@@ -1559,6 +1559,98 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        #region Anti Microphone Spam
+
+        private sealed class MicSpamState
+        {
+            public float baseline;
+            public float baselineTime;
+            public float spikeTime;
+        }
+
+        private static readonly Dictionary<string, MicSpamState> micSpamStates = new Dictionary<string, MicSpamState>();
+        private const float micSpamFactor = 3f;
+        private const float micSpamFloor = 0.35f;
+        private const float micSpamCeiling = 0.8f;
+        private const float micSpamDuration = 3.5f;
+        private const float micSpamBaselineTime = 2f;
+        private const float micSpamBaselineSpeed = 0.25f;
+
+        public static void AntiMicrophoneSpam()
+        {
+            if (!Networking.InRoom)
+            {
+                micSpamStates.Clear();
+                return;
+            }
+
+            HashSet<string> present = new HashSet<string>();
+            float deltaTime = Time.deltaTime;
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.IsLocal())
+                    continue;
+
+                NetPlayer player = rig.GetPlayer();
+                if (player == null || string.IsNullOrEmpty(player.UserId))
+                    continue;
+
+                present.Add(player.UserId);
+                if (!micSpamStates.TryGetValue(player.UserId, out MicSpamState state))
+                    micSpamStates[player.UserId] = state = new MicSpamState();
+
+                GorillaSpeakerLoudness loudness = rig.GetComponent<GorillaSpeakerLoudness>();
+                if (loudness == null || !loudness.IsSpeaking || loudness.LoudnessNormalized <= 0f)
+                {
+                    state.spikeTime = Mathf.Max(0f, state.spikeTime - deltaTime * 2f);
+                    continue;
+                }
+
+                GorillaPlayerScoreboardLine line = GorillaScoreboardTotalUpdater.allScoreboardLines.FirstOrDefault(l => l != null && l.linePlayer?.UserId == player.UserId);
+                if (line == null || line.muteButton == null || line.muteButton.isOn || line.muteButton.isAutoOn)
+                {
+                    micSpamStates.Remove(player.UserId);
+                    continue;
+                }
+
+                float level = loudness.LoudnessNormalized;
+                bool spike = level >= micSpamCeiling || (state.baselineTime >= micSpamBaselineTime && level >= micSpamFloor && level >= state.baseline * micSpamFactor);
+
+                if (spike)
+                {
+                    state.spikeTime += deltaTime;
+                    if (state.spikeTime < micSpamDuration)
+                        continue;
+
+                    line.muteButton.isOn = true;
+                    line.PressButton(true, GorillaPlayerLineButton.ButtonType.Mute);
+                    micSpamStates.Remove(player.UserId);
+                    Notifications.SendFormat("purple", "MIC SPAM", $"{player.NickName} was muted for microphone spam.");
+                    continue;
+                }
+
+                state.spikeTime = Mathf.Max(0f, state.spikeTime - deltaTime * 2f);
+
+                if (state.baselineTime < micSpamBaselineTime)
+                {
+                    state.baseline = (state.baseline * state.baselineTime + level * deltaTime) / (state.baselineTime + deltaTime);
+                    state.baselineTime += deltaTime;
+                }
+                else
+                    state.baseline += (level - state.baseline) * Mathf.Clamp01(micSpamBaselineSpeed * deltaTime);
+            }
+
+            if (micSpamStates.Count > 0)
+                foreach (string userId in micSpamStates.Keys.Where(id => !present.Contains(id)).ToList())
+                    micSpamStates.Remove(userId);
+        }
+
+        public static void DisableAntiMicrophoneSpam() =>
+            micSpamStates.Clear();
+
+        #endregion
+
         #region Anti Deep Check
 
         private static bool antiDeepMenu;
