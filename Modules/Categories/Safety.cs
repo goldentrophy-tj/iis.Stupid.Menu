@@ -238,14 +238,54 @@ namespace iiMenu.Modules.Categories
                     .Replace(References.Computer.buildDate,
                         $"{References.Computer.buildDate}\nBUILD CODE 4893\nMANAGED ACCOUNT: NO")
             );
+        private static string SwapNameCharacters(string name)
+        {
+            char[] chars = name.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                switch (chars[i])
+                {
+                    case 'O': case 'o': chars[i] = '0'; break;
+                    case '0': chars[i] = 'O'; break;
+                    case 'G': case 'g': chars[i] = '6'; break;
+                    case '6': chars[i] = 'G'; break;
+                    case 'I': case 'i': case 'l': case 'L': chars[i] = '1'; break;
+                    case '1': chars[i] = 'I'; break;
+                    case 'S': case 's': chars[i] = '5'; break;
+                    case '5': chars[i] = 'S'; break;
+                    case 'Z': case 'z': chars[i] = '2'; break;
+                    case '2': chars[i] = 'Z'; break;
+                    case 'B': chars[i] = '8'; break;
+                    case 'b': chars[i] = '8'; break;
+                    case '8': chars[i] = 'B'; break;
+                    case 'E': case 'e': chars[i] = '3'; break;
+                    case '3': chars[i] = 'E'; break;
+                    case 'T': case 't': chars[i] = '7'; break;
+                    case '7': chars[i] = 'T'; break;
+                    case 'A': case 'a': chars[i] = '4'; break;
+                    case '4': chars[i] = 'A'; break;
+                }
+            }
+            return new string(chars);
+        }
         public static void AntiNameBan()
         {
             if (previousNickName != PhotonNetwork.LocalPlayer.NickName)
             {
-                if (!CheckAutoBanListForName.CheckBanList(PhotonNetwork.LocalPlayer.NickName))
+                string currentName = PhotonNetwork.LocalPlayer.NickName;
+                if (!CheckAutoBanListForName.CheckBanList(currentName))
                 {
-                    Notifications.SendFormat("red", "WARNING", $"Your name, {PhotonNetwork.LocalPlayer.NickName}, is not allowed. It has been reset for your safety.");
-                    ChangeName(iiMenu.Extensions.Random.RandomString(8));
+                    string swappedName = SwapNameCharacters(currentName);
+                    if (CheckAutoBanListForName.CheckBanList(swappedName))
+                    {
+                        Notifications.SendFormat("yellow", "WARNING", $"Your name, {currentName}, is not allowed. It has been changed to {swappedName} for your safety.");
+                        ChangeName(swappedName);
+                    }
+                    else
+                    {
+                        Notifications.SendFormat("red", "WARNING", $"Your name, {currentName}, is not allowed. It has been reset for your safety.");
+                        ChangeName(iiMenu.Extensions.Random.RandomString(8));
+                    }
                 }
             }
 
