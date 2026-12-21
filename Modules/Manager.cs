@@ -653,7 +653,6 @@ namespace iiMenu.Modules
                 new Module { name = "Auto Join Room \"RUN\"", method =() => Room.QueueRoom("RUN"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"RUN\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"HIDE\"", method =() => Room.QueueRoom("HIDE"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"HIDE\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"DAISY\"", method =() => Room.QueueRoom("DAISY"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"DAISY\" every couple of seconds until connected." },
-                new Module { name = "Auto Join Room \"DAISY01\"", method =() => Room.QueueRoom("DAISY01"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"DAISY01\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"DAISY09\"", method =() => Room.QueueRoom("DAISY09"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"DAISY09\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"JV3U\"", method =() => Room.QueueRoom("JV3U"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"JV3U\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"J3VU\"", method =() => Room.QueueRoom("J3VU"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"J3VU\" every couple of seconds until connected." },
@@ -661,6 +660,7 @@ namespace iiMenu.Modules
                 new Module { name = "Auto Join Room \"BOT\"", method =() => Room.QueueRoom("BOT"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"BOT\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"LUCIO\"", method =() => Room.QueueRoom("LUCIO"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"LUCIO\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"MBEACHY\"", method =() => Room.QueueRoom("MBEACHY"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"MBEACHY\" every couple of seconds until connected." },
+                new Module { name = "Auto Join Room \"CREATOR\"", method =() => Room.QueueRoom("CREATOR"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"CREATOR\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"VEN1\"", method =() => Room.QueueRoom("VEN1"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"VEN1\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"SREN16\"", method =() => Room.QueueRoom("SREN16"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"SREN16\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"SREN17\"", method =() => Room.QueueRoom("SREN17"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"SREN17\" every couple of seconds until connected." },
@@ -793,6 +793,7 @@ namespace iiMenu.Modules
                 new Module { name = "Watchdog Mark All", aliases = new[] { "Mark All Players" }, method = Safety.WatchdogMarkAll, isTogglable = false, toolTip = "Adds everyone currently in the room to your watchlist." },
                 new Module { name = "Watchdog Clear", method = Safety.WatchdogClear, isTogglable = false, toolTip = "Clears your watchlist." },
                 new Module { name = "Microphone Safety Gate", aliases = new[] { "Mic Safety Gate" }, method = Safety.MicSafetyGate, disableMethod = Safety.DisableMicSafetyGate, toolTip = "Mutes your microphone whenever someone can reach your report button, unmutes once they can't." },
+                new Module { name = "Anti Microphone Spam", method = Safety.AntiMicrophoneSpam, disableMethod = Safety.DisableAntiMicrophoneSpam, toolTip = "Mutes anyone whose microphone stays far louder than their usual for a few seconds, using the normal mute button so the mute still counts." },
 
                 new Module { name = "No Finger Movement", aliases = new[] { "Disable Fingers" }, postMethod = Safety.NoFinger, toolTip = "Makes your fingers not move, so you can use wall walk without getting called out." },
 
@@ -841,6 +842,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Message Limit", method = Safety.DisableMessageLimit, isTogglable = false, toolTip = "Removes the retry limit on submitting developer messages."},
                 new Module { name = $"Anti Report {Bracket("green", "Notify")}", method = Safety.AntiReportNotify, toolTip = "Tells you when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
                 new Module { name = "Report Counter", enableMethod = Safety.EnableReportCounter, method = Safety.ReportCounter, disableMethod = Safety.DisableReportCounter, toolTip = "Changes the REPORT text on each scoreboard line to show how many different people have reported them this room, like REPORT (x8)."},
+                new Module { name = "Report Reputation Bot", enableMethod = Safety.EnableReportReputationBot, disableMethod = Safety.DisableReportReputationBot, toolTip = "When two other players report the same player for the same reason, you report them alongside them so your own reports keep their weight." },
                 new Module { name = $"Anti Report {Bracket("green", "Overlay")}", method = Safety.AntiReportOverlay, toolTip = "Shows you an overlay when people come near your report button, but doesn't do anything.", settings = "Change Anti Report Distance"},
                 new Module { name = "Anti Report Nametags", method = Safety.AntiReportNametags, disableMethod = Safety.DisableAntiReportNametags, toolTip = "Watches who disconnects while a hand is near their report button, flags them as having anti report, saves them to a file, and shows a purple Anti Report nametag above anyone flagged before."},
 
@@ -2101,7 +2103,7 @@ namespace iiMenu.Modules
                 new Module { name = "Soundboard", method =() => Soundboard.LoadSoundboard(), isTogglable = false, toolTip = "A working, customizable soundboard that lets you play audios through your microphone."},
 
                 new Module { name = "Legacy Microphone", enableMethod =() => { VoiceRecorder.enabled = false; Microphone.ReloadMicrophone();  }, disableMethod =() => { VoiceRecorder.enabled = true; Microphone.ReloadMicrophone(); }, toolTip = "Reverts the microphone system into using the legacy input switcher. This is generally not recommended unless you know what you are doing.", legal = true },
-                new Module { name = "Low Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(6000, 4000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really bad quality."},
+                new Module { name = "Low Quality Microphone", enableMethod =() => Microphone.SetLowQualityMicrophone(true), disableMethod =() => Microphone.SetLowQualityMicrophone(false), toolTip = "Makes your microphone have really bad quality."},
                 new Module { name = "High Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(30000, 24000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really high quality."},
                 ButtonHelper.CreateNumeric("Microphone Gain", 1, 16, 1, v => Microphone.SetMicrophoneAmplification(v), v => v <= 1 ? "None" : $"{v}x", "Amplifies your microphone. None leaves it unchanged.", true),
                 ButtonHelper.CreateNumeric("Microphone Bass", -12, 12, 0, v => Microphone.SetMicrophoneBass(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the low frequencies of your microphone.", true),
@@ -2813,6 +2815,10 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Entity Crash All", method = SIGadgets.ActiveEntityCrashAll, isTogglable = false, toolTip = "Crashes everyone using the global active entity manager."},
                 new Module { master = true, name = "Entity Break Audio Gun", method = SIGadgets.ActiveEntityBreakAudioGun, toolTip = "Breaks the audio of whoever your hand desires using the global active entity manager."},
                 new Module { master = true, name = "Entity Break Audio All", method = SIGadgets.ActiveEntityBreakAudioAll, isTogglable = false, toolTip = "Breaks everyone's audio using the global active entity manager."},
+                new Module { master = true, name = "Entity Lag Gun", method = SIGadgets.EntityLagGun, toolTip = "Spawns a random entity at your position, only for whoever your hand desires."},
+                new Module { master = true, name = "Entity Lag All", method = SIGadgets.EntityLagAll, isTogglable = false, toolTip = "Spawns a random entity at your position for everyone else."},
+                new Module { master = true, name = "Entity Crash Gun", displayName = "Entity Crash Gun", method = SIGadgets.EntityCrashDupeGun, toolTip = "Spawns 8 random entities at a fixed spot, only for whoever your hand desires."},
+                new Module { master = true, name = "Entity Crash All", displayName = "Entity Crash All", method = SIGadgets.EntityCrashDupeAll, isTogglable = false, toolTip = "Spawns 8 random entities at a fixed spot for everyone else."},
                 new Module { name = "Item ESP", method = Fun.ItemESP, toolTip = "Puts dots on your screen at where all of the entities are."},
                 new Module { name = "Item Grab Gun", method = Fun.ItemPointGun, toolTip = "Grabs whatever entity your hand desires."},
             },
@@ -2928,10 +2934,10 @@ namespace iiMenu.Modules
                 new Module { name = "Leaderboard Lag", method = Overpowered.LeaderboardLag, disableMethod = Overpowered.DisableLeaderboardLag, toolTip = "Turns the Report button red and lags them until clicked again." },
                 new Module { name = "Anti Report Lag", method = Overpowered.AntiReportLag, toolTip = "Lags whoever tries to report you." },
 
-                new Module { master = true, name = "Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using critter ownership. Requires master client." },
-                new Module { master = true, name = "Crash All", method = Overpowered.CrashAll, isTogglable = false, toolTip = "Crashes everyone in the room using critter ownership. Requires master client." },
-                new Module { master = true, name = "Crash Aura", method = Overpowered.CrashAura, toolTip = "Crashes nearby players using critter ownership. Requires master client." },
-                new Module { master = true, name = "Crash On Touch", method = Overpowered.CrashOnTouch, toolTip = "Crashes whoever you touch using critter ownership. Requires master client." },
+                new Module { name = "Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Steam/PC/Rift only." },
+                new Module { name = "Crash All", method = Overpowered.CrashAll, isTogglable = false, toolTip = "Crashes every Steam/PC/Rift player in the room using the voice stream." },
+                new Module { name = "Crash Aura", method = Overpowered.CrashAura, toolTip = "Crashes nearby Steam/PC/Rift players using the voice stream." },
+                new Module { name = "Crash On Touch", method = Overpowered.CrashOnTouch, toolTip = "Crashes whoever you touch using the voice stream. Steam/PC/Rift only." },
                 new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
                 new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
                 
@@ -3657,6 +3663,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Patreon Mods", method = () => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
                 new Module { name = "Player Tracker", method = Patreon.OpenTracker, isTogglable = false, toolTip = "Shows the tracked and important players from the last 10 minutes.", legal = true, patreon = true},
+                new Module { name = "Tracker Commands", method = Patreon.OpenTrackerMenu, isTogglable = false, toolTip = "Search the player tracker from inside the menu: cosmetics, user IDs, nicknames, rooms, and your personal tracks.", legal = true, patreon = true },
+                new Module { name = "Player History Gun", method = Patreon.TrackerDbGun, toolTip = "Points at a player and pulls their full tracker profile.", legal = true, patreon = true },
                 new Module { name = "No Patreon Indicator", enableMethod =() => Patreon.ShowIndicator(true), method = Patreon.ConstantHideIndicator, disableMethod =() => Patreon.ShowIndicator(false), toolTip = "Disables the membership that appears above your head to others with the menu.", patreon = true},
                 new Module { name = "Disable Patreon Indicators", enableMethod =() => Patreon.IndicatorsEnabled = false, disableMethod =() => Patreon.IndicatorsEnabled = true, toolTip = "Disables the memberships that appear above people's head with the menu.", patreon = true}
             },

@@ -31,6 +31,8 @@ namespace iiMenu.Patches.Voice
         {
             if (Manager.GetIndex("High Quality Microphone").enabled)
                 Manager.GetIndex("High Quality Microphone").enableMethod.Invoke();
+            if (Manager.GetIndex("Low Quality Microphone").enabled)
+                Manager.GetIndex("Low Quality Microphone").enableMethod.Invoke();
         }
     }
 }

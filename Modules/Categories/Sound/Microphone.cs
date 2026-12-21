@@ -90,6 +90,9 @@ namespace iiMenu.Modules.Categories.Sound
 
             Recorder mic = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder;
 
+            if (samplingRate != 16000 && samplingRate != 24000)
+                samplingRate = 16000;
+
             if (mic.SamplingRate == (SamplingRate)samplingRate && mic.Bitrate == bitrate)
                 return;
 
@@ -100,6 +103,57 @@ namespace iiMenu.Modules.Categories.Sound
                 Voices.Get().SamplingRate = samplingRate;
 
             Coroutines.instance.StartCoroutine(DelayReloadMicrophone());
+        }
+        public static void SetLowQualityMicrophone(bool on)
+        {
+            if (VoiceRecorder.enabled)
+            {
+                if (on)
+                    Voices.Get().PostProcessors["LowQuality"] = CreateLowQualityProcessor();
+                else
+                    Voices.Get().PostProcessors.Remove("LowQuality");
+            }
+
+            SetMicrophoneQuality(on ? 6000 : 20000, 16000);
+        }
+        private static Action<float[]> CreateLowQualityProcessor()
+        {
+            const float targetRate = 4000f;
+            const float levels = 16f;
+            int channels = Voices.Get().Channels;
+            float[] held = new float[channels];
+            float[] lp = new float[channels];
+            int[] holdCount = new int[channels];
+            float lpCoef = 0f;
+            int lpRate = 0;
+
+            return buffer =>
+            {
+                int rate = Voices.Get().OutputRate;
+                if (rate != lpRate)
+                {
+                    lpRate = rate;
+                    lpCoef = 1f - Mathf.Exp(-2f * Mathf.PI * 1600f / rate);
+                }
+
+                int hold = Mathf.Max(1, Mathf.RoundToInt(rate / targetRate));
+
+                for (int i = 0; i < buffer.Length; i += channels)
+                {
+                    for (int c = 0; c < channels && i + c < buffer.Length; c++)
+                    {
+                        lp[c] += lpCoef * (buffer[i + c] - lp[c]);
+
+                        if (holdCount[c]++ >= hold)
+                        {
+                            holdCount[c] = 0;
+                            held[c] = Mathf.Round(lp[c] * (levels * 0.5f)) / (levels * 0.5f);
+                        }
+
+                        buffer[i + c] = held[c];
+                    }
+                }
+            };
         }
         public static void SetMicrophoneAmplification(float gain)
         {
