@@ -131,6 +131,7 @@ namespace iiMenu.Libraries.Networking
 
         private static string lastRoom;
         private static string lastRegion;
+        private static bool lastRoomPublic;
 
         private static readonly ConcurrentQueue<string> incoming = new ConcurrentQueue<string>();
 
@@ -437,6 +438,7 @@ namespace iiMenu.Libraries.Networking
             public EngineConfig config;
             public bool hold;
             public bool joinOnly;
+            public bool roomPublic;
             public bool poseValid;
             public Vector3 bodyPos;
             public Quaternion bodyRot;
@@ -461,6 +463,7 @@ namespace iiMenu.Libraries.Networking
 
 string room = Room;
             string regionName = null;
+            bool roomPublic = false;
             bool hold = false;
             if (JoinMyRoom)
             {
@@ -472,6 +475,7 @@ string room = Room;
                     // so send just the region part.
                     regionName = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
                     lastRegion = regionName;
+                    roomPublic = Photon.Pun.PhotonNetwork.CurrentRoom.IsVisible;
                 }
                 else if (lastRoom != null && lastRegion != null)
                 {
@@ -481,6 +485,7 @@ string room = Room;
                     // same name. Region is captured whenever we are actually in a room.
                     room = lastRoom;
                     regionName = lastRegion;
+                    roomPublic = lastRoomPublic;
                 }
                 else
                     hold = true; // no room/region seen yet: don't spawn into the placeholder room
@@ -489,6 +494,7 @@ string room = Room;
             {
                 lastRoom = Photon.Pun.PhotonNetwork.CurrentRoom.Name;
                 lastRegion = NormalizeRegion(Photon.Pun.PhotonNetwork.CloudRegion);
+                lastRoomPublic = Photon.Pun.PhotonNetwork.CurrentRoom.IsVisible;
             }
 
             VRRig rig = References.LocalRig;
@@ -557,6 +563,7 @@ string room = Room;
                 config = BuildConfig(),
                 hold = hold,
                 joinOnly = JoinMyRoom,
+                roomPublic = roomPublic,
                 poseValid = poseValid,
                 bodyPos = bodyPos,
                 bodyRot = bodyRot,
