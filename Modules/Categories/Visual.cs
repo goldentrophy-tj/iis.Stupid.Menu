@@ -2694,7 +2694,9 @@ namespace iiMenu.Modules.Categories
         }
 
         private static readonly Dictionary<VRRig, GameObject> playerCards = new Dictionary<VRRig, GameObject>();
+        private static readonly Dictionary<VRRig, GameObject> gorillawareBoxes = new Dictionary<VRRig, GameObject>();
         private static readonly Lazy<Material> cardMaterial = new Lazy<Material>(() => new Material(GameObj.FindShader("Sprites/Default")));
+        private static readonly Lazy<Material> cardBoxMaterial = new Lazy<Material>(() => new Material(GameObj.FindShader("GUI/Text Shader")));
 
         private static LineRenderer CardStroke(Transform parent, string name, float width, params Vector3[] points)
         {
@@ -2710,18 +2712,24 @@ namespace iiMenu.Modules.Categories
             return line;
         }
 
+        private static GameObject CreateGorillawareBox()
+        {
+            var box = RegisterVisual(new GameObject("Gorillaware Box ESP"));
+            var frame = CardStroke(box.transform, "Frame", 0.012f, new Vector2(-0.34f, -0.38f), new Vector2(-0.34f, 0.38f),
+                new Vector2(0.34f, 0.38f), new Vector2(0.34f, -0.38f));
+            frame.loop = true;
+            frame.sharedMaterial = cardBoxMaterial.Value;
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    CardStroke(frame.transform, "Corner", 0.022f, new Vector2(x * 0.29f, y * 0.42f),
+                        new Vector2(x * 0.38f, y * 0.42f), new Vector2(x * 0.38f, y * 0.33f)).sharedMaterial = cardBoxMaterial.Value;
+            return box;
+        }
+
         private static GameObject CreatePlayerCard()
         {
             var card = RegisterVisual(new GameObject("Player Card"));
             Transform root = card.transform;
-            var frame = CardStroke(root, "Frame", 0.012f, new Vector2(-0.34f, -0.38f), new Vector2(-0.34f, 0.38f),
-                new Vector2(0.34f, 0.38f), new Vector2(0.34f, -0.38f));
-            frame.loop = true;
-            for (int x = -1; x <= 1; x += 2)
-                for (int y = -1; y <= 1; y += 2)
-                    CardStroke(frame.transform, "Corner", 0.022f, new Vector2(x * 0.29f, y * 0.42f),
-                        new Vector2(x * 0.38f, y * 0.42f), new Vector2(x * 0.38f, y * 0.33f));
-
             var border = CardStroke(root, "Border", 0.32f, new Vector2(-0.46f, 0.60f), new Vector2(0.46f, 0.60f));
             var panel = CardStroke(root, "Panel", 0.304f, new Vector3(-0.46f, 0.60f, -0.002f), new Vector3(0.46f, 0.60f, -0.002f));
             border.numCapVertices = panel.numCapVertices = 8;
@@ -2755,49 +2763,63 @@ namespace iiMenu.Modules.Categories
             return card;
         }
 
-        internal static void PlayerCards(bool enabled)
+        internal static void PlayerCards(bool enabled) => UpdateGorillaware(enabled, boxes: false);
+        internal static void GorillawareBoxESP(bool enabled) => UpdateGorillaware(enabled, boxes: true);
+
+        private static void UpdateGorillaware(bool enabled, bool boxes)
         {
+            var pool = boxes ? gorillawareBoxes : playerCards;
             if (!enabled)
             {
-                foreach (var card in playerCards.Values)
-                    Object.Destroy(card);
-                playerCards.Clear();
+                foreach (var overlay in pool.Values)
+                    Object.Destroy(overlay);
+                pool.Clear();
                 return;
             }
 
-            PruneRigObjects(playerCards);
+            PruneRigObjects(pool);
             Transform camera = References.MainCamera.transform;
             Color start = backgroundColor.GetCurrentColor();
             Color end = backgroundColor.GetCurrentColor(0.5f);
             foreach (var rig in Players.ActiveRigs)
             {
                 if (rig.isLocal) continue;
-                if (!playerCards.TryGetValue(rig, out var card))
-                    playerCards.Add(rig, card = CreatePlayerCard());
+                if (!pool.TryGetValue(rig, out var overlay))
+                    pool.Add(rig, overlay = boxes ? CreateGorillawareBox() : CreatePlayerCard());
 
-                Transform root = card.transform;
+                Transform root = overlay.transform;
                 root.position = rig.headMesh.transform.position - Vector3.up * (0.23f * rig.scaleFactor);
                 root.rotation = Quaternion.LookRotation(root.position - camera.position, camera.up);
                 root.localScale = Vector3.one * rig.scaleFactor;
-                var frame = root.GetChild(0).GetComponent<LineRenderer>();
-                frame.startColor = start;
-                frame.endColor = end;
-                foreach (Transform corner in frame.transform)
+                var bounds = new Bounds(Vector3.zero, new Vector3(0.68f, 0.76f, 0f));
+                bounds.Encapsulate(new Bounds(root.InverseTransformPoint(rig.leftHandTransform.position), Vector3.one * 0.18f));
+                bounds.Encapsulate(new Bounds(root.InverseTransformPoint(rig.rightHandTransform.position), Vector3.one * 0.18f));
+                root.position = root.TransformPoint(new Vector3(bounds.center.x, bounds.max.y - 0.38f, 0f));
+                if (boxes)
                 {
-                    var line = corner.GetComponent<LineRenderer>();
-                    line.startColor = start;
-                    line.endColor = end;
+                    var frame = root.GetChild(0).GetComponent<LineRenderer>();
+                    frame.transform.localPosition = Vector3.up * (0.38f - bounds.extents.y);
+                    frame.transform.localScale = new Vector3(bounds.size.x / 0.68f, bounds.size.y / 0.76f, 1f);
+                    frame.startColor = start;
+                    frame.endColor = end;
+                    foreach (Transform corner in frame.transform)
+                    {
+                        var line = corner.GetComponent<LineRenderer>();
+                        line.startColor = start;
+                        line.endColor = end;
+                    }
+                    continue;
                 }
-                var panel = root.GetChild(2).GetComponent<LineRenderer>();
+                var panel = root.GetChild(1).GetComponent<LineRenderer>();
                 panel.startColor = Color.Lerp(Color.black, start, 0.23f);
                 panel.endColor = Color.Lerp(Color.black, end, 0.42f);
-                var label = root.GetChild(3).GetComponent<TextMeshPro>();
+                var label = root.GetChild(2).GetComponent<TextMeshPro>();
                 label.SafeSetFont(activeFont);
                 var name = CleanPlayerName(rig.GetPlayer().NickName);
                 float meters = Vector3.Distance(camera.position, rig.headMesh.transform.position);
                 label.SafeSetText($"<b><noparse>{name}</noparse></b>\n<size=78%>{meters:F1} m</size>");
-                root.GetChild(4).gameObject.SetActive(rig.IsTagged());
-                var dot = root.GetChild(5).GetComponent<LineRenderer>();
+                root.GetChild(3).gameObject.SetActive(rig.IsTagged());
+                var dot = root.GetChild(4).GetComponent<LineRenderer>();
                 dot.startColor = dot.endColor = rig.GetColor();
             }
         }
