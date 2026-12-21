@@ -105,7 +105,11 @@ namespace iiMenu.Backend
 
         private static bool Disabled => ServerData.DisableTelemetry;
         private static readonly Regex DigitRuns = new Regex(@"\d+", RegexOptions.Compiled);
-        private static readonly Regex UnsafeChars = new Regex(@"[^A-Za-z0-9_ .:+()/\-]+", RegexOptions.Compiled);
+        private static readonly Regex UnsafeChars = new Regex(@"[^A-Za-z0-9_ .:+()/\-\[\]]+", RegexOptions.Compiled);
+        private static readonly Regex RichTags = new Regex(@"<[^>]*>", RegexOptions.Compiled);
+
+        private static string ModuleName(string name) =>
+            Normalize(RichTags.Replace(name, ""), 64);
 
         private static readonly Dictionary<string, string> NormalizeCache = new Dictionary<string, string>();
 
@@ -191,7 +195,7 @@ namespace iiMenu.Backend
                 case "Settings": RecordFeature("settings_opened"); break;
             }
 
-            string clean = Normalize(name, 64);
+            string clean = ModuleName(name);
             Bump(ModuleCounts, clean, 400);
             lock (Gate)
             {
@@ -565,7 +569,7 @@ namespace iiMenu.Backend
                 if (category.Key == "Plugin Settings" || category.Key == "Temporary Category") continue;
                 foreach (Module module in category.Value)
                     if (module != null && module.enabled && !module.label && list.Count < 200)
-                        list.Add(Normalize(module.name, 64));
+                        list.Add(ModuleName(module.name));
             }
             return list;
         }
