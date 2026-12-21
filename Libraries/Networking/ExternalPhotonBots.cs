@@ -596,7 +596,7 @@ string room = Room;
             {
                 var zm = ZoneManagement.instance;
                 if (zm != null && zm.activeZones != null && zm.activeZones.Count > 0)
-                    return zm.activeZones[0].ToString().ToLowerInvariant();
+                    return zm.activeZones[0].ToString();
             }
             catch { }
             return null;
