@@ -645,8 +645,10 @@ namespace iiMenu.Modules.Categories
                 References.LocalRig.enabled = true;
             }
         }
-        public static void TorsoPatch_VRRigLateUpdate() =>
+        public static void SpinBot() =>
             References.LocalRig.transform.rotation *= Quaternion.Euler(0f, Time.time * SpinBotSpeed % 360f, 0f);
+        public static void AntiAim() =>
+            References.LocalRig.transform.rotation *= Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
         public static void FreezeRigHeight()
         {
             rigLockHeightY ??= References.LocalRig.transform.position.y;
