@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ii's Stupid Menu  Frontend/Resources/Fonts.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
@@ -49,6 +49,7 @@ namespace iiMenu.Frontend.Resources
         public static TMP_FontAsset FreeSans;
         public static TMP_FontAsset Candara;
         public static TMP_FontAsset Comfortaa;
+        public static TMP_FontAsset TF2Build;
         public static TMP_FontAsset ComicSans;
         public static TMP_FontAsset CascadiaMono;
         public static TMP_FontAsset Anton;
@@ -94,6 +95,7 @@ namespace iiMenu.Frontend.Resources
             19 => DiloWorld ?? AgencyFB,
             20 => BartKey ?? AgencyFB,
             21 => Comfortaa ?? AgencyFB,
+            22 => TF2Build ?? AgencyFB,
             _ => null
         };
 
@@ -150,13 +152,14 @@ namespace iiMenu.Frontend.Resources
             DiloWorld ??= LoadAsset<TMP_FontAsset>("DiloWorld SDF");
             BartKey ??= LoadAsset<TMP_FontAsset>("bartkey-8m0ya SDF");
             Comfortaa ??= LoadAsset<TMP_FontAsset>("Comfortaa");
+            TF2Build ??= LoadAsset<TMP_FontAsset>("TF2Build");
             Terminal ??= LoadAsset<TMP_FontAsset>("Terminal");
             Utopium ??= LoadAsset<TMP_FontAsset>("Utopium");
             DejaVuSans ??= LoadAsset<TMP_FontAsset>("DejaVuSans");
 
             foreach (TMP_FontAsset font in new[] { AgencyFB, FreeSans, Candara, ComicSans,
                 CascadiaMono, Anton, Minecraft, MSGothic, OpenDyslexic, SimSun, Taiko,
-                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey, Comfortaa })
+                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey, Comfortaa, TF2Build })
                 font?.fallbackFontAssetTable.Add(LiberationSans);
         }
     }
