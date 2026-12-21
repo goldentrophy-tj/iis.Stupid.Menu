@@ -3148,14 +3148,14 @@ namespace iiMenu.Modules
 
             ["Internal Mods"] = new[]
             {
-                new Module { name = "Search", method = Modules.Categories.Settings.Search, isTogglable = false, toolTip = "Lets you search for specific mods.", legal = true},
-                new Module { name = "Global Return", method = Modules.Categories.Settings.GlobalReturn, isTogglable = false, toolTip = "Returns you to the previous category.", legal = true},
-                new Module { name = "Info Screen", method = Modules.Categories.Settings.Debug, enableMethod = Modules.Categories.Settings.ShowDebug, disableMethod = Modules.Categories.Settings.HideDebug, toolTip = "Shows game and modding related information.", legal = true},
-                new Module { name = "Donate Button", method =() => { Notifications.Clear(); acceptedDonations = true; File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt", "true"); Prompt($"If you like this menu and would like to support, you should join our Patreon! ", () => Files.Start(PluginInfo.DonateMaster)); }, isTogglable = false, toolTip = "An advertisement for iiMenu's Patreon.", legal = true},
-                new Module { name = "Update Button", method =() => UpdatePrompt(), isTogglable = false, toolTip = "Prompts you to update the menu.", legal = true },
+                new Module { excludeFromSearch = true, name = "Search", method = Modules.Categories.Settings.Search, isTogglable = false, toolTip = "Lets you search for specific mods.", legal = true},
+                new Module { excludeFromSearch = true, name = "Global Return", method = Modules.Categories.Settings.GlobalReturn, isTogglable = false, toolTip = "Returns you to the previous category.", legal = true},
+                new Module { excludeFromSearch = true, name = "Info Screen", method = Modules.Categories.Settings.Debug, enableMethod = Modules.Categories.Settings.ShowDebug, disableMethod = Modules.Categories.Settings.HideDebug, toolTip = "Shows game and modding related information.", legal = true},
+                new Module { excludeFromSearch = true, name = "Donate Button", method =() => { Notifications.Clear(); acceptedDonations = true; File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt", "true"); Prompt($"If you like this menu and would like to support, you should join our Patreon! ", () => Files.Start(PluginInfo.DonateMaster)); }, isTogglable = false, toolTip = "An advertisement for iiMenu's Patreon.", legal = true},
+                new Module { excludeFromSearch = true, name = "Update Button", method =() => UpdatePrompt(), isTogglable = false, toolTip = "Prompts you to update the menu.", legal = true },
 
-                new Module { name = "Accept Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.AcceptAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true},
-                new Module { name = "Decline Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.DeclineAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true}
+                new Module { excludeFromSearch = true, name = "Accept Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.AcceptAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true},
+                new Module { excludeFromSearch = true, name = "Decline Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.DeclineAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true}
             },
 
             ["Sound Library"] = new[]
@@ -4690,6 +4690,7 @@ namespace iiMenu.Modules
                     if (SearchMatches(v, query))
                         results.Add(v);
 
+                SortSearchResults(results, query);
                 return results;
             }
 
@@ -4708,7 +4709,60 @@ namespace iiMenu.Modules
                 }
             }
 
+            SortSearchResults(results, query);
             return results;
+        }
+
+        private static void SortSearchResults(List<Module> results, string query) =>
+            results.Sort((a, b) =>
+            {
+                int rank = SearchRank(b, query).CompareTo(SearchRank(a, query));
+                return rank != 0 ? rank : string.Compare(a.RenderName.ClearTags(), b.RenderName.ClearTags(), StringComparison.OrdinalIgnoreCase);
+            });
+
+        private static readonly Dictionary<string, int> SearchPriorities = BuildSearchPriorities();
+
+        private static Dictionary<string, int> BuildSearchPriorities()
+        {
+            string[] names =
+            {
+                "Disconnect", "Tag All", "Platforms", "Soundboard", "Speed Boost", "Players", "Tag Gun", "Join Random",
+                "Trigger Platforms", "Weeping Angel", "Steam Long Arms", "Grip Speed Boost", "Menu Settings",
+                "Instant Crash Gun", "Tag Self", "Spider Walk", "Fortnite Emotes", "Shaders", "Weeping Angel Chase",
+                "120 FOV", "WASD Fly", "Join Last Room", "Walk Simulator", "Projectile Lag Gun", "120 FPS",
+                "PBBV Walk", "Emote TAKE THE L", "Flip", "Multiplied Long Arms", "Lag Gun", "Head Gun", "Frozone",
+                "Stick Long Arms", "Rig Gun", "Fake Kick Gun", "Become Player Gun", "Rainbow Color",
+                "No Finger Movement", "Air Swim", "Shiny Menu", "Water Splash All", "Spider Crawl", "Self Bot",
+                "Annoy Player Gun", "Strobe Color", "Narrate Text", "Constant Noclip", "Spider Man", "Iron Man",
+                "Velocity Long Arms", "Intercourse Gun", "Round Menu", "Flush RPCs", "Crystallize Menu",
+                "Portal Gun", "Dynamic Speed Boost", "Tag Bot", "Flash Color", "Day Time", "Size Changer",
+                "Projectile Gun", "Fullbright", "Jumpscare Gun", "Masturbate", "Slap", "Menu Networking",
+                "Grappling Hooks", "Horizontal Long Arms", "Spaz Full Body", "Schizophrenic Gun",
+                "Shutdown Headset Gun", "Upside Down Head", "Emote DANCE MOVES", "Broken Neck", "Spin Head X"
+            };
+
+            Dictionary<string, int> priorities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < names.Length; i++)
+                priorities[names[i]] = Mathf.Max(1, 100 - i);
+
+            return priorities;
+        }
+
+        private static int SearchRank(Module v, string query)
+        {
+            string name = v.name.Replace(" ", "").ToLower();
+            string render = v.RenderName.ClearTags().Replace(" ", "").ToLower();
+
+            int match = render == query || name == query ? 4
+                : render.StartsWith(query) || name.StartsWith(query) ? 3
+                : v.aliases != null && v.aliases.Any(a => a.Replace(" ", "").ToLower().StartsWith(query)) ? 2
+                : 1;
+
+            int priority = v.searchPriority > 0 ? v.searchPriority
+                : SearchPriorities.TryGetValue(v.name, out int known) ? known : 0;
+
+            int score = match * 1000 + Mathf.Min(priority, 100) * 2 - Mathf.Min(render.Length, 99);
+            return name.StartsWith("exit ") || name.EndsWith(" mods") ? score - 100000 : score;
         }
 
         private static bool SearchName(string name, string query)
@@ -4723,6 +4777,9 @@ namespace iiMenu.Modules
 
         private static bool SearchMatches(Module v, string query)
         {
+            if (v.excludeFromSearch)
+                return false;
+
             try
             {
                 if (SearchName(v.RenderName, query))

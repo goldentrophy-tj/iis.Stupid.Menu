@@ -199,7 +199,7 @@ namespace iiMenu.Frontend
 
                 if (searchedMods.Count > 0)
                 {
-                    Module[] buttons = AlphabetizeModules(searchedMods.ToArray());
+                    Module[] buttons = searchedMods.ToArray();
                     Module button = buttons[0];
 
                     if (button.incremental)

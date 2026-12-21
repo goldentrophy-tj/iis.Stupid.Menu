@@ -34,6 +34,10 @@ namespace iiMenu.Modules
 
         public string[] aliases;
 
+        public int searchPriority;
+
+        public bool excludeFromSearch;
+
         public string toolTip = "This button doesn't have a tooltip/tutorial.";
 
         public Action method;

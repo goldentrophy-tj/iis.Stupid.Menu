@@ -1082,7 +1082,7 @@ namespace iiMenu.Frontend
 #if LEGAL || LEGAL_DEBUG
 result = result.Where(b => b.legal || b.label);
 #endif
-            if (isSearching || Manager.GetIndex("Alphabetize Menu")?.enabled == true)
+            if (!isSearching && Manager.GetIndex("Alphabetize Menu")?.enabled == true)
                 result = result.OrderBy(b => (b.RenderName).ClearTags());
             return result.ToArray();
         }

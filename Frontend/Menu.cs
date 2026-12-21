@@ -843,7 +843,7 @@ namespace iiMenu.Frontend
                         );
                     }
 
-                    if (Manager.GetIndex("Alphabetize Menu").enabled || isSearching)
+                    if (!isSearching && Manager.GetIndex("Alphabetize Menu").enabled)
                         renderButtons = AlphabetizeModules(renderButtons);
 
                     bool searchBarRow = ((templateQuirks & QuirkSearchBar) != 0 || searchBarMode) && (templateQuirks & QuirkSearchTop) == 0 && !isSearching && !disableSearchButton;
