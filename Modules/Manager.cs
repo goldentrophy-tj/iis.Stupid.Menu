@@ -851,6 +851,8 @@ namespace iiMenu.Modules
                 new Module { name = $"Anti Deep Check {Bracket("green", "All")}", method = Safety.ToggleAntiDeepCheckPlugins, toolTip = "Hides all the files inside your plugins folder from deep checks."},
                 new Module { name = $"Anti Deep Check {Bracket("green", "BepInEx")}", method = Safety.ToggleAntiDeepCheckBepInEx, toolTip = "Hides the BepInEx folder from your Gorilla Tag game folder."},
 
+                new Module { name = "Anti Cheat", method =() => CurrentCategoryName = "Anti Cheat", isTogglable = false, toolTip = "Opens the anti cheat, which watches other players for cheats.", legal = true},
+
                 new Module { name = $"Show Anti Cheat Reports {Bracket("green", "Self")}", enableMethod =() => SendReport.AntiCheatSelf = true, disableMethod =() => SendReport.AntiCheatSelf = false, toolTip = "Gives you a notification every time you have been reported by the anti cheat."},
                 new Module { name = $"Show Anti Cheat Reports {Bracket("green", "All")}", enableMethod =() => SendReport.AntiCheatAll = true, disableMethod =() => SendReport.AntiCheatAll = false, toolTip = "Gives you a notification every time anyone has been reported by the anti cheat."},
 
@@ -3148,6 +3150,27 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Enabled Settings", method =() => CurrentCategoryName = "Enabled Mods", isTogglable = false, toolTip = "Returns you back to the enabled mods.", legal = true},
             },
 
+            ["Anti Cheat"] = new[]
+            {
+                new Module { name = "Exit Anti Cheat", method =() => CurrentCategoryName = "Safety Mods", isTogglable = false, toolTip = "Returns you back to the safety mods.", legal = true},
+                new Module { name = "Enable Anti Cheat", enableMethod = Safety.AntiCheat.Enable, disableMethod = Safety.AntiCheat.Disable, toolTip = "Watches other players' movement and flags cheats like flying, speeding, teleporting, long arms, wall walking and noclipping." },
+                new Module { name = "Report Cheaters", enableMethod =() => Safety.AntiCheat.ReportCheaters = true, disableMethod =() => Safety.AntiCheat.ReportCheaters = false, toolTip = "Reports players to the game's report system for cheating when they fill one of the anti cheat checks' flag quota." },
+                new Module { name = "Checks", method =() => CurrentCategoryName = "Anti Cheat Checks", isTogglable = false, toolTip = "Chooses which anti cheat checks run." },
+            },
+
+            ["Anti Cheat Checks"] = new[]
+            {
+                new Module { name = "Exit Anti Cheat Checks", method =() => CurrentCategoryName = "Anti Cheat", isTogglable = false, toolTip = "Returns you back to the anti cheat page.", legal = true},
+                new Module { name = "Timer Check", enableMethod =() => Safety.AntiCheat.TimerCheck = true, disableMethod =() => Safety.AntiCheat.TimerCheck = false, toolTip = "Flags players whose serialization timing is too fast." },
+                new Module { name = "Fly Check", enableMethod =() => Safety.AntiCheat.FlyCheck = true, disableMethod =() => Safety.AntiCheat.FlyCheck = false, toolTip = "Flags players who move upwards without jumping or who fight gravity." },
+                new Module { name = "Gravity Check", enableMethod =() => Safety.AntiCheat.GravityCheck = true, disableMethod =() => Safety.AntiCheat.GravityCheck = false, toolTip = "Flags players whose vertical acceleration does not match gravity while airborne." },
+                new Module { name = "Long Arms Check", enableMethod =() => Safety.AntiCheat.LongArmsCheck = true, disableMethod =() => Safety.AntiCheat.LongArmsCheck = false, toolTip = "Flags players whose hands reach too far from their body." },
+                new Module { name = "Speed Check", enableMethod =() => Safety.AntiCheat.SpeedCheck = true, disableMethod =() => Safety.AntiCheat.SpeedCheck = false, toolTip = "Flags players who move horizontally faster than their speed limit." },
+                new Module { name = "Teleport Check", enableMethod =() => Safety.AntiCheat.TeleportCheck = true, disableMethod =() => Safety.AntiCheat.TeleportCheck = false, toolTip = "Flags players who jump far in one serialization step." },
+                new Module { name = "Wall Walk Check", enableMethod =() => Safety.AntiCheat.WallWalkCheck = true, disableMethod =() => Safety.AntiCheat.WallWalkCheck = false, toolTip = "Flags players whose horizontal velocity snaps to a new direction mid air." },
+                new Module { name = "Phase Check", enableMethod =() => Safety.AntiCheat.PhaseCheck = true, disableMethod =() => Safety.AntiCheat.PhaseCheck = false, toolTip = "Flags players who move through solid geometry." },
+            },
+
             ["Internal Mods"] = new[]
             {
                 new Module { excludeFromSearch = true, name = "Search", method = Modules.Categories.Settings.Search, isTogglable = false, toolTip = "Lets you search for specific mods.", legal = true},
@@ -3803,7 +3826,7 @@ namespace iiMenu.Modules
                 yield return GetIndex("Enabled Settings");
 
             var enabled = modules
-                .Where(entry => entry.Key.Contains("Settings") == settings && (!hideMacros || !entry.Key.Contains("Macro")))
+                .Where(entry => entry.Key != "Anti Cheat Checks" && entry.Key.Contains("Settings") == settings && (!hideMacros || !entry.Key.Contains("Macro")))
                 .SelectMany(entry => entry.Value)
                 .Where(module => module != null && module.enabled && module.isTogglable)
                 .Distinct()

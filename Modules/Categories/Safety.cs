@@ -1691,6 +1691,361 @@ namespace iiMenu.Modules.Categories
 
         #endregion
 
+        public static class AntiCheat
+        {
+            public static bool TimerCheck;
+            public static bool FlyCheck;
+            public static bool GravityCheck;
+            public static bool ReportCheaters;
+            public static bool LongArmsCheck;
+            public static bool SpeedCheck;
+            public static bool TeleportCheck;
+            public static bool WallWalkCheck;
+            public static bool PhaseCheck;
+
+            private static bool antiCheatEnabled;
+
+            private abstract class AntiCheatCheck
+            {
+                public abstract string Name { get; }
+                public abstract string Label { get; }
+                public abstract float DecayTime { get; }
+                public abstract int FailureCount { get; }
+                public abstract bool Enabled { get; }
+                public abstract bool Test(VRRig rig);
+
+                private static readonly HashSet<string> reportedCheaters = new HashSet<string>();
+            private readonly Dictionary<string, (int Count, float Time)> failures = new Dictionary<string, (int, float)>();
+
+                protected static bool TryGetVelocities(VRRig rig, out Vector3 latest, out Vector3 previous)
+                {
+                    latest = previous = Vector3.zero;
+
+                    var history = rig.velocityHistoryList;
+                    if (history == null || history.Count < 2)
+                        return false;
+
+                    latest = rig.LatestVelocity();
+                    previous = history[1].vel;
+                    return true;
+                }
+
+                public void Evaluate(VRRig rig, NetPlayer player, string userId)
+                {
+                    if (!Enabled || !Test(rig))
+                        return;
+
+                    failures.TryGetValue(userId, out (int Count, float Time) entry);
+                    if (entry.Count > 0 && Time.time - entry.Time > DecayTime)
+                        entry.Count = 0;
+
+                    entry.Count++;
+                    entry.Time = Time.time;
+                    failures[userId] = entry;
+
+                    if (entry.Count < FailureCount)
+                        return;
+
+                    string playerName = string.IsNullOrEmpty(player.NickName) ? "A player" : player.NickName.ClearTags();
+
+                    if (ReportCheaters && entry.Count == FailureCount && reportedCheaters.Add(Name + ":" + userId))
+                    {
+                        string reportName = string.IsNullOrEmpty(playerName) ? "Player" : (playerName.Length > 12 ? playerName[..12] : playerName);
+                        GorillaPlayerScoreboardLine.ReportPlayer(userId, GorillaPlayerLineButton.ButtonType.Cheating, reportName);
+                    }
+
+                    float progress = (float)Math.Min(entry.Count, FailureCount) / FailureCount;
+                    Color flagColor = progress < 0.5f
+                        ? Color.Lerp(Color.green, Color.yellow, progress * 2f)
+                        : Color.Lerp(Color.yellow, Color.red, (progress - 0.5f) * 2f);
+                    string flagTag = $"<color=grey>[</color><color=#{ColorToHex(flagColor)}>?</color><color=grey>]</color>";
+                    string score = $"[{Math.Min(entry.Count, FailureCount)}{(entry.Count > FailureCount ? "+" : "")}/{FailureCount}]";
+
+                    Notifications.Send($"{flagTag} Player {playerName} failed check {Name} {score}");
+
+                    if (entry.Count == FailureCount)
+                        Logs.Log($"[Anti Cheat] {playerName} ({userId}) failed check {Name} ({Label}) {score}.");
+                }
+
+                public virtual void Reset() => failures.Clear();
+
+                public static void ResetReports() => reportedCheaters.Clear();
+            }
+
+            private class AntiCheatTimerCheck : AntiCheatCheck
+            {
+                public override string Name => "Timer";
+                public override string Label => "serialization timer manipulation";
+                public override float DecayTime => 60f;
+                public override int FailureCount => 3;
+                public override bool Enabled => TimerCheck;
+
+                public override bool Test(VRRig rig)
+                {
+                    var history = rig.velocityHistoryList;
+                    return history != null && history.Count > 1 && history[0].time - history[1].time < 0.09d;
+                }
+            }
+
+            private class AntiCheatFlyUpCheck : AntiCheatCheck
+            {
+                public override string Name => "FlyUp";
+                public override string Label => "flying";
+                public override float DecayTime => 0.5f;
+                public override int FailureCount => 10;
+                public override bool Enabled => FlyCheck;
+
+                public override bool Test(VRRig rig)
+                {
+                    if (!TryGetVelocities(rig, out Vector3 latest, out Vector3 previous))
+                        return false;
+
+                    return latest.y - previous.y >= 0.2f && Vector3.Distance(latest.X_Z(), previous.X_Z()) < 0.1f;
+                }
+            }
+
+            private class AntiCheatFlyFastCheck : AntiCheatCheck
+        {
+            public override string Name => "FlyFast";
+            public override string Label => "flying";
+            public override float DecayTime => 1f;
+            public override int FailureCount => 5;
+            public override bool Enabled => FlyCheck;
+
+            public override bool Test(VRRig rig)
+            {
+                if (!TryGetVelocities(rig, out Vector3 latest, out _))
+                    return false;
+
+                return latest.y > rig.GetMaxSpeed() + 0.2f;
+            }
+        }
+        private class AntiCheatFlyGravityCheck : AntiCheatCheck
+            {
+                public override string Name => "FlyGravity";
+                public override string Label => "flying";
+                public override float DecayTime => 0.5f;
+                public override int FailureCount => 10;
+                public override bool Enabled => FlyCheck;
+
+                public override bool Test(VRRig rig)
+                {
+                    if (!TryGetVelocities(rig, out Vector3 latest, out Vector3 previous))
+                        return false;
+
+                    return latest.y - previous.y < -1.3f;
+                }
+            }
+
+            private class AntiCheatFlyAirCheck : AntiCheatCheck
+            {
+                public override string Name => "FlyAir";
+                public override string Label => "flying";
+                public override float DecayTime => 10f;
+                public override int FailureCount => 3;
+                public override bool Enabled => FlyCheck;
+
+                public override bool Test(VRRig rig)
+                {
+                    if (!TryGetVelocities(rig, out Vector3 latest, out Vector3 previous))
+                        return false;
+
+                    return latest.y > previous.y &&
+                        Physics.OverlapSphere(rig.syncPos, 1.5f, References.Player.locomotionEnabledLayers).Length == 0;
+                }
+            }
+
+            private class AntiCheatGravityCheck : AntiCheatCheck
+        {
+            public override string Name => "Gravity";
+            public override string Label => "gravity manipulation";
+            public override float DecayTime => 1.5f;
+            public override int FailureCount => 6;
+            public override bool Enabled => GravityCheck;
+
+            public override bool Test(VRRig rig)
+            {
+                var history = rig.velocityHistoryList;
+                if (history == null || history.Count < 4)
+                    return false;
+
+                double window = history[0].time - history[3].time;
+                if (window < 0.15d || window > 1.0d)
+                    return false;
+
+                if (Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.2f, References.Player.locomotionEnabledLayers).Length > 0)
+                    return false;
+
+                float acceleration = (history[0].vel.y - history[3].vel.y) / (float)window;
+                return Mathf.Abs(acceleration - Physics.gravity.y) > 4f;
+            }
+        }
+        private class AntiCheatLongArmsCheck : AntiCheatCheck
+            {
+                public override string Name => "LongArms";
+                public override string Label => "long arms";
+                public override float DecayTime => 5f;
+                public override int FailureCount => 20;
+                public override bool Enabled => LongArmsCheck;
+
+                public override bool Test(VRRig rig) =>
+                    rig.leftHand.syncPos.magnitude > 1.1f || rig.rightHand.syncPos.magnitude > 1.1f;
+            }
+
+            private class AntiCheatSpeedCheck : AntiCheatCheck
+            {
+                public override string Name => "Speed";
+                public override string Label => "speed hacks";
+                public override float DecayTime => 10f;
+                public override int FailureCount => 10;
+                public override bool Enabled => SpeedCheck;
+
+                public override bool Test(VRRig rig) =>
+                    rig.LatestVelocity().X_Z().magnitude > rig.GetMaxSpeed() + 0.35f;
+            }
+
+            private class AntiCheatTeleportCheck : AntiCheatCheck
+            {
+                public override string Name => "Teleport";
+                public override string Label => "teleporting";
+                public override float DecayTime => 30f;
+                public override int FailureCount => 3;
+                public override bool Enabled => TeleportCheck;
+
+                private readonly Dictionary<VRRig, Vector3> previousPositions = new Dictionary<VRRig, Vector3>();
+
+                public override bool Test(VRRig rig)
+                {
+                    Vector3 currentPosition = rig.syncPos;
+                    bool hadPreviousPosition = previousPositions.TryGetValue(rig, out Vector3 previousPosition);
+                    previousPositions[rig] = currentPosition;
+
+                    return hadPreviousPosition && Vector3.Distance(currentPosition, previousPosition) > rig.GetMaxSpeed() / 2f;
+                }
+
+                public override void Reset()
+                {
+                    base.Reset();
+                    previousPositions.Clear();
+                }
+            }
+
+            private class AntiCheatPhaseCheck : AntiCheatCheck
+            {
+                public override string Name => "Phase";
+                public override string Label => "noclipping";
+                public override float DecayTime => 10f;
+                public override int FailureCount => 3;
+                public override bool Enabled => PhaseCheck;
+
+                private readonly Dictionary<VRRig, Vector3> previousPositions = new Dictionary<VRRig, Vector3>();
+
+                public override bool Test(VRRig rig)
+                {
+                    Vector3 currentPosition = rig.syncPos;
+                    bool hadPreviousPosition = previousPositions.TryGetValue(rig, out Vector3 previousPosition);
+                    previousPositions[rig] = currentPosition;
+
+                    if (!hadPreviousPosition)
+                        return false;
+
+                    float travelled = Vector3.Distance(currentPosition, previousPosition);
+                    return travelled > 0.1f &&
+                        Physics.Raycast(previousPosition, (currentPosition - previousPosition).normalized, travelled, References.Player.locomotionEnabledLayers);
+                }
+
+                public override void Reset()
+                {
+                    base.Reset();
+                    previousPositions.Clear();
+                }
+            }
+
+            private class AntiCheatWallWalkCheck : AntiCheatCheck
+            {
+                public override string Name => "WallWalk";
+                public override string Label => "wall walking";
+                public override float DecayTime => 0.2f;
+                public override int FailureCount => 15;
+                public override bool Enabled => WallWalkCheck;
+
+                public override bool Test(VRRig rig)
+                {
+                    if (!TryGetVelocities(rig, out Vector3 latest, out Vector3 previous))
+                        return false;
+
+                    Vector3 flatLatest = latest.X_Z();
+                    Vector3 flatPrevious = previous.X_Z();
+
+                    return flatLatest.magnitude >= 0.5f && flatPrevious.magnitude >= 0.5f &&
+                        Vector3.Angle(flatLatest, flatPrevious) > 10f;
+                }
+            }
+
+            private static readonly List<AntiCheatCheck> antiCheatChecks = new List<AntiCheatCheck>
+            {
+                new AntiCheatTimerCheck(),
+                new AntiCheatFlyUpCheck(),
+                new AntiCheatFlyGravityCheck(),
+                new AntiCheatFlyAirCheck(),
+            new AntiCheatFlyFastCheck(),
+            new AntiCheatGravityCheck(),
+                new AntiCheatLongArmsCheck(),
+                new AntiCheatSpeedCheck(),
+                new AntiCheatTeleportCheck(),
+                new AntiCheatPhaseCheck(),
+                new AntiCheatWallWalkCheck()
+            };
+
+            private static void ResetAntiCheatChecks()
+            {
+                foreach (AntiCheatCheck check in antiCheatChecks)
+                    check.Reset();
+            }
+
+            public static void Enable()
+            {
+                if (antiCheatEnabled)
+                    return;
+
+                antiCheatEnabled = true;
+                AntiCheatCheck.ResetReports();
+                ResetAntiCheatChecks();
+                RigSerialization.OnPlayerSerialize += AntiCheatCheckPlayer;
+            }
+
+            public static void Disable()
+            {
+                if (!antiCheatEnabled)
+                    return;
+
+                antiCheatEnabled = false;
+                RigSerialization.OnPlayerSerialize -= AntiCheatCheckPlayer;
+                AntiCheatCheck.ResetReports();
+                ResetAntiCheatChecks();
+            }
+
+            private static void AntiCheatCheckPlayer(VRRig rig)
+            {
+                if (!antiCheatEnabled || rig == null || rig.isLocal)
+                    return;
+
+                NetPlayer player = rig.GetPlayer();
+                string userId = player?.UserId;
+                if (string.IsNullOrEmpty(userId))
+                    return;
+
+                foreach (AntiCheatCheck check in antiCheatChecks)
+                {
+                    try
+                    {
+                        check.Evaluate(rig, player, userId);
+                    }
+                    catch (Exception swallowed) { Logs.Debug(swallowed); }
+                }
+            }
+
+        }
         #region Anti Deep Check
 
         private static bool antiDeepMenu;
