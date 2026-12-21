@@ -114,7 +114,10 @@ namespace iiMenu.Patches.Safety.Web
                 shouldLog = notifiedAssemblies.Add(assemblyName);
 
             if (shouldLog)
+            {
                 Logs.Log($"Blocked a potentionally DANGEROUS REQUEST to: {url} | Reason: {reason} | Assumed Assembly: {assemblyName} | Assumed File: {fileName}");
+                SecurityAlert.Warn($"Blocked a dangerous request to {url} from {assemblyName} ({fileName}). Reason: {reason}. Remove that mod and reinstall it from its official source if you did not expect this.");
+            }
         }
 
         internal static string NormalizeHost(string host)
