@@ -2450,6 +2450,66 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.transform.position = defaultPos + ((Time.frameCount % 2) == 1 ? new Vector3(MathF.Cos((float)Time.frameCount / 30), 1, MathF.Sin((float)Time.frameCount / 30)) : Vector3.zero);
             SendSerialize(References.LocalRig.GetPhotonView());
         }
+        private class RigDuplicatePose
+        {
+            public Vector3 position;
+            public Quaternion rotation;
+            public Vector3 headPosition;
+            public Quaternion headRotation;
+            public Vector3 leftHandPosition;
+            public Quaternion leftHandRotation;
+            public Vector3 rightHandPosition;
+            public Quaternion rightHandRotation;
+        }
+        private static readonly List<RigDuplicatePose> duplicatorPoses = new List<RigDuplicatePose>();
+        private static bool wasDuplicatorPrimary;
+        public static void EnableRigDuplicator()
+        {
+            duplicatorPoses.Clear();
+            wasDuplicatorPrimary = false;
+        }
+        public static void RigDuplicator()
+        {
+            ghostException = true;
+
+            VRRig rig = References.LocalRig;
+            rig.enabled = true;
+            rig.PostTick();
+            rig.enabled = false;
+
+            RigDuplicatePose current = new RigDuplicatePose
+            {
+                position = rig.transform.position,
+                rotation = rig.transform.rotation,
+                headPosition = rig.head.rigTarget.position,
+                headRotation = rig.head.rigTarget.rotation,
+                leftHandPosition = rig.leftHand.rigTarget.position,
+                leftHandRotation = rig.leftHand.rigTarget.rotation,
+                rightHandPosition = rig.rightHand.rigTarget.position,
+                rightHandRotation = rig.rightHand.rigTarget.rotation
+            };
+
+            if (rightPrimary && !wasDuplicatorPrimary)
+                duplicatorPoses.Add(current);
+            wasDuplicatorPrimary = rightPrimary;
+
+            RigDuplicatePose target = duplicatorPoses.Count > 0 && Time.frameCount % (duplicatorPoses.Count + 1) < duplicatorPoses.Count
+                ? duplicatorPoses[Time.frameCount % (duplicatorPoses.Count + 1)]
+                : current;
+
+            rig.enabled = false;
+            rig.transform.position = target.position;
+            rig.transform.rotation = target.rotation;
+            rig.head.rigTarget.position = target.headPosition;
+            rig.head.rigTarget.rotation = target.headRotation;
+            rig.leftHand.rigTarget.position = target.leftHandPosition;
+            rig.leftHand.rigTarget.rotation = target.leftHandRotation;
+            rig.rightHand.rigTarget.position = target.rightHandPosition;
+            rig.rightHand.rigTarget.rotation = target.rightHandRotation;
+
+            rig.justTeleportedSendsRemaining = 3;
+            SendSerialize(rig.GetPhotonView());
+        }
         public static void UpdateRig()
         {
             References.LocalRig.enabled = false;
