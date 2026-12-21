@@ -578,11 +578,16 @@ namespace iiMenu.Modules.Categories.Sound
 
             LoadSoundFromURL(url, filename, clip =>
             {
+                if (clip == null)
+                    return;
+
+                Soundboard.CachedButtons.Remove(Audio.Subdirectory ?? "");
+                if (Manager.CurrentCategoryName == "Soundboard")
+                    LoadSoundboard();
+
                 if (clip.length < 20f)
                     Play2DAudio(clip);
             });
-
-            Soundboard.CachedButtons.Remove(Audio.Subdirectory ?? "");
 
             Notifications.SendFormat("green", "SUCCESS", "Successfully downloaded " + name + " to the soundboard.");
         }
