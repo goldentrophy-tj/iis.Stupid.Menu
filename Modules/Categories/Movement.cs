@@ -3180,7 +3180,14 @@ namespace iiMenu.Modules.Categories
             wallHelperWasTouching = touching;
 
             if (released)
+            {
                 wallHelperActive = true;
+
+                Vector3 releaseVelocity = References.Rigidbody.linearVelocity;
+                float pushOff = Vector3.Dot(releaseVelocity, wallHelperNormal);
+                if (pushOff > 0f)
+                    References.Rigidbody.linearVelocity = releaseVelocity - wallHelperNormal * pushOff * wallHelperStrength;
+            }
             else if (touching || !gripping)
                 wallHelperActive = false;
 
@@ -3191,10 +3198,6 @@ namespace iiMenu.Modules.Categories
                 return;
 
             Vector3 velocity = References.Rigidbody.linearVelocity;
-
-            float pushOff = Vector3.Dot(velocity, wallHelperNormal);
-            if (pushOff > 0f)
-                velocity -= wallHelperNormal * pushOff * wallHelperStrength;
 
             if (boost)
                 velocity.y *= 1.5f;
