@@ -3001,6 +3001,110 @@ namespace iiMenu.Modules.Categories
             ReloadMenu();
         }
 
+        public const string DropdownCategory = "Select Option";
+
+        private static SettingsReturnPoint dropdownReturn;
+
+        public static void OpenDropdownFor(string modName)
+        {
+            if (Manager.CurrentCategoryName == DropdownCategory)
+                return;
+
+            Module mod = Manager.GetIndex(modName);
+            if (mod == null || mod.getOptions == null || mod.setSlider == null)
+                return;
+
+            string[] options = mod.getOptions();
+            if (options == null || options.Length == 0)
+                return;
+
+            int current = mod.getSlider != null ? mod.getSlider().value : -1;
+
+            SettingsReturnPoint point = new SettingsReturnPoint
+            {
+                Target = DropdownCategory,
+                Category = Manager.CurrentCategoryName,
+                Page = isSearching ? 0 : pageNumber,
+                Offset = isSearching ? 0 : pageOffset
+            };
+
+            if (isSearching)
+            {
+                isSearching = false;
+                DestroyKeyboard();
+            }
+
+            Module[] rows = new Module[options.Length + 1];
+            rows[0] = new Module
+            {
+                name = DropdownCategory,
+                displayName = mod.RenderName,
+                isTogglable = false,
+                excludeFromSave = true,
+                excludeFromSearch = true,
+                dropdownUp = true,
+                legal = true,
+                toolTip = mod.toolTip,
+                method = CloseDropdown
+            };
+
+            for (int i = 0; i < options.Length; i++)
+            {
+                int index = i;
+                Module row = new Module
+                {
+                    name = $"{DropdownCategory} {i}",
+                    displayName = options[i],
+                    isTogglable = false,
+                    excludeFromSave = true,
+                    excludeFromSearch = true,
+                    legal = true,
+                    toolTip = "",
+                    method = () =>
+                    {
+                        mod.setSlider(index);
+                        CloseDropdown();
+                    }
+                };
+                row.enabled = i == current;
+                rows[i + 1] = row;
+            }
+
+            Manager.modules[DropdownCategory] = rows;
+
+            dropdownReturn = point;
+
+            navigatingSettings = true;
+            Manager.CurrentCategoryName = DropdownCategory;
+            navigatingSettings = false;
+
+            pageNumber = 0;
+            pageOffset = 0;
+
+            buttonCooldown = Time.time + Mathf.Max(0.3f, buttonPressDelay);
+
+            ReloadMenu();
+        }
+
+        public static void CloseDropdown()
+        {
+            SettingsReturnPoint point = dropdownReturn;
+            dropdownReturn = null;
+
+            navigatingSettings = true;
+            Manager.CurrentCategoryName = point?.Category ?? "Main";
+            navigatingSettings = false;
+
+            Manager.modules.Remove(DropdownCategory);
+
+            pageNumber = point?.Page ?? 0;
+            pageOffset = point?.Offset ?? 0;
+
+            buttonCooldown = Time.time + Mathf.Max(0.3f, buttonPressDelay);
+
+            ReloadMenu();
+        }
+
         public static readonly string[] MenuShapeNames = { "Cube", "Sphere", "Cylinder", "Capsule", "Circle", "Diamond" };
         public static void ApplyMenuShape(int index) => menuShape = index;
 
@@ -3085,6 +3189,13 @@ namespace iiMenu.Modules.Categories
         public static void GlobalReturn()
         {
             Notifications.Clear();
+
+            if (Manager.CurrentCategoryName == DropdownCategory)
+            {
+                CloseDropdown();
+                Sounds.Play("Return");
+                return;
+            }
 
             if (isSearching)
             {

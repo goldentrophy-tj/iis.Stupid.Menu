@@ -316,6 +316,7 @@ namespace iiMenu.Frontend
         public static bool hideTextOnCamera;
         public static bool incrementalButtons = true;
         public static bool incrementalSliders;
+        public static bool incrementalDropdowns;
         public static bool disableDisconnectButton;
         public static bool disableFpsCounter;
         public static bool disableReturnButton;

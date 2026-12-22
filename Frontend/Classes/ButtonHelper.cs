@@ -119,6 +119,8 @@ namespace iiMenu.Frontend.Classes
                 return names == null || names.Length == 0 ? (0, 0, 0) : (0, names.Length - 1, CurrentIndex(names));
             };
 
+            button.getOptions = getNames;
+
             button.setSlider = index =>
             {
                 var names = getNames();

@@ -1167,6 +1167,15 @@ namespace iiMenu.Frontend
                         sliderTrack = true;
                         AddSlider(buttonObject, method);
                     }
+                    else if (method.incremental && incrementalDropdowns && !checkMode && method.getOptions != null)
+                    {
+                        buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
+                        buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
+                        UnityEngine.Object.Destroy(Button);
+                        Button = null;
+
+                        RenderDropdownButton(false, offset, buttonIndex, method, columnY);
+                    }
                     else if (method.incremental)
                     {
                         if (checkMode && buttonIndex > -1)
@@ -1188,9 +1197,14 @@ namespace iiMenu.Frontend
                     }
                 }
 
-                bool showSettings = settingsButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _);
-                bool showFavorite = ((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !showSettings && !(incrementalButtons && method.incremental) && method.isTogglable | method.isSetting | method.method != null;
-                bool showBind = bindButton && buttonIndex > -1 && !checkMode && !(incrementalButtons && method.incremental) && (method.isTogglable || method.isSetting || method.method != null);
+                bool inDropdown = Manager.CurrentCategoryName == Modules.Categories.Settings.DropdownCategory;
+
+                if (method.dropdownUp && buttonIndex > -1 && !checkMode)
+                    RenderDropdownText(true, offset, columnY);
+
+                bool showSettings = settingsButton && buttonIndex > -1 && !checkMode && !inDropdown && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _);
+                bool showFavorite = ((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !inDropdown && !showSettings && !(incrementalButtons && method.incremental) && (method.isTogglable || method.isSetting || method.method != null);
+                bool showBind = bindButton && buttonIndex > -1 && !checkMode && !inDropdown && !(incrementalButtons && method.incremental) && (method.isTogglable || method.isSetting || method.method != null);
 
                 int iconCount = (showSettings ? 1 : 0) + (showFavorite ? 1 : 0) + (showBind ? 1 : 0);
                 if (iconCount > 0)
@@ -1589,6 +1603,77 @@ namespace iiMenu.Frontend
             }
 
             RenderIncrementalText(increment, offset, columnY: columnY);
+        }
+
+        public static void RenderDropdownButton(bool up, float offset, int buttonIndex, Module method, float columnY = 0f)
+        {
+            if (!method.label)
+            {
+                GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                if (!UI.IsKeyboardActive())
+                    buttonObject.layer = 2;
+
+                buttonObject.GetComponent<BoxCollider>().isTrigger = true;
+                buttonObject.transform.parent = menuLayout;
+                buttonObject.transform.localRotation = Quaternion.identity;
+
+                buttonObject.transform.localScale = new Vector3(0.09f, 0.102f * Mathf.Clamp(templateMenuWidth * 1.6f, 0.5f, 1f), ButtonSize * 0.8f);
+                buttonObject.transform.localPosition = new Vector3(0.56f, -IncrementalEdge() + columnY, 0.28f - offset);
+
+                ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
+                button.relatedText = method.name + " Dropdown";
+                button.dropdownFor = method.name;
+
+                if (lastClickedName != method.name + " Dropdown")
+                {
+                    ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
+                    colorChanger.colors = buttonColors[0];
+                }
+                else
+                    Coroutines.instance.StartCoroutine(ButtonClick(buttonIndex, buttonObject.GetComponent<Renderer>()));
+
+                FollowMenuSettings(buttonObject);
+            }
+
+            RenderDropdownText(up, offset, columnY: columnY);
+        }
+
+        public static void RenderDropdownText(bool up, float offset, float columnY = 0f)
+        {
+            TextMeshPro buttonText = new GameObject
+            {
+                transform =
+                {
+                    parent = canvasObj.transform
+                }
+            }.AddComponent<TextMeshPro>();
+
+            buttonText.font = activeFont;
+            buttonText.text = "V";
+            buttonText.richText = true;
+            buttonText.fontSize = 1;
+            buttonText.AddComponent<UIColors>().colors = textColors[1];
+
+            buttonText.alignment = TextAlignmentOptions.Center;
+            buttonText.fontStyle = activeFontStyle & ~FontStyles.Italic;
+            buttonText.enableAutoSizing = true;
+            buttonText.fontSizeMin = 0;
+
+            RectTransform textTransform = buttonText.GetComponent<RectTransform>();
+            textTransform.sizeDelta = new Vector2(.2f, .03f * (ButtonSize / 0.1f));
+            if (noAutoSizeText)
+                textTransform.sizeDelta = new Vector2(9f, 0.015f * overflowTextScale);
+
+            if (hideTextOnCamera)
+                textTransform.gameObject.layer = 19;
+
+            textTransform.localPosition = new Vector3(.064f, -IncrementalEdge() * 0.3005f + columnY * menuLayout.localScale.y, .111f - offset / 2.6f);
+            textTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+
+            if (up)
+                textTransform.localScale = new Vector3(textTransform.localScale.x, -textTransform.localScale.y, textTransform.localScale.z);
+
+            FollowMenuSettings(buttonText);
         }
 
         private static readonly Dictionary<string, Texture2D> iconTextures = new Dictionary<string, Texture2D>();

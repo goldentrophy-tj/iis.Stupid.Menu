@@ -76,6 +76,7 @@ namespace iiMenu.Modules
 
         public bool hideFromArraylist;
         public bool incremental;
+        public bool dropdownUp;
         public bool detected;
         public bool warning;
         public bool legacy;
@@ -96,6 +97,7 @@ namespace iiMenu.Modules
         public Action<bool> cycleValue;
         public Func<(int min, int max, int value)> getSlider;
         public Action<int> setSlider;
+        public Func<string[]> getOptions;
 
         public bool excludeFromSave;
 

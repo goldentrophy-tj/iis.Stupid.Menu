@@ -247,6 +247,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Page Type", 1, 12, pageButtonType, Modules.Categories.Settings.ApplyPageType, v => v + " - " + Modules.Categories.Settings.PageTypeNames[v - 1], "Changes the type of page buttons. Grips and Triggers change the page with your grips or triggers instead of buttons.", legal: true),
                 new Module { name = "Checkbox Buttons", enableMethod =() => checkMode = true, disableMethod =() => checkMode = false, toolTip = "Turns the buttons into checkboxes.", legal = true},
                 new Module { name = "Incremental Sliders", enableMethod =() => incrementalSliders = true, disableMethod =() => incrementalSliders = false, toolTip = "Turns the increment and decrement buttons into sliders you can drag with your hand, pointer or mouse.", legal = true},
+                new Module { name = "Incremental Dropdowns", enableMethod =() => incrementalDropdowns = true, disableMethod =() => incrementalDropdowns = false, toolTip = "Puts a V next to incremental buttons that opens a temporary category listing every option to pick from.", legal = true},
                 new Module { name = "Disable Incremental Buttons", enableMethod =() => incrementalButtons = false, disableMethod =() => incrementalButtons = true, toolTip = "Disables the buttons with the increment and decrement buttons next to it.", legal = true},
                 new Module { name = "Disable Disconnect Button", enableMethod =() => disableDisconnectButton = true, disableMethod =() => disableDisconnectButton = false, toolTip = "Disables the disconnect button at the top of the menu.", legal = true},
                 new Module { name = "Disable Menu Title", enableMethod =() => { buttonOffset = pageButtonType == 2 ? 1 : -1; hideTitle = true; }, method =() => { buttonOffset = pageButtonType == 2 ? 1 : -1; hideTitle = true; }, disableMethod =() => { buttonOffset = pageButtonType == 2 ? 2 : 0; hideTitle = false; }, toolTip = "Hides the menu title, allowing for more buttons per page.", legal = true},
@@ -4751,12 +4752,22 @@ namespace iiMenu.Modules
             return results;
         }
 
-        private static void SortSearchResults(List<Module> results, string query) =>
-            results.Sort((a, b) =>
+        private static void SortSearchResults(List<Module> results, string query)
+        {
+            var keyed = results
+                .Select(m => (module: m, rank: SearchRank(m, query), name: m.RenderName.ClearTags()))
+                .ToList();
+
+            keyed.Sort((a, b) =>
             {
-                int rank = SearchRank(b, query).CompareTo(SearchRank(a, query));
-                return rank != 0 ? rank : string.Compare(a.RenderName.ClearTags(), b.RenderName.ClearTags(), StringComparison.OrdinalIgnoreCase);
+                int rank = b.rank.CompareTo(a.rank);
+                return rank != 0 ? rank : string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
             });
+
+            results.Clear();
+            for (int i = 0; i < keyed.Count; i++)
+                results.Add(keyed[i].module);
+        }
 
         private static readonly Dictionary<string, int> SearchPriorities = BuildSearchPriorities();
 

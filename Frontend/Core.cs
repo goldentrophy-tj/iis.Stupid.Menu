@@ -2079,7 +2079,7 @@ result = result.Where(b => b.legal || b.label);
                 innerOutline, smoothLines, roundMenu, noPageNumber, disablePageButtons, swapButtonColors, hideBrackets,
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, gradientText, rainbowText, searchBarMode, pageScrolling,
-                incrementalButtons, incrementalSliders, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
+                incrementalButtons, incrementalSliders, incrementalDropdowns, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
                 homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
                 adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros
             };
