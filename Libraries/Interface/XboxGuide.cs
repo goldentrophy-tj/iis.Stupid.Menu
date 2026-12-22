@@ -508,8 +508,12 @@ namespace iiMenu.Libraries.Interface
             Vector3 direction = forward.normalized;
             Controllers.SmoothPointer("XboxGuide", ref origin, ref direction);
 
-            Vector3 toViewer = References.MainCamera.transform.position - transform.position;
-            canvasTransform.localRotation = Vector3.Dot(toViewer, transform.forward) > 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            Camera camera = References.MainCamera;
+            if (camera != null && canvasTransform != null)
+            {
+                Vector3 toViewer = camera.transform.position - transform.position;
+                canvasTransform.localRotation = Vector3.Dot(toViewer, transform.forward) > 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            }
 
             Vector3 end = origin + direction * 3f;
             pointerOnMenu = false;
