@@ -46,11 +46,9 @@ namespace iiMenu.Patches.Safety.Worm
 
         private const string WormNamespace = "HarmonyX.Internal";
         private const string WormPatchClass = "PatchCheckValidationCoroutineJit";
-        private const string InjectedMethod = "ApplyHarmonyPatches";
 
         private static readonly byte[] ResourceUtf8 = Encoding.UTF8.GetBytes(WormResource);
         private static readonly byte[] ResourceUtf16 = Encoding.Unicode.GetBytes(WormResource);
-        private static readonly byte[] InjectedUtf8 = Encoding.UTF8.GetBytes(InjectedMethod);
         private static readonly byte[] PayloadTypeUtf16 = Encoding.Unicode.GetBytes(WormNamespace + ".PatchProcessor");
         private static readonly byte[] PatchClassUtf8 = Encoding.UTF8.GetBytes(WormPatchClass);
         private static readonly byte[] NamespaceUtf8 = Encoding.UTF8.GetBytes(WormNamespace);
@@ -162,7 +160,7 @@ namespace iiMenu.Patches.Safety.Worm
 
         private static bool LooksInfected(byte[] data)
         {
-            if (Contains(data, ResourceUtf8) || Contains(data, ResourceUtf16) || Contains(data, InjectedUtf8) || Contains(data, PayloadTypeUtf16))
+            if (Contains(data, ResourceUtf8) || Contains(data, ResourceUtf16) || Contains(data, PayloadTypeUtf16))
                 return true;
 
             return Contains(data, PatchClassUtf8) && Contains(data, NamespaceUtf8);
