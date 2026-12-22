@@ -4747,12 +4747,11 @@ namespace iiMenu.Modules.Categories
             return tf2UiMat;
         }
 
-        private static void Tf2TextOutline(TextMeshProUGUI tmp)
+        private static void Tf2TextMaterial(TextMeshProUGUI tmp)
         {
             Material mat = tmp.fontMaterial;
-            mat.EnableKeyword(ShaderUtilities.Keyword_Outline);
-            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.3f);
-            mat.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            mat.DisableKeyword(ShaderUtilities.Keyword_Outline);
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
             mat.SetFloat("_ZTestMode", (float)CompareFunction.Always);
         }
 
@@ -4788,9 +4787,6 @@ namespace iiMenu.Modules.Categories
             RawImage icon = iconObj.AddComponent<RawImage>();
             icon.texture = tf2SpeakTxt;
             icon.material = Tf2UiMaterial();
-            Outline iconOutline = iconObj.AddComponent<Outline>();
-            iconOutline.effectColor = Color.black;
-            iconOutline.effectDistance = new Vector2(2f, -2f);
             RectTransform irect = icon.rectTransform;
             irect.anchorMin = irect.anchorMax = irect.pivot = new Vector2(0f, 0.5f);
             irect.sizeDelta = new Vector2(44f, 44f);
@@ -4856,12 +4852,21 @@ namespace iiMenu.Modules.Categories
                 if (!active)
                     continue;
 
+                Color rowColor = speakers[i].color;
+                Color contrast = rowColor.grayscale > 0.5f ? Color.black : Color.white;
+
                 TextMeshProUGUI label = row.GetComponentInChildren<TextMeshProUGUI>();
                 label.SafeSetFont(activeFont);
                 label.SafeSetFontStyle(activeFontStyle);
-                Tf2TextOutline(label);
+                Tf2TextMaterial(label);
+                label.color = contrast;
                 label.SafeSetText(speakers[i].name);
-                row.GetComponent<Image>().color = speakers[i].color;
+
+                RawImage rowIcon = row.GetComponentInChildren<RawImage>();
+                if (rowIcon != null)
+                    rowIcon.color = contrast;
+
+                row.GetComponent<Image>().color = rowColor;
                 row.GetComponent<RectTransform>().anchoredPosition = new Vector2(-20f, 20f + i * 64f);
             }
         }
