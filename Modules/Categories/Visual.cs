@@ -4735,6 +4735,26 @@ namespace iiMenu.Modules.Categories
         private static readonly List<GameObject> tf2SpeakRows = new List<GameObject>();
         private static Texture2D tf2SpeakTxt;
         public static bool tf2HudDebug;
+        private static Material tf2UiMat;
+
+        private static Material Tf2UiMaterial()
+        {
+            if (tf2UiMat == null)
+            {
+                tf2UiMat = new Material(GameObj.FindShader("UI/Default"));
+                tf2UiMat.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            }
+            return tf2UiMat;
+        }
+
+        private static void Tf2TextOutline(TextMeshProUGUI tmp)
+        {
+            Material mat = tmp.fontMaterial;
+            mat.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.3f);
+            mat.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            mat.SetFloat("_ZTestMode", (float)CompareFunction.Always);
+        }
 
         private static void EnsureTf2Hud()
         {
@@ -4761,11 +4781,16 @@ namespace iiMenu.Modules.Categories
 
             Image bg = row.AddComponent<Image>();
             bg.color = Color.white;
+            bg.material = Tf2UiMaterial();
 
             GameObject iconObj = new GameObject("icon");
             iconObj.transform.SetParent(row.transform, false);
             RawImage icon = iconObj.AddComponent<RawImage>();
             icon.texture = tf2SpeakTxt;
+            icon.material = Tf2UiMaterial();
+            Outline iconOutline = iconObj.AddComponent<Outline>();
+            iconOutline.effectColor = Color.black;
+            iconOutline.effectDistance = new Vector2(2f, -2f);
             RectTransform irect = icon.rectTransform;
             irect.anchorMin = irect.anchorMax = irect.pivot = new Vector2(0f, 0.5f);
             irect.sizeDelta = new Vector2(44f, 44f);
@@ -4834,6 +4859,7 @@ namespace iiMenu.Modules.Categories
                 TextMeshProUGUI label = row.GetComponentInChildren<TextMeshProUGUI>();
                 label.SafeSetFont(activeFont);
                 label.SafeSetFontStyle(activeFontStyle);
+                Tf2TextOutline(label);
                 label.SafeSetText(speakers[i].name);
                 row.GetComponent<Image>().color = speakers[i].color;
                 row.GetComponent<RectTransform>().anchoredPosition = new Vector2(-20f, 20f + i * 64f);
@@ -4846,6 +4872,12 @@ namespace iiMenu.Modules.Categories
             foreach (GameObject row in tf2SpeakRows)
                 Object.Destroy(row);
             tf2SpeakRows.Clear();
+
+            if (tf2UiMat != null)
+            {
+                Object.Destroy(tf2UiMat);
+                tf2UiMat = null;
+            }
 
             if (tf2HudCanvas != null)
             {
