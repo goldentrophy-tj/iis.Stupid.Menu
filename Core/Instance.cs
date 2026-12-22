@@ -179,6 +179,7 @@ namespace iiMenu.Core
         {
             try { ExternalPhotonBots.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             try { Modules.Categories.Important.StopQuickSongServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { Libraries.Audio.Voice.StopServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         private void OnApplicationQuit() =>

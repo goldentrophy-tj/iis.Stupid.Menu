@@ -36,6 +36,9 @@ namespace iiMenu.Patches.Voice
 
         static void Postfix(Speaker __instance, FrameOut<float> frame)
         {
+            try { iiMenu.Libraries.Audio.Voice.ProcessFrame(__instance, frame.Buf); }
+            catch (System.Exception swallowed) { iiMenu.Core.Logs.Debug(swallowed); }
+
             if (!enabled || targetSpeaker == null || __instance != targetSpeaker)
                 return;
 

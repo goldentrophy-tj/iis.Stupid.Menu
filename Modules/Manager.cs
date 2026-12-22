@@ -2584,6 +2584,10 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Sound Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
+                new Module { name = "Voice Captions", enableMethod = Voice.EnableCaptions, method = Voice.TickCaptions, disableMethod = Voice.DisableCaptions, toolTip = "Notifies you with what other players say, labeled with their name in their player color. Runs offline through the QuickVosk speech recognizer, which is downloaded the first time you use it.", legal = true },
+                new Module { name = "Profanity Reporter", enableMethod = Voice.EnableProfanityReporter, method = Voice.TickProfanityReporter, disableMethod = Voice.DisableProfanityReporter, toolTip = "Listens to what players say and reports them for toxicity after their language is repeatedly flagged as profane, or immediately when they use slurs." },
+                new Module { name = "Profanity Muter", enableMethod = Voice.EnableProfanityMuter, method = Voice.TickProfanityMuter, disableMethod = Voice.DisableProfanityMuter, toolTip = "Mutes players as soon as what they say is flagged as profane or as a slur." },
+                
                 new Module { name = "Microphone Mods", method =() => CurrentCategoryName = "Microphone Mods", isTogglable = false, toolTip = "Opens the microphone mods."},
 
                 new Module { name = "MIDI Player", method =() => MidiPlayer.LoadMidiPlayer(), isTogglable = false, toolTip = "A networked MIDI player. Drop .mid files into your MIDI folder and play them for everyone." },
