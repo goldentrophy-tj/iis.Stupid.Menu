@@ -207,7 +207,7 @@ namespace iiMenu.Libraries.Interface
 
                 if (information.Count > 0)
                 {
-                    Color targetColor = Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
+                    Color targetColor = Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
 
                     List<string> statsLines = information
                         .Select(item => $"<color=#{ColorToHex(targetColor)}>{item.Key}</color> <color=#{ColorToHex(textColors[1].GetColor(0))}>{item.Value}</color>")
@@ -278,7 +278,7 @@ namespace iiMenu.Libraries.Interface
                     {
                         updateArraylistColorTimer = Time.time + 0.1f;
                         // The advanced rows color themselves, and a tint on the text would also tint their bars and backings
-                        arraylistText.color = advancedArraylist ? Color.white : Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor();
+                        arraylistText.color = advancedArraylist ? Color.white : Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor();
                     }
                 }
                 else if (!arraylistText.text.IsNullOrEmpty())

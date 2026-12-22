@@ -111,6 +111,9 @@ namespace iiMenu.Libraries.Interface
             if (Manager.GetIndex("Dropdown Menu")?.enabled == true)
                 Manager.Toggle("Dropdown Menu");
 
+            if (Manager.GetIndex("LMAOBOX UI")?.enabled == true)
+                Manager.Toggle("LMAOBOX UI");
+
             xboxGuideMenu = true;
             clickGUI = true;
             Frontend.Core.ReloadMenu();

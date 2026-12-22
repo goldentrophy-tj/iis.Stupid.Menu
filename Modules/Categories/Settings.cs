@@ -5643,6 +5643,9 @@ exit 0";
             if (dropdownMenu)
                 Toggle("Dropdown Menu");
 
+            if (lmaoboxMenu)
+                Toggle("LMAOBOX UI");
+
             // an open search leaves the keyboard and filtered list behind, which traps you on the search results
             if (isSearching)
             {
@@ -6357,7 +6360,7 @@ exit 0";
                     if (selectObject == null)
                         selectObject = new GameObject("iiMenu_PingLine");
 
-                    Color targetColor = Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
+                    Color targetColor = Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
                     Color lineColor = targetColor;
                     lineColor.a = 0.15f;
 

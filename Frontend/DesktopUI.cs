@@ -283,9 +283,11 @@ namespace iiMenu.Frontend
             if (UnityEngine.InputSystem.Keyboard.current?.backquoteKey.wasPressedThisFrame == true)
                 ToggleDebug();
 
-            Color guiColor = Manager.GetIndex("Swap GUI Colors").enabled
-                ? textColors[1].GetCurrentColor()
-                : backgroundColor.GetCurrentColor();
+            Color guiColor = Manager.GetIndex("Button GUI Colors").enabled
+                ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor()
+                : Manager.GetIndex("Swap GUI Colors").enabled
+                    ? textColors[1].GetCurrentColor()
+                    : backgroundColor.GetCurrentColor();
 
             if (versionLabel != null) versionLabel.color = guiColor;
             if (roomStatus != null) roomStatus.color = guiColor;
