@@ -1598,6 +1598,9 @@ namespace iiMenu.Modules
 
                 new Module { name = "Voice ESP", method = Visual.VoiceESP, disableMethod = Visual.DisableVoiceIndicators, toolTip = "Puts voice indicators above people's heads when they're talking.", legal = true},
 
+                new Module { name = "TF2 Speaking Indicator", method = Visual.TF2SpeakingHud, disableMethod = Visual.DisableTF2SpeakingHud, toolTip = "Shows a TF2 style list of who is talking in the bottom right, each in their player color.", legal = true},
+                new Module { name = "TF2 Speech Bubble", method = Visual.SpeechBubbleIndicators, disableMethod = Visual.DisableSpeechBubbles, toolTip = "Puts a TF2 style speech bubble above people's heads when they're talking.", legal = true},
+
                 new Module { name = "Grabbable Indicators", method = Visual.GripESP, disableMethod = Visual.DisableGripESP, toolTip = "Puts indicators above people's heads when they can be grabbed."},
 
                 new Module { name = "Platform Indicators", method = Visual.PlatformIndicators, disableMethod = Visual.DisablePlatformIndicators, toolTip = "Puts indicators above people's heads that show what platform they are playing on."},

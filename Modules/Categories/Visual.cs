@@ -4669,6 +4669,191 @@ namespace iiMenu.Modules.Categories
 
             voiceIndicators.Clear();
         }
+
+        private static readonly Dictionary<VRRig, GameObject> speechBubbles = new Dictionary<VRRig, GameObject>();
+        private static Material bubbleMat;
+        private static Texture2D bubbleTxt;
+
+        public static void SpeechBubbleIndicators()
+        {
+            PruneRigObjects(speechBubbles);
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                if (vrrig.isLocal && !selfNameTag)
+                    continue;
+
+                if (vrrig.GetRecorderLoudness() > 0f)
+                {
+                    if (!speechBubbles.TryGetValue(vrrig, out GameObject bubble))
+                    {
+                        bubble = RegisterVisual(GameObject.CreatePrimitive(PrimitiveType.Cube));
+                        Object.Destroy(bubble.GetComponent<Collider>());
+
+                        if (bubbleMat == null)
+                        {
+                            bubbleMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
+
+                            if (bubbleTxt == null)
+                                bubbleTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/tf2bubble.png", "Images/Mods/Visuals/tf2bubble.png");
+
+                            bubbleMat.mainTexture = bubbleTxt;
+
+                            bubbleMat.SetFloat("_Surface", 1);
+                            bubbleMat.SetFloat("_Blend", 0);
+                            bubbleMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                            bubbleMat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                            bubbleMat.SetFloat("_ZWrite", 0);
+                            bubbleMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                            bubbleMat.renderQueue = (int)RenderQueue.Transparent;
+                        }
+                        bubble.GetComponent<Renderer>().material = bubbleMat;
+                        speechBubbles.Add(vrrig, bubble);
+                    }
+
+                    bubble.transform.localScale = new Vector3(0.35f, 0.35f, 0.01f) * vrrig.scaleFactor;
+                    bubble.transform.position = GetIndicatorPosition(vrrig);
+                    bubble.transform.LookAt(References.HeadCollider.transform.position);
+                }
+                else if (speechBubbles.TryGetValue(vrrig, out GameObject existing))
+                {
+                    Object.Destroy(existing);
+                    speechBubbles.Remove(vrrig);
+                }
+            }
+        }
+
+        public static void DisableSpeechBubbles()
+        {
+            foreach (KeyValuePair<VRRig, GameObject> nametag in speechBubbles)
+                Object.Destroy(nametag.Value);
+
+            speechBubbles.Clear();
+        }
+
+        private static GameObject tf2HudCanvas;
+        private static readonly List<GameObject> tf2SpeakRows = new List<GameObject>();
+        private static Texture2D tf2SpeakTxt;
+        public static bool tf2HudDebug;
+
+        private static void EnsureTf2Hud()
+        {
+            if (tf2HudCanvas != null)
+                return;
+
+            tf2HudCanvas = new GameObject("iiMenu_TF2SpeakHud");
+            Canvas canvas = tf2HudCanvas.AddComponent<Canvas>();
+            tf2HudCanvas.AddComponent<CanvasScaler>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = References.MainCamera;
+
+            RectTransform rect = tf2HudCanvas.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(1000f, 1000f);
+        }
+
+        private static GameObject CreateTf2Row()
+        {
+            GameObject row = new GameObject("tf2row");
+            row.transform.SetParent(tf2HudCanvas.transform, false);
+            RectTransform rrect = row.AddComponent<RectTransform>();
+            rrect.anchorMin = rrect.anchorMax = rrect.pivot = new Vector2(1f, 0f);
+            rrect.sizeDelta = new Vector2(300f, 56f);
+
+            Image bg = row.AddComponent<Image>();
+            bg.color = Color.white;
+
+            GameObject iconObj = new GameObject("icon");
+            iconObj.transform.SetParent(row.transform, false);
+            RawImage icon = iconObj.AddComponent<RawImage>();
+            icon.texture = tf2SpeakTxt;
+            RectTransform irect = icon.rectTransform;
+            irect.anchorMin = irect.anchorMax = irect.pivot = new Vector2(0f, 0.5f);
+            irect.sizeDelta = new Vector2(44f, 44f);
+            irect.anchoredPosition = new Vector2(10f, 0f);
+
+            GameObject nameObj = new GameObject("name");
+            nameObj.transform.SetParent(row.transform, false);
+            TextMeshProUGUI tmp = nameObj.AddComponent<TextMeshProUGUI>();
+            tmp.SafeSetFont(activeFont);
+            tmp.fontSize = 28;
+            tmp.color = Color.white;
+            tmp.alignment = TextAlignmentOptions.Left;
+            RectTransform trect = tmp.rectTransform;
+            trect.anchorMin = new Vector2(0f, 0f);
+            trect.anchorMax = new Vector2(1f, 1f);
+            trect.offsetMin = new Vector2(64f, 0f);
+            trect.offsetMax = new Vector2(-8f, 0f);
+
+            return row;
+        }
+
+        public static void TF2SpeakingHud()
+        {
+            Camera cam = References.MainCamera;
+            if (cam == null)
+                return;
+
+            if (tf2SpeakTxt == null)
+                tf2SpeakTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/tf2speak.png", "Images/Mods/Visuals/tf2speak.png");
+
+            EnsureTf2Hud();
+
+            tf2HudCanvas.transform.position = cam.transform.TransformPoint(0f, 0f, 1.6f);
+            tf2HudCanvas.transform.rotation = cam.transform.rotation;
+            tf2HudCanvas.transform.localScale = Vector3.one * 0.001f * (scaleWithPlayer ? References.Player.scale : 1f);
+
+            List<(string name, Color color)> speakers = new List<(string, Color)>();
+            if (tf2HudDebug)
+            {
+                speakers.Add(("Gorilla", Color.red));
+                speakers.Add(("Gorilla", Color.blue));
+            }
+            else
+            {
+                foreach (VRRig vrrig in Players.ActiveRigs)
+                {
+                    if (vrrig.isLocal)
+                        continue;
+                    if (vrrig.GetRecorderLoudness() > 0f)
+                        speakers.Add((CleanPlayerName(vrrig.GetPlayer()?.NickName ?? ""), vrrig.GetColor()));
+                }
+            }
+
+            while (tf2SpeakRows.Count < speakers.Count)
+                tf2SpeakRows.Add(CreateTf2Row());
+
+            for (int i = 0; i < tf2SpeakRows.Count; i++)
+            {
+                GameObject row = tf2SpeakRows[i];
+                bool active = i < speakers.Count;
+                if (row.activeSelf != active)
+                    row.SetActive(active);
+                if (!active)
+                    continue;
+
+                TextMeshProUGUI label = row.GetComponentInChildren<TextMeshProUGUI>();
+                label.SafeSetFont(activeFont);
+                label.SafeSetFontStyle(activeFontStyle);
+                label.SafeSetText(speakers[i].name);
+                row.GetComponent<Image>().color = speakers[i].color;
+                row.GetComponent<RectTransform>().anchoredPosition = new Vector2(-20f, 20f + i * 64f);
+            }
+        }
+
+        public static void DisableTF2SpeakingHud()
+        {
+            tf2HudDebug = false;
+            foreach (GameObject row in tf2SpeakRows)
+                Object.Destroy(row);
+            tf2SpeakRows.Clear();
+
+            if (tf2HudCanvas != null)
+            {
+                Object.Destroy(tf2HudCanvas);
+                tf2HudCanvas = null;
+            }
+        }
+
         public static void GripESP()
         {
             PruneRigObjects(gripIndicators);
