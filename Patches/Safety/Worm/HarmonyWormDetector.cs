@@ -191,7 +191,12 @@ namespace iiMenu.Patches.Safety.Worm
 
                         if (LooksInfected(data))
                         {
-                            Report("file:" + fullPath, $"VMT worm found in {Path.GetFileName(fullPath)}. It copied itself into that plugin and will spread to your other mods. {WormSteps}");
+                            bool disabled = TryDisable(fullPath);
+                            string suffix = disabled
+                                ? $" It has been disabled so it will not load. {WormSteps}"
+                                : $" {WormSteps}";
+
+                            Report("file:" + fullPath, $"A malicious mod was found in {Path.GetFileName(fullPath)}. It copied itself into that plugin and will spread to your other mods.{suffix}");
                             found++;
                         }
                     }
@@ -200,6 +205,23 @@ namespace iiMenu.Patches.Safety.Worm
             }
 
             return found;
+        }
+
+        private static bool TryDisable(string path)
+        {
+            try
+            {
+                if (OwnAssemblyPath != null && string.Equals(Path.GetFullPath(path), OwnAssemblyPath, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                string disabled = path + ".disabled";
+                if (File.Exists(disabled))
+                    File.Delete(disabled);
+
+                File.Move(path, disabled);
+                return true;
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); return false; }
         }
 
         private static int ScanLoadedAssemblies()
