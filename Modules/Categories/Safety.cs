@@ -1900,8 +1900,46 @@ namespace iiMenu.Modules.Categories
                 public override int FailureCount => 10;
                 public override bool Enabled => SpeedCheck;
 
+                private readonly Dictionary<VRRig, float> lastSlipTime = new Dictionary<VRRig, float>();
+
                 public override bool Test(VRRig rig) =>
-                    rig.LatestVelocity().X_Z().magnitude > rig.GetMaxSpeed() + 0.35f;
+                    !Slipping(rig) && rig.LatestVelocity().X_Z().magnitude > rig.GetMaxSpeed() + 0.35f;
+
+                private bool Slipping(VRRig rig)
+                {
+                    if (SurfaceSlippery(rig.transform.position)
+                        || (rig.leftHandTransform != null && SurfaceSlippery(rig.leftHandTransform.position))
+                        || (rig.rightHandTransform != null && SurfaceSlippery(rig.rightHandTransform.position)))
+                        lastSlipTime[rig] = Time.time;
+
+                    return lastSlipTime.TryGetValue(rig, out float time) && Time.time - time < 0.5f;
+                }
+
+                private static bool SurfaceSlippery(Vector3 origin)
+                {
+                    var player = References.Player;
+                    if (player == null)
+                        return false;
+
+                    if (!Physics.Raycast(origin + Vector3.up * 0.1f, Vector3.down, out RaycastHit hit, 0.6f, player.locomotionEnabledLayers))
+                        return false;
+
+                    if (!hit.collider.TryGetComponent(out GorillaSurfaceOverride surface) || surface == null)
+                        return false;
+
+                    if (surface.slidePercentageOverride >= 0f)
+                        return surface.slidePercentageOverride > 0.5f;
+
+                    int index = surface.overrideIndex;
+                    var data = player.materialData;
+                    return data != null && index >= 0 && index < data.Count && data[index].overrideSlidePercent && data[index].slidePercent > 0.5f;
+                }
+
+                public override void Reset()
+                {
+                    base.Reset();
+                    lastSlipTime.Clear();
+                }
             }
 
             private class AntiCheatTeleportCheck : AntiCheatCheck
