@@ -3005,8 +3005,21 @@ namespace iiMenu.Modules.Categories
 
         private static SettingsReturnPoint dropdownReturn;
         private static float dropdownOpenTime;
+        private static Module[] dropdownRows;
+        private static string[] dropdownOptions;
 
         private static bool DropdownSettled() => Time.time >= dropdownOpenTime + Mathf.Max(0.3f, buttonPressDelay);
+
+        private static void HighlightDropdown(int current)
+        {
+            if (dropdownRows == null || dropdownOptions == null)
+                return;
+
+            for (int i = 0; i < dropdownOptions.Length; i++)
+                dropdownRows[i + 1].displayName = i == current
+                    ? $"<color={inputTextColor}>{dropdownOptions[i]}</color>"
+                    : dropdownOptions[i];
+        }
 
         public static void OpenDropdownFor(string modName)
         {
@@ -3057,24 +3070,29 @@ namespace iiMenu.Modules.Categories
                 Module row = new Module
                 {
                     name = $"{DropdownCategory} {i}",
-                    displayName = i == current ? $"<color=#55ff55>{options[i]}</color>" : options[i],
+                    displayName = options[i],
                     isTogglable = false,
                     excludeFromSave = true,
                     excludeFromSearch = true,
                     legal = true,
-                    toolTip = "",
+                    toolTip = mod.toolTip,
                     method = () =>
                     {
                         if (!DropdownSettled())
                             return;
 
                         mod.setSlider(index);
+                        HighlightDropdown(index);
+                        ReloadMenu();
                     }
                 };
                 rows[i + 1] = row;
             }
 
             Manager.modules[DropdownCategory] = rows;
+            dropdownRows = rows;
+            dropdownOptions = options;
+            HighlightDropdown(current);
 
             dropdownReturn = point;
 
@@ -3091,6 +3109,12 @@ namespace iiMenu.Modules.Categories
             ReloadMenu();
         }
 
+        public static void CloseDropdownButton()
+        {
+            if (DropdownSettled())
+                CloseDropdown();
+        }
+
         public static void CloseDropdown()
         {
             SettingsReturnPoint point = dropdownReturn;
@@ -3101,6 +3125,8 @@ namespace iiMenu.Modules.Categories
             navigatingSettings = false;
 
             Manager.modules.Remove(DropdownCategory);
+            dropdownRows = null;
+            dropdownOptions = null;
 
             pageNumber = point?.Page ?? 0;
             pageOffset = point?.Offset ?? 0;

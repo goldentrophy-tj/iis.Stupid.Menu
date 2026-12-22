@@ -35,6 +35,7 @@ namespace iiMenu.Frontend.Classes
         public string favoriteFor;
         public string bindFor;
         public string dropdownFor;
+        public bool dropdownClose;
 
         public bool incremental;
         public bool positive;
@@ -94,6 +95,12 @@ namespace iiMenu.Frontend.Classes
             if (!string.IsNullOrEmpty(dropdownFor))
             {
                 Modules.Categories.Settings.OpenDropdownFor(dropdownFor);
+                return;
+            }
+
+            if (dropdownClose)
+            {
+                Modules.Categories.Settings.CloseDropdownButton();
                 return;
             }
 

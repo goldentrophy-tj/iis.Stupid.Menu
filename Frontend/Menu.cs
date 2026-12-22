@@ -1200,7 +1200,17 @@ namespace iiMenu.Frontend
                 bool inDropdown = Manager.CurrentCategoryName == Modules.Categories.Settings.DropdownCategory;
 
                 if (method.dropdownUp && buttonIndex > -1 && !checkMode)
-                    RenderDropdownText(true, offset, columnY);
+                {
+                    if (Button != null)
+                    {
+                        buttonObject.transform.localScale -= new Vector3(0f, 0.127f, 0f);
+                        buttonObject.transform.localPosition += new Vector3(0f, 0.0635f, 0f);
+                        UnityEngine.Object.Destroy(Button);
+                        Button = null;
+                    }
+
+                    RenderDropdownButton(true, offset, buttonIndex, method, columnY);
+                }
 
                 bool showSettings = settingsButton && buttonIndex > -1 && !checkMode && !inDropdown && !(incrementalButtons && method.incremental) && Modules.Categories.Settings.TryGetSettingsFor(method, out _, out _);
                 bool showFavorite = ((templateQuirks & QuirkHeart) != 0 || favoriteButton) && buttonIndex > -1 && !checkMode && !inDropdown && !showSettings && !(incrementalButtons && method.incremental) && (method.isTogglable || method.isSetting || method.method != null);
@@ -1621,10 +1631,13 @@ namespace iiMenu.Frontend
                 buttonObject.transform.localPosition = new Vector3(0.56f, -IncrementalEdge() + columnY, 0.28f - offset);
 
                 ButtonCollider button = buttonObject.AddComponent<ButtonCollider>();
-                button.relatedText = method.name + " Dropdown";
-                button.dropdownFor = method.name;
+                button.relatedText = method.name + (up ? " DropdownUp" : " Dropdown");
+                if (up)
+                    button.dropdownClose = true;
+                else
+                    button.dropdownFor = method.name;
 
-                if (lastClickedName != method.name + " Dropdown")
+                if (lastClickedName != button.relatedText)
                 {
                     ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
                     colorChanger.colors = buttonColors[0];
