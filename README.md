@@ -146,8 +146,6 @@ If you wish to support me, here are some of the ways you can!
 
 > By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/policy).
 
-> Voice Captions and the profanity mods transcribe other players' speech locally with QuickVosk. The Profanity Reporter and Profanity Muter mods send that transcribed text to [vector.profanity.dev](https://www.profanity.dev/) for scoring. See the privacy policy for details.
-
 > Aspects of this menu are AI assisted. All changes are reviewed and tested before release.
 
 > ii's Stupid Menu  README.md<br>
