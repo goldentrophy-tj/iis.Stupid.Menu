@@ -3004,6 +3004,9 @@ namespace iiMenu.Modules.Categories
         public const string DropdownCategory = "Select Option";
 
         private static SettingsReturnPoint dropdownReturn;
+        private static float dropdownOpenTime;
+
+        private static bool DropdownSettled() => Time.time >= dropdownOpenTime + Mathf.Max(0.3f, buttonPressDelay);
 
         public static void OpenDropdownFor(string modName)
         {
@@ -3045,7 +3048,7 @@ namespace iiMenu.Modules.Categories
                 dropdownUp = true,
                 legal = true,
                 toolTip = mod.toolTip,
-                method = CloseDropdown
+                method = () => { if (DropdownSettled()) CloseDropdown(); }
             };
 
             for (int i = 0; i < options.Length; i++)
@@ -3054,7 +3057,7 @@ namespace iiMenu.Modules.Categories
                 Module row = new Module
                 {
                     name = $"{DropdownCategory} {i}",
-                    displayName = options[i],
+                    displayName = i == current ? $"<color=#55ff55>{options[i]}</color>" : options[i],
                     isTogglable = false,
                     excludeFromSave = true,
                     excludeFromSearch = true,
@@ -3062,11 +3065,12 @@ namespace iiMenu.Modules.Categories
                     toolTip = "",
                     method = () =>
                     {
+                        if (!DropdownSettled())
+                            return;
+
                         mod.setSlider(index);
-                        CloseDropdown();
                     }
                 };
-                row.enabled = i == current;
                 rows[i + 1] = row;
             }
 
@@ -3081,6 +3085,7 @@ namespace iiMenu.Modules.Categories
             pageNumber = 0;
             pageOffset = 0;
 
+            dropdownOpenTime = Time.time;
             buttonCooldown = Time.time + Mathf.Max(0.3f, buttonPressDelay);
 
             ReloadMenu();

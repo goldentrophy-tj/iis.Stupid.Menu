@@ -202,6 +202,14 @@ namespace iiMenu.Frontend.Classes
 
             button.getSlider = () => (min, max, Mathf.Clamp(button.GetValue<int>(), min, max));
 
+            if (display != null && min == 0)
+                button.getOptions = () =>
+                {
+                    string[] names = new string[max + 1];
+                    for (int i = 0; i <= max; i++) names[i] = display(i);
+                    return names;
+                };
+
             button.setSlider = value =>
             {
                 button.value = Mathf.Clamp(value, min, max);
