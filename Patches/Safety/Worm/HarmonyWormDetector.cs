@@ -50,6 +50,7 @@ namespace iiMenu.Patches.Safety.Worm
         private static readonly byte[] ResourceUtf8 = Encoding.UTF8.GetBytes(WormResource);
         private static readonly byte[] ResourceUtf16 = Encoding.Unicode.GetBytes(WormResource);
         private static readonly byte[] PayloadTypeUtf16 = Encoding.Unicode.GetBytes(WormNamespace + ".PatchProcessor");
+        private static readonly byte[] OwnGuidUtf16 = Encoding.Unicode.GetBytes(PluginInfo.GUID);
         private static readonly byte[] PatchClassUtf8 = Encoding.UTF8.GetBytes(WormPatchClass);
         private static readonly byte[] NamespaceUtf8 = Encoding.UTF8.GetBytes(WormNamespace);
 
@@ -185,6 +186,9 @@ namespace iiMenu.Patches.Safety.Worm
                             continue;
 
                         byte[] data = File.ReadAllBytes(fullPath);
+                        if (Contains(data, OwnGuidUtf16))
+                            continue;
+
                         if (LooksInfected(data))
                         {
                             Report("file:" + fullPath, $"VMT worm found in {Path.GetFileName(fullPath)}. It copied itself into that plugin and will spread to your other mods. {WormSteps}");
