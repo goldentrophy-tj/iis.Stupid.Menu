@@ -73,6 +73,7 @@ namespace iiMenu.Frontend.Resources
         public static TMP_FontAsset Terminal;
         public static TMP_FontAsset Utopium;
         public static TMP_FontAsset DejaVuSans;
+        public static TMP_FontAsset ProggyClean;
         public static TMP_FontAsset LiberationSans = UnityEngine.Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
 
         public static int fontCycle;
@@ -102,6 +103,7 @@ namespace iiMenu.Frontend.Resources
             20 => BartKey ?? AgencyFB,
             21 => Comfortaa ?? AgencyFB,
             22 => TF2Build ?? AgencyFB,
+            23 => ProggyClean ?? LiberationSans,
             _ => GetSystemFont(index - BuiltInCount)
         };
 
@@ -111,7 +113,7 @@ namespace iiMenu.Frontend.Resources
         {
             "Agency FB", "FreeSans", "DejaVu Sans", "Utopium", "Comic Sans", "Cascadia Mono", "Candara", "MS Gothic", "Anton", "SimSun",
             "Minecraft", "Terminal", "OpenDyslexic", "Taiko", "Liberation Sans", "JetBrains Mono Medium", "JetBrains Mono ExtraBold",
-            "JetBrains Mono Light", "Oriental Chicken", "DiloWorld", "BartKey", "Comfortaa", "TF2 Build"
+            "JetBrains Mono Light", "Oriental Chicken", "DiloWorld", "BartKey", "Comfortaa", "TF2 Build", "ProggyClean"
         };
 
         private static List<(string name, string path)> systemFonts;
@@ -338,10 +340,11 @@ namespace iiMenu.Frontend.Resources
             Terminal ??= LoadAsset<TMP_FontAsset>("Terminal");
             Utopium ??= LoadAsset<TMP_FontAsset>("Utopium");
             DejaVuSans ??= LoadAsset<TMP_FontAsset>("DejaVuSans");
+            ProggyClean ??= LoadAsset<TMP_FontAsset>("ProggyClean SDF");
 
             foreach (TMP_FontAsset font in new[] { AgencyFB, FreeSans, Candara, ComicSans,
                 CascadiaMono, Anton, Minecraft, MSGothic, OpenDyslexic, SimSun, Taiko,
-                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey, Comfortaa, TF2Build })
+                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey, Comfortaa, TF2Build, ProggyClean })
                 font?.fallbackFontAssetTable.Add(LiberationSans);
         }
     }
