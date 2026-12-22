@@ -283,6 +283,34 @@ namespace iiMenu.Frontend.Resources
             }
         }
 
+        public static bool pixelFonts;
+
+        public static void ApplyPixelFilter()
+        {
+            FilterMode mode = pixelFonts ? FilterMode.Point : FilterMode.Bilinear;
+
+            try
+            {
+                if (activeFont == null)
+                    return;
+
+                if (activeFont.atlasTextures != null)
+                    foreach (Texture2D atlas in activeFont.atlasTextures)
+                        if (atlas != null)
+                            atlas.filterMode = mode;
+
+                if (activeFont.atlasTexture != null)
+                    activeFont.atlasTexture.filterMode = mode;
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        public static void SetPixelFonts(bool value)
+        {
+            pixelFonts = value;
+            ApplyPixelFilter();
+        }
+
         public static void ApplyFontType(int index)
         {
             fontCycle = index;
@@ -290,6 +318,8 @@ namespace iiMenu.Frontend.Resources
             TMP_FontAsset font = GetFont(index);
             if (font != null)
                 activeFont = font;
+
+            ApplyPixelFilter();
 
             if (Frontend.Settings.menu != null) Apply(Frontend.Settings.menu);
             if (Keyboard.VRKeyboard != null) Apply(Keyboard.VRKeyboard);
