@@ -20,7 +20,13 @@
  */
 
 using iiMenu.Core;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Linq;
 using TMPro;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine;
 using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Categories.Settings;
@@ -96,8 +102,184 @@ namespace iiMenu.Frontend.Resources
             20 => BartKey ?? AgencyFB,
             21 => Comfortaa ?? AgencyFB,
             22 => TF2Build ?? AgencyFB,
-            _ => null
+            _ => GetSystemFont(index - BuiltInCount)
         };
+
+        public static int BuiltInCount => BuiltInNames.Length;
+
+        private static readonly string[] BuiltInNames =
+        {
+            "Agency FB", "FreeSans", "DejaVu Sans", "Utopium", "Comic Sans", "Cascadia Mono", "Candara", "MS Gothic", "Anton", "SimSun",
+            "Minecraft", "Terminal", "OpenDyslexic", "Taiko", "Liberation Sans", "JetBrains Mono Medium", "JetBrains Mono ExtraBold",
+            "JetBrains Mono Light", "Oriental Chicken", "DiloWorld", "BartKey", "Comfortaa", "TF2 Build"
+        };
+
+        private static List<(string name, string path)> systemFonts;
+        private static readonly Dictionary<int, TMP_FontAsset> systemFontAssets = new Dictionary<int, TMP_FontAsset>();
+        private static readonly HashSet<int> failedSystemFonts = new HashSet<int>();
+
+        private static ushort Be16(BinaryReader r) { byte[] b = r.ReadBytes(2); return (ushort)((b[0] << 8) | b[1]); }
+        private static uint Be32(BinaryReader r) { byte[] b = r.ReadBytes(4); return (uint)((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]); }
+
+        private static string ReadFontName(string path)
+        {
+            string fallback = Path.GetFileNameWithoutExtension(path);
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                using BinaryReader reader = new BinaryReader(stream);
+
+                if (Encoding.ASCII.GetString(reader.ReadBytes(4)) == "ttcf")
+                {
+                    stream.Position = 12;
+                    stream.Position = Be32(reader);
+                }
+                else
+                    stream.Position = 0;
+
+                stream.Position += 4;
+                int tables = Be16(reader);
+                stream.Position += 6;
+
+                long nameTable = -1;
+                for (int i = 0; i < tables; i++)
+                {
+                    string tag = Encoding.ASCII.GetString(reader.ReadBytes(4));
+                    stream.Position += 4;
+                    uint offset = Be32(reader);
+                    stream.Position += 4;
+                    if (tag == "name")
+                    {
+                        nameTable = offset;
+                        break;
+                    }
+                }
+                if (nameTable < 0)
+                    return fallback;
+
+                stream.Position = nameTable + 2;
+                int count = Be16(reader);
+                int stringOffset = Be16(reader);
+
+                string best = null;
+                int bestScore = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    ushort platform = Be16(reader), encoding = Be16(reader), language = Be16(reader), nameId = Be16(reader), length = Be16(reader), offset = Be16(reader);
+                    if (nameId != 4 || (platform != 3 && platform != 1))
+                        continue;
+
+                    int score = platform == 3 ? (language == 0x409 ? 3 : 2) : 1;
+                    if (score <= bestScore)
+                        continue;
+
+                    long resume = stream.Position;
+                    stream.Position = nameTable + stringOffset + offset;
+                    byte[] raw = reader.ReadBytes(length);
+                    best = platform == 3 ? Encoding.BigEndianUnicode.GetString(raw) : Encoding.ASCII.GetString(raw);
+                    bestScore = score;
+                    stream.Position = resume;
+                }
+
+                return string.IsNullOrWhiteSpace(best) ? fallback : best.Trim();
+            }
+            catch
+            {
+                return fallback;
+            }
+        }
+
+        private static void ScanFontDirectory(string directory, Dictionary<string, string> found)
+        {
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                return;
+
+            foreach (string path in Directory.GetFiles(directory))
+            {
+                string extension = Path.GetExtension(path).ToLowerInvariant();
+                if (extension != ".ttf" && extension != ".otf" && extension != ".ttc")
+                    continue;
+
+                string name = ReadFontName(path);
+                if (!found.ContainsKey(name))
+                    found.Add(name, path);
+            }
+        }
+
+        public static List<(string name, string path)> SystemFonts
+        {
+            get
+            {
+                if (systemFonts != null)
+                    return systemFonts;
+
+                systemFonts = new List<(string, string)>();
+                try
+                {
+                    Dictionary<string, string> found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    ScanFontDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Fonts"), found);
+                    ScanFontDirectory(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), found);
+
+                    systemFonts.AddRange(found.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Select(x => (x.Key, x.Value)));
+                }
+                catch (Exception e)
+                {
+                    Logs.Log($"Could not list system fonts: {e.Message}");
+                }
+                return systemFonts;
+            }
+        }
+
+        public static int MaxFontIndex => BuiltInCount - 1 + SystemFonts.Count;
+
+        public static string GetFontName(int index)
+        {
+            if (index >= 0 && index < BuiltInCount)
+                return BuiltInNames[index];
+
+            int system = index - BuiltInCount;
+            return system >= 0 && system < SystemFonts.Count ? SystemFonts[system].name : index.ToString();
+        }
+
+        public static TMP_FontAsset GetSystemFont(int systemIndex)
+        {
+            if (systemIndex < 0 || systemIndex >= SystemFonts.Count || failedSystemFonts.Contains(systemIndex))
+                return null;
+
+            if (systemFontAssets.TryGetValue(systemIndex, out TMP_FontAsset cached) && cached != null)
+                return cached;
+
+            (string name, string path) = SystemFonts[systemIndex];
+            try
+            {
+                TMP_FontAsset asset;
+                try
+                {
+                    asset = TMP_FontAsset.CreateFontAsset(path, 0, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024);
+                }
+                catch (Exception pathError)
+                {
+                    Logs.Log($"Path load failed for {name}, trying the font object: {pathError}");
+                    asset = TMP_FontAsset.CreateFontAsset(new Font(path));
+                }
+                if (asset == null)
+                    throw new InvalidOperationException("the game could not build a font from it");
+
+                asset.name = name;
+                asset.fallbackFontAssetTable ??= new List<TMP_FontAsset>();
+                if (LiberationSans != null && asset != LiberationSans && !asset.fallbackFontAssetTable.Contains(LiberationSans))
+                    asset.fallbackFontAssetTable.Add(LiberationSans);
+
+                systemFontAssets[systemIndex] = asset;
+                return asset;
+            }
+            catch (Exception e)
+            {
+                failedSystemFonts.Add(systemIndex);
+                Logs.Log($"Could not load system font {name}: {e}");
+                return null;
+            }
+        }
 
         public static void ApplyFontType(int index)
         {

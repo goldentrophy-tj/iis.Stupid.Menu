@@ -4935,7 +4935,7 @@ exit 0";
         {
             if (Time.time > fontTime)
             {
-                Manager.GetIndex("Change Font Type").cycleValue(true);
+                Manager.GetIndex("Change Font Type").setSlider((fontCycle + 1) % BuiltInCount);
                 fontTime = Time.time + 0.4f;
 
                 ReloadMenu();
