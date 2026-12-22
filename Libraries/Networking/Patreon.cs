@@ -566,7 +566,7 @@ namespace iiMenu.Libraries.Networking
             int minutes = Mathf.Max(0, Mathf.CeilToInt((result.Value<float?>("expires") ?? 0f) / 60000f));
             int players = result.Value<int?>("players") ?? 0;
             Prompt(
-                $"{result.Value<string>("who") ?? room.Who}\nRoom: {Rooms.DisplayRoomName(code)}{(result.Value<bool?>("private") == true ? " (private)" : "")}\nMode: {result.Value<string>("gameMode") ?? result.Value<string>("mode") ?? "Unknown"}, {players} players\nListed for {minutes} more minute{(minutes == 1 ? "" : "s")}. Asking for this room was logged.",
+                $"{result.Value<string>("who") ?? room.Who}\nRoom: {Rooms.DisplayRoomName(code)}{(result.Value<bool?>("private") == true ? " (private)" : "")}\nMode: {result.Value<string>("gameMode") ?? result.Value<string>("mode") ?? "Unknown"}, {players} players",
                 () => Rooms.JoinRoom(code), null, "Join", "Close");
         }
 
