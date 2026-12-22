@@ -4753,6 +4753,7 @@ namespace iiMenu.Modules.Categories
             mat.DisableKeyword(ShaderUtilities.Keyword_Outline);
             mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
             mat.SetFloat("_ZTestMode", (float)CompareFunction.Always);
+            mat.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
         }
 
         private static void EnsureTf2Hud()
