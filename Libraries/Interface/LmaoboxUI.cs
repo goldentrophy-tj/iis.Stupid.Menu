@@ -90,8 +90,8 @@ namespace iiMenu.Libraries.Interface
         private Vector3 pointer;
         private Vector2 pointerLocal;
         private bool pointerOnMenu;
-        private bool clickPressed;
-        private bool lastTrigger;
+        private bool inputDown;
+        private bool clickLatched;
         private float scrollAccumulator;
         private int hovered = -1;
 
@@ -502,8 +502,12 @@ namespace iiMenu.Libraries.Interface
             tooltip.color = accent;
             tooltip.text = hovered >= 0 && hits[hovered].module != null ? Clean(hits[hovered].module.toolTip).ToUpperInvariant() : "";
 
-            if (clickPressed && hovered >= 0)
+            if (!inputDown)
+                clickLatched = false;
+
+            if (inputDown && !clickLatched && hovered >= 0)
             {
+                clickLatched = true;
                 Action click = hits[hovered].click;
                 Sounds.Play(Sounds.DefaultSounds["Button"]);
                 click?.Invoke();
@@ -537,7 +541,7 @@ namespace iiMenu.Libraries.Interface
 
         private void ReadInput()
         {
-            clickPressed = false;
+            inputDown = false;
 
             if (XRSettings.isDeviceActive)
                 ReadPointer();
@@ -555,7 +559,7 @@ namespace iiMenu.Libraries.Interface
             Vector3 local = root.InverseTransformPoint(new Vector3(pointer.x, pointer.y, 0f));
             pointerLocal = new Vector2(local.x, local.y);
             pointerOnMenu = Mathf.Abs(local.x) <= Width / 2f && Mathf.Abs(local.y) <= Height / 2f;
-            clickPressed = mouse.leftButton.wasPressedThisFrame;
+            inputDown = mouse.leftButton.isPressed;
             float wheel = mouse.scroll.value.y;
             scrollAccumulator += (Mathf.Abs(wheel) >= 10f ? wheel / 120f : wheel) * 3f;
 
@@ -608,8 +612,7 @@ namespace iiMenu.Libraries.Interface
             pointerLine.SetPosition(1, end);
 
             bool trigger = (useLeft ? Controllers.leftTrigger : Controllers.rightTrigger) > 0.5f;
-            clickPressed = trigger && !lastTrigger && pointerOnMenu;
-            lastTrigger = trigger;
+            inputDown = trigger && pointerOnMenu;
 
             if (pointerOnMenu)
                 scrollAccumulator += Controllers.rightJoystick.y * Time.unscaledDeltaTime * 8f;

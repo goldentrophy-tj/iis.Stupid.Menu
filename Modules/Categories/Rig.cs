@@ -404,6 +404,16 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.leftHand.rigTarget.transform.rotation = References.BodyCollider.transform.rotation * Quaternion.Euler(0f, 180f, 180f);
             References.LocalRig.rightHand.rigTarget.transform.rotation = References.BodyCollider.transform.rotation * Quaternion.Euler(0f, 180f, 180f);
         }
+        public static void RemoveLeftArmUpdate()
+        {
+            References.LocalRig.leftHand.rigTarget.transform.position = References.BodyCollider.transform.position + References.BodyCollider.transform.right * -0.08f + References.BodyCollider.transform.up * 0.12f;
+            References.LocalRig.leftHand.rigTarget.transform.rotation = References.BodyCollider.transform.rotation * Quaternion.Euler(0f, 180f, 180f);
+        }
+        public static void RemoveRightArmUpdate()
+        {
+            References.LocalRig.rightHand.rigTarget.transform.position = References.BodyCollider.transform.position + References.BodyCollider.transform.right * 0.08f + References.BodyCollider.transform.up * 0.12f;
+            References.LocalRig.rightHand.rigTarget.transform.rotation = References.BodyCollider.transform.rotation * Quaternion.Euler(0f, 180f, 180f);
+        }
         public static void ChickenRig()
         {
             References.LocalRig.enabled = false;
@@ -647,6 +657,17 @@ namespace iiMenu.Modules.Categories
         }
         public static void SpinBot() =>
             References.LocalRig.transform.rotation *= Quaternion.Euler(0f, Time.time * SpinBotSpeed % 360f, 0f);
+        public static void ElbowSpinBot()
+        {
+            Quaternion spin = Quaternion.AngleAxis(Time.time * SpinBotSpeed % 360f, Vector3.up);
+            References.LocalRig.myIk.rightElbowDirection = spin * References.LocalRig.myIk.rightElbowDirection;
+            References.LocalRig.myIk.leftElbowDirection = spin * References.LocalRig.myIk.leftElbowDirection;
+        }
+        public static void SpazElbows()
+        {
+            References.LocalRig.myIk.rightElbowDirection = UnityEngine.Random.rotation * Vector3.forward;
+            References.LocalRig.myIk.leftElbowDirection = UnityEngine.Random.rotation * Vector3.forward;
+        }
         public static void AntiAim() =>
             References.LocalRig.transform.rotation *= Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
         public static void FreezeRigHeight()

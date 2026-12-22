@@ -110,6 +110,9 @@ namespace iiMenu.Modules.Categories.Gamemode
                             if (References.LocalRig.IsTagged())
                                 return true;
 
+                            if (rig == null || rig.rightHandTransform == null)
+                                return true;
+
                             MassSerialize(true, new[] { References.LocalRig.GetPhotonView() });
 
                             Vector3 positionArchive = References.LocalRig.transform.position;

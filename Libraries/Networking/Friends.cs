@@ -35,6 +35,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1509,6 +1510,12 @@ namespace iiMenu.Libraries.Networking
 
             public void Update()
             {
+                while (mainThread.TryDequeue(out Action action))
+                {
+                    try { action(); }
+                    catch (Exception e) { Logs.LogError("Friend socket dispatch: " + e.Message); }
+                }
+
                 if (connected)
                 {
                     // The user ID may not exist yet when the socket opens, so send presence once it does
@@ -1521,7 +1528,7 @@ namespace iiMenu.Libraries.Networking
                 reconnectTime += Time.unscaledDeltaTime;
                 if (!(reconnectTime >= 15f)) return;
                 reconnectTime = 0f;
-                _ = Connect();
+                _ = Task.Run(Connect);
             }
 
             public async Task Connect()
@@ -1535,7 +1542,7 @@ namespace iiMenu.Libraries.Networking
                     ws = new ClientWebSocket();
                     ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                     ws.Options.SetRequestHeader("X-Iis-Key", FriendKey);
-                    await ws.ConnectAsync(new Uri(FriendWebsocket), cts.Token);
+                    await ws.ConnectAsync(new Uri(FriendWebsocket), cts.Token).ConfigureAwait(false);
 
                     if (ws.State == WebSocketState.Open)
                     {
@@ -1563,13 +1570,13 @@ namespace iiMenu.Libraries.Networking
 
                         do
                         {
-                            result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+                            result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token).ConfigureAwait(false);
 
                             if (result.MessageType == WebSocketMessageType.Close)
                             {
                                 Logs.Log("Server closed");
                                 connected = false;
-                                await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None);
+                                await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None).ConfigureAwait(false);
                                 return;
                             }
 
@@ -1580,7 +1587,7 @@ namespace iiMenu.Libraries.Networking
                         if (!result.EndOfMessage)
                         {
                             // Too big to be anything real: stop reading it and let the next message start clean
-                            while (!(await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token)).EndOfMessage) { }
+                            while (!(await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token).ConfigureAwait(false)).EndOfMessage) { }
                             continue;
                         }
 
@@ -1611,7 +1618,7 @@ namespace iiMenu.Libraries.Networking
                         WebSocketMessageType.Text,
                         true,
                         cts.Token
-                    );
+                    ).ConfigureAwait(false);
                 }
                 else if (Logs.ShouldLogRepeated("friend-send", out int count))
                     Logs.LogError($"WebSocket not connected (x{count})");
@@ -1619,6 +1626,7 @@ namespace iiMenu.Libraries.Networking
 
             private const int MaxSocketMessage = 262144;
             private static readonly Dictionary<string, float> friendCommandDelay = new Dictionary<string, float>();
+            private static readonly ConcurrentQueue<Action> mainThread = new ConcurrentQueue<Action>();
 
             public static void HandleJSON(string json)
             {
@@ -1629,6 +1637,11 @@ namespace iiMenu.Libraries.Networking
                 if (command == null || from == null)
                     return;
 
+                mainThread.Enqueue(() => HandleCommand(obj, command, from));
+            }
+
+            private static void HandleCommand(JObject obj, string command, string from)
+            {
                 // Each command opens a prompt, sound or notification, so one friend cannot fire them faster than this
                 string limitKey = from + "|" + command;
                 friendCommandDelay.TryGetValue(limitKey, out float nextAllowed);
