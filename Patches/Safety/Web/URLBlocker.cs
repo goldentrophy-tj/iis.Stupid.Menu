@@ -38,8 +38,25 @@ namespace iiMenu.Patches.Safety.Web
         internal static readonly HashSet<string> notifiedAssemblies = new HashSet<string>();
         internal static readonly object notifyLocker = new object();
 
+        // Baked-in fallback so bans still apply when the server list cannot be fetched. Snapshot of iidk.online/bannedurls.
+        internal static readonly Dictionary<string, string> Snapshot = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "anotheraxiom.site", "Known malicious domain" },
+            { "anotheraxiem.site", "Known malicious domain" },
+            { "wadawdawdaw.click", "Known malicious domain" },
+            { "seralyth.lol", "Known malicious domain" },
+            { "sentinelhook.lol", "Known malicious domain" },
+            { "95.217.1.57", "Known malicious domain" },
+            { "israelauth.site", "Known malicious domain" },
+            { "api.anotheraxion.com", "Known malicious domain" },
+            { "seralythreborn.onrender.com", "Known malicious domain" },
+        };
+
         static URLBlocker()
         {
+            lock (locker)
+                banned = new Dictionary<string, string>(Snapshot);
+
             LoadBanList();
         }
 
@@ -56,9 +73,13 @@ namespace iiMenu.Patches.Safety.Web
 
                         if (parsed?.banned != null)
                         {
+                            Dictionary<string, string> merged = new Dictionary<string, string>(Snapshot);
+                            foreach (var entry in parsed.banned)
+                                merged[entry.Key] = entry.Value;
+
                             lock (locker)
                             {
-                                banned = parsed.banned;
+                                banned = merged;
                             }
                         }
                     }
