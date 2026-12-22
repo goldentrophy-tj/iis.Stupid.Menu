@@ -44,7 +44,7 @@ namespace iiMenu.Libraries.Interface
     {
         private const float Width = 1280f;
         private const float Height = 720f;
-        private const float CategoryStep = 32f;
+        private const float CategoryStep = 36f;
         private const float RowStep = 26f;
         private const int RowsPerColumn = 23;
 
@@ -52,6 +52,9 @@ namespace iiMenu.Libraries.Interface
         private static readonly Color Panel = new Color32(12, 12, 14, 255);
 
         private static int firstRow;
+        private static int categoryFirst;
+        private int categoryCapacity;
+        private int categoryCount;
         private static Material uiMaterial;
 
         private enum Role { Category, Config, Mod }
@@ -242,11 +245,20 @@ namespace iiMenu.Libraries.Interface
             outline.EnableKeyword(TMPro.ShaderUtilities.Keyword_Outline);
             outline.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, 0.15f);
             outline.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);
+            outline.SetFloat("_ZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
 
             return label;
         }
 
         private static string Clean(string text) => Tags.Replace(text ?? "", "");
+
+        private static string CategoryName(Module module)
+        {
+            string name = Clean(module.RenderName);
+            if (name.EndsWith(" Mods", StringComparison.OrdinalIgnoreCase))
+                name = name.Substring(0, name.Length - 5);
+            return name.ToUpperInvariant();
+        }
 
         private static List<Module> Categories() =>
             Manager.modules.TryGetValue("Main", out Module[] main)
@@ -256,12 +268,14 @@ namespace iiMenu.Libraries.Interface
         private List<Module> CurrentRows()
         {
             string category = Manager.CurrentCategoryName;
-            if (!Manager.modules.TryGetValue(category, out Module[] modules))
-                modules = Manager.modules.TryGetValue("Main", out Module[] main) ? main : Array.Empty<Module>();
+            IEnumerable<Module> source = Frontend.Core.GetModules();
 
-            IEnumerable<Module> source = modules;
-            if (modules.Length > 0 && Categories().Any(entry => entry.name == category))
-                source = modules.Skip(1);
+            if (Manager.modules.TryGetValue(category, out Module[] raw) && raw.Length > 0
+                && Categories().Any(entry => entry.name == category))
+            {
+                Module back = raw[0];
+                source = source.Where(module => module != back);
+            }
 
             return source.Where(module => module != null && module.name != category).ToList();
         }
@@ -271,6 +285,7 @@ namespace iiMenu.Libraries.Interface
             unchecked
             {
                 int hash = Manager.CurrentCategoryName.GetHashCode() * 31 + firstRow;
+                hash = hash * 31 + categoryFirst;
                 foreach (Module module in rows)
                     hash = hash * 31 + (module.RenderName?.GetHashCode() ?? 0);
                 return hash + ":" + rows.Count;
@@ -301,23 +316,37 @@ namespace iiMenu.Libraries.Interface
             string current = Manager.CurrentCategoryName;
 
             List<Module> categories = Categories();
+            categoryCount = categories.Count;
+            float step = CategoryStep;
             float available = Height - 150f;
-            float step = Mathf.Min(CategoryStep, available / Mathf.Max(1, categories.Count));
-            float fontSize = Mathf.Min(22f, step * 0.72f);
+            int capacity = Mathf.Max(1, Mathf.FloorToInt(available / step));
+            categoryCapacity = capacity;
+            categoryFirst = Mathf.Clamp(categoryFirst, 0, Mathf.Max(0, categoryCount - capacity));
 
-            for (int i = 0; i < categories.Count; i++)
+            for (int slot = 0; slot < capacity && categoryFirst + slot < categoryCount; slot++)
             {
-                Module category = categories[i];
-                float y = top - step * i;
+                Module category = categories[categoryFirst + slot];
+                float y = top - step * slot;
 
                 RectTransform area = NewRect("Category", content, new Vector2(x, y), new Vector2(300f, step));
                 Image line = Box(area, new Vector2(-150f, 0f), new Vector2(6f, step - 4f), Color.white);
                 line.enabled = false;
 
-                TextMeshProUGUI label = Label(area, Clean(category.RenderName).ToUpperInvariant(), new Vector2(14f, 0f), new Vector2(280f, step), fontSize, Color.white, TextAlignmentOptions.Left);
+                TextMeshProUGUI label = Label(area, CategoryName(category), new Vector2(14f, 0f), new Vector2(280f, step), 24f, Color.white, TextAlignmentOptions.Left);
 
                 Module target = category;
                 hits.Add(new Hit { rect = area, bounds = new Rect(x - 150f, y - step / 2f, 300f, step), role = Role.Category, selected = current == category.name, module = category, label = label, accentLine = line, click = () => Navigate(target) });
+            }
+
+            if (categoryCount > capacity)
+            {
+                float trackTop = top + step / 2f;
+                float trackHeight = capacity * step;
+                float thumb = trackHeight * capacity / categoryCount;
+                float travel = trackHeight - thumb;
+                float thumbY = trackTop - thumb / 2f - travel * categoryFirst / Mathf.Max(1, categoryCount - capacity);
+                Box(content, new Vector2(x + 165f, trackTop - trackHeight / 2f), new Vector2(4f, trackHeight), new Color32(40, 40, 44, 255));
+                Box(content, new Vector2(x + 165f, thumbY), new Vector2(4f, thumb), Accent());
             }
 
             float configY = -Height / 2f + 38f;
@@ -485,11 +514,23 @@ namespace iiMenu.Libraries.Interface
             if (step != 0)
             {
                 scrollAccumulator -= step;
-                int target = Mathf.Clamp(firstRow - step * RowsPerColumn, 0, Mathf.Max(0, rows.Count - RowsPerColumn * 2));
-                if (target != firstRow)
+                if (pointerLocal.x < -Width / 2f + 330f)
                 {
-                    firstRow = target;
-                    nextSignature = 0f;
+                    int target = Mathf.Clamp(categoryFirst - step, 0, Mathf.Max(0, categoryCount - categoryCapacity));
+                    if (target != categoryFirst)
+                    {
+                        categoryFirst = target;
+                        nextSignature = 0f;
+                    }
+                }
+                else
+                {
+                    int target = Mathf.Clamp(firstRow - step * RowsPerColumn, 0, Mathf.Max(0, rows.Count - RowsPerColumn * 2));
+                    if (target != firstRow)
+                    {
+                        firstRow = target;
+                        nextSignature = 0f;
+                    }
                 }
             }
         }
