@@ -275,8 +275,8 @@ namespace iiMenu.Libraries.Interface
 
             GameObject canvasObject = new GameObject("Canvas");
             canvasObject.transform.SetParent(transform, false);
-            canvasTransform = canvasObject.transform;
             Canvas canvas = canvasObject.AddComponent<Canvas>();
+            canvasTransform = canvasObject.transform;
 
             if (vr)
             {
@@ -392,6 +392,7 @@ namespace iiMenu.Libraries.Interface
             Window window = new Window { state = state, rect = rect, content = rect };
             windows.Add(window);
             Build(window);
+            cursor.transform.SetAsLastSibling();
         }
 
         private string Signature(Window window)
