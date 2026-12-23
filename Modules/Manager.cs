@@ -2994,8 +2994,8 @@ namespace iiMenu.Modules
                 new Module { name = "Create Rainbow Room", method =() => Overpowered.CreateScrewedRoom(4), isTogglable = false, toolTip = "Creates a public lobby with a giant rainbow MENU name." },
                 new Module { name = "Create Sprite Wall Room", method =() => Overpowered.CreateScrewedRoom(5), isTogglable = false, toolTip = "Creates a public lobby named with every sprite from 1 to 16 at max size." },
 
-                new Module { master = true, name = "Elevator Kick Gun", method = Overpowered.ElevatorKickGun, toolTip = "Kicks whoever your hand desires if they are in the elevator."},
-                new Module { master = true, name = "Elevator Kick All", method = Overpowered.ElevatorKickAll, isTogglable = false, toolTip = "Kicks everyone in the elevator."},
+                new Module { name = "Elevator Kick Gun", method = Overpowered.ElevatorKickGun, toolTip = "Kicks whoever your hand desires if they are in the elevator."},
+                new Module { name = "Elevator Kick All", method = Overpowered.ElevatorKickAll, isTogglable = false, toolTip = "Kicks everyone in the elevator."},
                 new Module { name = "Elevator Kick Aura", method = Overpowered.ElevatorKickAura, toolTip = "Kicks players nearby you if they are in the elevator."},
                 new Module { name = "Elevator Kick On Touch", method = Overpowered.ElevatorKickOnTouch, toolTip = "Kicks players you touch if they are in the elevator."},
 
