@@ -229,6 +229,7 @@ namespace iiMenu.Libraries.Networking
 
         public static void Shutdown()
         {
+            iiMenu.Libraries.Core.Replays.StopPlayback();
             ManagerRegistry.NetworkSystem.OnJoinedRoomEvent -= OnJoinRoom;
             ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer -= OnLeaveRoom;
             ManagerRegistry.NetworkSystem.OnReturnedToSinglePlayer -= Safety.RevertAntiLink;
