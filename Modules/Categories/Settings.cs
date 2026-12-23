@@ -2702,7 +2702,7 @@ namespace iiMenu.Modules.Categories
             "Giorgio", "Ewa", "TikTok", "Grandma", "Trickster", "Elf", "Ghostface",
             "Zombie", "Narrator", "Pirate", "Song", "TikTok Joey", "Gingerbread Man",
             "Chris", "Thanksgiving", "Santa", "Google US", "Google UK", "Dog",
-            "Jerkface", "Robot", "Vlad", "Obama"/*, "Mommy ASMR"*/
+            "Jerkface", "Robot", "Vlad", "Obama"
         };
         public static readonly Vector3[] PointerPositions = {
             new Vector3(0f, -0.1f, 0f),
@@ -5451,9 +5451,6 @@ exit 0";
             if (!mod.enabled)
                 yield break;
 
-            if (narratorName == "Mommy ASMR")
-                kw = kw.Concat(new[] { "mommy", "momma" }).ToArray();
-
             DisposeKeywordRecognizer(ref krec);
 
             try
@@ -5496,17 +5493,8 @@ exit 0";
             if (drec != null || !mod.enabled)
                 yield break;
 
-            switch (narratorName)
-            {
-                case "Mommy ASMR":
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/TTS/yes_sweetheart.ogg", "Audio/TTS/yes_sweetheart.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
-                    Notifications.SendFormat("#ffb6c1", "MOMMY", "Yes, sweetheart?", 3000);
-                    break;
-                default:
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/select.ogg", "Audio/Menu/select.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
-                    Notifications.SendFormat("purple", "VOICE", "Listening...", 3000);
-                    break;
-            }
+            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/select.ogg", "Audio/Menu/select.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
+            Notifications.SendFormat("purple", "VOICE", "Listening...", 3000);
 
             if (debugDictation)
                 Logs.Log("Dictation listening");
@@ -5532,15 +5520,7 @@ exit 0";
                     return;
                 }
 
-                switch (narratorName)
-                {
-                    case "Mommy ASMR":
-                        Notifications.SendFormat("#ffb6c1", "MOMMY", $"Let me get that for you..");
-                        break;
-                    default:
-                        Notifications.SendFormat("blue", "AI", $"Generating response..");
-                        break;
-                }
+                Notifications.SendFormat("blue", "AI", $"Generating response..");
 
                 Coroutines.instance.StartCoroutine(LanguageModel.AskAI(text));
             };
