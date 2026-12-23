@@ -5098,11 +5098,14 @@ namespace iiMenu.Modules.Categories
             {
                 Transform view = References.MainCamera.transform;
                 float scale = scaleWithPlayer ? References.Player.scale : 1f;
-                tabCanvas.transform.SetPositionAndRotation(view.TransformPoint(0f, 0f, 1.2f), view.rotation);
+                tabCanvas.transform.SetPositionAndRotation(view.TransformPoint(0f, -0.12f * scale, 1.2f), view.rotation);
                 tabCanvas.transform.localScale = Vector3.one * 0.0009f * scale;
             }
             else
+            {
+                tabRoot.anchoredPosition = new Vector2(0f, -35f);
                 tabRoot.localScale = Vector3.one * Mathf.Min(Screen.width / TabWidth, Screen.height / TabHeight) * 0.9f;
+            }
 
             UpdateTabHover();
 
