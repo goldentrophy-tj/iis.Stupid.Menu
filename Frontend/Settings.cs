@@ -132,6 +132,8 @@ namespace iiMenu.Frontend
         public static int particleLineSize = 2;
         // null means the outline follows the theme colors.
         public static iiMenu.Frontend.Colors.ExtGradient outlineMenuGradient;
+        public static bool outlineMenuColorEnabled;
+        public static iiMenu.Frontend.Colors.ExtGradient OutlineMenuColor => outlineMenuColorEnabled ? buttonColors[1] : outlineMenuGradient;
         public static bool outlineText;
         public static UnityEngine.Color outlineColor = UnityEngine.Color.black;
         public static bool underlineText;

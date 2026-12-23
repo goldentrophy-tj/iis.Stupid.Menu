@@ -2692,7 +2692,8 @@ namespace iiMenu.Modules.Categories
         // Titles for Change Page Type so the grip and trigger types are not a surprise.
         public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides", "Bottom Bar", "Bottom Right", "Top Flanks", "Bottom Rows", "Bottom Pair" };
 
-        public static readonly string[] OutlineColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
+        public static readonly string[] OutlineColorNames = new[] { "Default", "Enabled" }.Concat(InputColorNames).ToArray();
+        public static readonly string[] OutlineTextColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
         public static int outlineColorInt;
         public static int outlineMenuColorInt;
 
@@ -5105,7 +5106,8 @@ exit 0";
         public static void ApplyOutlineMenuColor(int index)
         {
             outlineMenuColorInt = index;
-            outlineMenuGradient = index > 0 && ColorUtility.TryParseHtmlString(RealInputColors[index - 1], out Color parsed)
+            outlineMenuColorEnabled = index == 1;
+            outlineMenuGradient = index > 1 && ColorUtility.TryParseHtmlString(RealInputColors[index - 2], out Color parsed)
                 ? new iiMenu.Frontend.Colors.ExtGradient { colors = iiMenu.Frontend.Colors.ExtGradient.GetSolidGradient(parsed) }
                 : null;
         }

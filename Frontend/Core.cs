@@ -1459,7 +1459,7 @@ result = result.Where(b => b.legal || b.label);
                 gameObject.GetComponent<MeshFilter>().sharedMesh = toOut.GetComponent<MeshFilter>().sharedMesh;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = (toOut == menuBackground ? templateOutlineBackground : templateOutlineButtons) ?? outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = (toOut == menuBackground ? templateOutlineBackground : templateOutlineButtons) ?? OutlineMenuColor ?? buttonColors[shouldBeEnabled ? 1 : 0];
 
             if (roundMenu)
                 RoundMenuObject(gameObject, 0.024f);
@@ -1477,7 +1477,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f / Mathf.Max(menuThickness, 0.05f), 0.005f, -0.001f) * menuOutlineAmount;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
-            colorChanger.colors = templateOutlineButtons ?? outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
+            colorChanger.colors = templateOutlineButtons ?? OutlineMenuColor ?? buttonColors[shouldBeEnabled ? 1 : 0];
         }
 
         public static void OutlineCanvasObject(MaskableGraphic canvasObject)
@@ -2081,7 +2081,7 @@ result = result.Where(b => b.legal || b.label);
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, gradientText, rainbowText, searchBarMode, pageScrolling,
                 incrementalButtons, incrementalSliders, incrementalDropdowns, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
                 homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
-                adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros
+                adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros, outlineMenuColorEnabled
             };
             foreach (bool flag in flags)
                 Add(flag ? 1 : 0);
