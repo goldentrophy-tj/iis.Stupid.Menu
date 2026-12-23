@@ -50,4 +50,24 @@ namespace iiMenu.Patches.Tagging
             }
         }
     }
+
+    [HarmonyPatch(typeof(GorillaPlayerScoreboardLine), nameof(GorillaPlayerScoreboardLine.ReportPlayer))]
+    public class ReportedLines
+    {
+        public static void Postfix(string PlayerID, GorillaPlayerLineButton.ButtonType buttonType)
+        {
+            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            {
+                if (line == null || line.linePlayer?.UserId != PlayerID)
+                    continue;
+
+                line.reportedCheating |= buttonType == GorillaPlayerLineButton.ButtonType.Cheating;
+                line.reportedToxicity |= buttonType == GorillaPlayerLineButton.ButtonType.Toxicity;
+                line.reportedHateSpeech |= buttonType == GorillaPlayerLineButton.ButtonType.HateSpeech;
+                line.reportButton.isOn = true;
+                line.reportButton.UpdateColor();
+                GorillaScoreboardTotalUpdater.instance?.UpdateLineState(line);
+            }
+        }
+    }
 }
