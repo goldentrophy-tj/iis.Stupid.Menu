@@ -38,7 +38,7 @@ namespace iiMenu.Frontend.Colors
 
             targetRenderer = GetComponent<Renderer>();
 
-            if (colors.IsFlat())
+            if (colors.IsFlat() || Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
             {
                 Update();
                 Destroy(this);
@@ -54,6 +54,16 @@ namespace iiMenu.Frontend.Colors
 
             if (colors.transparent)
                 return;
+
+            if (Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
+            {
+                Color tint = Classes.MenuGameSenseTheme.Tint(colors);
+                if (Frontend.Settings.transparentMenu)
+                    tint.a = Frontend.Settings.menuAlpha;
+                if (targetRenderer.sharedMaterial.color != tint)
+                    targetRenderer.material.color = tint;
+                return;
+            }
 
             if (!Frontend.Settings.dynamicGradients)
                 targetRenderer.sharedMaterial.color = colors.GetCurrentColor();
@@ -100,6 +110,12 @@ namespace iiMenu.Frontend.Colors
         {
             colors = newColors;
             if (targetRenderer == null) return; // Start has not run yet and will pick the new colors up
+
+            if (Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
+            {
+                Update();
+                return;
+            }
 
             if (Frontend.Settings.dynamicGradients && !colors.transparent && !colors.IsFlat())
                 ApplyGradientMaterial();

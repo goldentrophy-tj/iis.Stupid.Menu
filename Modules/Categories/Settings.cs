@@ -2606,6 +2606,22 @@ namespace iiMenu.Modules.Categories
             FullTheme("SPM", new Color32(26, 11, 44, 255), null, new Color32(186, 103, 253, 255), new Color32(225, 160, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Hyperion", new Color32(10, 10, 14, 255), null, new Color32(28, 27, 34, 255), new Color32(62, 50, 100, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             SimpleTheme("Genesis", new Color32(0, 0, 0, 255), null, new Color32(30, 30, 30, 255), new Color32(60, 60, 60, 255)),
+            new ThemeDefinition
+            {
+                Name = "GameSense",
+                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(16, 16, 16, 255)) },
+                ButtonColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(31, 33, 33, 255)) },
+                    new ExtGradient { pastelRainbow = true, colors = ExtGradient.GetSimpleGradient(Color.HSVToRGB(0f, 0.3f, 1f), Color.HSVToRGB(0.5f, 0.3f, 1f)) }
+                },
+                TextColors = () => new[]
+                {
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(234, 234, 238, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(200, 200, 205, 255)) },
+                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(234, 234, 238, 255)) }
+                }
+            },
         };
 
         private static ThemeDefinition FullTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled, Color32 text0, Color32 text1, Color32 text2) => new ThemeDefinition
@@ -3442,7 +3458,9 @@ namespace iiMenu.Modules.Categories
             };
 
             if (!Networking.InRoom)
-                buttons.Add(new Module { name = "Not in a Room", label = true, legal = true });
+                buttons.Add(new Module { name = "Not in a room", label = true, legal = true });
+            else if (ManagerRegistry.NetworkSystem.PlayerListOthers.Length == 0)
+                buttons.Add(new Module { name = "No players in room", label = true, legal = true });
             else
             {
                 for (int i = 0; i < ManagerRegistry.NetworkSystem.PlayerListOthers.Length; i++)
@@ -5787,6 +5805,9 @@ exit 0";
 
             if (lmaoboxMenu)
                 Toggle("LMAOBOX UI");
+
+            if (gamesenseMenu)
+                Toggle("GameSense Menu");
 
             // an open search leaves the keyboard and filtered list behind, which traps you on the search results
             if (isSearching)

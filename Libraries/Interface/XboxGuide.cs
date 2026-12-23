@@ -94,9 +94,6 @@ namespace iiMenu.Libraries.Interface
         private float scrollAccumulator;
         private int hovered = -1;
 
-        private CursorLockMode previousLock;
-        private bool previousVisible;
-
         public static GameObject CreateMenuObject() =>
             new GameObject("iiMenu_XboxGuide").AddComponent<XboxGuide>().gameObject;
 
@@ -148,10 +145,7 @@ namespace iiMenu.Libraries.Interface
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 1;
-                previousLock = Cursor.lockState;
-                previousVisible = Cursor.visible;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = false;
+                MenuCursor.Hide(this);
             }
 
             root = NewRect("Root", canvasObject.transform, Vector2.zero, new Vector2(Width, Height));
@@ -187,11 +181,7 @@ namespace iiMenu.Libraries.Interface
 
         private void OnDestroy()
         {
-            if (!XRSettings.isDeviceActive)
-            {
-                Cursor.lockState = previousLock;
-                Cursor.visible = previousVisible;
-            }
+            MenuCursor.Restore(this);
         }
 
         private static void SyncTab()

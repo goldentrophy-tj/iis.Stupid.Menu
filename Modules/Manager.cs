@@ -346,6 +346,7 @@ namespace iiMenu.Modules
                 new Module { name = "Dropdown Menu", aliases = new[] { "Mega Hack Menu", "Dropdown GUI" }, enableMethod = Libraries.Interface.DropdownMenu.Enable, disableMethod = Libraries.Interface.DropdownMenu.Disable, toolTip = "Replaces the menu with draggable dropdown windows, one per category, like Minecraft mod clients and Mega Hack. Drag a header to move it, click the arrow to collapse it, and scroll a long list. Works with the mouse on PC and the hand ray in VR.", legal = true},
                 new Module { name = "Xbox Guide Menu", aliases = new[] { "Xbox 360 Guide", "Xbox Menu" }, enableMethod = Libraries.Interface.XboxGuide.Enable, disableMethod = Libraries.Interface.XboxGuide.Disable, toolTip = "Replaces the menu with a GUI styled after the Xbox 360 Guide, with tabs on both sides and a list in the middle. Works with the mouse on PC and the hand ray in VR.", legal = true},
                 new Module { name = "LMAOBOX UI", aliases = new[] { "Lmaobox Menu", "Lmaobox GUI" }, enableMethod = Libraries.Interface.LmaoboxUI.Enable, disableMethod = Libraries.Interface.LmaoboxUI.Disable, toolTip = "Replaces the menu with a GUI styled after LMAOBOX, with categories down the left and two columns of mods. Works with the mouse on PC and the hand ray in VR.", legal = true},
+                new Module { name = "GameSense Menu", aliases = new[] { "GameSense UI", "Skeet Menu", "Skeet UI" }, enableMethod = Libraries.Interface.GameSenseUI.Enable, disableMethod = Libraries.Interface.GameSenseUI.Disable, toolTip = "Replaces the menu with a GUI styled after GameSense, with a category icon rail on the left and a cycling pastel rainbow accent. Works with the mouse on PC and the hand ray in VR.", legal = true},
                 new Module { name = "Dim World in GUIs", method = Modules.Categories.Settings.GuiDim, disableMethod = Modules.Categories.Settings.DisableGuiDim, toolTip = "Dims everything around you by half while a GUI like Click GUI, ImGui, Dropdown or Xbox Guide is open.", legal = true},
                 new Module { name = "Click GUI", method = Modules.Categories.Settings.ClickGUI, enableMethod = Modules.Categories.Settings.EnableClickGUI, disableMethod = Modules.Categories.Settings.DisableClickGUI, toolTip = "Replaces the menu with a flat, mouse-clickable desktop GUI.", legal = true},
                 new Module { name = "Web Interface", enableMethod = Libraries.Networking.WebInterface.Enable, disableMethod = Libraries.Networking.WebInterface.Disable, toolTip = "Opens the menu in your browser, themed like the menu. Browse every category and switch mods on and off from this PC or any phone on the same network. Needs the key in the address it opens, which is shown in the notification."},
@@ -1546,6 +1547,7 @@ namespace iiMenu.Modules
                 new Module { name = "Info Overlay Gun", method = Visual.InfoOverlayGun, toolTip = "Displays an overlay, showing the information of whoever your hand desires."},
 
                 new Module { name = "Debug HUD", aliases = new[] { "Developer HUD", "Debug UI", "Developer UI" }, enableMethod = Visual.EnableDebugHUD, disableMethod = Visual.DisableDebugHUD, toolTip = "Displays the developer debug HUD."},
+                new Module { name = "Skeet HUD", aliases = new[] { "GameSense HUD", "Cheat HUD" }, enableMethod = Libraries.Interface.SkeetHud.Enable, disableMethod = Libraries.Interface.SkeetHud.Disable, toolTip = "Shows a compact Skeet style HUD overlay with live telemetry and a list of active modules.", legal = true},
 
                 new Module { name = "Info Watch", enableMethod = Visual.WatchOn, method = Visual.WatchStep, disableMethod = Visual.WatchOff, toolTip = "Puts a watch on your hand that tells you the time and your FPS."},
                 new Module { name = "Leaderboard Info", enableMethod =() => ScoreboardLines.enabled = true, method = Visual.LeaderboardInfo, disableMethod =() => ScoreboardLines.enabled = false, toolTip = "Shows info next to players' names on the leaderboard."},
@@ -2953,10 +2955,10 @@ namespace iiMenu.Modules
                 new Module { name = "Leaderboard Lag", method = Overpowered.LeaderboardLag, disableMethod = Overpowered.DisableLeaderboardLag, toolTip = "Turns the Report button red and lags them until clicked again." },
                 new Module { name = "Anti Report Lag", method = Overpowered.AntiReportLag, toolTip = "Lags whoever tries to report you." },
 
-                new Module { name = "Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Steam/PC/Rift only." },
-                new Module { name = "Crash All", method = Overpowered.CrashAll, isTogglable = false, toolTip = "Crashes every Steam/PC/Rift player in the room using the voice stream." },
-                new Module { name = "Crash Aura", method = Overpowered.CrashAura, toolTip = "Crashes nearby Steam/PC/Rift players using the voice stream." },
-                new Module { name = "Crash On Touch", method = Overpowered.CrashOnTouch, toolTip = "Crashes whoever you touch using the voice stream. Steam/PC/Rift only." },
+                new Module { name = "Crash Gun", method = Overpowered.CrashGun, toolTip = "Crashes whoever your hand desires using the selected crash method." },
+                new Module { name = "Crash All", method = Overpowered.CrashAll, isTogglable = false, toolTip = "Crashes everyone in the room using the selected crash method." },
+                new Module { name = "Crash Aura", method = Overpowered.CrashAura, toolTip = "Crashes nearby players using the selected crash method." },
+                new Module { name = "Crash On Touch", method = Overpowered.CrashOnTouch, toolTip = "Crashes whoever you touch using the selected crash method." },
                 new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
                 new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
                 
@@ -3294,6 +3296,7 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("Change Lag Power", () => Overpowered.LagPowerNames, Overpowered.lagIndex, Overpowered.ApplyLagPower, "Changes the power of the lag mods."),
                 ButtonHelper.Create("Change Lag Type", () => Overpowered.LagTypeNames, Overpowered.lagTypeIndex, Overpowered.ApplyLagType, "Changes the method used to lag players."),
+                ButtonHelper.Create("Change Crash Type", () => Overpowered.CrashTypeNames, Overpowered.crashTypeIndex, Overpowered.ApplyCrashType, "Changes the method used to crash players."),
 
                 ButtonHelper.Create("Master Visualization Type", () => Overpowered.VisualizationTypeNames, Overpowered.masterVisualizationType, Overpowered.ApplyMasterVisualizationType, "Changes the indicator placed on the master client for mods that show one."),
 
@@ -5105,8 +5108,8 @@ new Module { name = "Instant Crash on Cosmetic Touch", method = Overpowered.Inst
 new Module { name = "Leaderboard Crash", method = Overpowered.LeaderboardCrash, disableMethod = Overpowered.DisableLeaderboardCrash, toolTip = "Crashes anyone who hits Report on the scoreboard." },
 new Module { name = "Anti Report Crash", method = Overpowered.AntiReportCrash, toolTip = "Crashes whoever tries to report you." },
 
-new Module { name = "Steam Crash Gun", method = Overpowered.SteamCrashGun, toolTip = "Crashes whoever your hand desires using the voice stream. Steam/PC/Rift only." },
-new Module { name = "Steam Crash All", method = Overpowered.SteamCrashAll, toolTip = "Crashes every Steam/PC/Rift player in the room using the voice stream." },
+new Module { name = "Steam Crash Gun", method = Overpowered.SteamCrashGun, toolTip = "Crashes whoever your hand desires using the selected crash method." },
+new Module { name = "Steam Crash All", method = Overpowered.SteamCrashAll, toolTip = "Crashes everyone in the room using the selected crash method." },
 new Module { name = "Steam Crash On Touch", method = Overpowered.SteamCrashOnTouch, toolTip = "Crashes whoever touches you using the voice stream. Steam/PC/Rift only." },
 new Module { name = "Steam Crash on Cosmetic Touch", method = Overpowered.CrashOnCosmeticTouch, toolTip = "Hitting a Steam/PC/Rift player on the head with a held holdable cosmetic crashes them." },
 

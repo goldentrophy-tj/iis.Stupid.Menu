@@ -70,11 +70,11 @@ namespace iiMenu.Frontend
 
             if (clickGUI)
             {
-                menu = dropdownMenu ? Libraries.Interface.DropdownMenu.CreateMenuObject() : xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : lmaoboxMenu ? Libraries.Interface.LmaoboxUI.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
+                menu = dropdownMenu ? Libraries.Interface.DropdownMenu.CreateMenuObject() : xboxGuideMenu ? Libraries.Interface.XboxGuide.CreateMenuObject() : imGuiMenu ? Libraries.Interface.ImGuiLoader.CreateMenuObject() : lmaoboxMenu ? Libraries.Interface.LmaoboxUI.CreateMenuObject() : gamesenseMenu ? Libraries.Interface.GameSenseUI.CreateMenuObject() : LoadObject<GameObject>("ClickGUI");
                 menuLayout = null;
                 menu.transform.localScale *= (menuScale * (scaleWithPlayer ? References.Player.scale : 1f));
 
-                if (!imGuiMenu && !xboxGuideMenu && !dropdownMenu && !lmaoboxMenu)
+                if (!imGuiMenu && !xboxGuideMenu && !dropdownMenu && !lmaoboxMenu && !gamesenseMenu)
                     Modules.Categories.Settings.InitializeClickGUI();
 
                 RecenterMenu();
@@ -712,6 +712,7 @@ namespace iiMenu.Frontend
             if (inTextInput)
             {
                 GameObject searchBoxObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                searchBoxObject.name = "SearchBox";
                 if (!UI.IsKeyboardActive())
                     searchBoxObject.layer = 2;
 
@@ -954,6 +955,7 @@ namespace iiMenu.Frontend
 
             MenuRetroTheme.Apply();
             iiMenu.Frontend.Classes.MenuScarfaceTheme.Attach(menuBackground);
+            iiMenu.Frontend.Classes.MenuGameSenseTheme.Apply();
 
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);

@@ -91,12 +91,9 @@ namespace iiMenu.Libraries.Interface
         private Vector2 pointerLocal;
         private bool pointerOnMenu;
         private bool inputDown;
-        private bool clickLatched;
+        private static bool clickLatched;
         private float scrollAccumulator;
         private int hovered = -1;
-
-        private CursorLockMode previousLock;
-        private bool previousVisible;
 
         public static GameObject CreateMenuObject() =>
             new GameObject("iiMenu_LmaoboxUI").AddComponent<LmaoboxUI>().gameObject;
@@ -114,6 +111,9 @@ namespace iiMenu.Libraries.Interface
 
             if (Manager.GetIndex("Xbox Guide Menu")?.enabled == true)
                 Manager.Toggle("Xbox Guide Menu");
+
+            if (Manager.GetIndex("GameSense Menu")?.enabled == true)
+                Manager.Toggle("GameSense Menu");
 
             lmaoboxMenu = true;
             clickGUI = true;
@@ -149,10 +149,7 @@ namespace iiMenu.Libraries.Interface
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 1;
-                previousLock = Cursor.lockState;
-                previousVisible = Cursor.visible;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = false;
+                MenuCursor.Hide(this);
             }
 
             uiMaterial = new Material(GameObj.FindShader("UI/Default"));
@@ -202,11 +199,7 @@ namespace iiMenu.Libraries.Interface
 
         private void OnDestroy()
         {
-            if (!XRSettings.isDeviceActive)
-            {
-                Cursor.lockState = previousLock;
-                Cursor.visible = previousVisible;
-            }
+            MenuCursor.Restore(this);
         }
 
         private static RectTransform NewRect(string name, Transform parent, Vector2 position, Vector2 size)
@@ -376,16 +369,23 @@ namespace iiMenu.Libraries.Interface
                 float nameWidth = columnWidth - 110f;
                 TextMeshProUGUI name = Label(area, Clean(module.RenderName).ToUpperInvariant(), new Vector2(-columnWidth / 2f + 10f + nameWidth / 2f, 0f), new Vector2(nameWidth, RowStep), 20f, Color.white, TextAlignmentOptions.Left);
 
+                if (module.label)
+                    continue;
+
+                if (module.incremental)
+                {
+                    AddStep(area, module, name, false, x, columnWidth / 2f - 62f, y);
+                    AddStep(area, module, name, true, x, columnWidth / 2f - 30f, y);
+                    continue;
+                }
+
                 string value = RowValue(module);
                 TextMeshProUGUI valueLabel = null;
                 if (!string.IsNullOrEmpty(value))
                     valueLabel = Label(area, value, new Vector2(columnWidth / 2f - 10f - 75f, 0f), new Vector2(150f, RowStep), 20f, Color.white, TextAlignmentOptions.Right);
 
-                if (!module.label)
-                {
-                    Module target = module;
-                    hits.Add(new Hit { rect = area, bounds = new Rect(x - columnWidth / 2f, y - RowStep / 2f, columnWidth, RowStep), role = Role.Mod, togglable = module.isTogglable, module = module, label = name, value = valueLabel, highlight = highlight, click = () => Activate(target) });
-                }
+                Module target = module;
+                hits.Add(new Hit { rect = area, bounds = new Rect(x - columnWidth / 2f, y - RowStep / 2f, columnWidth, RowStep), role = Role.Mod, togglable = module.isTogglable, module = module, label = name, value = valueLabel, highlight = highlight, click = () => Activate(target) });
             }
 
             if (rows.Count > capacity)
@@ -399,9 +399,16 @@ namespace iiMenu.Libraries.Interface
             }
         }
 
+        private void AddStep(RectTransform area, Module module, TextMeshProUGUI label, bool increment, float rowCenterX, float localX, float y)
+        {
+            Box(area, new Vector2(localX, 0f), new Vector2(26f, RowStep - 4f), new Color32(32, 32, 36, 255));
+            Label(area, increment ? "+" : "-", new Vector2(localX, 0f), new Vector2(26f, RowStep), 20f, Color.white, TextAlignmentOptions.Center);
+            hits.Add(new Hit { rect = area, bounds = new Rect(rowCenterX + localX - 13f, y - (RowStep - 4f) / 2f, 26f, RowStep - 4f), role = Role.Mod, module = module, label = label, click = () => Manager.ToggleIncremental(module.name, increment, false) });
+        }
+
         private static string RowValue(Module module)
         {
-            if (module.label)
+            if (module.label || module.incremental)
                 return "";
 
             if (module.isTogglable)
@@ -449,6 +456,8 @@ namespace iiMenu.Libraries.Interface
             if (Time.unscaledTime > nextSignature)
             {
                 nextSignature = Time.unscaledTime + 0.2f;
+                if (Manager.CurrentCategoryName == "Players")
+                    Modules.Categories.Settings.RefreshPlayerButtons();
                 rows = CurrentRows();
                 if (Signature() != builtSignature)
                     Rebuild();

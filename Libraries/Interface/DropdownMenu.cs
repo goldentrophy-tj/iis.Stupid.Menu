@@ -110,9 +110,6 @@ namespace iiMenu.Libraries.Interface
         private bool panning;
         private Vector2 lastLocal;
 
-        private CursorLockMode previousLock;
-        private bool previousVisible;
-
         public static GameObject CreateMenuObject() =>
             new GameObject("iiMenu_Dropdown").AddComponent<DropdownMenu>().gameObject;
 
@@ -291,10 +288,7 @@ namespace iiMenu.Libraries.Interface
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 1;
-                previousLock = Cursor.lockState;
-                previousVisible = Cursor.visible;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = false;
+                MenuCursor.Hide(this);
             }
 
             root = new GameObject("Root", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -331,11 +325,7 @@ namespace iiMenu.Libraries.Interface
         {
             Save();
 
-            if (!XRSettings.isDeviceActive)
-            {
-                Cursor.lockState = previousLock;
-                Cursor.visible = previousVisible;
-            }
+            MenuCursor.Restore(this);
         }
 
         private static void Place(RectTransform rect, float x, float y, float width, float height)

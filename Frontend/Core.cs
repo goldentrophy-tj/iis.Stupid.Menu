@@ -1452,7 +1452,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.parent = menuLayout;
             gameObject.transform.localRotation = Quaternion.identity;
             gameObject.transform.localPosition = toOut.transform.localPosition;
-            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f, 0.01f, 0.0075f) * menuOutlineAmount;
+            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(-0.01f / Mathf.Max(menuThickness, 0.05f), 0.01f, 0.0075f) * menuOutlineAmount;
 
             // The background can be a sphere, cylinder etc. The outline has to be the same shape, not a cube
             if (toOut == menuBackground && (menuShape > 0 || templateBackdrop != null) && !roundMenu)
@@ -1474,7 +1474,7 @@ result = result.Where(b => b.legal || b.label);
             gameObject.transform.parent = toOut.transform.parent;
             gameObject.transform.localRotation = toOut.transform.localRotation;
             gameObject.transform.localPosition = toOut.transform.localPosition;
-            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f, 0.005f, -0.001f) * menuOutlineAmount;
+            gameObject.transform.localScale = toOut.transform.localScale + new Vector3(0.005f / Mathf.Max(menuThickness, 0.05f), 0.005f, -0.001f) * menuOutlineAmount;
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
             colorChanger.colors = templateOutlineButtons ?? outlineMenuGradient ?? buttonColors[shouldBeEnabled ? 1 : 0];
@@ -1905,7 +1905,7 @@ result = result.Where(b => b.legal || b.label);
             if (render != null && buttonColors[from].transparent && toColors.transparent)
                 duration = 0f;
 
-            while (elapsedTime < duration)
+            while (elapsedTime < duration && !iiMenu.Frontend.Classes.MenuGameSenseTheme.IsSkinned(render))
             {
                 if (render == null || (token != null && token.id != clickId)) yield break;
 
@@ -1950,7 +1950,7 @@ result = result.Where(b => b.legal || b.label);
         {
             while (render != null && Time.time - startTime < duration)
             {
-                render.material.color = Color.Lerp(Color.red, normal.GetCurrentColor(), (Time.time - startTime) / duration);
+                render.material.color = Color.Lerp(Color.red, iiMenu.Frontend.Classes.MenuGameSenseTheme.IsSkinned(render) ? iiMenu.Frontend.Classes.MenuGameSenseTheme.Tint(normal) : normal.GetCurrentColor(), (Time.time - startTime) / duration);
                 yield return null;
             }
 
