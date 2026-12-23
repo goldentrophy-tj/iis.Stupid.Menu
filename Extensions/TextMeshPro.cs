@@ -29,6 +29,18 @@ namespace iiMenu.Extensions
     public static class TextMeshPro
     {
         private static Sprite roundedSprite;
+        private static Material backdropMaterial;
+
+        private static Material BackdropMaterial()
+        {
+            if (backdropMaterial == null)
+            {
+                backdropMaterial = new Material(Canvas.GetDefaultCanvasMaterial());
+                backdropMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            }
+
+            return backdropMaterial;
+        }
 
         private static Sprite RoundedSprite()
         {
@@ -73,6 +85,7 @@ namespace iiMenu.Extensions
                 outer.sprite = RoundedSprite();
                 outer.type = Image.Type.Sliced;
                 outer.raycastTarget = false;
+                outer.material = BackdropMaterial();
 
                 Canvas canvas = backdrop.AddComponent<Canvas>();
                 canvas.overrideSorting = true;
@@ -84,6 +97,7 @@ namespace iiMenu.Extensions
                 innerImage.sprite = RoundedSprite();
                 innerImage.type = Image.Type.Sliced;
                 innerImage.raycastTarget = false;
+                innerImage.material = BackdropMaterial();
 
                 RectTransform innerRect = (RectTransform)inner.transform;
                 innerRect.anchorMin = Vector2.zero;
