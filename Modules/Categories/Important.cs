@@ -216,6 +216,10 @@ namespace iiMenu.Modules.Categories
 
         public static float zoomFOV = 35f;
         public static bool disableCameraZoom;
+        public static bool removeCameraRoll;
+        public static float cameraFOV = 90f;
+        public static int cameraSmoothing = 6;
+        public static readonly float[] CameraSmoothingSteps = { 1f, 0.5f, 0.3f, 0.2f, 0.15f, 0.1f, 0.075f, 0.05f, 0.035f, 0.02f, 0.01f };
 
         private static bool reportMenuToggle;
 
@@ -665,23 +669,26 @@ exit";
                 if (menu != null && !XRSettings.isDeviceActive)
                     return;
 
-                float FOV = 90f;
                 bool zooming = !disableCameraZoom && UnityEngine.InputSystem.Keyboard.current.cKey.isPressed;
                 if (zooming)
                 {
                     Vector2 scroll = Mouse.current.scroll.ReadValue();
                     zoomFOV += -scroll.y * 5f;
-                    zoomFOV = Mathf.Clamp(zoomFOV, 10f, 90f);
+                    zoomFOV = Mathf.Clamp(zoomFOV, 10f, cameraFOV);
                     TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, zoomFOV, 0.1f);
                 }
                 else
                 {
                     zoomFOV = 35f;
-                    TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, FOV, 0.1f);
+                    TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, cameraFOV, 0.1f);
                 }
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
                 TPC.gameObject.transform.position = zooming ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
-                TPC.gameObject.transform.rotation = Quaternion.Lerp(TPC.transform.rotation, References.HeadCollider.transform.rotation, 0.075f);
+                Quaternion rotation = Quaternion.Lerp(TPC.transform.rotation, References.HeadCollider.transform.rotation, CameraSmoothingSteps[cameraSmoothing]);
+                if (removeCameraRoll)
+                    rotation = Quaternion.Euler(rotation.eulerAngles.x, rotation.eulerAngles.y, 0f);
+
+                TPC.gameObject.transform.rotation = rotation;
             }
         }
 

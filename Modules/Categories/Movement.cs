@@ -1314,6 +1314,12 @@ namespace iiMenu.Modules.Categories
 
         private static SourceMovementDriver sourceDriver;
 
+        public static float sourceJumpHeight = 1f;
+        public static float sourceSpeed = 1f;
+        public static float sourceAcceleration = 1f;
+        public static float sourceAirAcceleration = 1f;
+        public static float sourceFriction = 1f;
+
         public static void EnableSourceMovement()
         {
             if (sourceDriver != null)
@@ -1336,12 +1342,12 @@ namespace iiMenu.Modules.Categories
 
         public class SourceMovementDriver : MonoBehaviour
         {
-            private const float Accel = 200f;
-            private const float AirAccel = 300f;
-            private const float MaxSpeed = 6.4f;
+            private static float Accel => 200f * sourceAcceleration;
+            private static float AirAccel => 300f * sourceAirAcceleration;
+            private static float MaxSpeed => 6.4f * sourceSpeed;
             private const float MaxAirSpeed = 0.6f;
-            private const float Friction = 8f;
-            private const float JumpForce = 3f;
+            private static float Friction => 8f * sourceFriction;
+            private static float JumpForce => 3f * Mathf.Sqrt(sourceJumpHeight);
             private const float JumpBuffer = 0.1f;
             private const float Sensitivity = 0.333f;
             private const string SoundPath = "Audio/Mods/Movement/SourceMovement/";

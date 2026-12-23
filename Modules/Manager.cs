@@ -524,6 +524,11 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Source Networked BGM", toolTip = "Stops the Source Movement soundtrack from being sent through your microphone to other players."},
                 new Module { name = "Network All Source Sounds", toolTip = "Also sends the jump, walk and startup sounds of Source Movement to other players through your microphone, mixed in with your voice."},
                 new Module { name = "Source Head Rotation", toolTip = "Makes your head follow your camera while using Source Movement on PC."},
+                ButtonHelper.CreateNumeric("Change Source Jump Height", 1, 16, 4, v => Movement.sourceJumpHeight = v * 0.25f, v => v * 25 + "%", "Changes how high Source Movement jumps."),
+                ButtonHelper.CreateNumeric("Change Source Speed", 1, 16, 4, v => Movement.sourceSpeed = v * 0.25f, v => v * 25 + "%", "Changes the top running speed of Source Movement."),
+                ButtonHelper.CreateNumeric("Change Source Acceleration", 1, 16, 4, v => Movement.sourceAcceleration = v * 0.25f, v => v * 25 + "%", "Changes how fast Source Movement gets up to speed on the ground."),
+                ButtonHelper.CreateNumeric("Change Source Speed Gain", 1, 16, 4, v => Movement.sourceAirAcceleration = v * 0.25f, v => v * 25 + "%", "Changes how much speed air strafing gains in Source Movement."),
+                ButtonHelper.CreateNumeric("Change Source Friction", 0, 16, 4, v => Movement.sourceFriction = v * 0.25f, v => v * 25 + "%", "Changes how quickly Source Movement slows you down on the ground."),
                 new Module { name = "Grip Noclip", toolTip = "Activates noclip with your <color=green>grip</color> instead."},
                 new Module { name = "Instant Teleport", method =() => References.LocalRig.justTeleportedSendsRemaining = 3, toolTip = "Instantly teleports your rig when teleporting."},
                 new Module { name = "Serialize Fix", toolTip = "Resets serialization delay when manually serializing."},
@@ -558,6 +563,9 @@ namespace iiMenu.Modules
 
                 new Module { name = "Hand Oriented Strafe", toolTip = "Makes the strafe mods move you in the forward direction of your hand."},
                 new Module { name = "Disable Camera Zoom", enableMethod =() => Important.disableCameraZoom = true, disableMethod =() => Important.disableCameraZoom = false, toolTip = "Stops the first person camera from zooming when holding C and scrolling."},
+                ButtonHelper.CreateNumeric("Change First Person FOV", 3, 14, 9, v => Important.cameraFOV = v * 10f, v => (v * 10).ToString(), "Changes the field of view of the first person camera."),
+                ButtonHelper.CreateNumeric("Change First Person Smoothing", 0, 10, 6, v => Important.cameraSmoothing = v, v => v == 0 ? "Off" : v.ToString(), "Changes how much the first person camera smooths your head movement."),
+                new Module { name = "Remove First Person Roll", enableMethod =() => Important.removeCameraRoll = true, disableMethod =() => Important.removeCameraRoll = false, toolTip = "Keeps the first person camera level when you tilt your head."},
                 new Module { name = "Disable Stationary WASD Fly", toolTip = "Disables WASD Fly keeping you in-place when not moving."},
 
                 new Module { name = "Networked Grapple Mods", method = Movement.NetworkedGrappleMods, toolTip = "Makes the spider man and grappling hook mods networked, showing the line for everyone. This requires a balloon."},
