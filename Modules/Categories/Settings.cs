@@ -6659,161 +6659,6 @@ exit 0";
                 File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_SystemPrompt.txt", LanguageModel.SystemPrompt);
         }
 
-        public static string SavePreferencesToText()
-        {
-            string seperator = ";;";
-
-            string enabledtext = "";
-            foreach (Module[] buttonlist in Manager.modules.Values)
-            {
-                foreach (Module v in buttonlist)
-                {
-                    if (!v.detected && v.enabled && v.name != "Save Preferences")
-                    {
-                        if (enabledtext == "")
-                            enabledtext += v.name;
-                        else
-                            enabledtext += seperator + v.name;
-                    }
-                }
-            }
-
-            string favoritetext = "";
-            foreach (string fav in favorites)
-            {
-                if (favoritetext == "")
-                    favoritetext += fav;
-                else
-                    favoritetext += seperator + fav;
-            }
-
-            string[] settings = {
-                Movement.platformMode.ToString(),
-                Movement.platformShape.ToString(),
-                Movement.flySpeedCycle.ToString(),
-                Movement.longarmCycle.ToString(),
-                Movement.speedboostCycle.ToString(),
-                Projectile.ProjectileMode.ToString(),
-                Movement.timerPowerIndex.ToString(),
-                Projectile.shootCycle.ToString(),
-                pointerIndex.ToString(),
-                Tag.tagAuraIndex.ToString(),
-                notificationDecayTime.ToString(),
-                fontStyleType.ToString(),
-                arrowType.ToString(),
-                pcBackgroundIndex.ToString(),
-                Important.reconnectDelay.ToString(),
-                "0",
-                Sounds.DefaultSounds["Button"],
-                buttonClickVolume.ToString(),
-                Safety.antiReportRangeIndex.ToString(),
-                Tag.tagRangeIndex.ToString(),
-                Soundboard.BindMode.ToString(),
-                Movement.driveInt.ToString(),
-                langInd.ToString(),
-                inputTextColorInt.ToString(),
-                Movement.pullPowerInt.ToString(),
-                Sounds.DefaultSounds["Notification"],
-                Visual.PerformanceModeStepIndex.ToString(),
-                gunVariation.ToString(),
-                GunDirection.ToString(),
-                narratorIndex.ToString(),
-                Movement.predInt.ToString(),
-                gunLineQualityIndex.ToString(),
-                Projectile.projDebounceIndex.ToString(),
-                Fun.red.ToString(),
-                Fun.green.ToString(),
-                Fun.blue.ToString(),
-                Safety.rankIndex.ToString(),
-                Projectile.SnowballSize.ToString(),
-                Overpowered.lagIndex.ToString(),
-                Blocks.blockDebounceIndex.ToString(),
-                Fun.nameCycleIndex.ToString(),
-                menuScaleIndex.ToString(),
-                Audio.soundId.ToString(),
-                Fun.targetQuestScore.ToString(),
-                notificationScaleIndex.ToString(),
-                overlayScaleIndex.ToString(),
-                arraylistScaleIndex.ToString(),
-                ((int)MathF.Ceiling(playTime)).ToString(),
-                PhotonNetwork.LocalPlayer?.UserId ?? "null",
-                _pageSize.ToString(),
-                Projectile.snowballMultiplicationFactor.ToString(),
-                menuButtonIndex.ToString(),
-                Safety.targetElo.ToString(),
-                Safety.targetBadge.ToString(),
-                Movement.playspaceAbuseIndex.ToString(),
-                Movement.wallWalkStrengthIndex.ToString(),
-                Fun.headSpinIndex.ToString(),
-                Movement.macroPlaybackRangeIndex.ToString(),
-                joystickMenuPosition.ToString(),
-                Movement.multiplicationAmount.ToString(),
-                Fun.targetFOV.ToString(),
-                Projectile.targetProjectileIndex.ToString(),
-                Movement.fakeLagDelayIndex.ToString(),
-                "0",
-                characterDistance.ToString(),
-                Overpowered.lagTypeIndex.ToString(),
-                Overpowered.masterVisualizationType.ToString(),
-                Movement.targetHz.ToString(),
-                "0",
-                Fun.soundboardVolumeIndex.ToString(),
-                Fun.soundboardSpeedIndex.ToString(),
-                Sounds.DefaultSoundpack,
-                Soundboard.disableLocalSoundboard.ToString(),
-                Movement.wallHelperStrengthIndex.ToString(),
-                iiMenu.Modules.Classes.GunLibrary.gunAssistIndex.ToString(),
-            };
-
-            string settingstext = string.Join(seperator, settings);
-
-            string bindingtext = "";
-            foreach (KeyValuePair<string, List<string>> Bind in ModBindings)
-            {
-                if (bindingtext != "")
-                    bindingtext += "~~";
-
-                string toAppend = Bind.Key;
-                foreach (string modName in Bind.Value)
-                    toAppend += seperator + modName;
-
-                bindingtext += toAppend;
-            }
-
-            string quickActionString = string.Join(seperator, quickActions);
-
-            string rebindingtext = "";
-            foreach (Module[] buttonlist in Manager.modules.Values)
-            {
-                foreach (Module v in buttonlist)
-                {
-                    if (v.rebindKey != null)
-                    {
-                        if (rebindingtext == "")
-                            rebindingtext += v.name + ";" + v.rebindKey;
-                        else
-                            rebindingtext += seperator + v.name + ";" + v.rebindKey;
-                    }
-                }
-            }
-
-            string skipButtonString = string.Join(seperator, skipButtons);
-
-            string finaltext =
-                enabledtext + "\n" +
-                favoritetext + "\n" +
-                settingstext + "\n" +
-                pageButtonType + "\n" +
-                themeType + "\n" +
-                fontCycle + "\n" +
-                bindingtext + "\n" +
-                quickActionString + "\n" +
-                rebindingtext + "\n" +
-                skipButtonString;
-
-            return finaltext;
-        }
-
         [Obsolete("Replaced by Preferences.Save()")]
         public static void SavePreferences() =>
             Preferences.Save();
@@ -6924,9 +6769,10 @@ exit 0";
 
                 inputTextColorInt = int.Parse(data[23]);
                 RestoreCycle("Change Input Text Color", inputTextColorInt);
+                Module pullPower = Manager.GetIndex("Change Pull Mod Power");
+                pullPower.value = 4 << Mathf.Clamp(int.Parse(data[24]), 0, 3);
+                pullPower.onValueChanged?.Invoke();
 
-                Movement.pullPowerInt = int.Parse(data[24]);
-                RestoreCycle("Change Pull Mod Power", Movement.pullPowerInt);
 
                 Sounds.DefaultSounds["Notification"] = data[25];
                 RestoreNamedCycle("Change Notification Sound", data[25]);

@@ -98,8 +98,8 @@ namespace iiMenu.Modules.Categories
                 string directory = Path.Combine(PluginInfo.BaseDirectory, "SavedPresets");
                 Directory.CreateDirectory(directory);
 
-                string file = Path.Combine(directory, $"Preset_{id}.txt");
-                File.WriteAllText(file, Settings.SavePreferencesToText());
+                string file = Path.Combine(directory, $"Preset_{id}.json");
+                File.WriteAllText(file, Preferences.ExportPreset());
 
                 Notifications.SendFormat("purple", "PRESET", "Custom preset saved successfully.");
             }
@@ -115,17 +115,23 @@ namespace iiMenu.Modules.Categories
             try
             {
                 string directory = Path.Combine(PluginInfo.BaseDirectory, "SavedPresets");
-                string file = Path.Combine(directory, $"Preset_{id}.txt");
+                string file = Path.Combine(directory, $"Preset_{id}.json");
+                string legacyFile = Path.Combine(directory, $"Preset_{id}.txt");
 
-                if (!File.Exists(file))
+                if (File.Exists(file))
+                    Preferences.ImportFromText(File.ReadAllText(file));
+                else if (File.Exists(legacyFile))
+                {
+                    Settings.LoadPreferencesFromText(File.ReadAllText(legacyFile));
+                    File.WriteAllText(file, Preferences.ExportPreset());
+                    File.Move(legacyFile, legacyFile + ".migrated");
+                    Preferences.Save();
+                }
+                else
                 {
                     Notifications.SendFormat("red", "ERROR", "Custom preset not found.");
                     return;
                 }
-
-                string text = File.ReadAllText(file);
-                Logs.Log(text);
-                Settings.LoadPreferencesFromText(text);
 
                 Notifications.SendFormat("purple", "PRESET", "Custom preset loaded successfully.");
             }

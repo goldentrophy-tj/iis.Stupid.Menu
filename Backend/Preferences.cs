@@ -278,6 +278,15 @@ namespace iiMenu.Backend
         public static string ExportToText() =>
             JsonConvert.SerializeObject(BuildFullSnapshot(), Formatting.None);
 
+        public static string ExportPreset()
+        {
+            PreferencesData data = BuildFullSnapshot();
+            data.misc.Remove("playTime");
+            data.misc.Remove("userId");
+            data.oldId = "";
+            return JsonConvert.SerializeObject(data, Formatting.Indented);
+        }
+
         public static void ImportFromText(string json)
         {
             try

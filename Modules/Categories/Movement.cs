@@ -499,11 +499,13 @@ namespace iiMenu.Modules.Categories
 
         public static readonly Dictionary<VRRig, List<GameObject>> RigColliders = new Dictionary<VRRig, List<GameObject>>();
 
-        public static int pullPowerInt;
-        public static readonly float[] PullModPowers = { 0.05f, 0.1f, 0.2f, 0.4f };
-        public static readonly string[] PullModPowerNames = { "Normal", "Medium", "Strong", "Powerful" };
+        public static readonly string[] PullMethodNames = { "Default", "Classic", "Stable", "Dynamic", "Smooth", "Elastic", "Directional", "Curve" };
+        public static int pullMethod;
+        public static float pullPowerScale = 1f;
+        public static float pullUphillScale = 1f;
 
-        private static float pullPower = 0.05f;
+        private static float pullReleaseTime;
+        private static Vector3 smoothedPull;
         private static readonly Dictionary<bool, bool> previousTouchingGround = new Dictionary<bool, bool>();
 
         public static GameObject leftThrow;
@@ -4283,7 +4285,7 @@ namespace iiMenu.Modules.Categories
 
             RigColliders.Clear();
         }
-        public static void ApplyPullModPower(int index) => pullPower = PullModPowers[index];
+        public static void ApplyPullMethod(int index) => pullMethod = index;
         public static void ProcessPullHand(bool left)
         {
             if ((left ? !leftGrab : !rightGrab))
@@ -4296,7 +4298,11 @@ namespace iiMenu.Modules.Categories
             {
                 Vector3 normal = References.Player.lastHitInfoHand.normal;
                 Vector3 direction = References.Rigidbody.linearVelocity.X_Z();
-                References.Player.transform.position += (direction - normal * Vector3.Dot(direction, normal)).normalized * (direction.magnitude / References.Player.maxJumpSpeed * (pullPower * 5f)) * (scaleWithPlayer ? References.Player.scale : 1f);
+                Vector3 pull = (direction - normal * Vector3.Dot(direction, normal)).normalized * (direction.magnitude / References.Player.maxJumpSpeed * (0.25f * pullPowerScale));
+                if (pull.y > 0f)
+                    pull.y *= pullUphillScale;
+
+                References.Player.transform.position += pull * (scaleWithPlayer ? References.Player.scale : 1f);
             }
 
             previousTouchingGround[left] = touchingGround;
@@ -4304,9 +4310,78 @@ namespace iiMenu.Modules.Categories
 
         public static void PullMod()
         {
-            ProcessPullHand(false);
-            ProcessPullHand(true);
+            if (pullMethod == 0)
+            {
+                ProcessPullHand(false);
+                ProcessPullHand(true);
+                return;
+            }
+
+            bool released = false;
+            foreach (bool left in new[] { false, true })
+            {
+                bool touching = References.Player.IsHandTouching(left);
+                previousTouchingGround.TryGetValue(left, out bool wasTouching);
+                released |= wasTouching && !touching;
+                previousTouchingGround[left] = touching;
+            }
+
+            pullReleaseTime = released ? 0.1f : Mathf.Max(0f, pullReleaseTime - Time.deltaTime);
+            bool classic = pullMethod == 1;
+
+            if (!(leftGrab || rightGrab) || (classic ? !released : pullReleaseTime <= 0f))
+            {
+                smoothedPull = Vector3.zero;
+                return;
+            }
+
+            Vector3 pull = GetPull(References.Rigidbody.linearVelocity) * (classic ? 1f : Time.deltaTime / Time.fixedDeltaTime);
+            References.Player.transform.position += pull * (scaleWithPlayer ? References.Player.scale : 1f);
         }
+
+        private static Vector3 GetPull(Vector3 velocity)
+        {
+            const float maxVelocity = 15f;
+            float power = 0.025f * pullPowerScale;
+
+            if (pullMethod == 1)
+                return AxisPull(velocity, power);
+
+            velocity = Vector3.ClampMagnitude(velocity, maxVelocity);
+            float speed = Mathf.Clamp01(velocity.magnitude / maxVelocity);
+            float maxPull = 0.07f * Mathf.Max(1f, pullPowerScale, pullUphillScale);
+            Vector3 pull;
+
+            switch (pullMethod)
+            {
+                case 3:
+                    pull = AxisPull(velocity, Mathf.Clamp(power + velocity.magnitude * 0.001f, power, power * 8f)) * Mathf.Lerp(0.85f, 1.5f, speed);
+                    break;
+                case 5:
+                    pull = AxisPull(velocity, Mathf.Lerp(power * 0.25f, power, Mathf.Sin(speed * Mathf.PI * 0.5f)));
+                    break;
+                case 6:
+                    float alignment = Mathf.Clamp01(Vector3.Dot(velocity.normalized, References.BodyCollider.transform.forward));
+                    pull = AxisPull(velocity, power * Mathf.Lerp(0.5f, 1f, alignment));
+                    break;
+                case 7:
+                    pull = AxisPull(velocity, Mathf.Lerp(power * 0.25f, power, speed * speed));
+                    break;
+                default:
+                    pull = AxisPull(velocity, power);
+                    break;
+            }
+
+            pull = Vector3.ClampMagnitude(pull, maxPull);
+
+            if (pullMethod == 4)
+                pull = smoothedPull = Vector3.Lerp(smoothedPull, pull, 1f - Mathf.Exp(-12f * Time.deltaTime));
+
+            return pull;
+        }
+
+        private static Vector3 AxisPull(Vector3 velocity, float power) =>
+            new Vector3(velocity.x * power, velocity.y * 0.02f * pullUphillScale, velocity.z * power);
         public static void ThrowControllers()
         {
             if (leftPrimary)
