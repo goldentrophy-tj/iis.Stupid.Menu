@@ -264,6 +264,13 @@ namespace iiMenu.Libraries.Core
         /// placeholder that is filled in place when the download finishes, so anything already using it updates by itself.
         /// A failed or timed out download is retried after a cooldown instead of freezing the game.
         /// </summary>
+        private static readonly HashSet<string> serverIcons = new HashSet<string> { "discord", "heart", "home", "players", "mic", "micoff" };
+
+        public static Texture2D LoadIconTexture(string icon) =>
+            serverIcons.Contains(icon)
+                ? LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Icons/{icon}.png", $"Images/Icons/{icon}.png")
+                : LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
+
         public static Texture2D LoadTextureFromURL(string resourcePath, string fileName)
         {
             string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";

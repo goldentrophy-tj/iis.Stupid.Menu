@@ -1510,7 +1510,7 @@ namespace iiMenu.Frontend
             if (home)
             {
                 if (homeIcon == null)
-                    homeIcon = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.home.png");
+                    homeIcon = LoadIconTexture("home");
 
                 if (homeMat == null)
                     homeMat = new Material(returnImage.material);
@@ -1729,7 +1729,7 @@ namespace iiMenu.Frontend
             }.AddComponent<Image>();
 
             if (!iconTextures.TryGetValue(icon, out Texture2D texture) || texture == null)
-                iconTextures[icon] = texture = LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
+                iconTextures[icon] = texture = LoadIconTexture(icon);
 
             if (!iconMaterials.TryGetValue(icon, out Material material) || material == null)
                 iconMaterials[icon] = material = new Material(iconImage.material);

@@ -702,7 +702,7 @@ namespace iiMenu.Libraries.Networking
         private static void AddIcon(RemoteMenu remote, Transform canvas, string icon, Vector3 position, Color color, ExtGradient gradient)
         {
             if (!iconTextures.TryGetValue(icon, out Texture2D texture) || texture == null)
-                iconTextures[icon] = texture = iiMenu.Libraries.Core.Assets.LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
+                iconTextures[icon] = texture = iiMenu.Libraries.Core.Assets.LoadIconTexture(icon);
 
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             UnityEngine.Object.Destroy(quad.GetComponent<MeshCollider>());
