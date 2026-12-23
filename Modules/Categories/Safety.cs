@@ -1891,22 +1891,26 @@ namespace iiMenu.Modules.Categories
             public override bool Test(VRRig rig)
             {
                 var history = rig.velocityHistoryList;
-                if (history == null || history.Count < 5)
+                if (history == null || history.Count < 6)
                     return false;
 
-                double window = history[0].time - history[3].time;
-                if (window < 0.15d || window > 1.0d)
+                if (rig.leftHandLink.IsLinkActive() || rig.rightHandLink.IsLinkActive() || ManagerRegistry.GreyZoneManager?.GreyZoneActive == true)
                     return false;
 
-                // The oldest velocity used starts at history[4]. The margin covers the synced time being a float.
-                if (rig.LastTouchedGroundAtNetworkTime > history[4].time - 0.5d)
+                double newer = history[0].time - history[2].time;
+                double older = history[2].time - history[4].time;
+                if (newer < 0.1d || older < 0.1d || newer + older > 1.2d)
+                    return false;
+
+                if (rig.LastTouchedGroundAtNetworkTime > history[5].time - 0.5d)
                     return false;
 
                 if (Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.2f, References.Player.locomotionEnabledLayers).Length > 0)
                     return false;
 
-                float acceleration = (history[0].vel.y - history[3].vel.y) / (float)window;
-                return Mathf.Abs(acceleration - Physics.gravity.y) > 4f;
+                float first = (history[0].vel.y - history[2].vel.y) / (float)newer - Physics.gravity.y;
+                float second = (history[2].vel.y - history[4].vel.y) / (float)older - Physics.gravity.y;
+                return Mathf.Abs(first) > 4f && Mathf.Abs(second) > 4f && first > 0f == second > 0f;
             }
         }
         private class AntiCheatLongArmsCheck : AntiCheatCheck

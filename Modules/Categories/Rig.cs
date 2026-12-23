@@ -660,14 +660,22 @@ namespace iiMenu.Modules.Categories
         public static void ElbowSpinBot()
         {
             Quaternion spin = Quaternion.AngleAxis(Time.time * SpinBotSpeed % 360f, Vector3.up);
-            References.LocalRig.myIk.rightElbowDirection = spin * References.LocalRig.myIk.rightElbowDirection;
-            References.LocalRig.myIk.leftElbowDirection = spin * References.LocalRig.myIk.leftElbowDirection;
+            SetElbows(spin * Vector3.left, spin * Vector3.right);
         }
-        public static void SpazElbows()
+        public static void SpazElbows() =>
+            SetElbows(UnityEngine.Random.rotation * Vector3.forward, UnityEngine.Random.rotation * Vector3.forward);
+        private static void SetElbows(Vector3 left, Vector3 right)
         {
-            References.LocalRig.myIk.rightElbowDirection = UnityEngine.Random.rotation * Vector3.forward;
-            References.LocalRig.myIk.leftElbowDirection = UnityEngine.Random.rotation * Vector3.forward;
+            var ik = GorillaIK.playerIK;
+            if (ik == null)
+                return;
+
+            ik.usingUpdatedIK = true;
+            ik.leftElbowDirection = left;
+            ik.rightElbowDirection = right;
         }
+        public static void ResetElbows() =>
+            GorillaIK.playerIK?.ResetIKData();
         public static void AntiAim() =>
             References.LocalRig.transform.rotation *= Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
         public static void FreezeRigHeight()
