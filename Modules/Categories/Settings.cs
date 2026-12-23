@@ -7141,6 +7141,70 @@ exit 0";
 
         public static void LoadPreferences() => Preferences.Load();
 
+        private static readonly List<Renderer> wallRenderers = new List<Renderer>();
+        private static readonly List<Graphic> wallGraphics = new List<Graphic>();
+        private static readonly List<TMP_Text> wallTexts = new List<TMP_Text>();
+        private static readonly Dictionary<Material, Material> wallMaterials = new Dictionary<Material, Material>();
+        private static Shader wallShader;
+
+        public static void MenuThroughWalls()
+        {
+            if (wallShader == null)
+                wallShader = Canvas.GetDefaultCanvasMaterial().shader;
+
+            if (reference != null && reference.TryGetComponent(out Renderer pointer))
+                DrawThroughWalls(pointer, 4900);
+
+            if (menu == null)
+                return;
+
+            menu.GetComponentsInChildren(true, wallRenderers);
+            foreach (Renderer renderer in wallRenderers)
+            {
+                if (!renderer.TryGetComponent(out TMP_Text _))
+                    DrawThroughWalls(renderer, 4000 + Mathf.Clamp(Mathf.RoundToInt((menuLayout != null ? menuLayout : menu.transform).InverseTransformPoint(renderer.bounds.center).x * 500f), 0, 450));
+            }
+
+            menu.GetComponentsInChildren(true, wallGraphics);
+            foreach (Graphic graphic in wallGraphics)
+            {
+                if (graphic is TMP_Text)
+                    continue;
+
+                Material material = graphic.material;
+                if (wallMaterials.ContainsValue(material))
+                    continue;
+
+                if (!wallMaterials.TryGetValue(material, out Material overlay) || overlay == null)
+                {
+                    overlay = new Material(material) { renderQueue = 4600 };
+                    overlay.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+                    wallMaterials[material] = overlay;
+                }
+
+                graphic.material = overlay;
+            }
+
+            menu.GetComponentsInChildren(true, wallTexts);
+            foreach (TMP_Text text in wallTexts)
+            {
+                text.Chams();
+                text.fontMaterial.renderQueue = 4700;
+            }
+        }
+
+        private static void DrawThroughWalls(Renderer renderer, int queue)
+        {
+            Material material = renderer.material;
+            if (material.shader != wallShader)
+            {
+                material.shader = wallShader;
+                material.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            }
+
+            material.renderQueue = queue;
+        }
+
         public static void Panic()
         {
             AnnoyingModeOff();
