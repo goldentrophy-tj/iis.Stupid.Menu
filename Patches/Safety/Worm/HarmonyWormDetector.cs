@@ -23,11 +23,13 @@ using HarmonyLib;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace iiMenu.Patches.Safety.Worm
@@ -56,6 +58,8 @@ namespace iiMenu.Patches.Safety.Worm
 
         private static readonly HashSet<string> Reported = new HashSet<string>();
         private static readonly object ReportedLock = new object();
+        private static readonly ConcurrentQueue<string> Pending = new ConcurrentQueue<string>();
+        private static readonly HashSet<Assembly> CleanAssemblies = new HashSet<Assembly>();
 
         private static readonly string OwnAssemblyPath = GetOwnPath();
 
@@ -74,7 +78,13 @@ namespace iiMenu.Patches.Safety.Worm
             if (!fresh)
                 return;
 
-            SecurityAlert.Warn(message);
+            Pending.Enqueue(message);
+        }
+
+        public static void Flush()
+        {
+            while (Pending.TryDequeue(out string message))
+                SecurityAlert.Warn(message);
         }
 
         public static int RunScan()
@@ -84,10 +94,15 @@ namespace iiMenu.Patches.Safety.Worm
             try { count += ScanPluginFiles(); }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
-            return count + RunQuickScan();
+            count += RunMemoryScan();
+
+            try { count += ScanSavedCreatorCode(); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            return count;
         }
 
-        public static int RunQuickScan()
+        public static int RunMemoryScan()
         {
             int count = 0;
 
@@ -95,9 +110,6 @@ namespace iiMenu.Patches.Safety.Worm
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             try { count += ScanHarmonyPatches(); }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-
-            try { count += ScanSavedCreatorCode(); }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 
             return count;
@@ -231,7 +243,7 @@ namespace iiMenu.Patches.Safety.Worm
 
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (assembly == null || assembly == own || assembly.IsDynamic)
+                if (assembly == null || assembly == own || assembly.IsDynamic || CleanAssemblies.Contains(assembly))
                     continue;
 
                 try
@@ -259,7 +271,10 @@ namespace iiMenu.Patches.Safety.Worm
                     {
                         Report("asmtype:" + assembly.FullName, $"The VMT worm payload is loaded from {assembly.GetName().Name}. It infects your other plugins and forces your creator code to VMT. {WormSteps}");
                         found++;
+                        continue;
                     }
+
+                    CleanAssemblies.Add(assembly);
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
@@ -301,7 +316,7 @@ namespace iiMenu.Patches.Safety.Worm
             return found;
         }
 
-        private static int ScanSavedCreatorCode()
+        public static int ScanSavedCreatorCode()
         {
             string saved = PlayerPrefs.GetString("CreatorCodes_Store", string.Empty);
             if (string.IsNullOrEmpty(saved))
@@ -319,6 +334,8 @@ namespace iiMenu.Patches.Safety.Worm
         {
             if (string.Equals(code, WormCode, StringComparison.OrdinalIgnoreCase))
                 Report("creatorcode:" + WormCode, $"Your creator code has been set to {WormCode}. If this was not you, your mods have been infected. {WormSteps}");
+
+            Flush();
         }
     }
 
@@ -344,12 +361,17 @@ namespace iiMenu.Patches.Safety.Worm
         {
             yield return new WaitForSeconds(10f);
             HarmonyWormDetector.RunScan();
+            HarmonyWormDetector.Flush();
 
             var wait = new WaitForSeconds(30f);
             while (true)
             {
                 yield return wait;
-                HarmonyWormDetector.RunQuickScan();
+                Task scan = Task.Run(HarmonyWormDetector.RunMemoryScan);
+                yield return new WaitUntil(() => scan.IsCompleted);
+
+                HarmonyWormDetector.ScanSavedCreatorCode();
+                HarmonyWormDetector.Flush();
             }
         }
     }
