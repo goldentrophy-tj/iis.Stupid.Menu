@@ -1163,42 +1163,89 @@ namespace iiMenu.Modules.Categories
         public static void ResetFog() =>
             ManagerRegistry.ZoneShaderSettings.CopySettings(ZoneShaderSettings.defaultsInstance);
 
-        private static Volume shaderVolume;
+        private static LightingDriver lightingDriver;
 
         public static void EnableShaders()
         {
-            if (shaderVolume == null)
-                shaderVolume = References.MainCamera.gameObject.AddComponent<Volume>();
-
-            UnityEngine.Rendering.Universal.UniversalAdditionalCameraData camData = References.MainCamera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
-            camData.renderPostProcessing = true;
-
-            shaderVolume.isGlobal = true;
-            VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            shaderVolume.profile = profile;
-
-            UnityEngine.Rendering.Universal.Bloom bloom = profile.Add<UnityEngine.Rendering.Universal.Bloom>(true);
-            bloom.intensity.value = 1f;
-            bloom.threshold.value = 1f;
-            bloom.active = true;
-
-            UnityEngine.Rendering.Universal.Tonemapping tonemapping = profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true);
-            tonemapping.mode.value = UnityEngine.Rendering.Universal.TonemappingMode.ACES;
-            tonemapping.active = true;
-
-            UnityEngine.Rendering.Universal.MotionBlur motionBlur = profile.Add<UnityEngine.Rendering.Universal.MotionBlur>(true);
-            motionBlur.intensity.value = 0.4f;
-            motionBlur.active = true;
-
-            UnityEngine.Rendering.Universal.ColorAdjustments colorAdjust = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
-            colorAdjust.saturation.value = 20f;
-            colorAdjust.active = true;
+            if (lightingDriver == null)
+            {
+                GameObject lightingObject = new GameObject("Lighting_Driver");
+                Object.DontDestroyOnLoad(lightingObject);
+                lightingDriver = lightingObject.AddComponent<LightingDriver>();
+            }
         }
 
         public static void DisableShaders()
         {
-            Object.Destroy(shaderVolume);
-            shaderVolume = null;
+            if (lightingDriver != null)
+                Object.Destroy(lightingDriver.gameObject);
+
+            lightingDriver = null;
+        }
+
+        public static void ApplyLightingBounce(int value)
+        {
+            LightingDriver.Bounce = value * 0.05f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingReflection(int value)
+        {
+            LightingDriver.Reflection = value * 0.05f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingSteps(int value)
+        {
+            LightingDriver.Steps = value;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingAperture(int value)
+        {
+            LightingDriver.Blur = value * 0.5f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingFocus(int value)
+        {
+            LightingDriver.Focus = value * 0.1f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingExposure(int value)
+        {
+            LightingDriver.Exposure = (value - 100) * 0.02f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingSaturation(int value)
+        {
+            LightingDriver.Saturation = value * 0.01f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingFinish(int value)
+        {
+            LightingDriver.ReferenceFinish = value * 0.01f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingShadowStrength(int value)
+        {
+            LightingDriver.ShadowStrength = value * 0.01f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingShadowWidth(int value)
+        {
+            LightingDriver.ShadowWidth = value * 0.01f;
+            LightingDriver.ApplySettings();
+        }
+
+        public static void ApplyLightingView(int value)
+        {
+            LightingDriver.ViewMode = Mathf.Clamp(value, LightingDriver.ViewDesktop, LightingDriver.ViewCombined);
         }
 
         private static WetWorldDriver wetWorldDriver;
