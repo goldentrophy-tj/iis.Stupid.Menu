@@ -264,7 +264,7 @@ namespace iiMenu.Libraries.Core
         /// placeholder that is filled in place when the download finishes, so anything already using it updates by itself.
         /// A failed or timed out download is retried after a cooldown instead of freezing the game.
         /// </summary>
-        private static readonly HashSet<string> serverIcons = new HashSet<string> { "discord", "heart", "home", "players", "mic", "micoff" };
+        private static readonly HashSet<string> serverIcons = new HashSet<string> { "discord", "heart", "home", "players", "mic", "micoff", "camflip" };
 
         public static Texture2D LoadIconTexture(string icon) =>
             serverIcons.Contains(icon)
