@@ -238,7 +238,7 @@ namespace iiMenu.Libraries.Interface
             outline.EnableKeyword(TMPro.ShaderUtilities.Keyword_Outline);
             outline.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, 0.15f);
             outline.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);
-            outline.SetFloat("_ZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
+            outline.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
 
             return label;
         }

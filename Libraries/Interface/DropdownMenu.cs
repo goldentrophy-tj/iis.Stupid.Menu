@@ -371,7 +371,7 @@ namespace iiMenu.Libraries.Interface
             switch (category)
             {
                 case "Favorite Mods":
-                    return favorites.Select(Manager.GetIndex).Where(module => module != null).ToList();
+                    return Manager.FavoriteRows().ToList();
                 case "Enabled Mods":
                 case "Enabled Settings":
                     return Manager.GetEnabledRows(category, includeBack: false).ToList();

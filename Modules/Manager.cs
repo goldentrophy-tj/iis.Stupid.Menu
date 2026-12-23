@@ -3835,6 +3835,14 @@ namespace iiMenu.Modules
 
         public static bool IsEnabledCategory(string category) => category == "Enabled Mods" || category == "Enabled Settings";
 
+        public static Module[] FavoriteRows()
+        {
+            List<Module> rows = favorites.Select(GetIndex).Where(module => module != null).ToList();
+            if (rows.All(module => module.name == "Exit Favorite Mods"))
+                rows.Add(new Module { name = "Use left grip to favorite mods", label = true, legal = true });
+            return rows.ToArray();
+        }
+
         public static IEnumerable<Module> GetEnabledRows(string category, bool includeBack = true)
         {
             bool settings = category == "Enabled Settings";

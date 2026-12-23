@@ -816,7 +816,7 @@ namespace iiMenu.Frontend
                                     foreach (var favoriteMod in favorites.Where(favoriteMod => Manager.GetIndex(favoriteMod) == null).ToList())
                                         favorites.Remove(favoriteMod);
 
-                                    renderButtons = StringsToInfos(favorites.ToArray());
+                                    renderButtons = Manager.FavoriteRows();
                                     break;
                                 }
                             case "Enabled Mods":

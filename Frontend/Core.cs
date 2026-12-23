@@ -1061,7 +1061,7 @@ namespace iiMenu.Frontend
             else switch (Manager.CurrentCategoryName)
                 {
                     case "Main": result = Manager.modules[Manager.CurrentCategoryName].Where(b => !skipButtons.Contains(b.name)); break;
-                    case "Favorite Mods": result = favorites.Select(Manager.GetIndex).Where(b => b != null); break;
+                    case "Favorite Mods": result = Manager.FavoriteRows(); break;
                     case "New Mods":
                         string newIndicator = $" {Bracket("green", "New")}";
                         result = Manager.modules["New Mods"].Concat(
@@ -2209,7 +2209,7 @@ result = result.Where(b => b.legal || b.label);
                 int count = list.Length;
 
                 if (Manager.CurrentCategoryName == "Favorite Mods")
-                    count = favorites.Count;
+                    count = Manager.FavoriteRows().Length;
 
                 if (Manager.CurrentCategoryName == "Main")
                 {

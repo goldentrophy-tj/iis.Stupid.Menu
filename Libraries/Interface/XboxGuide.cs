@@ -241,7 +241,7 @@ namespace iiMenu.Libraries.Interface
                     list = Manager.modules["Main"].Where(module => module != null && !TabEntries.Contains(module.name));
                     break;
                 case "Favorite Mods":
-                    list = favorites.Select(Manager.GetIndex).Where(module => module != null);
+                    list = Manager.FavoriteRows();
                     break;
                 case "Enabled Mods":
                 case "Enabled Settings":

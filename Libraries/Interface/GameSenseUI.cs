@@ -223,7 +223,12 @@ namespace iiMenu.Libraries.Interface
 
         private IEnumerable<Module> CategoryRows(string category)
         {
-            if (!Manager.modules.TryGetValue(category, out Module[] raw))
+            Module[] raw;
+            if (category == "Favorite Mods")
+                raw = Manager.FavoriteRows();
+            else if (Manager.IsEnabledCategory(category))
+                raw = Manager.GetEnabledRows(category).ToArray();
+            else if (!Manager.modules.TryGetValue(category, out raw))
                 return Enumerable.Empty<Module>();
             return raw.Where(m => m != null && !m.RenderName.StartsWith("Exit", StringComparison.OrdinalIgnoreCase) && m.name != "DebugMenuName" && m.name != "DebugColor");
         }
@@ -625,7 +630,7 @@ namespace iiMenu.Libraries.Interface
             Frontend.Core.FollowMenuSettings(label);
 
             Material outline = label.fontMaterial;
-            outline.SetFloat("_ZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
+            outline.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
 
             return label;
         }
