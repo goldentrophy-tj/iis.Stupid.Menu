@@ -72,58 +72,57 @@ namespace iiMenu.Modules.Categories
                 Prompt($"Are you ok with your custom room?:\n" +
                        $"Room Name: {displayName}\n" +
                        $"Public: {room.isPublic}\n" +
-                       $"Size: {room.size}",
-                () =>
+                       $"Size: {room.size}", ("Yes", () =>
                 {
                     CreateRoom(finalName, room.isPublic, room.size, JoinType.Solo);
                     Notifications.SendFormat("green", "SUCCESS", "Creating room, please be patient.");
-                    PromptSingle("Success! Please be patient while the room is being created.");
-                }, () =>
+                    Prompt("Success! Please be patient while the room is being created.", ("Ok", null));
+                }), ("No", () =>
                 {
                     RoomCreator();
-                });
+                }));
             }
 
             void AskRoomSize()
             {
-                PromptSingleText("What do you want your room size to be? (minimum 1, maximum 20)", () =>
+                Prompt("What do you want your room size to be? (minimum 1, maximum 20)", true, ("Done", () =>
                 {
                     int value = byte.TryParse(keyboardInput, out byte result) ? result : 10;
                     room.size = (byte)Math.Clamp(value, 1, 20);
                     AskConfirm();
-                }, "Done");
+                }));
             }
 
             void AskSize()
             {
-                Prompt("Would you like to enlarge the room name in-game?", () =>
+                Prompt("Would you like to enlarge the room name in-game?", ("Yes", () =>
                 {
                     string baseName = room.name.StartsWith("@") ? room.name.Substring(1) : room.name;
                     string prefix = room.name.StartsWith("@") ? "@" : "";
                     room.name = $"{prefix}<size=1000%>{baseName}</size>";
                     AskPublic();
-                }, () =>
+                }), ("No", () =>
                 {
                     AskPublic();
-                });
+                }));
             }
 
             void AskPublic()
             {
-                Prompt("Do you want your room to be public?", () =>
+                Prompt("Do you want your room to be public?", ("Yes", () =>
                 {
                     room.isPublic = true;
                     AskRoomSize();
-                }, () =>
+                }), ("No", () =>
                 {
                     room.isPublic = false;
                     AskRoomSize();
-                });
+                }));
             }
 
-            Prompt("Would you like to pick your own room name or have a random one?", () =>
+            Prompt("Would you like to pick your own room name or have a random one?", ("My own", () =>
             {
-                Prompt("Do you want to make your room name an emoji?", () =>
+                Prompt("Do you want to make your room name an emoji?", ("Yes", () =>
                 {
                     string category = Manager.CurrentCategoryName;
                     string[] emojis = { "😀", "😂", "😍", "😎" };
@@ -147,25 +146,25 @@ namespace iiMenu.Modules.Categories
                     }
                     Manager.modules["Temporary Category"] = modList.ToArray();
                     Manager.CurrentCategoryName = "Temporary Category";
-                }, () =>
+                }), ("No", () =>
                 {
-                    PromptSingleText("What would you like your room name to be?", () =>
+                    Prompt("What would you like your room name to be?", true, ("Ok", () =>
                     {
                         if (keyboardInput.IsNullOrEmpty())
                         {
-                            PromptSingle("Room name cannot be empty.");
+                            Prompt("Room name cannot be empty.", ("Ok", null));
                             RoomCreator();
                             return;
                         }
                         room.name = keyboardInput;
                         AskPublic();
-                    }, "Ok");
-                });
-            }, () =>
+                    }));
+                }));
+            }), ("Random", () =>
             {
                 room.name = RandomString();
                 AskPublic();
-            }, "My own", "Random");
+            }));
         }
 
         private static float lobbyHopperDelay;

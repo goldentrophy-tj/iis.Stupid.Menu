@@ -361,7 +361,7 @@ exit";
         {
             quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
             if (!quickSongExists)
-                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", () => iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadQuickSong()), () => Toggle("Media Integration"));
+                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", ("Yes", () => iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadQuickSong())), ("No", () => Toggle("Media Integration")));
         }
 
         private static IEnumerator DownloadQuickSong()

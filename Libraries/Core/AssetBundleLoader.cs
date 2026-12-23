@@ -209,12 +209,7 @@ namespace iiMenu.Libraries.Core
             }
 
             bool accepted = false;
-            Prompt(
-                $"Download the {label}?{FormatSize(size)}",
-                Accept: () => accepted = true,
-                Decline: () => asked.Remove(filePath),
-                AcceptButton: "Download",
-                DeclineButton: "No");
+            Prompt($"Download the {label}?{FormatSize(size)}", ("Download", () => accepted = true), ("No", () => asked.Remove(filePath)));
 
             while (!accepted && asked.Contains(filePath))
                 yield return null;

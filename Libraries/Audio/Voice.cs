@@ -489,7 +489,7 @@ namespace iiMenu.Libraries.Audio
             if (ProgramExists)
                 return;
 
-            Prompt("This mod requires the \"QuickVosk\" library. Would you like to automatically download it? (85mb)", () => Coroutines.instance.StartCoroutine(DownloadProgram()), () => Manager.Toggle(moduleName));
+            Prompt("This mod requires the \"QuickVosk\" library. Would you like to automatically download it? (85mb)", ("Yes", () => Coroutines.instance.StartCoroutine(DownloadProgram())), ("No", () => Manager.Toggle(moduleName)));
         }
 
         private static void ResetIfIdle()

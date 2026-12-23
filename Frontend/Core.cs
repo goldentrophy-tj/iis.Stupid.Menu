@@ -497,15 +497,15 @@ namespace iiMenu.Frontend
                     Modules.Categories.Settings.SpawnKeyboard();
 
                 // Yes/No prompts: Enter accepts, Escape declines (or accepts when there is only an OK button). Text prompts already read these keys in the keyboard.
-                if (menu != null && CurrentPrompt != null && !CurrentPrompt.IsText && !inTextInput)
+                if (menu != null && CurrentPrompt != null && !CurrentPrompt.IsText && !inTextInput && Time.frameCount != Prompts.fieldClosedFrame)
                 {
                     var pressed = UnityEngine.InputSystem.Keyboard.current;
                     if (pressed != null)
                     {
                         if (pressed.enterKey.wasPressedThisFrame || pressed.numpadEnterKey.wasPressedThisFrame)
-                            Toggle("Accept Prompt");
+                            Toggle("PromptOption0");
                         else if (pressed.escapeKey.wasPressedThisFrame)
-                            Toggle(CurrentPrompt.DeclineText != null ? "Decline Prompt" : "Accept Prompt");
+                            Toggle("PromptOption" + (CurrentPrompt.Options.Length - 1));
                     }
                 }
                 }
@@ -1252,12 +1252,10 @@ result = result.Where(b => b.legal || b.label);
 
             string[] otherMenus = Preferences.FindExternalMenus();
             if (otherMenus.Length > 0)
-                Prompt($"Settings from {string.Join(" and ", otherMenus)} were found. Would you like to migrate your enabled mods and layout settings to this menu?",
-                    Preferences.ImportExternal);
+                Prompt($"Settings from {string.Join(" and ", otherMenus)} were found. Would you like to migrate your enabled mods and layout settings to this menu?", ("Yes", Preferences.ImportExternal), ("No", null));
 
-            Prompt("Would you like to enable Menu Networking? Other menu users in your room will be able to see that you have the menu, its version, and a copy of your open menu (page, category, buttons, colors and layout) on your hand. You can turn it off any time in Menu Settings.",
-                () => Manager.Toggle("Menu Networking", true));
-            Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", Modules.Categories.Settings.ShowTutorial);
+            Prompt("Would you like to enable Menu Networking? Other menu users in your room will be able to see that you have the menu, its version, and a copy of your open menu (page, category, buttons, colors and layout) on your hand. You can turn it off any time in Menu Settings.", ("Yes", () => Manager.Toggle("Menu Networking", true)), ("No", null));
+            Prompt("It seems like this is your first time using the menu. Would you like to watch a quick tutorial to get to know how to use it?", ("Yes", Modules.Categories.Settings.ShowTutorial), ("No", null));
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -244,7 +244,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Menu Height", 1, 20, 10, v => menuHeight = v / 10f, v => (v / 10f).ToString("0.0") + "x", "Changes the menu height from 0.1x to 2.0x in 0.1x steps. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change Page Size", 4, 16, _pageSize, Modules.Categories.Settings.ApplyPageSize, v => v.ToString(), "Changes the amount of rows per page, from 4 to 16. Search uses one row for the query. The Modern theme is still capped at 8 rows.", legal: true),
                 ButtonHelper.CreateNumeric("Change Character Distance", 0, 15, characterDistance, Modules.Categories.Settings.ApplyCharacterDistance, v => (v + 1).ToString(), "Changes the distance between characters on the menu.", legal: true),
-                ButtonHelper.CreateNumeric("Change Page Type", 1, 12, pageButtonType, Modules.Categories.Settings.ApplyPageType, v => v + " - " + Modules.Categories.Settings.PageTypeNames[v - 1], "Changes the type of page buttons. Grips and Triggers change the page with your grips or triggers instead of buttons.", legal: true),
+                ButtonHelper.CreateNumeric("Change Page Type", 1, 13, pageButtonType, Modules.Categories.Settings.ApplyPageType, v => v + " - " + Modules.Categories.Settings.PageTypeNames[v - 1], "Changes the type of page buttons. Grips and Triggers change the page with your grips or triggers instead of buttons.", legal: true),
                 new Module { name = "Checkbox Buttons", enableMethod =() => checkMode = true, disableMethod =() => checkMode = false, toolTip = "Turns the buttons into checkboxes.", legal = true},
                 new Module { name = "Incremental Sliders", enableMethod =() => incrementalSliders = true, disableMethod =() => incrementalSliders = false, toolTip = "Turns the increment and decrement buttons into sliders you can drag with your hand, pointer or mouse.", legal = true},
                 new Module { name = "Incremental Dropdowns", enableMethod =() => incrementalDropdowns = true, disableMethod =() => incrementalDropdowns = false, toolTip = "Puts a V next to incremental buttons that opens a temporary category listing every option to pick from.", legal = true},
@@ -634,7 +634,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Room Creator", method = Room.RoomCreator, isTogglable = false, toolTip = "Create your own custom room!"},
 
-                new Module { name = "Disconnect", method =() => { if (Manager.GetIndex("Confirm Disconnect").enabled && ManagerRegistry.NetworkSystem.InRoom) Prompt("Are you sure you want to disconnect from the room?", () => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(), null, "Disconnect", "Cancel"); else ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(); }, isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
+                new Module { name = "Disconnect", method =() => { if (Manager.GetIndex("Confirm Disconnect").enabled && ManagerRegistry.NetworkSystem.InRoom) Prompt("Are you sure you want to disconnect from the room?", ("Disconnect", () => ManagerRegistry.NetworkSystem.ReturnToSinglePlayer()), ("Cancel", null)); else ManagerRegistry.NetworkSystem.ReturnToSinglePlayer(); }, isTogglable = false, toolTip = "Disconnects you from the the room.", legal = true},
                 new Module { name = "Reconnect", aliases = new[] { "Rejoin" }, method = Room.Reconnect, isTogglable = false, toolTip = "Reconnects you from and to the the room.", legal = true},
 
                 new Module { name = "Cancel Reconnect", method = Room.CancelReconnect, isTogglable = false, toolTip = "Cancels the reconnection loop.", legal = true},
@@ -653,7 +653,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Bypass Join Room Type", enableMethod =() => JoinedRoom.enabled = true, disableMethod =() => JoinedRoom.enabled = false, toolTip = "Bypasses the immediate disconnection when trying to join a room that is in another map."},
 
-                new Module { name = "Auto Join Room", method =() => PromptText("What room would you like to join?", () => Room.QueueRoom(keyboardInput), null, "Done", "Cancel"), isTogglable = false, toolTip = "Automatically attempts to connect to whatever room you desire every couple of seconds until connected.", legal = true},
+                new Module { name = "Auto Join Room", method =() => Prompt("What room would you like to join?", true, ("Done", () => Room.QueueRoom(keyboardInput)), ("Cancel", null)), isTogglable = false, toolTip = "Automatically attempts to connect to whatever room you desire every couple of seconds until connected.", legal = true},
 
                 new Module { name = "Auto Join Room \"RUN\"", method =() => Room.QueueRoom("RUN"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"RUN\" every couple of seconds until connected." },
                 new Module { name = "Auto Join Room \"HIDE\"", method =() => Room.QueueRoom("HIDE"), isTogglable = false, toolTip = "Automatically attempts to connect to room \"HIDE\" every couple of seconds until connected." },
@@ -696,8 +696,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Important Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
-                new Module { name = "Exit Gorilla Tag", aliases = new[] { "Quit Gorilla Tag", "Exit Game", "Quit Game", "Exit App", "Quit App", "LOSERCORE Playlist" }, method = () => Prompt("Are you sure you want to exit Gorilla Tag?", () => { Preferences.Save(); Application.Quit(); }), isTogglable = false, toolTip = "Closes Gorilla Tag.", legal = true},
-                new Module { name = "Restart Gorilla Tag", aliases = new[] { "Restart Game", "Restart App" }, method = () => Prompt("Are you sure you want to restart Gorilla Tag?", Important.RestartGame), isTogglable = false, toolTip = "Restarts Gorilla Tag.", legal = true},
+                new Module { name = "Exit Gorilla Tag", aliases = new[] { "Quit Gorilla Tag", "Exit Game", "Quit Game", "Exit App", "Quit App", "LOSERCORE Playlist" }, method = () => Prompt("Are you sure you want to exit Gorilla Tag?", ("Yes", () => { Preferences.Save(); Application.Quit(); }), ("No", null)), isTogglable = false, toolTip = "Closes Gorilla Tag.", legal = true},
+                new Module { name = "Restart Gorilla Tag", aliases = new[] { "Restart Game", "Restart App" }, method = () => Prompt("Are you sure you want to restart Gorilla Tag?", ("Yes", Important.RestartGame), ("No", null)), isTogglable = false, toolTip = "Restarts Gorilla Tag.", legal = true},
                 new Module { name = "Open Gorilla Tag Folder", method = Important.OpenGorillaTagFolder, isTogglable = false, toolTip = "Opens the folder in which your game is located.", legal = true},
 
                 new Module { name = "Discord RPC", aliases = new[] { "Self Tracker" }, method = Important.DiscordRPC, disableMethod = Important.DisableDiscordRPC, toolTip = "Gives you a indicator on Discord that you are using ii's Stupid Menu.", legal = true},
@@ -882,7 +882,7 @@ namespace iiMenu.Modules
                 new Module { name = "Color Spoof", method = Safety.ColorSpoof, toolTip = "Makes your color appear different to every player."},
                 new Module { name = $"Invert Color {Bracket("green", "T")}", method = Safety.InvertColor, toolTip = "Press <color=green>trigger</color> to invert your player color. Only works once per room, and not inside the stump."},
 
-                new Module { name = "Unload Menu", method = () => Prompt("Are you sure you want to unload the menu?", UnloadMenu), isTogglable = false, toolTip = "Unloads the menu from your game."},
+                new Module { name = "Unload Menu", method = () => Prompt("Are you sure you want to unload the menu?", ("Yes", UnloadMenu), ("No", null)), isTogglable = false, toolTip = "Unloads the menu from your game."},
                 new Module { name = "Disable Anti Telemetry", aliases = new[] { "Mothership Anti-Ban" }, enableMethod =() => TelemetryPatches.enabled = false, disableMethod =() => TelemetryPatches.enabled = true, toolTip = "Allows the game to send log data to Gorilla Tag's servers." }
             },
 
@@ -2138,8 +2138,8 @@ namespace iiMenu.Modules
                 new Module { name = "Self Mute", enableMethod = Microphone.SelfMute, disableMethod = Microphone.DisableSelfMute, toolTip = "Mutes your own rig's voice audio for yourself."},
                 new Module { name = "Copy Voice Gun", method = Microphone.CopyVoiceGun, disableMethod = Microphone.DisableCopyVoice, toolTip = "Copies the voice of whoever your hand desires."},
 
-                new Module { name = "Narrate Text", aliases = new[] { "Text to Speech", "Speech Text" }, method =() => PromptText("What would you like to be narrated?", () => SpeakText(keyboardInput), null, "Done", "Cancel"), isTogglable = false, toolTip = "Narrates the text of your desire."},
-                new Module { name = "Save Narration", method =() => PromptText("What would you like the narration to say?", () => Microphone.SaveNarration(keyboardInput)), isTogglable = false, toolTip = "Saves whatever you want to narrate to your soundboard."},
+                new Module { name = "Narrate Text", aliases = new[] { "Text to Speech", "Speech Text" }, method =() => Prompt("What would you like to be narrated?", true, ("Done", () => SpeakText(keyboardInput)), ("Cancel", null)), isTogglable = false, toolTip = "Narrates the text of your desire."},
+                new Module { name = "Save Narration", method =() => Prompt("What would you like the narration to say?", true, ("Yes", () => Microphone.SaveNarration(keyboardInput)), ("No", null)), isTogglable = false, toolTip = "Saves whatever you want to narrate to your soundboard."},
                 new Module { name = "Mask Voice", enableMethod = Microphone.MaskVoice, disableMethod = Microphone.DisableMaskVoice, toolTip = "Masks your voice with a TTS voice."},
             },
 
@@ -2766,7 +2766,7 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Suffocate Gun", method = Blocks.SuffocateGun, toolTip = "Suffocates whoever your hand desires with blocks. Requires master client."},
                 new Module { master = true, name = "Float Gun", method = Blocks.FloatGun, toolTip = "Floats whoever your hand desires with a block. Requires master client."},
 
-                new Module { name = "Building Block Text Gun", enableMethod =() => PromptText("What text would you like to show?", () => Fun.textToRender = keyboardInput.ToUpper(), null, "Done", "Cancel"), method = Blocks.BuildingBlockTextGun, toolTip = "Spawns entities in the shape of the text you desire in the ghost reactor."},
+                new Module { name = "Building Block Text Gun", enableMethod =() => Prompt("What text would you like to show?", true, ("Done", () => Fun.textToRender = keyboardInput.ToUpper()), ("Cancel", null)), method = Blocks.BuildingBlockTextGun, toolTip = "Spawns entities in the shape of the text you desire in the ghost reactor."},
 
                 new Module { name = "Place Building Block Gun", method = Blocks.PlaceBlockGun, toolTip = "Places whatever building block your hand desires on the last grid space you have placed blocks on." },
 
@@ -2827,7 +2827,7 @@ namespace iiMenu.Modules
                 new Module { name = "Entity Sphere Gun", method = SIGadgets.ItemSphereGun, toolTip = "Spawns the selected entity in a sphere at wherever your hand desires."},
                 new Module { name = "Entity Insta Sphere Gun", method = SIGadgets.ItemInstaSphereGun, isTogglable = false, toolTip = "Shoot and instantly spawn a sphere of 102 selected entities."},
                 new Module { name = "Entity Ellipsoid Gun", method = SIGadgets.ItemEllipsoidGun, isTogglable = false, toolTip = "Shoot and make circles along each axis with the selected entity."},
-                new Module { name = "Entity Text Gun", enableMethod =() => PromptText("What text would you like to show?", () => Fun.textToRender = keyboardInput.ToUpper(), null, "Done", "Cancel"), method = SIGadgets.ItemTextGun, toolTip = "Spawns the selected entity in the shape of the text you desire."},
+                new Module { name = "Entity Text Gun", enableMethod =() => Prompt("What text would you like to show?", true, ("Done", () => Fun.textToRender = keyboardInput.ToUpper()), ("Cancel", null)), method = SIGadgets.ItemTextGun, toolTip = "Spawns the selected entity in the shape of the text you desire."},
                 new Module { name = "Entity Draw Gun", method = SIGadgets.ItemDrawGun, toolTip = "Allows you to draw with the selected entity."},
                 new Module { name = $"Gadget Spam {Bracket("green", "G")}", method = SIGadgets.GadgetSpamGrip, toolTip = "Spawns random gadgets out of your hand when holding <color=green>grip</color>."},
                 new Module { name = "Gadget Gun", method = SIGadgets.GadgetSpamGun, toolTip = "Spawns random gadgets at wherever your hand desires."},
@@ -3042,7 +3042,7 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Max Fossils Collected", method =() => Master.SetFossils(100), isTogglable = false, toolTip = "Sets the fossil hunt deposit to max fossils. Requires master client."},
                 new Module { master = true, name = "Reset Fossils Collected", method =() => Master.SetFossils(0), isTogglable = false, toolTip = "Resets the fossil hunt deposit to 0 fossils. Requires master client."},
                 new Module { master = true, name = "Spaz Fossils Collected", method = Master.FossilSpaz, toolTip = "Randomizes the fossil hunt deposit count constantly. Requires master client."},
-                new Module { master = true, name = "Set Fossils Collected", method =() => PromptText("How many fossils would you like to set the deposit to?", () => Master.SetFossils(int.Parse(keyboardInput))), isTogglable = false, toolTip = "Sets the fossil hunt deposit to your number of choice. Requires master client."},
+                new Module { master = true, name = "Set Fossils Collected", method =() => Prompt("How many fossils would you like to set the deposit to?", true, ("Yes", () => Master.SetFossils(int.Parse(keyboardInput))), ("No", null)), isTogglable = false, toolTip = "Sets the fossil hunt deposit to your number of choice. Requires master client."},
                 new Module { master = true, name = "Break Fossil Hunt", method = Master.BreakFossilHunt, isTogglable = false, toolTip = "Breaks the fossil hunt deposit for everyone. Requires master client."},
                 new Module { master = true, name = "Start Ranked", method =() => Master.SetRankedThreshold(-67f), isTogglable = false, toolTip = "Starts the ranked match early. Requires master client."},
                 new Module { master = true, name = "Break Ranked Countdown", method =() => Master.SetRankedThreshold(1e9f), isTogglable = false, toolTip = "Makes the ranked countdown a huge number that never goes down. Requires master client."},
@@ -3199,11 +3199,9 @@ namespace iiMenu.Modules
                 new Module { excludeFromSearch = true, name = "Search", method = Modules.Categories.Settings.Search, isTogglable = false, toolTip = "Lets you search for specific mods.", legal = true},
                 new Module { excludeFromSearch = true, name = "Global Return", method = Modules.Categories.Settings.GlobalReturn, isTogglable = false, toolTip = "Returns you to the previous category.", legal = true},
                 new Module { excludeFromSearch = true, name = "Info Screen", method = Modules.Categories.Settings.Debug, enableMethod = Modules.Categories.Settings.ShowDebug, disableMethod = Modules.Categories.Settings.HideDebug, toolTip = "Shows game and modding related information.", legal = true},
-                new Module { excludeFromSearch = true, name = "Donate Button", method =() => { Notifications.Clear(); acceptedDonations = true; File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt", "true"); Prompt($"If you like this menu and would like to support, you should join our Patreon! ", () => Files.Start(PluginInfo.DonateMaster)); }, isTogglable = false, toolTip = "An advertisement for iiMenu's Patreon.", legal = true},
+                new Module { excludeFromSearch = true, name = "Donate Button", method =() => { Notifications.Clear(); acceptedDonations = true; File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_HideDonationButton.txt", "true"); Prompt($"If you like this menu and would like to support, you should join our Patreon! ", ("Yes", () => Files.Start(PluginInfo.DonateMaster)), ("No", null)); }, isTogglable = false, toolTip = "An advertisement for iiMenu's Patreon.", legal = true},
                 new Module { excludeFromSearch = true, name = "Update Button", method =() => UpdatePrompt(), isTogglable = false, toolTip = "Prompts you to update the menu.", legal = true },
 
-                new Module { excludeFromSearch = true, name = "Accept Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.AcceptAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true},
-                new Module { excludeFromSearch = true, name = "Decline Prompt", method =() => { Notifications.Clear(); if (inTextInput) Modules.Categories.Settings.DestroyKeyboard(); CurrentPrompt.DeclineAction?.Invoke(); Modules.Categories.Settings.StopCurrentPrompt(); }, isTogglable = false, legal = true}
             },
 
             ["Sound Library"] = new[]
@@ -3416,8 +3414,8 @@ namespace iiMenu.Modules
                 new Module { name = "Enable External Photon Bots", method = ExternalPhotonBots.Tick, enableMethod = ExternalPhotonBots.Enable, disableMethod = ExternalPhotonBots.Disable, toolTip = "Runs real external bot clients through the full auth chain. Accounts go in iisStupidMenu/PhotonBots/External/Accounts.", legal = true},
                 new Module { name = "External Photon Bots Status", label = true, displayName = "External Photon Bots are off", legal = true},
 
-                new Module { name = "External Bot Room", method =() => PromptText("What room should the bots join? Leave blank to use current room.", () => ExternalPhotonBots.Room = keyboardInput.IsNullOrEmpty() ? Core.Networking.RoomName : keyboardInput, null, "Done", "Cancel"), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
-                new Module { name = "External Bot Nickname", method =() => PromptText("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", () => { ExternalPhotonBots.Nickname = keyboardInput; ExternalPhotonBots.RefreshAppearance(); }, null, "Done", "Cancel"), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
+                new Module { name = "External Bot Room", method =() => Prompt("What room should the bots join? Leave blank to use current room.", true, ("Done", () => ExternalPhotonBots.Room = keyboardInput.IsNullOrEmpty() ? Core.Networking.RoomName : keyboardInput), ("Cancel", null)), isTogglable = false, toolTip = "The room the external bots join. Case sensitive.", legal = true},
+                new Module { name = "External Bot Nickname", method =() => Prompt("Bot nickname? Use {RAND(4)} for random letters, one roll per bot.", true, ("Done", () => { ExternalPhotonBots.Nickname = keyboardInput; ExternalPhotonBots.RefreshAppearance(); }), ("Cancel", null)), isTogglable = false, toolTip = "Nickname template for the bots. {RAND(n)} gives each bot n random uppercase letters.", legal = true},
                 ButtonHelper.CreateNumeric("External Bot Count", 1, 20, ExternalPhotonBots.BotCount, v => ExternalPhotonBots.BotCount = v, v => v + " bot" + (v == 1 ? "" : "s"), "How many bots join the room.", true),
                 ButtonHelper.Create("External Bot Region", () => ExternalPhotonBots.RegionNames, ExternalPhotonBots.Region, i => ExternalPhotonBots.Region = i, "Which region the bots join. Auto walks us, usw, eu like the game does.", true),
 
@@ -3890,11 +3888,10 @@ namespace iiMenu.Modules
             if (!allowLegacy)
             {
                 iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/danger.ogg", "Audio/Menu/danger.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
-                Prompt("The mods in this category are from older versions of the game and may not work, may be unstable, or may behave unexpectedly. Are you sure you would like to continue?",
-                    () =>
+                Prompt("The mods in this category are from older versions of the game and may not work, may be unstable, or may behave unexpectedly. Are you sure you would like to continue?", ("Yes", () =>
                     {
                         allowLegacy = true; CurrentCategoryName = "Legacy Mods";
-                    });
+                    }), ("No", null));
             }
             else CurrentCategoryName = "Legacy Mods";
         }
@@ -4145,6 +4142,16 @@ namespace iiMenu.Modules
         {
             switch (buttonText)
             {
+                case string option when option.StartsWith("PromptOption"):
+                    {
+                        Frontend.Prompts.SelectOption(int.Parse(option["PromptOption".Length..]));
+                        break;
+                    }
+                case string field when field.StartsWith("ColorField"):
+                    {
+                        Frontend.Prompts.EditField(int.Parse(field["ColorField".Length..]));
+                        break;
+                    }
                 case "PreviousPage":
                     {
                         if (dynamicAnimations)
@@ -4388,8 +4395,7 @@ namespace iiMenu.Modules
                                             warnedButtons.Add(target.name);
                                             Preferences.Save();
 
-                                            Prompt($"<color=yellow>{target.name}</color> could get your account banned. This is not guaranteed. Do you still want to use it?", null,
-                                                () => { if (target.isTogglable && target.enabled) Toggle(target.name); }, "Yes", "No");
+                                            Prompt($"<color=yellow>{target.name}</color> could get your account banned. This is not guaranteed. Do you still want to use it?", ("Yes", null), ("No", () => { if (target.isTogglable && target.enabled) Toggle(target.name); }));
                                         }
 
                                         break;

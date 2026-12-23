@@ -67,12 +67,12 @@ namespace iiMenu.Libraries.Entities
             {
                 if (!cosmetic.canTryOn)
                 {
-                    PromptSingle($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), but this cosmetic is currently offsale. This mod will only work for people with cosmetic giving mods.");
+                    Prompt($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), but this cosmetic is currently offsale. This mod will only work for people with cosmetic giving mods.", ("Ok", null));
                 }
                 else if (ManagerRegistry.CosmeticsController.CurrencyBalance >= cosmetic.cost)
-                    Prompt($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), meaning it will only work in city. Would you like to purchase the cosmetic? ({cosmetic.cost}SR)", () => PurchaseCosmetic(cosmetic.itemName));
+                    Prompt($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), meaning it will only work in city. Would you like to purchase the cosmetic? ({cosmetic.cost}SR)", ("Yes", () => PurchaseCosmetic(cosmetic.itemName)), ("No", null));
                 else
-                    PromptSingle($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), meaning it will only work in city.");
+                    Prompt($"Looks like you don't own the cosmetic required for this mod ({Strings.ToTitleCase(cosmetic.overrideDisplayName)}), meaning it will only work in city.", ("Ok", null));
             }
         }
         public static int[] PackCosmetics(string[] unpackedCosmetics)
@@ -566,18 +566,16 @@ namespace iiMenu.Libraries.Entities
                     size = length;
             }
             if (request != requestVersion) yield break;
-            Frontend.Prompts.Prompt($"Download the Cone Holdable assets? ({size / 1024f:0} KB) Saved to {BundlePath}.",
-                () =>
+            Frontend.Prompts.Prompt($"Download the Cone Holdable assets? ({size / 1024f:0} KB) Saved to {BundlePath}.", ("Yes", () =>
                 {
                     if (request == requestVersion)
                         Coroutines.instance.StartCoroutine(Download(request));
-                },
-                () =>
+                }), ("No", () =>
                 {
                     if (request != requestVersion) return;
                     Manager.GetIndex("Cone Holdable")?.SetEnabled(false);
                     Disable();
-                });
+                }));
         }
 
         private static System.Collections.IEnumerator Download(int request)

@@ -501,8 +501,8 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Notifications.SendFormat("green", "RECORDING", "Stopped recording.");
-                Frontend.Prompts.Prompt("Would you like to save your animation?", () =>
-                    Frontend.Prompts.PromptText("Please name your animation:", () =>
+                Frontend.Prompts.Prompt("Would you like to save your animation?", ("Yes", () =>
+                    Frontend.Prompts.Prompt("Please name your animation:", true, ("Done", () =>
                     {
                         string name = Frontend.Keyboard.keyboardInput;
                         if (string.IsNullOrEmpty(name))
@@ -511,7 +511,7 @@ namespace iiMenu.Modules.Categories
                         finished.name = name;
                         File.WriteAllText(Path.Combine(Folder, Movement.FormatMacroName(name) + ".json"), JsonUtility.ToJson(finished));
                         Reload();
-                    }, null, "Done", "Cancel"));
+                    }), ("Cancel", null))), ("No", null));
             }
         }
     }

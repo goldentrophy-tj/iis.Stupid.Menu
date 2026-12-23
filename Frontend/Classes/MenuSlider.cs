@@ -41,10 +41,10 @@ namespace iiMenu.Frontend.Classes
         private bool armed;
         private int lastValue = int.MinValue;
 
-        private void Awake() =>
+        protected void Awake() =>
             track = GetComponent<BoxCollider>();
 
-        private void Update()
+        protected virtual void Update()
         {
             if (module?.getSlider == null || module.setSlider == null || track == null || menu == null || joystickMenu)
                 return;
@@ -95,7 +95,7 @@ namespace iiMenu.Frontend.Classes
             rounded.GetComponent<MeshFilter>().sharedMesh = Core.GetRoundedMenuMesh(size.x / 2f, size.y / 2f, size.z / 2f, bevel * 1.275f, bevel);
         }
 
-        private Vector3? Sample()
+        protected Vector3? Sample()
         {
             bool mouseDown = isOnPC && TPC != null && Mouse.current != null && Mouse.current.leftButton.isPressed;
             Ray? ray = mouseDown ? TPC.ScreenPointToRay(Mouse.current.position.ReadValue()) : PointerDown ? PointerRay : null;
@@ -130,6 +130,78 @@ namespace iiMenu.Frontend.Classes
             }
 
             return null;
+        }
+    }
+
+    public class MenuScrollbar : MenuSlider
+    {
+        private static float position;
+
+        public Transform handle;
+        public Transform label;
+        public TMPro.TextMeshPro text;
+        public float top;
+        public float bottom;
+
+        private bool held;
+
+        protected override void Update()
+        {
+            if (menu == null || joystickMenu || handle == null || label == null)
+                return;
+
+            int last = Manager.LastPage;
+            Vector3? point = last > 0 ? Sample() : null;
+
+            if (point.HasValue)
+            {
+                held = true;
+                position = Mathf.InverseLerp(top, bottom, transform.parent.InverseTransformPoint(point.Value).z);
+                Place(Mathf.RoundToInt(position * last));
+                return;
+            }
+
+            if (held)
+            {
+                held = false;
+                int page = Mathf.RoundToInt(position * last);
+                if (page != pageNumber)
+                {
+                    pageNumber = page;
+                    Core.ReloadMenu();
+                    return;
+                }
+            }
+
+            position = Mathf.Lerp(position, last > 0 ? pageNumber / (float)last : 0f, 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
+            Place(pageNumber);
+        }
+
+        public void Place(int page)
+        {
+            float z = Mathf.Lerp(top, bottom, position);
+            handle.localPosition = new Vector3(handle.localPosition.x, handle.localPosition.y, z);
+            label.localPosition = new Vector3(label.localPosition.x, label.localPosition.y, z * transform.parent.localScale.z);
+            text.text = (page + 1).ToString();
+        }
+    }
+
+    public class MenuColorPicker : MenuSlider
+    {
+        public bool saturationBar;
+        public System.Action<float, float> picked;
+
+        protected override void Update()
+        {
+            if (menu == null || joystickMenu || picked == null)
+                return;
+
+            Vector3? point = Sample();
+            if (!point.HasValue)
+                return;
+
+            Vector3 local = transform.InverseTransformPoint(point.Value);
+            picked(Mathf.Clamp01(0.5f - local.y), saturationBar ? 0f : Mathf.Clamp01(local.z + 0.5f));
         }
     }
 }

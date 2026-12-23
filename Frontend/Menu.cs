@@ -51,6 +51,7 @@ using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
 using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
 using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
 using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
+using MenuScrollbar = iiMenu.Frontend.Classes.MenuScrollbar;
 using MenuSlider = iiMenu.Frontend.Classes.MenuSlider;
 using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
 using Season = iiMenu.Frontend.Classes.Season;
@@ -709,7 +710,7 @@ namespace iiMenu.Frontend
             if (!disablePageButtons && CurrentPrompt == null && !pageScrolling)
                 AddPageButtons();
 
-            if (inTextInput)
+            if (inTextInput && CurrentPrompt?.ColorChanged == null)
             {
                 GameObject searchBoxObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 searchBoxObject.name = "SearchBox";
@@ -2202,7 +2203,72 @@ namespace iiMenu.Frontend
                         new Vector2(0.03f, 0.03f)
                     );
                     break;
+
+                case 13:
+                    AddScrollbar();
+                    break;
             }
+        }
+
+        private static void AddScrollbar()
+        {
+            Vector3 background = menuBackground.transform.localScale;
+            float height = background.z;
+            float middle = menuBackground.transform.localPosition.z;
+            float side = background.y / 2f + 0.12f;
+            float diameter = 0.13f;
+            float radius = diameter * menuLayout.localScale.y / menuLayout.localScale.z / 2f;
+
+            GameObject track = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            if (!UI.IsKeyboardHeld())
+                track.layer = 2;
+
+            UnityEngine.Object.Destroy(track.GetComponent<Renderer>());
+            track.GetComponent<BoxCollider>().isTrigger = true;
+            track.transform.parent = menuLayout;
+            track.transform.localRotation = Quaternion.identity;
+            track.transform.localScale = new Vector3(0.2f, 0.2f, height);
+            track.transform.localPosition = new Vector3(0.56f, side, middle);
+
+            GameObject line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(line.GetComponent<BoxCollider>());
+            line.transform.parent = menuLayout;
+            line.transform.localRotation = Quaternion.identity;
+            line.transform.localScale = new Vector3(0.02f, 0.015f, height);
+            line.transform.localPosition = new Vector3(0.56f, side, middle);
+            line.AddComponent<ObjectColors>().colors = buttonColors[0];
+
+            GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            UnityEngine.Object.Destroy(handle.GetComponent<Collider>());
+            handle.transform.parent = menuLayout;
+            handle.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            handle.transform.localScale = new Vector3(diameter, 0.02f, radius * 2f);
+            handle.transform.localPosition = new Vector3(0.58f, side, middle);
+            handle.AddComponent<ObjectColors>().colors = buttonColors[1];
+
+            TextMeshPro text = new GameObject { transform = { parent = canvasObj.transform } }.AddComponent<TextMeshPro>();
+            text.font = activeFont;
+            text.alignment = TextAlignmentOptions.Center;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 0;
+            text.AddComponent<UIColors>().colors = textColors[1];
+
+            RectTransform textRect = text.GetComponent<RectTransform>();
+            textRect.sizeDelta = new Vector2(diameter * 0.2f, diameter * 0.18f);
+            if (hideTextOnCamera)
+                textRect.gameObject.layer = 19;
+
+            textRect.localPosition = new Vector3(0.064f, side * menuLayout.localScale.y, middle * menuLayout.localScale.z);
+            textRect.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
+            FollowMenuSettings(text);
+
+            MenuScrollbar scrollbar = track.AddComponent<MenuScrollbar>();
+            scrollbar.handle = handle.transform;
+            scrollbar.label = textRect;
+            scrollbar.text = text;
+            scrollbar.top = middle + height / 2f - radius;
+            scrollbar.bottom = middle - height / 2f + radius;
+            scrollbar.Place(pageNumber);
         }
 
         public static void CreatePageButtonPair(string prevButtonName, string nextButtonName, Vector3 buttonScale, Vector3 prevButtonPos, Vector3 nextButtonPos, Vector3 prevTextPos, Vector3 nextTextPos, ExtGradient color, Vector2? textSize = null)

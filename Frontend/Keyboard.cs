@@ -145,7 +145,8 @@ namespace iiMenu.Frontend
                                     keyboardInput = keyboardInput[..^1];
                                 break;
                             case Key.Escape:
-                                Toggle(CurrentPrompt != null ? "Decline Prompt" : "Search");
+                                if (!Prompts.EndFieldEdit())
+                                    Toggle(CurrentPrompt != null ? "PromptOption" + (CurrentPrompt.Options.Length - 1) : "Search");
                                 break;
                             case Key.Enter:
                                 HandleSearchOrPrompt();
@@ -190,7 +191,8 @@ namespace iiMenu.Frontend
         {
             if (CurrentPrompt != null)
             {
-                if (CurrentPrompt.IsText) Toggle("Accept Prompt");
+                if (Prompts.EndFieldEdit()) return;
+                if (CurrentPrompt.IsText) Toggle("PromptOption0");
                 return;
             }
             if (isSearching)
@@ -213,7 +215,7 @@ namespace iiMenu.Frontend
             }
             else if (CurrentPrompt != null && CurrentPrompt.IsText)
             {
-                Toggle("Accept Prompt");
+                Toggle("PromptOption0");
             }
         }
 
@@ -226,7 +228,8 @@ namespace iiMenu.Frontend
                     return;
 
                 case "Escape":
-                    if (CurrentPrompt != null) Toggle("Decline Prompt");
+                    if (Prompts.EndFieldEdit()) return;
+                    if (CurrentPrompt != null) Toggle("PromptOption" + (CurrentPrompt.Options.Length - 1));
                     else if (isSearching) Toggle("Search");
                     else { Modules.Categories.Settings.DestroyKeyboard(); ReloadMenu(); }
                     return;

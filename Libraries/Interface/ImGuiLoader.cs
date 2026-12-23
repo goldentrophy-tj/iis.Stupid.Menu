@@ -71,7 +71,7 @@ namespace iiMenu.Libraries.Interface
             if (downloading)
                 return;
 
-            Prompt("This mod needs Dear ImGui (ImGui.NET and cimgui, 4.4mb from nuget.org). Would you like to automatically download it?", () =>
+            Prompt("This mod needs Dear ImGui (ImGui.NET and cimgui, 4.4mb from nuget.org). Would you like to automatically download it?", ("Yes", () =>
             {
                 downloading = true;
                 Coroutines.instance.StartCoroutine(Download(success =>
@@ -82,7 +82,7 @@ namespace iiMenu.Libraries.Interface
                     else
                         Cancel();
                 }));
-            }, Cancel);
+            }), ("No", Cancel));
         }
 
         public static void Disable()

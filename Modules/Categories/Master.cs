@@ -923,7 +923,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 Manager.GetIndex("VIM Block Gun").SetEnabled(false);
                 return;
             }
@@ -937,7 +937,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 return;
             }
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => RoomControls.KickAndBlockPlayer(p.ActorNumber));
@@ -947,7 +947,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 Manager.GetIndex("VIM Mute Gun").SetEnabled(false);
                 return;
             }
@@ -983,7 +983,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 return;
             }
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => RoomControls.MutePlayer(p.ActorNumber));

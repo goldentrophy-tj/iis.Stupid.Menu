@@ -56,7 +56,7 @@ namespace iiMenu.Backend
 
         public static void EnableMod(string mod, bool enable)
         {
-            if (mod == "Decline Prompt" || mod == "Accept Prompt")
+            if (mod.StartsWith("PromptOption"))
                 return;
 
             Module button = Manager.GetIndex(mod);
@@ -71,7 +71,7 @@ namespace iiMenu.Backend
 
         public static void ToggleMod(string mod)
         {
-            if (mod == "Decline Prompt" || mod == "Accept Prompt")
+            if (mod.StartsWith("PromptOption"))
                 return;
 
             Manager.Toggle(mod);

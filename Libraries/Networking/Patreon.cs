@@ -356,8 +356,7 @@ namespace iiMenu.Libraries.Networking
             }
 
             Notifications.SendFormat("red", "PATREON", "This mod requires a Patreon login.");
-            Prompt("Log in with Discord to verify your Patreon membership and use Patreon mods.",
-                () => instance.StartCoroutine(LoginRoutine(granted)), null, "Log In", "Cancel");
+            Prompt("Log in with Discord to verify your Patreon membership and use Patreon mods.", ("Log In", () => instance.StartCoroutine(LoginRoutine(granted))), ("Cancel", null));
         }
 
 
@@ -381,7 +380,7 @@ namespace iiMenu.Libraries.Networking
                 yield break;
             }
 
-            Prompt("Log in with Discord to verify your Patreon membership. You will get tracked rooms and important cosmetic rooms in the menu.", () => instance.StartCoroutine(LoginRoutine()), null, "Log In", "Cancel");
+            Prompt("Log in with Discord to verify your Patreon membership. You will get tracked rooms and important cosmetic rooms in the menu.", ("Log In", () => instance.StartCoroutine(LoginRoutine())), ("Cancel", null));
         }
 
         private static IEnumerator LoginRoutine(Action granted = null)
@@ -565,9 +564,7 @@ namespace iiMenu.Libraries.Networking
 
             int minutes = Mathf.Max(0, Mathf.CeilToInt((result.Value<float?>("expires") ?? 0f) / 60000f));
             int players = result.Value<int?>("players") ?? 0;
-            Prompt(
-                $"{result.Value<string>("who") ?? room.Who}\nRoom: {Rooms.DisplayRoomName(code)}{(result.Value<bool?>("private") == true ? " (private)" : "")}\nMode: {result.Value<string>("gameMode") ?? result.Value<string>("mode") ?? "Unknown"}, {players} players",
-                () => Rooms.JoinRoom(code), null, "Join", "Close");
+            Prompt($"{result.Value<string>("who") ?? room.Who}\nRoom: {Rooms.DisplayRoomName(code)}{(result.Value<bool?>("private") == true ? " (private)" : "")}\nMode: {result.Value<string>("gameMode") ?? result.Value<string>("mode") ?? "Unknown"}, {players} players", ("Join", () => Rooms.JoinRoom(code)), ("Close", null));
         }
 
         public static readonly List<string> TrackerResults = new List<string>();
@@ -674,7 +671,7 @@ namespace iiMenu.Libraries.Networking
             if (index < 0 || index >= TrackerResults.Count)
                 return;
 
-            PromptSingle(string.IsNullOrEmpty(TrackerResultsTitle) ? TrackerResults[index] : $"{TrackerResultsTitle}\n\n{TrackerResults[index]}", null, "Done");
+            Prompt(string.IsNullOrEmpty(TrackerResultsTitle) ? TrackerResults[index] : $"{TrackerResultsTitle}\n\n{TrackerResults[index]}", ("Done", null));
         }
 
         public static void TrackerQuery(string action, string q, string displayTitle = null)
@@ -747,28 +744,28 @@ namespace iiMenu.Libraries.Networking
         }
 
         public static void TrackerCosmetic() =>
-            PromptText("What cosmetic code would you like to look up?", () => TrackerQuery("cosmetic", keyboardInput), null, "Search", "Cancel");
+            Prompt("What cosmetic code would you like to look up?", true, ("Search", () => TrackerQuery("cosmetic", keyboardInput)), ("Cancel", null));
 
         public static void TrackerNick() =>
-            PromptText("What nickname would you like to look up?", () => TrackerQuery("nick", keyboardInput), null, "Search", "Cancel");
+            Prompt("What nickname would you like to look up?", true, ("Search", () => TrackerQuery("nick", keyboardInput)), ("Cancel", null));
 
         public static void TrackerId() =>
-            PromptText("What user ID would you like to look up?", () => TrackerQuery("id", keyboardInput), null, "Search", "Cancel");
+            Prompt("What user ID would you like to look up?", true, ("Search", () => TrackerQuery("id", keyboardInput)), ("Cancel", null));
 
         public static void TrackerDb() =>
-            PromptText("What user ID would you like the full profile for?", () => TrackerQuery("db", keyboardInput), null, "Search", "Cancel");
+            Prompt("What user ID would you like the full profile for?", true, ("Search", () => TrackerQuery("db", keyboardInput)), ("Cancel", null));
 
         public static void TrackerRoom() =>
-            PromptText("What room code would you like to look up?", () => TrackerQuery("room", keyboardInput), null, "Search", "Cancel");
+            Prompt("What room code would you like to look up?", true, ("Search", () => TrackerQuery("room", keyboardInput)), ("Cancel", null));
 
         public static void TrackerRooms() =>
             TrackerQuery("rooms", null);
 
         public static void TrackerTrack() =>
-            PromptText("What user ID would you like to track?", () => TrackerQuery("track", keyboardInput), null, "Track", "Cancel");
+            Prompt("What user ID would you like to track?", true, ("Track", () => TrackerQuery("track", keyboardInput)), ("Cancel", null));
 
         public static void TrackerUntrack() =>
-            PromptText("What user ID would you like to untrack?", () => TrackerQuery("untrack", keyboardInput), null, "Untrack", "Cancel");
+            Prompt("What user ID would you like to untrack?", true, ("Untrack", () => TrackerQuery("untrack", keyboardInput)), ("Cancel", null));
 
         public static void TrackerMyTracks() =>
             TrackerQuery("tracks", null);

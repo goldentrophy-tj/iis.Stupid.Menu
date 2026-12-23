@@ -71,8 +71,7 @@ namespace iiMenu.Modules.Categories
             if (!allowDetected)
             {
                 LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/danger.ogg", "Audio/Menu/danger.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
-                Prompt("The mods in this category are detected. <b>Unless you know what you're doing, you will get banned.</b> Are you sure you would like to continue?",
-                    () =>
+                Prompt("The mods in this category are detected. <b>Unless you know what you're doing, you will get banned.</b> Are you sure you would like to continue?", ("Yes", () =>
                     {
                         allowDetected = true; Manager.CurrentCategoryName = "Detected Mods";
 
@@ -83,7 +82,7 @@ namespace iiMenu.Modules.Categories
                             icon = "Images/Achievements/sinister.png"
 
                         });
-                    });
+                    }), ("No", null));
             }
             else Manager.CurrentCategoryName = "Detected Mods";
         }
@@ -742,7 +741,7 @@ namespace iiMenu.Modules.Categories
         }
 
         public static void PromptNameChange() =>
-            Prompt("Would you like to set a name?", () => PromptSingleText("Please enter the name you'd like to use:", () => name = keyboardInput, "Done"));
+            Prompt("Would you like to set a name?", ("Yes", () => Prompt("Please enter the name you'd like to use:", true, ("Done", () => name = keyboardInput))), ("No", null));
 
         public static void ExilePlayer(int actorNumber)
         {

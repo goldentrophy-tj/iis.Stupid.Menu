@@ -328,16 +328,11 @@ namespace iiMenu.Libraries.Networking
 
             downloadAsked = true;
 
-            Prompt(
-                $"External Photon Bots needs to download the bot engine (~2 MB) from the menu server. Download it now?",
-                Accept: () => Coroutines.instance.StartCoroutine(DownloadEngine(onReady)),
-                Decline: () =>
+            Prompt($"External Photon Bots needs to download the bot engine (~2 MB) from the menu server. Download it now?", ("Download", () => Coroutines.instance.StartCoroutine(DownloadEngine(onReady))), ("No", () =>
                 {
                     downloadAsked = false;
                     SetStatus("Engine not downloaded");
-                },
-                AcceptButton: "Download",
-                DeclineButton: "No");
+                }));
         }
 
         private static IEnumerator DownloadEngine(Action onReady)
@@ -732,10 +727,7 @@ string room = Room;
             nodeAvailable = false;
             Logs.LogError($"External Photon Bots: node.js is not usable ({(error != null ? error : "no version output")})");
 
-            PromptSingle(
-                "External Photon Bots needs Node.js to run the bot engine, and it could not be executed on this PC. Open node.org to install it, then restart the game.",
-                () => Files.OpenURL("https://nodejs.org"),
-                "Open node.org");
+            Prompt("External Photon Bots needs Node.js to run the bot engine, and it could not be executed on this PC. Open node.org to install it, then restart the game.", ("Open node.org", () => Files.OpenURL("https://nodejs.org")));
         }
         #endregion
 
@@ -1098,10 +1090,7 @@ string room = Room;
                     if (Time.realtimeSinceStartup < engineStartTime + 5f)
                     {
                         Logs.LogError("External Photon Bots: engine exited immediately (is the .NET 8 runtime installed?)");
-                        PromptSingle(
-                            "External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.",
-                            () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0"),
-                            "Open .NET download");
+                        Prompt("External Photon Bots: the bot engine exited immediately. It needs the .NET 8 Desktop Runtime. Install it from dotnet.microsoft.com, then restart the game.", ("Open .NET download", () => Files.OpenURL("https://dotnet.microsoft.com/download/dotnet/8.0")));
                         SetStatus("Engine failed to start (.NET 8?)");
                     }
                     else

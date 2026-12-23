@@ -1480,7 +1480,7 @@ namespace iiMenu.Modules.Categories
         }
         public static void CustomModSpoofer()
         {
-            Prompt("Would you like to choose from a mod list or type the mod property?", () =>
+            Prompt("Would you like to choose from a mod list or type the mod property?", ("Mod List", () =>
             {
                 List<Module> modList = new List<Module> { new Module { name = "Exit Mod List", method = () => Manager.CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page." } };
                 modList.AddRange(Visual.modDictionary.Select((t, i) => Visual.modDictionary.ElementAt(i))
@@ -1495,9 +1495,9 @@ namespace iiMenu.Modules.Categories
 
                 Manager.modules["Mod List"] = modList.ToArray();
                 Manager.CurrentCategoryName = "Mod List";
-            }, () =>
+            }), ("Type", () =>
             {
-                PromptSingleText("Please enter what you would like to spoof your mods to (seperated by commas).", () =>
+                Prompt("Please enter what you would like to spoof your mods to (seperated by commas).", true, ("Done", () =>
                 {
                     string[] input = keyboardInput.Split(',').Select(s => s.Trim()).ToArray();
                     Hashtable props = new Hashtable();
@@ -1519,8 +1519,8 @@ namespace iiMenu.Modules.Categories
                     }
 
                     PhotonNetwork.LocalPlayer.SetCustomProperties(props);
-                }, "Done");
-            }, "Mod List", "Type");
+                }));
+            }));
         }
 
         public static void MuteDJSets()

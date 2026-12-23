@@ -1334,7 +1334,7 @@ namespace iiMenu.Libraries.Networking
                     {
                         name = $"ShareMacro{friendTarget}",
                         displayName = "Share Macro",
-                        method = () => PromptText("What is the name of the macro you would like to send?", () => { ShareMacro(friendTarget, keyboardInput); }, null, "Done", "Cancel"),
+                        method = () => Prompt("What is the name of the macro you would like to send?", true, ("Done", () => { ShareMacro(friendTarget, keyboardInput); }), ("Cancel", null)),
                         isTogglable = false,
                         toolTip = $"Sends a macro to {friend.currentName}.",
                         legal = true
@@ -1469,7 +1469,7 @@ namespace iiMenu.Libraries.Networking
                         displayName = text,
                         isTogglable = false,
                         method = () =>
-                            Prompt($"<{link}>", null, () => GUIUtility.systemCopyBuffer = link, "Done", "Copy"),
+                            Prompt($"<{link}>", ("Done", null), ("Copy", () => GUIUtility.systemCopyBuffer = link)),
                         legal = true
                     }
                     : new Module { name = $"FriendMessage{i}", displayName = text, label = true, legal = true });
@@ -1479,7 +1479,7 @@ namespace iiMenu.Libraries.Networking
             {
                 name = $"Message{friendTarget}",
                 displayName = "Message",
-                method = () => PromptText("What would you like to send?", () => { SendFriendMessage(friendTarget, keyboardInput); UpdateFriendMessage(friendTarget, $"        {Strings.Bracket($"#{ColorToHex(References.LocalRig.playerColor)}", PhotonNetwork.NickName.ToUpper())} {keyboardInput}"); ShowChatMessages(friendTarget); ReloadMenu(); }, null, "Done", "Cancel"),
+                method = () => Prompt("What would you like to send?", true, ("Done", () => { SendFriendMessage(friendTarget, keyboardInput); UpdateFriendMessage(friendTarget, $"        {Strings.Bracket($"#{ColorToHex(References.LocalRig.playerColor)}", PhotonNetwork.NickName.ToUpper())} {keyboardInput}"); ShowChatMessages(friendTarget); ReloadMenu(); }), ("Cancel", null)),
                 isTogglable = false,
                 toolTip = $"Sends a message to {friend.currentName}.",
                 legal = true
@@ -1671,7 +1671,7 @@ namespace iiMenu.Libraries.Networking
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has invited you to join them.", 5000);
 
-                            Prompt($"{friendName} has invited you to the room {to}, would you like to join them?", () => Rooms.JoinRoom(to));
+                            Prompt($"{friendName} has invited you to the room {to}, would you like to join them?", ("Yes", () => Rooms.JoinRoom(to)), ("No", null));
                             break;
                         }
                     case "reqinvite":
@@ -1687,7 +1687,7 @@ namespace iiMenu.Libraries.Networking
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has requested an invite from you.", 5000);
 
-                            Prompt($"{friendName} has requested an invite from you, would you like to invite them?", () => InviteFriend(from));
+                            Prompt($"{friendName} has requested an invite from you, would you like to invite them?", ("Yes", () => InviteFriend(from)), ("No", null));
                             break;
                         }
                     case "preferences":
@@ -1701,7 +1701,7 @@ namespace iiMenu.Libraries.Networking
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their preferences with you.", 5000);
 
                             string preferences = (string)obj["data"];
-                            Prompt($"{friendName} has shared their preferences with you, would you like to use them?", () => { Preferences.ImportFromText(preferences); });
+                            Prompt($"{friendName} has shared their preferences with you, would you like to use them?", ("Yes", () => { Preferences.ImportFromText(preferences); }), ("No", null));
                             break;
                         }
                     case "patreonroom":
@@ -1735,13 +1735,13 @@ namespace iiMenu.Libraries.Networking
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their theme with you.", 5000);
 
-                            Prompt($"{friendName} has shared their theme with you, would you like to use it?", () =>
+                            Prompt($"{friendName} has shared their theme with you, would you like to use it?", ("Yes", () =>
                             {
                                 Module customMenuTheme = Manager.GetIndex("Custom Menu Theme");
                                 if (!customMenuTheme.enabled)
                                     Manager.Toggle(customMenuTheme);
                                 Settings.ImportCustomTheme(theme);
-                            });
+                            }), ("No", null));
                             break;
                         }
                     case "macro":
@@ -1754,7 +1754,7 @@ namespace iiMenu.Libraries.Networking
 
                             Movement.Macro macro = Movement.Macro.LoadJSON((string)obj["data"]);
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their macro " + macro.name + " with you.", 5000);
-                            Prompt($"{friendName} has shared their macro " + macro.name + " with you, would you like to use it?", () => { Movement.macros[Movement.FormatMacroName(macro.name)] = macro; });
+                            Prompt($"{friendName} has shared their macro " + macro.name + " with you, would you like to use it?", ("Yes", () => { Movement.macros[Movement.FormatMacroName(macro.name)] = macro; }), ("No", null));
                             break;
                         }
                     case "notification":

@@ -2690,7 +2690,7 @@ namespace iiMenu.Modules.Categories
         public static readonly string[] AnimationTypeNames = { "Linear", "Cubic", "Elastic", "Bounce", "Back", "Swirl", "Sine", "Expo" };
 
         // Titles for Change Page Type so the grip and trigger types are not a surprise.
-        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides", "Bottom Bar", "Bottom Right", "Top Flanks", "Bottom Rows", "Bottom Pair" };
+        public static readonly string[] PageTypeNames = { "Sides", "List", "Grips", "Triggers", "Corners", "Stacked", "Tall Sides", "Bottom Bar", "Bottom Right", "Top Flanks", "Bottom Rows", "Bottom Pair", "Scrollbar" };
 
         public static readonly string[] OutlineColorNames = new[] { "Default", "Enabled" }.Concat(InputColorNames).ToArray();
         public static readonly string[] OutlineTextColorNames = new[] { "Default" }.Concat(InputColorNames).ToArray();
@@ -3856,7 +3856,7 @@ namespace iiMenu.Modules.Categories
                 mainTexture = spectateRenderTexture
             };
 
-            PromptSingle("<https://.mat>", CleanupSpectateCamera, "Done");
+            Prompt("<https://.mat>", ("Done", CleanupSpectateCamera));
         }
 
         private static void CleanupSpectateCamera()
@@ -4786,117 +4786,34 @@ exit 0";
             Manager.CurrentCategoryName = "Temporary Category";
         }
 
-        private static void CMTGradientPoint(Func<ExtGradient> getGradient, Action backMethod, string label, string tooltipTarget, int index)
-        {
-            List<Module> buttons = new List<Module> {
-                new Module { name = "Exit Color", method = () => CMTGradientMenu(getGradient, backMethod, label, tooltipTarget), isTogglable = false, toolTip = "Returns you back to the gradient menu." },
-            };
-            buttons.AddRange(CreateColorModules(
+        private static void CMTGradientPoint(Func<ExtGradient> getGradient, Action backMethod, string label, string tooltipTarget, int index) =>
+            PickThemeColor(
                 () => getGradient().GetColor(index),
                 c => getGradient().SetColorAt(index, c),
-                $"color point {index + 1} of {tooltipTarget}"));
+                $"Color point {index + 1} of {tooltipTarget}");
 
-            Manager.modules["Temporary Category"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
-        }
-
-        private static List<Module> CreateColorModules(Func<Color> getColor, Action<Color> setColor, string tooltipTarget)
+        private static void PickThemeColor(Func<Color> getColor, Action<Color> setColor, string title)
         {
-            Module previewButton = new Module
+            if (!Manager.GetIndex("Custom Menu Theme").enabled)
             {
-                name = "PreviewLabel",
-                displayName = "<color=#" + ColorToHex(getColor()) + ">Preview</color>",
-                label = true
-            };
-
-            void RefreshPreview()
-            {
-                previewButton.displayName = "<color=#" + ColorToHex(getColor()) + ">Preview</color>";
+                Notifications.Send("<color=grey>[</color><color=red>ERROR</color><color=grey>]</color> Turn on Custom Menu Theme first.");
+                return;
             }
 
-            void ApplyChannel(int channel, int v)
-            {
-                if (!Manager.GetIndex("Custom Menu Theme").enabled)
-                    return;
-
-                Color c = getColor();
-                Color updated = channel switch
-                {
-                    0 => new Color(v / 10f, c.g, c.b),
-                    1 => new Color(c.r, v / 10f, c.b),
-                    _ => new Color(c.r, c.g, v / 10f),
-                };
-                setColor(updated);
-                WriteCustomTheme();
-            }
-
-            Module redButton = ButtonHelper.CreateNumeric(
-                "Red", 0, 10,
-                (int)Math.Round(getColor().r * 10f),
-                v => ApplyChannel(0, v),
-                v => v.ToString(),
-                $"Change the red of {tooltipTarget}.",
-                onCycle: _ => RefreshPreview());
-
-            Module greenButton = ButtonHelper.CreateNumeric(
-                "Green", 0, 10,
-                (int)Math.Round(getColor().g * 10f),
-                v => ApplyChannel(1, v),
-                v => v.ToString(),
-                $"Change the green of {tooltipTarget}.",
-                onCycle: _ => RefreshPreview());
-
-            Module blueButton = ButtonHelper.CreateNumeric(
-                "Blue", 0, 10,
-                (int)Math.Round(getColor().b * 10f),
-                v => ApplyChannel(2, v),
-                v => v.ToString(),
-                $"Change the blue of {tooltipTarget}.",
-                onCycle: _ => RefreshPreview());
-
-            return new List<Module> { redButton, greenButton, blueButton, previewButton };
-        }
-        public static void CMTTextTitle()
-        {
-            List<Module> buttons = new List<Module> {
-                new Module { name = "Exit Title", method = CMTText, isTogglable = false, toolTip = "Returns you back to the text menu." },
-            };
-            buttons.AddRange(CreateColorModules(
-                () => textColors[0].GetColor(0),
-                c => textColors[0].SetColors(c),
-                "the title color"));
-
-            Manager.modules["Temporary Category"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
+            Color original = getColor();
+            Frontend.Prompts.Prompt(title, original, setColor,
+                ("Done", WriteCustomTheme),
+                ("Cancel", () => { setColor(original); WriteCustomTheme(); }));
         }
 
-        public static void CMTTextEnabled()
-        {
-            List<Module> buttons = new List<Module> {
-                new Module { name = "Exit Second Color", method = () => CMTText(), isTogglable = false, toolTip = "Returns you back to the text menu." },
-            };
-            buttons.AddRange(CreateColorModules(
-                () => textColors[2].GetColor(0),
-                c => textColors[2].SetColors(c),
-                "the enabled text color"));
+        public static void CMTTextTitle() =>
+            PickThemeColor(() => textColors[0].GetColor(0), c => textColors[0].SetColors(c), "Title color");
 
-            Manager.modules["Temporary Category"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
-        }
+        public static void CMTTextEnabled() =>
+            PickThemeColor(() => textColors[2].GetColor(0), c => textColors[2].SetColors(c), "Enabled text color");
 
-        public static void CMTTextDisabled()
-        {
-            List<Module> buttons = new List<Module> {
-                new Module { name = "Exit Second Color", method = () => CMTText(), isTogglable = false, toolTip = "Returns you back to the text menu." },
-            };
-            buttons.AddRange(CreateColorModules(
-                () => textColors[1].GetColor(0),
-                c => textColors[1].SetColors(c),
-                "the disabled text color"));
-
-            Manager.modules["Temporary Category"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
-        }
+        public static void CMTTextDisabled() =>
+            PickThemeColor(() => textColors[1].GetColor(0), c => textColors[1].SetColors(c), "Disabled text color");
 
         public static void CMTButton()
         {
@@ -5250,15 +5167,15 @@ exit 0";
 
             if (Time.time > timeMenuStarted + 10f)
             {
-                Prompt("Would you like to set a custom menu name right now?", () =>
+                Prompt("Would you like to set a custom menu name right now?", ("Yes", () =>
                 {
-                    PromptSingleText("What would you like to set the menu name to?", () =>
+                    Prompt("What would you like to set the menu name to?", true, ("Ok", () =>
                     {
                         File.WriteAllText($"{PluginInfo.BaseDirectory}/iiMenu_CustomMenuName.txt", keyboardInput);
                         Apply();
-                        PromptSingle("You can always change this again by re-enabling the mod or changing it in the ii's Stupid Menu² folder! (located in the Gorilla Tag installation folder)");
-                    });
-                }, Apply);
+                        Prompt("You can always change this again by re-enabling the mod or changing it in the ii's Stupid Menu² folder! (located in the Gorilla Tag installation folder)", ("Ok", null));
+                    }));
+                }), ("No", Apply));
             }
 
             static void Apply()
@@ -5499,21 +5416,21 @@ exit 0";
 
             if (Application.platform != RuntimePlatform.WindowsPlayer)
             {
-                PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
+                Prompt("You must be on Windows 10 or greater for this mod to run.", ("Ok", () => mod.SetEnabled(false)));
                 yield break;
             }
 
             if (Environment.OSVersion.Version.Major < 10)
             {
-                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
+                Prompt("Your version of Windows is too old for this mod to run.", ("Ok", () => mod.SetEnabled(false)));
                 yield break;
             }
 
             Module vc = Manager.GetIndex("Voice Commands");
             if (vc.enabled)
-                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", () => Toggle(vc.name, true), () => mod.SetEnabled(false));
+                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", ("Yes", () => Toggle(vc.name, true)), ("No", () => mod.SetEnabled(false)));
             else if (PhraseRecognitionSystem.Status != SpeechSystemStatus.Stopped)
-                PromptSingle("You can not use AI Assistant while you have another voice-related mod on.", () => mod.SetEnabled(false), "Ok");
+                Prompt("You can not use AI Assistant while you have another voice-related mod on.", ("Ok", () => mod.SetEnabled(false)));
 
             string[] kw = LoadKeywords();
 
@@ -5671,7 +5588,7 @@ exit 0";
                     DictationOff();
 
                     Notifications.SendFormat("red", "ERROR", $"Online Speech Recognition is not enabled on this device. Either open the menu to enable it, or check your internet connection.", 3000);
-                    Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?", () => { Files.Start("ms-settings:privacy-speech"); PromptSingle("Once you enable Online Speech Recognition, turn this mod back on!", () => mod.SetEnabled(false), "Ok"); }, () => PromptSingle("You will not be able to use this mod until you enable Online Speech Recognition.", () => mod.SetEnabled(false), "Ok"));
+                    Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?", ("Yes", () => { Files.Start("ms-settings:privacy-speech"); Prompt("Once you enable Online Speech Recognition, turn this mod back on!", ("Ok", () => mod.SetEnabled(false))); }), ("No", () => Prompt("You will not be able to use this mod until you enable Online Speech Recognition.", ("Ok", () => mod.SetEnabled(false)))));
                 }
             };
 
@@ -6099,37 +6016,48 @@ exit 0";
                 title.GetComponent<TextMeshProUGUI>().SafeSetText(CurrentPrompt.Message);
 
                 GameObject accept = canvasTransform.Find("Main/PromptTab/Accept").gameObject;
-                accept.transform.Find("Text").GetComponent<TextMeshProUGUI>().SafeSetText(CurrentPrompt.AcceptText);
-                accept.transform.Find("Text").GetComponent<TextMeshProUGUI>().Chams();
-                accept.GetOrAddComponent<UIColors>().colors = buttonColors[0];
-                accept.GetComponent<Button>().onClick.AddListener(() =>
-                {
-                    Toggle("Accept Prompt");
-                    Sounds.Play(Sounds.DefaultSounds["Button"]);
-                    ReloadMenu();
-                });
+                GameObject decline = canvasTransform.Find("Main/PromptTab/Decline").gameObject;
 
-                if (CurrentPrompt.DeclineText != null)
+                int count = CurrentPrompt.Options.Length;
+                RectTransform first = accept.GetComponent<RectTransform>();
+                Vector3 start = first.localPosition;
+                float span = decline.GetComponent<RectTransform>().localPosition.x - start.x;
+
+                for (int i = 0; i < count; i++)
                 {
-                    GameObject decline = canvasTransform.Find("Main/PromptTab/Decline").gameObject;
-                    decline.transform.Find("Text").GetComponent<TextMeshProUGUI>().SafeSetText(CurrentPrompt.DeclineText);
-                    decline.GetOrAddComponent<UIColors>().colors = buttonColors[0];
-                    decline.GetComponent<Button>().onClick.AddListener(() =>
+                    int index = i;
+                    GameObject option = i == 0 ? accept : i == 1 ? decline : Object.Instantiate(accept, accept.transform.parent);
+
+                    TextMeshProUGUI label = option.transform.Find("Text").GetComponent<TextMeshProUGUI>();
+                    label.SafeSetText(CurrentPrompt.Options[i].Text);
+                    label.Chams();
+                    option.GetOrAddComponent<UIColors>().colors = buttonColors[0];
+
+                    Button component = option.GetComponent<Button>();
+                    component.onClick.RemoveAllListeners();
+                    component.onClick.AddListener(() =>
                     {
-                        Toggle("Decline Prompt");
+                        Toggle("PromptOption" + index);
                         Sounds.Play(Sounds.DefaultSounds["Button"]);
                         ReloadMenu();
                     });
+
+                    if (count > 2)
+                    {
+                        RectTransform rect = option.GetComponent<RectTransform>();
+                        rect.localPosition = new Vector3(start.x + span * i / (count - 1), start.y, start.z);
+                        rect.localScale = new Vector3(first.localScale.y * 2f / count, first.localScale.y, first.localScale.z);
+                    }
                 }
-                else
+
+                if (count == 1)
                 {
-                    canvasTransform.Find("Main/PromptTab/Decline").gameObject.SetActive(false);
+                    decline.SetActive(false);
 
-                    RectTransform rectTransform = accept.GetComponent<RectTransform>();
-                    rectTransform.localPosition = new Vector3(title.GetComponent<RectTransform>().localPosition.x, rectTransform.localPosition.y, rectTransform.localPosition.z);
-                    rectTransform.localScale = new Vector3(rectTransform.localScale.y * 2.05f, rectTransform.localScale.y, rectTransform.localScale.z);
+                    first.localPosition = new Vector3(title.GetComponent<RectTransform>().localPosition.x, start.y, start.z);
+                    first.localScale = new Vector3(first.localScale.y * 2.05f, first.localScale.y, first.localScale.z);
 
-                    accept.transform.Find("Text").GetComponent<RectTransform>().localScale = new Vector3(rectTransform.localScale.y / 2.05f, rectTransform.localScale.y, rectTransform.localScale.z);
+                    accept.transform.Find("Text").GetComponent<RectTransform>().localScale = new Vector3(first.localScale.y / 2.05f, first.localScale.y, first.localScale.z);
                 }
             }
             else if (Manager.CurrentCategoryName == "Main")

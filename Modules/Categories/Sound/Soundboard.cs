@@ -313,11 +313,11 @@ namespace iiMenu.Modules.Categories.Sound
                 {
                     name = "Search Sound Library",
                     displayName = string.IsNullOrEmpty(Audio.librarySearchQuery) ? "Search" : $"Search: {Audio.librarySearchQuery}",
-                    method = () => PromptSingleText("Search for a sound on MyInstants.", () =>
+                    method = () => Prompt("Search for a sound on MyInstants.", true, ("Ok", () =>
                     {
                         Audio.librarySearchQuery = keyboardInput;
                         LoadMyInstants();
-                    }),
+                    })),
                     isTogglable = false,
                     toolTip = "Searches MyInstants for a sound to download."
                 }
@@ -610,7 +610,7 @@ namespace iiMenu.Modules.Categories.Sound
                 return;
             }
 
-            PromptSingleText("Type a link to a video or sound. Leave it empty to use the link in your clipboard.", () =>
+            Prompt("Type a link to a video or sound. Leave it empty to use the link in your clipboard.", true, ("Download", () =>
             {
                 string link = string.IsNullOrWhiteSpace(keyboardInput) ? GUIUtility.systemCopyBuffer : keyboardInput;
                 if (!Uri.TryCreate(link?.Trim(), UriKind.Absolute, out Uri uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -620,7 +620,7 @@ namespace iiMenu.Modules.Categories.Sound
                 }
 
                 Coroutines.instance.StartCoroutine(DownloadFromLink(uri.AbsoluteUri));
-            }, "Download");
+            }));
         }
 
         private static IEnumerator FetchText(string url, Action<string> done)

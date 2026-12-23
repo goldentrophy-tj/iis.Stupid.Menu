@@ -2401,7 +2401,7 @@ namespace iiMenu.Modules.Categories
             if (!acknowledgedFreeze)
             {
                 acknowledgedFreeze = true;
-                PromptSingle("Using mods that rely on freezing the server could not work unless a player leaves or joins. Just so you know.");
+                Prompt("Using mods that rely on freezing the server could not work unless a player leaves or joins. Just so you know.", ("Ok", null));
             }
 
             options ??= new RaiseEventOptions
@@ -2920,7 +2920,7 @@ namespace iiMenu.Modules.Categories
 
         public static void PromptWiretapRoom()
         {
-            PromptText("What room would you like to wiretap? This joins only its voice room, not the game room.", () => StartWiretap(keyboardInput.ToUpper()), () => Manager.Toggle("Wiretap Room"), "Done", "Cancel");
+            Prompt("What room would you like to wiretap? This joins only its voice room, not the game room.", true, ("Done", () => StartWiretap(keyboardInput.ToUpper())), ("Cancel", () => Manager.Toggle("Wiretap Room")));
         }
 
         public static void StartWiretap(string roomCode)
@@ -3748,7 +3748,7 @@ namespace iiMenu.Modules.Categories
             if (Time.time < timeMenuStarted + 5f)
                 return;
 
-            PromptText("What would you like the room code to be?", () => Overpowered.specificRoom = keyboardInput.ToUpper(), () => Manager.Toggle("Kick to Specific Room"), "Done", "Cancel");
+            Prompt("What would you like the room code to be?", true, ("Done", () => Overpowered.specificRoom = keyboardInput.ToUpper()), ("Cancel", () => Manager.Toggle("Kick to Specific Room")));
         }
         public static void VoiceHijackGun()
         {
@@ -4908,7 +4908,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 Manager.GetIndex("VIM Kick Gun").SetEnabled(false);
                 return;
             }
@@ -4923,7 +4923,7 @@ namespace iiMenu.Modules.Categories
         {
             if (!References.LocalRig.IsVIMSubscriber())
             {
-                PromptSingle("You are not a VIM subscriber, so this mod will not function.");
+                Prompt("You are not a VIM subscriber, so this mod will not function.", ("Ok", null));
                 return;
             }
             ManagerRegistry.NetworkSystem.PlayerListOthers.ForEach(p => RoomControls.KickPlayer(p.ActorNumber));

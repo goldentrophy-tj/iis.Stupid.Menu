@@ -249,7 +249,7 @@ namespace iiMenu.Modules.Categories
             }
         }
         public static void GetTargetRoom() =>
-            PromptText("What room would you like the users to join?", () => targetRoom = keyboardInput, null, "Done", "Cancel");
+            Prompt("What room would you like the users to join?", true, ("Done", () => targetRoom = keyboardInput), ("Cancel", null));
 
         // Snapshot of the original category layout, taken before disorganizing so it can be restored.
         private static Dictionary<string, Module[]> disorganizeBackup;

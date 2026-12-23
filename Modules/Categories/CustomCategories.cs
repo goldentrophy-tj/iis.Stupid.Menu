@@ -151,7 +151,7 @@ namespace iiMenu.Modules.Categories
             List<Module> buttons = new List<Module>
             {
                 new Module { name = "Exit Custom Categories", method = Settings.CategorySettings, isTogglable = false, toolTip = "Returns you back to the category settings.", legal = true },
-                new Module { name = "Create Custom Category", method = () => PromptText("What should the category be called?", () => Create(keyboardInput), null, "Done", "Cancel"), isTogglable = false, toolTip = "Creates a category you can put any mods inside.", legal = true }
+                new Module { name = "Create Custom Category", method = () => Prompt("What should the category be called?", true, ("Done", () => Create(keyboardInput)), ("Cancel", null)), isTogglable = false, toolTip = "Creates a category you can put any mods inside.", legal = true }
             };
 
             foreach (string key in categories.Keys.OrderBy(key => key, System.StringComparer.OrdinalIgnoreCase))
@@ -170,7 +170,7 @@ namespace iiMenu.Modules.Categories
                 {
                     name = RemovePrefix + category.Hash(),
                     displayName = "Delete " + category,
-                    method = () => Prompt("Delete the custom category " + category + "?", () => Delete(category), null, "Delete", "Cancel"),
+                    method = () => Prompt("Delete the custom category " + category + "?", ("Delete", () => Delete(category)), ("Cancel", null)),
                     isTogglable = false,
                     toolTip = "Deletes this custom category. The mods inside are not changed.",
                     legal = true

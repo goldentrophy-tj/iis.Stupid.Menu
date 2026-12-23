@@ -80,7 +80,7 @@ namespace iiMenu.Libraries.Core
                         {
                             name = $"Achievement{i}",
                             displayName = achievement.name,
-                            method = () => PromptSingle($"{achievement.description}<{PluginInfo.ServerResourcePath}/{achievement.icon}>", null, "Done"),
+                            method = () => Prompt($"{achievement.description}<{PluginInfo.ServerResourcePath}/{achievement.icon}>", ("Done", null)),
                             isTogglable = false,
                             toolTip = achievement.description,
                             legal = true

@@ -164,7 +164,7 @@ namespace iiMenu.Frontend
                         string acceptText = results.Count > 3 ? results[3] : args.Length > 2 ? args[2] : "Accept";
                         string declineText = results.Count > 5 ? results[5] : args.Length > 3 ? args[3] : "Decline";
 
-                        Prompt(promptText, () => DebugPrint("Prompt accepted"), () => DebugPrint("Prompt declined"), acceptText, declineText);
+                        Prompt(promptText, (acceptText, () => DebugPrint("Prompt accepted")), (declineText, () => DebugPrint("Prompt declined")));
                         DebugPrint($"Prompted user {promptText} {acceptText} {declineText}");
 
                         break;

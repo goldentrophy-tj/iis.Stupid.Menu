@@ -495,7 +495,7 @@ namespace iiMenu.Modules.Categories.Sound
                 Directory.CreateDirectory(path);
             Coroutines.instance.StartCoroutine(TranscribeText(text, (audio) =>
             {
-                PromptSingleText("The narration has been saved in your Soundboard!");
+                Prompt("The narration has been saved in your Soundboard!", true, ("Ok", null));
             }, text, path));
         }
         public static void MaskVoice()
@@ -508,13 +508,13 @@ namespace iiMenu.Modules.Categories.Sound
 
             if (Application.platform != RuntimePlatform.WindowsPlayer)
             {
-                PromptSingle("You must be on Windows 10 or greater for this mod to run.", () => mod.SetEnabled(false));
+                Prompt("You must be on Windows 10 or greater for this mod to run.", ("Ok", () => mod.SetEnabled(false)));
                 yield break;
             }
 
             if (Environment.OSVersion.Version.Major < 10)
             {
-                PromptSingle("Your version of Windows is too old for this mod to run.", () => mod.SetEnabled(false));
+                Prompt("Your version of Windows is too old for this mod to run.", ("Ok", () => mod.SetEnabled(false)));
                 yield break;
             }
 
@@ -525,12 +525,12 @@ namespace iiMenu.Modules.Categories.Sound
             Module ai = Manager.GetIndex("AI Assistant");
             if (vc.enabled)
             {
-                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", () => Manager.Toggle(vc.name, true), () => mod.SetEnabled(false));
+                Prompt("You currently have Voice Commands enabled. These mods may overlap eachother. Would you like to disable it?", ("Yes", () => Manager.Toggle(vc.name, true)), ("No", () => mod.SetEnabled(false)));
                 yield break;
             }
             if (ai.enabled)
             {
-                PromptSingle("You can not use Mask Voice while you have another voice-related mod on.", () => mod.SetEnabled(false), "Ok");
+                Prompt("You can not use Mask Voice while you have another voice-related mod on.", ("Ok", () => mod.SetEnabled(false)));
                 yield break;
             }
 
@@ -605,7 +605,7 @@ namespace iiMenu.Modules.Categories.Sound
                 {
                     DisableMaskVoice();
                     Notifications.SendFormat("red", "ERROR", $"Online Speech Recognition is not enabled on this device. Either open the menu to enable it, or check your internet connection.", 3000);
-                    Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?", () => { Files.Start("ms-settings:privacy-speech"); PromptSingle("Once you enable Online Speech Recognition, turn this mod back on!", () => mod.SetEnabled(false)); }, () => PromptSingle("You will not be able to use this mod until you enable Online Speech Recognition.", () => mod.SetEnabled(false)));
+                    Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?", ("Yes", () => { Files.Start("ms-settings:privacy-speech"); Prompt("Once you enable Online Speech Recognition, turn this mod back on!", ("Ok", () => mod.SetEnabled(false))); }), ("No", () => Prompt("You will not be able to use this mod until you enable Online Speech Recognition.", ("Ok", () => mod.SetEnabled(false)))));
                 }
             };
             recognizer.DictationHypothesis += (text) =>

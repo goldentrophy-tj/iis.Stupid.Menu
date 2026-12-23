@@ -84,12 +84,7 @@ namespace iiMenu.Libraries.Core
 
             asked.Add(packageId + version);
 
-            Prompt(
-                $"External Photon Bots needs the {packageId} library to run. Download it now (~1-2 MB)?",
-                Accept: () => Coroutines.instance.StartCoroutine(Download(packageId, version, mainDll, packageDir, dllPath, onReady)),
-                Decline: () => { asked.Remove(packageId + version); },
-                AcceptButton: "Download",
-                DeclineButton: "No");
+            Prompt($"External Photon Bots needs the {packageId} library to run. Download it now (~1-2 MB)?", ("Download", () => Coroutines.instance.StartCoroutine(Download(packageId, version, mainDll, packageDir, dllPath, onReady))), ("No", () => { asked.Remove(packageId + version); }));
         }
 
         private static IEnumerator Download(string packageId, string version, string mainDll, string packageDir, string dllPath, Action<Assembly> onReady)

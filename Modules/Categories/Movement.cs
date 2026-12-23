@@ -2960,9 +2960,9 @@ namespace iiMenu.Modules.Categories
         public static void FinalizeRecording()
         {
             List<PlayerPosition> savedRecordingData = recordingData;
-            Prompt("Would you like to save your macro?", () =>
+            Prompt("Would you like to save your macro?", ("Yes", () =>
             {
-                PromptText("Please name your macro:", () =>
+                Prompt("Please name your macro:", true, ("Done", () =>
                 {
                     string name = keyboardInput;
                     if (name.IsNullOrEmpty())
@@ -2980,8 +2980,8 @@ namespace iiMenu.Modules.Categories
 
                     File.WriteAllText(filePath, macro.DumpJSON());
                     LoadMacros();
-                }, null, "Done", "Cancel");
-            });
+                }), ("Cancel", null));
+            }), ("No", null));
         }
         public static IEnumerator PlayMacro(Macro macro, int startFromPosition = 0)
         {

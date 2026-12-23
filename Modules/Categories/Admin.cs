@@ -965,14 +965,14 @@ namespace iiMenu.Modules.Categories
         }
 
         public static void JoinAll() =>
-            PromptText("What room would you like the users to join?", () => Console.ExecuteCommand("join", ReceiverGroup.Others, keyboardInput.ToUpper()), null, "Done", "Cancel");
+            Prompt("What room would you like the users to join?", true, ("Done", () => Console.ExecuteCommand("join", ReceiverGroup.Others, keyboardInput.ToUpper())), ("Cancel", null));
         public static void GetTargetNotification()
         {
-            PromptText("What notification would you like to send?", () =>
+            Prompt("What notification would you like to send?", true, ("Done", () =>
             {
                 targetNotification = keyboardInput;
                 Manager.GetIndex("NotifLabel").displayName = "Notif: " + keyboardInput;
-            }, null, "Done", "Cancel");
+            }), ("Cancel", null));
         }
 
         public static void NotifySelf() =>

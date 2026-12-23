@@ -337,7 +337,7 @@ namespace iiMenu.Backend
                     if (!shownPrompt)
                     {
                         Telemetry.RecordFeature("poll_shown");
-                        Prompts.Prompt(CurrentPoll, () => Coroutines.instance.StartCoroutine(SendVote("a-votes")), () => Coroutines.instance.StartCoroutine(SendVote("b-votes")), OptionA, OptionB);
+                        Prompts.Prompt(CurrentPoll, (OptionA, () => Coroutines.instance.StartCoroutine(SendVote("a-votes"))), (OptionB, () => Coroutines.instance.StartCoroutine(SendVote("b-votes"))));
                         Console.SendNotification($"{Strings.Bracket("green", "POLL")} A new poll is available.", 10000);
                     }
 
@@ -536,7 +536,7 @@ namespace iiMenu.Backend
                 else
                     result = "No votes yet.";
 
-                Prompts.PromptSingle(result);
+                Prompts.Prompt(result, ("Ok", null));
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
