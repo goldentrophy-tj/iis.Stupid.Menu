@@ -657,6 +657,9 @@ exit";
             mediaText = null;
         }
 
+        private static Transform cameraHolder;
+        private static Transform cameraParent;
+
         public static void EnableFPC()
         {
             if (TPC != null)
@@ -683,6 +686,16 @@ exit";
                     TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, cameraFOV, 0.1f);
                 }
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
+
+                if (cameraHolder == null)
+                    cameraHolder = new GameObject("iiMenu_CameraHolder").transform;
+
+                if (TPC.transform.parent != cameraHolder)
+                {
+                    cameraParent = TPC.transform.parent;
+                    TPC.transform.SetParent(cameraHolder, true);
+                }
+
                 TPC.gameObject.transform.position = zooming ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
                 Quaternion rotation = Quaternion.Lerp(TPC.transform.rotation, References.HeadCollider.transform.rotation, CameraSmoothingSteps[cameraSmoothing]);
                 if (removeCameraRoll)
@@ -698,6 +711,9 @@ exit";
             {
                 TPC.GetComponent<Camera>().fieldOfView = 60f;
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = wasenabled;
+
+                if (cameraHolder != null && TPC.transform.parent == cameraHolder)
+                    TPC.transform.SetParent(cameraParent, true);
             }
         }
 #pragma warning restore CS0618 // Type or member is obsolete
