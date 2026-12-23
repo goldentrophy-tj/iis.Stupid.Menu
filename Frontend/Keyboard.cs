@@ -203,7 +203,7 @@ namespace iiMenu.Frontend
                     Module button = buttons[0];
 
                     if (button.incremental)
-                        ToggleIncremental(button.name, UnityInput.GetKey(Key.LeftShift));
+                        ToggleIncremental(button.name, !(UnityInput.GetKey(Key.LeftShift) || UnityInput.GetKey(Key.RightShift)));
                     else
                         Toggle(buttons[0].name, true);
 

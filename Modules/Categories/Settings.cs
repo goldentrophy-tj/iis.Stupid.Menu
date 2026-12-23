@@ -6484,7 +6484,7 @@ exit 0";
 
             bool trigger = (leftHand ? Controllers.leftTrigger : Controllers.rightTrigger) > 0.5f;
             if (trigger && !menuPointerTriggerHeld && hovered != null)
-                hovered.Press(true);
+                hovered.Press(true, leftHand);
 
             menuPointerTriggerHeld = trigger;
             iiMenu.Frontend.Classes.MenuSlider.PointerRay = ray;

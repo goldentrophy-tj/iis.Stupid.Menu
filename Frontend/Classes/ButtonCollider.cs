@@ -51,15 +51,15 @@ namespace iiMenu.Frontend.Classes
             if (!(Time.time > buttonCooldown) ||
                 (collider != buttonCollider && collider != lKeyCollider && collider != rKeyCollider) || joystickMenu ||
                 menu == null) return;
-            Press();
+            Press(false, collider.transform.parent == iiMenu.Core.References.LeftHand);
         }
 
-        public void Press(bool fromRay = false)
+        public void Press(bool fromRay = false, bool? leftHand = null)
         {
             if (menu == null || Time.time <= buttonCooldown) return;
             buttonCooldown = Time.time + Mathf.Max(buttonPressDelay, Time.smoothDeltaTime * 1.5f);
             if (relatedText != "Global Return")
-                Sounds.Play(Sounds.DefaultSounds["Button"], buttonText: relatedText);
+                Sounds.Play(Sounds.DefaultSounds["Button"], buttonText: relatedText, overlapHand: leftHand.HasValue, leftOverlap: leftHand ?? false);
 
             if (annoyingMode)
             {
