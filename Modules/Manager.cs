@@ -474,6 +474,13 @@ namespace iiMenu.Modules
                 new Module { name = "Custom System Prompt", enableMethod =() => LanguageModel.customPrompt = true, disableMethod =() => LanguageModel.customPrompt = false, toolTip = "Never resets the system prompt, allowing you to edit the file.", legal = true},
                 new Module { name = "Reset Voice Commands Keywords", method = Modules.Categories.Settings.ResetVoiceCommandsKeywords, isTogglable = false, toolTip = "Resets the keywords for all the voice command related mods.", legal = true},
                 new Module { name = "Reset System Prompt", method = Modules.Categories.Settings.ResetSystemPrompt, isTogglable = false, toolTip = "Resets the system prompt for the AI Assistant.", legal = true},
+                new Module { name = "Set Up AI Provider", method = Libraries.Language.AIProvider.Setup, isTogglable = false, toolTip = "Connects your own AI provider and API key to the AI Assistant.", legal = true},
+                new Module { name = "Remove AI Provider", method = Libraries.Language.AIProvider.Remove, isTogglable = false, toolTip = "Deletes your saved AI provider and API key.", legal = true},
+                new Module { name = "AI Memory", enableMethod =() => Libraries.Language.AIProvider.Require("AI Memory"), toolTip = "Lets the AI Assistant remember things about you between sessions. Needs your own provider.", legal = true},
+                new Module { name = "AI Script Writing", enableMethod =() => Libraries.Language.AIProvider.Require("AI Script Writing"), toolTip = "Lets the AI Assistant write menu scripts. Needs your own provider.", legal = true},
+                new Module { name = "AI Code Execution", enableMethod =() => Libraries.Language.AIProvider.Require("AI Code Execution"), toolTip = "Lets the AI Assistant run code in your game, asking you first every time. Needs your own provider.", legal = true},
+                new Module { name = "Clear AI Conversation", method = Libraries.Language.AIProvider.ClearConversation, isTogglable = false, toolTip = "Starts a new conversation with your AI provider.", legal = true},
+                new Module { name = "Forget AI Memories", method = Libraries.Language.AIProvider.ForgetMemories, isTogglable = false, toolTip = "Deletes everything the AI Assistant remembered.", legal = true},
             },
 
             ["Menu Advanced Settings"] = new[]
@@ -1761,6 +1768,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Schizophrenic Gun", method = Fun.SchizophrenicGun, toolTip = "Makes you disappear for whoever your hand desires."},
                 new Module { name = "Reverse Schizophrenic Gun", method = Fun.ReverseSchizophrenicGun, toolTip = "Makes you only appear for whoever your hand desires."},
+                new Module { name = "Hide Rig Skin", aliases = new[] { "Invisible Body", "Hide Skin" }, method = Fun.HideRigSkinNoMaster, isTogglable = false, toolTip = "Hides your rig's body mesh while keeping your cosmetics visible."},
 
                 new Module { name = $"Auto Clicker {Bracket("green", "T")}", method = Fun.AutoClicker, toolTip = "Automatically presses  trigger for you when holding <color=green>trigger</color>."},
 

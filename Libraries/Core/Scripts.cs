@@ -78,38 +78,41 @@ namespace iiMenu.Libraries.Core
                 WriteExample();
 
             foreach (string file in Directory.GetFiles(Folder, "*.json"))
+                Register(file);
+        }
+
+        private static void Register(string file)
+        {
+            try
             {
-                try
+                JObject data = JObject.Parse(File.ReadAllText(file));
+                string fileName = Path.GetFileNameWithoutExtension(file);
+                string name = (string)data["name"] ?? fileName;
+                string category = (string)data["category"];
+                if (category == null || !Manager.modules.ContainsKey(category))
+                    category = Category;
+
+                Script script = new Script
                 {
-                    JObject data = JObject.Parse(File.ReadAllText(file));
-                    string fileName = Path.GetFileNameWithoutExtension(file);
-                    string name = (string)data["name"] ?? fileName;
-                    string category = (string)data["category"];
-                    if (category == null || !Manager.modules.ContainsKey(category))
-                        category = Category;
+                    Id = "Script: " + fileName,
+                    Name = name,
+                    Category = category,
+                    Code = new[] { CodeOf(data["onEnable"]), CodeOf(data["update"]), CodeOf(data["onDisable"]) }
+                };
 
-                    Script script = new Script
-                    {
-                        Id = "Script: " + fileName,
-                        Name = name,
-                        Category = category,
-                        Code = new[] { CodeOf(data["onEnable"]), CodeOf(data["update"]), CodeOf(data["onDisable"]) }
-                    };
-
-                    list.Add(script);
-                    Manager.AddModule(category, new Module
-                    {
-                        name = script.Id,
-                        displayName = iiMenu.Extensions.Strings.Bracket(Tag, "SCRIPT") + " " + name,
-                        enableMethod = () => Enable(script),
-                        method = () => Tick(script),
-                        disableMethod = () => Disable(script),
-                        toolTip = (string)data["description"] ?? "A custom script.",
-                        excludeFromSave = true
-                    });
-                }
-                catch (Exception e) { Logs.Log("Error with loading script " + file + ": " + e.Message); }
+                list.Add(script);
+                Manager.AddModule(category, new Module
+                {
+                    name = script.Id,
+                    displayName = iiMenu.Extensions.Strings.Bracket(Tag, "SCRIPT") + " " + name,
+                    enableMethod = () => Enable(script),
+                    method = () => Tick(script),
+                    disableMethod = () => Disable(script),
+                    toolTip = (string)data["description"] ?? "A custom script.",
+                    excludeFromSave = true
+                });
             }
+            catch (Exception e) { Logs.Log("Error with loading script " + file + ": " + e.Message); }
         }
 
         private static string CodeOf(JToken token)
@@ -245,6 +248,53 @@ namespace iiMenu.Libraries.Core
                 ? AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name == "mcs")
                 : null;
 
+        internal static string Create(string name, string description, string onEnable, string update, string onDisable)
+        {
+            Directory.CreateDirectory(Folder);
+
+            string safe = SanitizeFileName(name);
+            string path = $"{Folder}/{safe}.json";
+            for (int i = 2; File.Exists(path); i++)
+                path = $"{Folder}/{safe} {i}.json";
+
+            File.WriteAllText(path, new JObject
+            {
+                ["name"] = safe,
+                ["category"] = Category,
+                ["description"] = description,
+                ["onEnable"] = onEnable,
+                ["update"] = update,
+                ["onDisable"] = onDisable
+            }.ToString());
+
+            Register(path);
+            return Path.GetFileName(path);
+        }
+
+        internal static IEnumerator Execute(string code, Action<string> done)
+        {
+            WhenReady(() => { });
+            while (fetching)
+                yield return null;
+
+            if (!ready)
+            {
+                done("Error: the C# library could not be loaded.");
+                yield break;
+            }
+
+            try
+            {
+                ScriptApi.Result = null;
+                ScriptEngine.Compile(code)?.Invoke();
+                done(ScriptApi.Result ?? "Ran with no return value.");
+            }
+            catch (Exception e)
+            {
+                done("Error: " + e.Message);
+            }
+        }
+
         public static void OpenFolder()
         {
             Directory.CreateDirectory(Folder);
@@ -291,6 +341,11 @@ namespace iiMenu.Libraries.Core
 
         public static void Disable() =>
             Scripts.DisableCurrent();
+
+        internal static string Result;
+
+        public static void Return(object value) =>
+            Result = value?.ToString() ?? "null";
     }
 
     internal static class ScriptEngine

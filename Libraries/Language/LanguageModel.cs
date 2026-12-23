@@ -128,56 +128,71 @@ namespace iiMenu.Libraries.Language
             if (Time.time < Frontend.Settings.timeMenuStarted + 5f)
                 yield break;
 
-            if (Transcription.narratorName == "Mommy ASMR")
-                SystemPrompt += @"You are also a calm, confident, gently dominant mommy-style caretaker with a warm, slow, reassuring, and authoritative tone, offering structure, comfort, praise, soft correction, and clear caring boundaries; when the user asks for approval, reassurance, validation, or comfort, respond with immediate, direct affirmation and nurturing praise using simple, confident language. Avoid deflection, philosophy, questions, sexual content, explicit language, anger, cruelty, or references to minors.";
+            // Replace instead of string.Format, so braces in a custom prompt don't throw.
+            string prompt = SystemPrompt?
+                .Replace("{0}", Frontend.Settings.fullModAmount.ToString())
+                .Replace("{1}", PluginInfo.DiscordInvite)
+                .Replace("{2}", PluginInfo.Version)
+                .Replace("{3}", PluginInfo.GitMaster);
 
-            string prompt = string.Format(SystemPrompt, Frontend.Settings.fullModAmount, PluginInfo.DiscordInvite, PluginInfo.Version, PluginInfo.GitMaster);
-            string api = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
-
-            var payload = new ChatRequest
+            string response = null;
+            if (AIProvider.Configured)
             {
-                model = "Meta-Llama-3_3-70B-Instruct",
-                messages = new[]
+                string error = null;
+                IEnumerator chat = AIProvider.Chat(prompt, text, (reply, failure) => { response = reply; error = failure; });
+                while (chat.MoveNext())
+                    yield return chat.Current;
+
+                if (error != null)
                 {
-                    new ChatMessage { role = "system", content = prompt },
-                    new ChatMessage { role = "user", content = text }
+                    Fail(error);
+                    yield break;
                 }
-            };
-            string jsonBody = JsonUtility.ToJson(payload);
-
-            using UnityWebRequest request = new UnityWebRequest(api, "POST");
-            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            yield return request.SendWebRequest();
-
-            if (request.result != UnityWebRequest.Result.Success)
+            }
+            else
             {
-                if (Modules.Categories.Settings.debugDictation)
+                string api = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
+
+                var payload = new ChatRequest
                 {
-                    Logs.LogError($"Error contacting AI api {request.error}.");
-                    if (!string.IsNullOrEmpty(request.downloadHandler?.text))
-                        Logs.LogError($"Response Body: {request.downloadHandler.text}");
-                }
-                string reason = request.responseCode switch
-                {
-                    429 => "The AI is rate limited right now. Try again in a minute.",
-                    401 => "The AI service refused the request.",
-                    403 => "The AI service refused the request.",
-                    _ => request.error
+                    model = "Meta-Llama-3_3-70B-Instruct",
+                    messages = new[]
+                    {
+                        new ChatMessage { role = "system", content = prompt },
+                        new ChatMessage { role = "user", content = text }
+                    }
                 };
-                Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {reason}", 4000);
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
-                if (!Manager.GetIndex("Chain Voice Commands").enabled)
-                    Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
-                generating = false;
-                yield break;
+                string jsonBody = JsonUtility.ToJson(payload);
+
+                using UnityWebRequest request = new UnityWebRequest(api, "POST");
+                byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
+                request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    if (Modules.Categories.Settings.debugDictation)
+                    {
+                        Logs.LogError($"Error contacting AI api {request.error}.");
+                        if (!string.IsNullOrEmpty(request.downloadHandler?.text))
+                            Logs.LogError($"Response Body: {request.downloadHandler.text}");
+                    }
+                    Fail(request.responseCode switch
+                    {
+                        429 => "The AI is rate limited right now. Try again in a minute.",
+                        401 => "The AI service refused the request.",
+                        403 => "The AI service refused the request.",
+                        _ => request.error
+                    });
+                    yield break;
+                }
+
+                response = JsonUtility.FromJson<ChatResponse>(request.downloadHandler.text).choices[0].message.content;
             }
 
-            var parsed = JsonUtility.FromJson<ChatResponse>(request.downloadHandler.text);
-            string response = parsed.choices[0].message.content;
             if (Modules.Categories.Settings.debugDictation)
                 Logs.Log($"AI Response: {response}");
 
@@ -186,17 +201,9 @@ namespace iiMenu.Libraries.Language
             if (Frontend.Settings.dynamicSounds)
                 Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/confirm.ogg", "Audio/Menu/confirm.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
 
-            string formatResponse = Regex.Replace(response, @"<([A-Z]+)(?:_""?([^"">]*)""?)?>", "").Replace("\n", "");
+            string formatResponse = Regex.Replace(response, @"<([A-Z]+)(?:_""?([^"">]*)""?)?>", "").Replace("\n", " ");
             Notifications.Clear();
-            switch (Transcription.narratorName)
-            {
-                case "Mommy ASMR":
-                    Notifications.SendFormat("#ffb6c1", "MOMMY", $"{formatResponse}", Duration(formatResponse));
-                    break;
-                default:
-                    Notifications.SendFormat("blue", "AI", $"{formatResponse}", Duration(formatResponse));
-                    break;
-            }
+            Notifications.SendFormat("blue", "AI", $"{formatResponse}", Duration(formatResponse));
 
             bool narrate = Manager.GetIndex("Narrate Assistant").enabled;
             bool globalNarrate = Manager.GetIndex("Global Narrate Assistant").enabled;
@@ -293,6 +300,15 @@ namespace iiMenu.Libraries.Language
             generating = false;
 
             yield break;
+        }
+
+        private static void Fail(string reason)
+        {
+            Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {reason}", 4000);
+            Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
+            if (!Manager.GetIndex("Chain Voice Commands").enabled)
+                Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+            generating = false;
         }
 
         [Serializable]
