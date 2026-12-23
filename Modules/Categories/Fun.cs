@@ -1885,6 +1885,32 @@ namespace iiMenu.Modules.Categories
         public static void SetPlayerState(VRRig Target, GRPlayer.GRPlayerState State) =>
             SetPlayerState(NetPlayerToPlayer(GetPlayerFromVRRig(Target)), State);
 
+        public static void HideRigSkinNoMaster()
+        {
+            if (!PhotonNetwork.InRoom)
+                return;
+
+            PhotonView view = null;
+            foreach (GhostReactorManager manager in Object.FindObjectsByType<GhostReactorManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (manager == null)
+                    continue;
+
+                view = manager.GetView ?? manager.photonView;
+                if (view != null)
+                    break;
+            }
+
+            if (view == null)
+            {
+                Notifications.SendFormat("red", "ERROR", "Ghost reactor manager not found.");
+                return;
+            }
+
+            view.RPC("ReportLocalPlayerHitRPC", RpcTarget.All);
+            Security.RPCProtection();
+        }
+
         public static IEnumerator KillTarget(Player Target)
         {
             GRPlayer GRPlayer = GRPlayer.Get(Target.ActorNumber);
