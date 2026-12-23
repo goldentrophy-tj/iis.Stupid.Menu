@@ -509,6 +509,7 @@ namespace iiMenu.Backend
 
             request.uploadHandler = new UploadHandlerRaw(raw);
             request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("X-Iis-Key", Libraries.Networking.Friends.FriendKey);
 
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
