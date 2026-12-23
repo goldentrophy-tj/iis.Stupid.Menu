@@ -1697,11 +1697,15 @@ namespace iiMenu.Modules.Categories
             public static bool FlyCheck;
             public static bool GravityCheck;
             public static bool ReportCheaters;
+            public static bool NotifyOnce;
+            public static bool ShowProgress;
             public static bool LongArmsCheck;
             public static bool SpeedCheck;
             public static bool TeleportCheck;
             public static bool WallWalkCheck;
             public static bool PhaseCheck;
+            public static bool TagReachCheck;
+            public static bool HandTeleportCheck;
 
             private static bool antiCheatEnabled;
 
@@ -1714,7 +1718,14 @@ namespace iiMenu.Modules.Categories
                 public abstract bool Enabled { get; }
                 public abstract bool Test(VRRig rig);
 
+                // Swimming, surfacing and diving in move players in ways these checks read as cheating
+                public virtual bool SkipNearWater => false;
+
+                private static bool NearWater(VRRig rig) =>
+                    Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.5f, References.Player.waterLayer, QueryTriggerInteraction.Collide).Length > 0;
+
                 private static readonly HashSet<string> reportedCheaters = new HashSet<string>();
+                private static readonly HashSet<string> notifiedCheaters = new HashSet<string>();
             private readonly Dictionary<string, (int Count, float Time)> failures = new Dictionary<string, (int, float)>();
 
                 protected static bool TryGetVelocities(VRRig rig, out Vector3 latest, out Vector3 previous)
@@ -1732,7 +1743,7 @@ namespace iiMenu.Modules.Categories
 
                 public void Evaluate(VRRig rig, NetPlayer player, string userId)
                 {
-                    if (!Enabled || !Test(rig))
+                    if (!Enabled || (SkipNearWater && NearWater(rig)) || !Test(rig))
                         return;
 
                     failures.TryGetValue(userId, out (int Count, float Time) entry);
@@ -1743,7 +1754,7 @@ namespace iiMenu.Modules.Categories
                     entry.Time = Time.time;
                     failures[userId] = entry;
 
-                    if (entry.Count < FailureCount)
+                    if (entry.Count < FailureCount && !ShowProgress)
                         return;
 
                     string playerName = string.IsNullOrEmpty(player.NickName) ? "A player" : player.NickName.ClearTags();
@@ -1758,10 +1769,11 @@ namespace iiMenu.Modules.Categories
                     Color flagColor = progress < 0.5f
                         ? Color.Lerp(Color.green, Color.yellow, progress * 2f)
                         : Color.Lerp(Color.yellow, Color.red, (progress - 0.5f) * 2f);
-                    string flagTag = $"<color=grey>[</color><color=#{ColorToHex(flagColor)}>?</color><color=grey>]</color>";
+                    string flagTag = $"<color=grey>[</color><color=#{ColorToHex(flagColor)}>X</color><color=grey>]</color>";
                     string score = $"[{Math.Min(entry.Count, FailureCount)}{(entry.Count > FailureCount ? "+" : "")}/{FailureCount}]";
 
-                    Notifications.Send($"{flagTag} Player {playerName} failed check {Name} {score}");
+                    if (!NotifyOnce || notifiedCheaters.Add(Name + ":" + userId + ":" + Math.Min(entry.Count, FailureCount)))
+                        Notifications.Send($"{flagTag} Player {playerName} failed check {Name} {score}");
 
                     if (entry.Count == FailureCount)
                         Logs.Log($"[Anti Cheat] {playerName} ({userId}) failed check {Name} ({Label}) {score}.");
@@ -1769,7 +1781,11 @@ namespace iiMenu.Modules.Categories
 
                 public virtual void Reset() => failures.Clear();
 
-                public static void ResetReports() => reportedCheaters.Clear();
+                public static void ResetReports()
+                {
+                    reportedCheaters.Clear();
+                    notifiedCheaters.Clear();
+                }
             }
 
             private class AntiCheatTimerCheck : AntiCheatCheck
@@ -1790,6 +1806,7 @@ namespace iiMenu.Modules.Categories
             private class AntiCheatFlyUpCheck : AntiCheatCheck
             {
                 public override string Name => "FlyUp";
+                public override bool SkipNearWater => true;
                 public override string Label => "flying";
                 public override float DecayTime => 0.5f;
                 public override int FailureCount => 10;
@@ -1800,6 +1817,10 @@ namespace iiMenu.Modules.Categories
                     if (!TryGetVelocities(rig, out Vector3 latest, out Vector3 previous))
                         return false;
 
+                    // Climbing and jumping push upwards too, so only players who have been airborne for both samples count
+                    if (rig.velocityHistoryList.Count < 3 || rig.LastTouchedGroundAtNetworkTime > rig.velocityHistoryList[2].time - 0.5d)
+                        return false;
+
                     return latest.y - previous.y >= 0.2f && Vector3.Distance(latest.X_Z(), previous.X_Z()) < 0.1f;
                 }
             }
@@ -1807,6 +1828,7 @@ namespace iiMenu.Modules.Categories
             private class AntiCheatFlyFastCheck : AntiCheatCheck
         {
             public override string Name => "FlyFast";
+            public override bool SkipNearWater => true;
             public override string Label => "flying";
             public override float DecayTime => 1f;
             public override int FailureCount => 5;
@@ -1823,6 +1845,7 @@ namespace iiMenu.Modules.Categories
         private class AntiCheatFlyGravityCheck : AntiCheatCheck
             {
                 public override string Name => "FlyGravity";
+                public override bool SkipNearWater => true;
                 public override string Label => "flying";
                 public override float DecayTime => 0.5f;
                 public override int FailureCount => 10;
@@ -1840,6 +1863,7 @@ namespace iiMenu.Modules.Categories
             private class AntiCheatFlyAirCheck : AntiCheatCheck
             {
                 public override string Name => "FlyAir";
+                public override bool SkipNearWater => true;
                 public override string Label => "flying";
                 public override float DecayTime => 10f;
                 public override int FailureCount => 3;
@@ -1858,6 +1882,7 @@ namespace iiMenu.Modules.Categories
             private class AntiCheatGravityCheck : AntiCheatCheck
         {
             public override string Name => "Gravity";
+            public override bool SkipNearWater => true;
             public override string Label => "gravity manipulation";
             public override float DecayTime => 1.5f;
             public override int FailureCount => 6;
@@ -1866,11 +1891,15 @@ namespace iiMenu.Modules.Categories
             public override bool Test(VRRig rig)
             {
                 var history = rig.velocityHistoryList;
-                if (history == null || history.Count < 4)
+                if (history == null || history.Count < 5)
                     return false;
 
                 double window = history[0].time - history[3].time;
                 if (window < 0.15d || window > 1.0d)
+                    return false;
+
+                // The oldest velocity used starts at history[4]. The margin covers the synced time being a float.
+                if (rig.LastTouchedGroundAtNetworkTime > history[4].time - 0.5d)
                     return false;
 
                 if (Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.2f, References.Player.locomotionEnabledLayers).Length > 0)
@@ -1895,6 +1924,7 @@ namespace iiMenu.Modules.Categories
             private class AntiCheatSpeedCheck : AntiCheatCheck
             {
                 public override string Name => "Speed";
+                public override bool SkipNearWater => true;
                 public override string Label => "speed hacks";
                 public override float DecayTime => 10f;
                 public override int FailureCount => 10;
@@ -2020,19 +2050,63 @@ namespace iiMenu.Modules.Categories
                 }
             }
 
+            private class AntiCheatTagReachCheck : AntiCheatCheck
+            {
+                public override string Name => "TagReach";
+                public override string Label => "tag reach";
+                public override float DecayTime => 1f;
+                public override int FailureCount => 1;
+                public override bool Enabled => TagReachCheck;
+
+                public VRRig offender;
+
+                public override bool Test(VRRig rig) => rig == offender;
+            }
+
+            private class AntiCheatHandTeleportCheck : AntiCheatCheck
+            {
+                public override string Name => "HandTeleport";
+                public override string Label => "hand teleporting";
+                public override float DecayTime => 3f;
+                public override int FailureCount => 4;
+                public override bool Enabled => HandTeleportCheck;
+
+                private readonly Dictionary<VRRig, (Vector3 Left, Vector3 Right, float Time)> previousHands = new Dictionary<VRRig, (Vector3, Vector3, float)>();
+
+                public override bool Test(VRRig rig)
+                {
+                    (Vector3 Left, Vector3 Right, float Time) current = (rig.leftHand.syncPos, rig.rightHand.syncPos, Time.time);
+                    bool hadPrevious = previousHands.TryGetValue(rig, out (Vector3 Left, Vector3 Right, float Time) previous);
+                    previousHands[rig] = current;
+
+                    return hadPrevious && current.Time - previous.Time < 0.5f &&
+                        (Vector3.Distance(current.Left, previous.Left) > 1.6f || Vector3.Distance(current.Right, previous.Right) > 1.6f);
+                }
+
+                public override void Reset()
+                {
+                    base.Reset();
+                    previousHands.Clear();
+                }
+            }
+
+            private static readonly AntiCheatTagReachCheck tagReachCheck = new AntiCheatTagReachCheck();
+
             private static readonly List<AntiCheatCheck> antiCheatChecks = new List<AntiCheatCheck>
             {
                 new AntiCheatTimerCheck(),
                 new AntiCheatFlyUpCheck(),
                 new AntiCheatFlyGravityCheck(),
                 new AntiCheatFlyAirCheck(),
-            new AntiCheatFlyFastCheck(),
-            new AntiCheatGravityCheck(),
+                new AntiCheatFlyFastCheck(),
+                new AntiCheatGravityCheck(),
                 new AntiCheatLongArmsCheck(),
                 new AntiCheatSpeedCheck(),
                 new AntiCheatTeleportCheck(),
                 new AntiCheatPhaseCheck(),
-                new AntiCheatWallWalkCheck()
+                new AntiCheatWallWalkCheck(),
+                new AntiCheatHandTeleportCheck(),
+                tagReachCheck
             };
 
             private static void ResetAntiCheatChecks()
@@ -2063,9 +2137,40 @@ namespace iiMenu.Modules.Categories
                 ResetAntiCheatChecks();
             }
 
+            // Maps outside the local player's zones are not loaded, so raycast checks would see only empty air around those players
+            private static bool InActiveZone(VRRig rig) => ZoneManagement.IsInZone(rig.zoneEntity.currentZone);
+
+            public static void CheckTagReach(NetPlayer taggedPlayer, NetPlayer taggingPlayer)
+            {
+                if (!antiCheatEnabled || taggedPlayer == null || taggingPlayer == null)
+                    return;
+
+                VRRig tagged = taggedPlayer.VRRig();
+                VRRig tagger = taggingPlayer.VRRig();
+                if (tagged == null || tagger == null || !InActiveZone(tagger))
+                    return;
+
+                if (!tagger.IsPositionInRange(tagged.transform.position, 6f) && !tagger.CheckTagDistanceRollback(tagged, 6f, 0.2f))
+                    FlagTagReach(taggingPlayer);
+            }
+
+            public static void FlagTagReach(NetPlayer player)
+            {
+                if (!antiCheatEnabled || player == null || string.IsNullOrEmpty(player.UserId))
+                    return;
+
+                VRRig rig = player.VRRig();
+                if (rig == null || rig.isLocal)
+                    return;
+
+                tagReachCheck.offender = rig;
+                tagReachCheck.Evaluate(rig, player, player.UserId);
+                tagReachCheck.offender = null;
+            }
+
             private static void AntiCheatCheckPlayer(VRRig rig)
             {
-                if (!antiCheatEnabled || rig == null || rig.isLocal)
+                if (!antiCheatEnabled || rig == null || rig.isLocal || !InActiveZone(rig))
                     return;
 
                 NetPlayer player = rig.GetPlayer();
