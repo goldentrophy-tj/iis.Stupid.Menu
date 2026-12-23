@@ -47,6 +47,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.TextCore;
 using UnityEngine.UI;
+using UnityEngine.XR;
 using WebSocketSharp;
 using static iiMenu.Extensions.Colors;
 using static iiMenu.Extensions.GameObj;
@@ -4732,6 +4733,636 @@ namespace iiMenu.Modules.Categories
         }
 
         private static GameObject tf2HudCanvas;
+        private class TabStats
+        {
+            public float score;
+            public int tags, jukes, lastStanding;
+            public bool threatened;
+            public float jukeCheckAt;
+        }
+
+        private class TabRow
+        {
+            public RectTransform rect;
+            public Image background;
+            public RawImage avatar, platform;
+            public TextMeshProUGUI name, score;
+            public Image[] bars = new Image[4];
+            public VRRig rig;
+        }
+
+        private class TabTeam
+        {
+            public RectTransform rect;
+            public Image bar;
+            public RawImage icon;
+            public TextMeshProUGUI title, count, score, nameColumn, scoreColumn;
+            public readonly List<TabRow> rows = new List<TabRow>();
+        }
+
+        private const float TabWidth = 1476f, TabHeight = 1018f, TabJukeRange = 3f;
+
+        private static readonly Dictionary<string, TabStats> tabStats = new Dictionary<string, TabStats>();
+        private static string tabRoom, tabLastSurvivor;
+
+        private static GameObject tabCanvas;
+        private static RectTransform tabRoot, tabCursor;
+        private static LineRenderer tabPointer;
+        private static TabTeam tabLeft, tabRight;
+        private static GameObject tabDetails;
+        private static TextMeshProUGUI tabDetailName, tabDetailStats;
+        private static RenderTexture tabViewTexture;
+        private static Camera tabViewCamera;
+        private static Material tabMaterial;
+        private static VRRig tabHovered;
+        private static bool tabShown, tabCursorWasVisible;
+        private static CursorLockMode tabCursorLock;
+
+        private static TabStats TabStatsFor(string userId)
+        {
+            if (!tabStats.TryGetValue(userId, out TabStats stats))
+                tabStats[userId] = stats = new TabStats();
+            return stats;
+        }
+
+        public static void TabMenuTag(NetPlayer tagger)
+        {
+            if (Manager.GetIndex("TF2 Tab Menu")?.enabled == true && tagger?.UserId != null)
+                TabStatsFor(tagger.UserId).tags++;
+        }
+
+        public static void Tf2TabMenu()
+        {
+            if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null)
+            {
+                SetTabShown(false);
+                return;
+            }
+
+            if (tabRoom != PhotonNetwork.CurrentRoom.Name)
+            {
+                tabRoom = PhotonNetwork.CurrentRoom.Name;
+                tabStats.Clear();
+                tabLastSurvivor = null;
+            }
+
+            TrackTabStats();
+
+            bool held = XRSettings.isDeviceActive
+                ? leftJoystickClick
+                : !inTextInput && UnityInput.GetKey(UnityEngine.InputSystem.Key.Tab);
+
+            SetTabShown(held);
+            if (held)
+                DrawTabMenu();
+        }
+
+        private static void TrackTabStats()
+        {
+            List<NetPlayer> infected = InfectedList();
+            List<VRRig> rigs = Players.ActiveRigs.Where(rig => rig != null && rig.GetPlayer()?.UserId != null).ToList();
+            List<VRRig> taggedRigs = rigs.Where(rig => infected.Contains(rig.GetPlayer())).ToList();
+
+            foreach (VRRig rig in rigs)
+            {
+                TabStats stats = TabStatsFor(rig.GetPlayer().UserId);
+                bool tagged = taggedRigs.Contains(rig);
+                stats.score = Mathf.Max(0f, stats.score + (tagged ? -Time.deltaTime : Time.deltaTime));
+
+                if (tagged)
+                {
+                    stats.threatened = false;
+                    stats.jukeCheckAt = 0f;
+                    continue;
+                }
+
+                bool near = taggedRigs.Any(other => Vector3.Distance(other.transform.position, rig.transform.position) <= TabJukeRange);
+                if (stats.threatened && !near)
+                    stats.jukeCheckAt = Time.time + 0.5f;
+                stats.threatened = near;
+
+                // The infected list can arrive after the tagger has already moved away, so the juke counts a moment later
+                if (stats.jukeCheckAt > 0f && Time.time >= stats.jukeCheckAt)
+                {
+                    stats.jukes++;
+                    stats.jukeCheckAt = 0f;
+                }
+            }
+
+            bool infection = ManagerRegistry.GorillaGameManager is GorillaTagManager tagManager && !tagManager.isCurrentlyTag;
+            List<VRRig> survivors = rigs.Where(rig => !taggedRigs.Contains(rig)).ToList();
+            if (!infection || survivors.Count != 1 || rigs.Count < 3)
+            {
+                if (survivors.Count > 1)
+                    tabLastSurvivor = null;
+                return;
+            }
+
+            string survivor = survivors[0].GetPlayer().UserId;
+            if (tabLastSurvivor != survivor)
+            {
+                tabLastSurvivor = survivor;
+                TabStatsFor(survivor).lastStanding++;
+            }
+        }
+
+        private static RectTransform TabRect(Transform parent, string name, float x, float y, float width, float height)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform)) { layer = 5 };
+            RectTransform rect = obj.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+            return rect;
+        }
+
+        private static Image TabBox(Transform parent, float x, float y, float width, float height, Color color)
+        {
+            Image image = TabRect(parent, "Box", x, y, width, height).gameObject.AddComponent<Image>();
+            image.material = tabMaterial;
+            image.color = color;
+            return image;
+        }
+
+        private static RawImage TabPicture(Transform parent, float x, float y, float width, float height, Texture texture)
+        {
+            RawImage image = TabRect(parent, "Picture", x, y, width, height).gameObject.AddComponent<RawImage>();
+            image.material = tabMaterial;
+            image.texture = texture;
+            return image;
+        }
+
+        private static TextMeshProUGUI TabText(Transform parent, float x, float y, float width, float height, float size, TextAlignmentOptions alignment)
+        {
+            TextMeshProUGUI text = TabRect(parent, "Text", x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
+            text.fontSize = size;
+            text.alignment = alignment;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.richText = false;
+            return text;
+        }
+
+        // Applied on every write, so changing a font setting shows up while the text is on screen. Player names are never translated
+        private static void TabWrite(TextMeshProUGUI text, string value, bool translateText = true)
+        {
+            text.SafeSetFont(activeFont);
+            text.SafeSetFontStyle(activeFontStyle);
+            text.text = Extensions.Strings.FollowMenuSettings(value, translateText);
+            Frontend.Core.FollowMenuSettings(text);
+            text.fontMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+        }
+
+        private static Texture2D TabImage(string name) =>
+            LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{name}.png", $"Images/Mods/Visuals/{name}.png");
+
+        // Laid out in the left team's coordinates. The right team is mirrored, with its icon on the outside edge
+        private static TabTeam BuildTabTeam(bool right)
+        {
+            TabTeam team = new TabTeam { rect = TabRect(tabRoot, right ? "Right" : "Left", 0f, 0f, 720f, TabHeight) };
+            team.rect.localPosition = Vector3.zero;
+
+            TabBox(team.rect, right ? 92f : 152f, 50f, 500f, 98f, Color.white);
+            team.bar = TabBox(team.rect, right ? 96f : 152f, 54f, 492f, 90f, Color.white);
+            TabBox(team.rect, right ? 588f : 20f, right ? 22f : 14f, 134f, right ? 124f : 132f, Color.white);
+            team.icon = TabPicture(team.rect, right ? 591f : 23f, right ? 25f : 17f, 128f, right ? 118f : 126f, null);
+
+            float textX = right ? 260f : 194f;
+            TextAlignmentOptions side = right ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
+            team.title = TabText(team.rect, textX, 56f, 300f, 54f, 50f, side);
+            team.count = TabText(team.rect, textX, 106f, 300f, 30f, 24f, side);
+            team.score = TabText(team.rect, right ? 118f : 440f, 60f, 190f, 78f, 62f, right ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
+
+            team.nameColumn = TabText(team.rect, 156f, 162f, 200f, 20f, 16f, TextAlignmentOptions.Left);
+            team.scoreColumn = TabText(team.rect, 500f, 162f, 96f, 20f, 16f, TextAlignmentOptions.Right);
+            TabBox(team.rect, 36f, 182f, 684f, 2f, new Color32(215, 205, 190, 255));
+            return team;
+        }
+
+        private static void BuildTabMenu()
+        {
+            tabMaterial = new Material(GameObj.FindShader("UI/Default"));
+            tabMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+
+            tabCanvas = new GameObject("iiMenu_TF2TabMenu") { layer = 5 };
+            Canvas canvas = tabCanvas.AddComponent<Canvas>();
+            if (XRSettings.isDeviceActive)
+            {
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.GetComponent<RectTransform>().sizeDelta = new Vector2(TabWidth, TabHeight);
+            }
+            else
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 2;
+            }
+
+            tabRoot = TabRect(tabCanvas.transform, "Root", 0f, 0f, TabWidth, TabHeight);
+            tabRoot.anchorMin = tabRoot.anchorMax = tabRoot.pivot = new Vector2(0.5f, 0.5f);
+            tabRoot.anchoredPosition = Vector2.zero;
+
+            TabBox(tabRoot, 22f, 96f, 1436f, 916f, new Color32(216, 204, 180, 255));
+            TabBox(tabRoot, 25f, 99f, 1430f, 910f, new Color32(42, 38, 35, 245));
+
+            tabLeft = BuildTabTeam(false);
+            tabRight = BuildTabTeam(true);
+
+            tabDetails = TabRect(tabRoot, "Details", 0f, 0f, TabWidth, TabHeight).gameObject;
+            tabViewTexture = new RenderTexture(256, 320, 16, RenderTextureFormat.ARGB32);
+            TabPicture(tabDetails.transform, 50f, 780f, 184f, 224f, tabViewTexture);
+            TabBox(tabDetails.transform, 260f, 848f, 1080f, 60f, new Color32(216, 204, 180, 255));
+            TabBox(tabDetails.transform, 263f, 851f, 1074f, 54f, new Color32(42, 38, 35, 255));
+            tabDetailName = TabText(tabDetails.transform, 278f, 852f, 1040f, 52f, 40f, TextAlignmentOptions.Left);
+            tabDetailStats = TabText(tabDetails.transform, 278f, 925f, 1040f, 60f, 30f, TextAlignmentOptions.Center);
+            tabDetailStats.richText = true;
+
+            GameObject cameraObject = new GameObject("iiMenu_TF2TabCamera");
+            tabViewCamera = cameraObject.AddComponent<Camera>();
+            tabViewCamera.targetTexture = tabViewTexture;
+            tabViewCamera.clearFlags = CameraClearFlags.SolidColor;
+            tabViewCamera.backgroundColor = new Color32(62, 56, 51, 255);
+            tabViewCamera.fieldOfView = 40f;
+            tabViewCamera.nearClipPlane = 0.05f;
+            tabViewCamera.farClipPlane = 2f;
+            tabViewCamera.cullingMask &= ~(1 << 5);
+            tabViewCamera.depth = -50f;
+
+            tabCursor = TabBox(tabRoot, 0f, 0f, 14f, 14f, Color.white).rectTransform;
+            tabCursor.GetComponent<Image>().sprite = ProfilePicture.Circle;
+            tabCursor.pivot = new Vector2(0.5f, 0.5f);
+
+            if (XRSettings.isDeviceActive)
+            {
+                tabPointer = new GameObject("iiMenu_TF2TabPointer").AddComponent<LineRenderer>();
+                tabPointer.material = new Material(GameObj.FindShader("GUI/Text Shader"));
+                tabPointer.useWorldSpace = true;
+                tabPointer.positionCount = 2;
+                tabPointer.startWidth = tabPointer.endWidth = 0.005f;
+                tabPointer.startColor = tabPointer.endColor = Color.white;
+            }
+        }
+
+        private static void SetTabShown(bool shown)
+        {
+            if (shown && tabCanvas == null)
+                BuildTabMenu();
+
+            if (tabCanvas == null)
+                return;
+
+            if (shown != tabShown && !XRSettings.isDeviceActive)
+            {
+                if (shown)
+                {
+                    tabCursorWasVisible = Cursor.visible;
+                    tabCursorLock = Cursor.lockState;
+                }
+                else
+                {
+                    Cursor.visible = tabCursorWasVisible;
+                    Cursor.lockState = tabCursorLock;
+                }
+            }
+
+            tabShown = shown;
+            tabCanvas.SetActive(shown);
+            tabPointer?.gameObject.SetActive(shown);
+            if (!shown)
+            {
+                tabHovered = null;
+                tabViewCamera.enabled = false;
+            }
+        }
+
+        private static void FillTabTeam(TabTeam team, List<VRRig> rigs, string title, string image, Color color, Color nameColor, float x)
+        {
+            team.rect.anchoredPosition = new Vector2(x, 0f);
+            TabWrite(team.nameColumn, "Name");
+            TabWrite(team.scoreColumn, "Score");
+            TabWrite(team.title, title);
+            TabWrite(team.count, rigs.Count == 1 ? "1 player" : $"{rigs.Count} players");
+            team.bar.color = color;
+            team.icon.texture = TabImage(image);
+
+            rigs = rigs.OrderByDescending(rig => TabStatsFor(rig.GetPlayer().UserId).score).ToList();
+            TabWrite(team.score, Mathf.RoundToInt(rigs.Sum(rig => TabStatsFor(rig.GetPlayer().UserId).score)).ToString(), false);
+
+            while (team.rows.Count < rigs.Count)
+            {
+                TabRow created = new TabRow { rect = TabRect(team.rect, "Row", 36f, 0f, 684f, 40f) };
+                created.background = created.rect.gameObject.AddComponent<Image>();
+                created.background.material = tabMaterial;
+                created.platform = TabPicture(created.rect, 8f, 6f, 28f, 28f, null);
+                created.avatar = TabPicture(created.rect, 76f, 4f, 32f, 32f, TabImage("furmat"));
+                created.name = TabText(created.rect, 120f, 0f, 340f, 40f, 24f, TextAlignmentOptions.Left);
+                created.score = TabText(created.rect, 464f, 0f, 96f, 40f, 24f, TextAlignmentOptions.Right);
+                for (int i = 0; i < 4; i++)
+                    created.bars[i] = TabBox(created.rect, 640f + i * 8f, 26f - i * 6f, 6f, 8f + i * 6f, Color.green);
+                team.rows.Add(created);
+            }
+
+            float step = Mathf.Min(51f, 580f / Mathf.Max(rigs.Count, 1));
+            for (int i = 0; i < team.rows.Count; i++)
+            {
+                TabRow row = team.rows[i];
+                row.rect.gameObject.SetActive(i < rigs.Count);
+                if (i >= rigs.Count)
+                {
+                    row.rig = null;
+                    continue;
+                }
+
+                VRRig rig = rigs[i];
+                row.rig = rig;
+                row.rect.anchoredPosition = new Vector2(36f, -(186f + i * step));
+                row.rect.localScale = new Vector3(1f, Mathf.Min(1f, step / 42f), 1f);
+                row.background.color = rig == tabHovered ? new Color32(150, 140, 128, 220)
+                    : rig.isLocal ? new Color32(120, 112, 102, 220) : new Color32(30, 27, 25, 180);
+                row.platform.texture = GetPlatformTexture(rig);
+                row.avatar.color = rig.playerColor;
+                TabWrite(row.name, rig.GetPlayer().NickName, false);
+                row.name.color = row.score.color = nameColor;
+                TabWrite(row.score, Mathf.RoundToInt(TabStatsFor(rig.GetPlayer().UserId).score).ToString(), false);
+
+                int ping = rig.isLocal ? PhotonNetwork.GetPing() : rig.GetPing();
+                int strength = ping < 80 ? 4 : ping < 150 ? 3 : ping < 250 ? 2 : 1;
+                for (int bar = 0; bar < 4; bar++)
+                    row.bars[bar].color = bar < strength ? new Color32(40, 210, 60, 255) : new Color32(70, 70, 70, 255);
+            }
+        }
+
+        private static void DrawTabMenu()
+        {
+            if (XRSettings.isDeviceActive)
+            {
+                Transform view = References.MainCamera.transform;
+                float scale = scaleWithPlayer ? References.Player.scale : 1f;
+                tabCanvas.transform.SetPositionAndRotation(view.TransformPoint(0f, 0f, 1.2f), view.rotation);
+                tabCanvas.transform.localScale = Vector3.one * 0.0009f * scale;
+            }
+            else
+                tabRoot.localScale = Vector3.one * Mathf.Min(Screen.width / TabWidth, Screen.height / TabHeight) * 0.9f;
+
+            UpdateTabHover();
+
+            GorillaTagManager tagManager = ManagerRegistry.GorillaGameManager as GorillaTagManager;
+            GameModeType mode = ManagerRegistry.GorillaGameManager.GameType();
+            bool teams = tagManager != null && (mode == GameModeType.Infection || mode == GameModeType.InfectionCompetitive ||
+                mode == GameModeType.SuperInfect || mode == GameModeType.FreezeTag);
+            bool rocks = teams && tagManager.isCurrentlyTag;
+
+            List<NetPlayer> infected = InfectedList();
+            List<VRRig> rigs = Players.ActiveRigs.Where(rig => rig != null && rig.GetPlayer()?.UserId != null).ToList();
+            List<VRRig> tagged = teams ? rigs.Where(rig => infected.Contains(rig.GetPlayer())).ToList() : new List<VRRig>();
+
+            FillTabTeam(tabLeft, rigs.Except(tagged).ToList(), "MONKES", "furmat", new Color32(160, 160, 160, 255), new Color32(225, 225, 225, 255), teams ? 0f : 368f);
+
+            tabRight.rect.gameObject.SetActive(teams);
+            if (teams)
+                FillTabTeam(tabRight, tagged, rocks ? "ROCKS" : "LAVAS", rocks ? "rock" : "lava",
+                    rocks ? new Color32(190, 55, 55, 255) : new Color32(255, 118, 8, 255),
+                    rocks ? new Color32(255, 80, 80, 255) : new Color32(255, 140, 50, 255), 736f);
+
+            UpdateTabDetails();
+        }
+
+        private static void UpdateTabHover()
+        {
+            Vector2? screen = null;
+            Vector3? world = null;
+
+            if (XRSettings.isDeviceActive)
+            {
+                var (_, _, _, forward, _) = GetTrueRightHand();
+                Vector3 origin = References.RightHand.position;
+                Vector3 end = origin + forward.normalized * 1.5f;
+                Plane plane = new Plane(tabRoot.forward, tabRoot.position);
+                if (plane.Raycast(new Ray(origin, forward.normalized), out float distance) && distance < 3f)
+                    world = end = origin + forward.normalized * distance;
+
+                tabPointer.SetPosition(0, origin);
+                tabPointer.SetPosition(1, end);
+            }
+            else if (UnityEngine.InputSystem.Mouse.current != null)
+            {
+                Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.None;
+                screen = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+            }
+
+            tabCursor.gameObject.SetActive(world.HasValue);
+            if (world.HasValue)
+            {
+                tabCursor.position = world.Value;
+                tabCursor.SetAsLastSibling();
+            }
+
+            // The details stay up while the pointer is between rows, so they do not flicker
+            foreach (TabRow row in tabLeft.rows.Concat(tabRight.rows))
+            {
+                if (row.rig == null || !row.rect.gameObject.activeInHierarchy)
+                    continue;
+
+                bool over = screen.HasValue
+                    ? RectTransformUtility.RectangleContainsScreenPoint(row.rect, screen.Value, null)
+                    : world.HasValue && row.rect.rect.Contains(row.rect.InverseTransformPoint(world.Value));
+
+                if (over)
+                    tabHovered = row.rig;
+            }
+        }
+
+        private static void UpdateTabDetails()
+        {
+            bool visible = tabHovered != null && tabHovered.headMesh != null && tabHovered.GetPlayer()?.UserId != null;
+            tabDetails.SetActive(visible);
+            tabViewCamera.enabled = visible;
+            if (!visible)
+                return;
+
+            TabStats stats = TabStatsFor(tabHovered.GetPlayer().UserId);
+            TabWrite(tabDetailName, tabHovered.GetPlayer().NickName, false);
+            // Each piece is styled on its own, so redact and the case settings leave the color tags intact
+            string Stat(string label, int value) =>
+                $"{Extensions.Strings.FollowMenuSettings(label)} <color=#40c040>{Extensions.Strings.FollowMenuSettings(value.ToString(), false)}</color>";
+            TabWrite(tabDetailStats, "", false);
+            tabDetailStats.text = $"{Stat("Tags:", stats.tags)}          {Stat("Jukes:", stats.jukes)}          {Stat("LMS:", stats.lastStanding)}";
+
+            Transform head = tabHovered.headMesh.transform;
+            Vector3 forward = head.forward;
+            forward.y = 0f;
+            float size = tabHovered.scaleFactor;
+            tabViewCamera.transform.position = head.position + forward.normalized * (1.2f * size) - Vector3.up * (0.1f * size);
+            tabViewCamera.transform.LookAt(head.position - Vector3.up * (0.2f * size));
+        }
+
+        public static void DisableTf2TabMenu()
+        {
+            SetTabShown(false);
+
+            if (tabViewCamera != null)
+                Object.Destroy(tabViewCamera.gameObject);
+            if (tabViewTexture != null)
+                Object.Destroy(tabViewTexture);
+            if (tabPointer != null)
+                Object.Destroy(tabPointer.gameObject);
+            if (tabCanvas != null)
+                Object.Destroy(tabCanvas);
+            if (tabMaterial != null)
+                Object.Destroy(tabMaterial);
+
+            tabCanvas = null;
+            tabPointer = null;
+            tabLeft = tabRight = null;
+            tabStats.Clear();
+            tabRoom = null;
+        }
+
+        private const float FeedLifetime = 6f;
+        private const int FeedLimit = 5;
+
+        private static readonly List<(GameObject row, float expires)> feedRows = new List<(GameObject, float)>();
+        private static GameObject feedCanvas;
+        private static RectTransform feedList;
+        private static Material feedMaterial;
+        private static Sprite feedSprite;
+
+        public static void TagBroadcast(NetPlayer tagged, NetPlayer tagger)
+        {
+            if (tagged == null || tagger == null)
+                return;
+
+            TabMenuTag(tagger);
+            if (Manager.GetIndex("TF2 Killfeed")?.enabled == true)
+                AddFeedRow(tagger, tagged);
+        }
+
+        private static Sprite FeedSprite()
+        {
+            if (feedSprite != null)
+                return feedSprite;
+
+            const int size = 32, radius = 8;
+            Texture2D mask = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(radius - (x + 0.5f), x + 0.5f - (size - radius), 0f);
+                    float dy = Mathf.Max(radius - (y + 0.5f), y + 0.5f - (size - radius), 0f);
+                    mask.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f)));
+                }
+
+            mask.Apply();
+            return feedSprite = Sprite.Create(mask, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, Vector4.one * radius);
+        }
+
+        private static void EnsureFeed()
+        {
+            if (feedCanvas != null)
+                return;
+
+            feedMaterial = new Material(GameObj.FindShader("UI/Default"));
+            feedMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+
+            feedCanvas = new GameObject("iiMenu_TF2Killfeed");
+            Canvas canvas = feedCanvas.AddComponent<Canvas>();
+            if (XRSettings.isDeviceActive)
+            {
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.GetComponent<RectTransform>().sizeDelta = new Vector2(1000f, 1000f);
+            }
+            else
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 1;
+                CanvasScaler scaler = feedCanvas.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 1f;
+            }
+
+            feedList = new GameObject("List", typeof(RectTransform)).GetComponent<RectTransform>();
+            feedList.SetParent(feedCanvas.transform, false);
+            feedList.anchorMin = feedList.anchorMax = feedList.pivot = Vector2.one;
+            feedList.anchoredPosition = XRSettings.isDeviceActive ? new Vector2(-140f, -240f) : new Vector2(-24f, -24f);
+        }
+
+        private static void AddFeedRow(NetPlayer tagger, NetPlayer tagged)
+        {
+            EnsureFeed();
+
+            bool included = tagger.IsLocal || tagged.IsLocal;
+            bool rocks = ManagerRegistry.GorillaGameManager is GorillaTagManager tagManager && tagManager.isCurrentlyTag;
+            Color taggerColor = rocks ? new Color32(190, 55, 55, 255) : new Color32(220, 100, 0, 255);
+            Color taggedColor = included ? new Color32(110, 110, 110, 255) : new Color32(200, 200, 200, 255);
+
+            Image background = TabBox(feedList, 0f, 0f, 100f, 38f, included ? new Color32(254, 239, 186, 255) : new Color32(45, 45, 45, 179));
+            background.material = feedMaterial;
+            background.sprite = FeedSprite();
+            background.type = Image.Type.Sliced;
+            RectTransform row = background.rectTransform;
+            row.anchorMin = row.anchorMax = row.pivot = Vector2.one;
+
+            TextMeshProUGUI first = TabText(row, 14f, 0f, 260f, 38f, 24f, TextAlignmentOptions.Left);
+            TabWrite(first, tagger.NickName, false);
+            first.color = taggerColor;
+            float firstWidth = Mathf.Min(first.preferredWidth, 260f);
+
+            string icon = included ? "tagkillfeed-dark" : "tagkillfeed-white";
+            RawImage picture = TabPicture(row, 24f + firstWidth, 4f, 30f, 30f,
+                LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{icon}.png", $"Images/Mods/Visuals/{icon}.png"));
+            picture.material = feedMaterial;
+
+            TextMeshProUGUI second = TabText(row, 64f + firstWidth, 0f, 260f, 38f, 24f, TextAlignmentOptions.Left);
+            TabWrite(second, tagged.NickName, false);
+            second.color = taggedColor;
+
+            row.sizeDelta = new Vector2(78f + firstWidth + Mathf.Min(second.preferredWidth, 260f), 38f);
+
+            feedRows.Add((row.gameObject, Time.time + FeedLifetime));
+            while (feedRows.Count > FeedLimit)
+            {
+                Object.Destroy(feedRows[0].row);
+                feedRows.RemoveAt(0);
+            }
+        }
+
+        public static void Tf2Killfeed()
+        {
+            if (feedCanvas == null)
+                return;
+
+            if (XRSettings.isDeviceActive)
+            {
+                Transform view = References.MainCamera.transform;
+                float scale = scaleWithPlayer ? References.Player.scale : 1f;
+                feedCanvas.transform.SetPositionAndRotation(view.TransformPoint(0f, 0f, 1.6f * scale), view.rotation);
+                feedCanvas.transform.localScale = Vector3.one * 0.001f * scale;
+            }
+
+            for (int i = feedRows.Count - 1; i >= 0; i--)
+                if (Time.time >= feedRows[i].expires)
+                {
+                    Object.Destroy(feedRows[i].row);
+                    feedRows.RemoveAt(i);
+                }
+
+            for (int i = 0; i < feedRows.Count; i++)
+                ((RectTransform)feedRows[i].row.transform).anchoredPosition = new Vector2(0f, -i * 46f);
+        }
+
+        public static void DisableTf2Killfeed()
+        {
+            if (feedCanvas != null)
+                Object.Destroy(feedCanvas);
+            if (feedMaterial != null)
+                Object.Destroy(feedMaterial);
+
+            feedCanvas = null;
+            feedRows.Clear();
+        }
+
         private static readonly List<GameObject> tf2SpeakRows = new List<GameObject>();
         private static Texture2D tf2SpeakTxt;
         public static bool tf2HudDebug;

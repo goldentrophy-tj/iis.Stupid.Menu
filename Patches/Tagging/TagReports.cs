@@ -20,6 +20,7 @@
  */
 
 using HarmonyLib;
+using Photon.Pun;
 using System.Collections.Generic;
 
 namespace iiMenu.Patches.Tagging
@@ -33,6 +34,41 @@ namespace iiMenu.Patches.Tagging
         public static bool Prefix(NetPlayer taggedPlayer, NetPlayer taggingPlayer)
         {
             return !blacklistedPlayers.Contains(taggingPlayer) && !invinciblePlayers.Contains(taggedPlayer);
+        }
+    }
+
+    [HarmonyPatch(typeof(GameModeSerializer), "BroadcastTag")]
+    public class TagBroadcasts
+    {
+        public static void Postfix(NetPlayer taggedPlayer, NetPlayer taggingPlayer, PhotonMessageInfo info)
+        {
+            if (!info.Sender.IsMasterClient)
+                return;
+
+            Modules.Categories.Safety.AntiCheat.CheckTagReach(taggedPlayer, taggingPlayer);
+            Modules.Categories.Visual.TagBroadcast(taggedPlayer, taggingPlayer);
+        }
+    }
+
+    // The master client sends the broadcast to everyone else, so it never receives its own
+    [HarmonyPatch(typeof(GorillaGameModes.GameMode), nameof(GorillaGameModes.GameMode.BroadcastTag))]
+    public class OwnTagBroadcasts
+    {
+        public static void Postfix(NetPlayer taggedPlayer, NetPlayer taggingPlayer)
+        {
+            if (PhotonNetwork.IsMasterClient)
+                Modules.Categories.Visual.TagBroadcast(taggedPlayer, taggingPlayer);
+        }
+    }
+
+    // As master client the game rejects a far tag itself and never broadcasts it
+    [HarmonyPatch(typeof(MonkeAgent), nameof(MonkeAgent.SendReport))]
+    public class FarTagReports
+    {
+        public static void Postfix(string susReason, string susId)
+        {
+            if (susReason == "extremely far tag")
+                Modules.Categories.Safety.AntiCheat.FlagTagReach(iiMenu.Extensions.Players.GetPlayerFromID(susId));
         }
     }
 }

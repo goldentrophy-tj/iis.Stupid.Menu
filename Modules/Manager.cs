@@ -1610,6 +1610,8 @@ namespace iiMenu.Modules
 
                 new Module { name = "TF2 Speaking Indicator", method = Visual.TF2SpeakingHud, disableMethod = Visual.DisableTF2SpeakingHud, toolTip = "Shows a TF2 style list of who is talking in the bottom right, each in their player color.", legal = true},
                 new Module { name = "TF2 Speech Bubble", method = Visual.SpeechBubbleIndicators, disableMethod = Visual.DisableSpeechBubbles, toolTip = "Puts a TF2 style speech bubble above people's heads when they're talking.", legal = true},
+                new Module { name = "TF2 Tab Menu", method = Visual.Tf2TabMenu, disableMethod = Visual.DisableTf2TabMenu, toolTip = "Shows a TF2 style scoreboard while you hold <color=green>tab</color> or click your <color=green>left joystick</color>. Stats are counted while this is on.", legal = true},
+                new Module { name = "TF2 Killfeed", method = Visual.Tf2Killfeed, disableMethod = Visual.DisableTf2Killfeed, toolTip = "Shows who tagged who in a TF2 style feed in the top right.", legal = true},
 
                 new Module { name = "Grabbable Indicators", method = Visual.GripESP, disableMethod = Visual.DisableGripESP, toolTip = "Puts indicators above people's heads when they can be grabbed."},
 
@@ -3172,6 +3174,8 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Anti Cheat", method =() => CurrentCategoryName = "Safety Mods", isTogglable = false, toolTip = "Returns you back to the safety mods.", legal = true},
                 new Module { name = "Enable Anti Cheat", enableMethod = Safety.AntiCheat.Enable, disableMethod = Safety.AntiCheat.Disable, toolTip = "Watches other players' movement and flags cheats like flying, speeding, teleporting, long arms, wall walking and noclipping." },
                 new Module { name = "Report Cheaters", enableMethod =() => Safety.AntiCheat.ReportCheaters = true, disableMethod =() => Safety.AntiCheat.ReportCheaters = false, toolTip = "Reports players to the game's report system for cheating when they fill one of the anti cheat checks' flag quota." },
+                new Module { name = "Notify Cheaters Once", enableMethod =() => Safety.AntiCheat.NotifyOnce = true, disableMethod =() => Safety.AntiCheat.NotifyOnce = false, toolTip = "Only notifies you the first time a player fails each check." },
+                new Module { name = "Show Check Progress", enableMethod =() => Safety.AntiCheat.ShowProgress = true, disableMethod =() => Safety.AntiCheat.ShowProgress = false, toolTip = "Notifies you of every failed check as it counts up, instead of only once it reaches the limit." },
                 new Module { name = "Checks", method =() => CurrentCategoryName = "Anti Cheat Checks", isTogglable = false, toolTip = "Chooses which anti cheat checks run." },
             },
 
@@ -3186,6 +3190,8 @@ namespace iiMenu.Modules
                 new Module { name = "Teleport Check", enableMethod =() => Safety.AntiCheat.TeleportCheck = true, disableMethod =() => Safety.AntiCheat.TeleportCheck = false, toolTip = "Flags players who jump far in one serialization step." },
                 new Module { name = "Wall Walk Check", enableMethod =() => Safety.AntiCheat.WallWalkCheck = true, disableMethod =() => Safety.AntiCheat.WallWalkCheck = false, toolTip = "Flags players whose horizontal velocity snaps to a new direction mid air." },
                 new Module { name = "Phase Check", enableMethod =() => Safety.AntiCheat.PhaseCheck = true, disableMethod =() => Safety.AntiCheat.PhaseCheck = false, toolTip = "Flags players who move through solid geometry." },
+                new Module { name = "Tag Reach Check", enableMethod =() => Safety.AntiCheat.TagReachCheck = true, disableMethod =() => Safety.AntiCheat.TagReachCheck = false, toolTip = "Flags players who tag someone from further than the game allows." },
+                new Module { name = "Hand Teleport Check", enableMethod =() => Safety.AntiCheat.HandTeleportCheck = true, disableMethod =() => Safety.AntiCheat.HandTeleportCheck = false, toolTip = "Flags players whose hands repeatedly jump further than an arm can move." },
             },
 
             ["Internal Mods"] = new[]
