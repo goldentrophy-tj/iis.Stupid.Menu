@@ -179,7 +179,7 @@ namespace iiMenu.Libraries.Interface
             float speed = 0f;
             if (References.Rigidbody != null)
             {
-                Vector3 v = References.Rigidbody.velocity;
+                Vector3 v = References.Rigidbody.linearVelocity;
                 speed = new Vector2(v.x, v.z).magnitude;
             }
             speedValue.text = speed.ToString("0.0");
