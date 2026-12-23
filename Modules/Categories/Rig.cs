@@ -689,15 +689,17 @@ namespace iiMenu.Modules.Categories
         public static void ApplyZFightFace(int index) => zFightFace = index;
 
         private static readonly Vector3 zFightHeadLocal = new Vector3(0f, 0.3f, 0f);
-        private static readonly Vector3 zFightLeftHandLocal = new Vector3(-0.3f, 0f, 0.1f);
-        private static readonly Vector3 zFightRightHandLocal = new Vector3(0.3f, 0f, 0.1f);
 
         private static Mesh zFightMesh;
         private static Vector3[] zFightVerts;
         private static BoneWeight[] zFightWeights;
         private static Matrix4x4[] zFightBindposes;
+        private static int[] zFightTriangles;
+        private static Vector3[] zFightSkinned;
         private static Matrix4x4[] zFightBoneMatrices = new Matrix4x4[0];
-        private static readonly List<Vector3> zFightContactVerts = new List<Vector3>();
+        private static int zFightTriangle = -1;
+        private static int zFightTriangleFace;
+        private static float zFightPosedAt;
 
         private static void CacheZFightMesh(SkinnedMeshRenderer skin)
         {
@@ -709,26 +711,22 @@ namespace iiMenu.Modules.Categories
             zFightVerts = mesh.vertices;
             zFightWeights = mesh.boneWeights;
             zFightBindposes = mesh.bindposes;
+            zFightTriangles = mesh.triangles;
+            zFightSkinned = new Vector3[zFightVerts.Length];
+            zFightTriangle = -1;
         }
 
         /// <summary>
-        /// Skins the shared mesh vertices in software from the current bone transforms, no BakeMesh.
-        /// Returns how far the skin reaches along faceLocal (in rig-local space) and the average local
-        /// position of the vertices at that extreme, so the contact patch lands on the aim point.
+        /// Skins the shared mesh vertices in software from the current bone transforms into rig-local space, no BakeMesh.
         /// </summary>
-        private static bool ComputeZFightExtent(VRRig rig, Vector3 faceLocal, out float extent, out Vector3 contactLocal)
+        private static bool SkinZFightMesh(VRRig rig)
         {
-            extent = float.MinValue;
-            contactLocal = Vector3.zero;
-
             SkinnedMeshRenderer skin = rig.mainSkin;
             if (skin == null)
                 return false;
 
             CacheZFightMesh(skin);
-            if (zFightMesh == null || zFightVerts == null || zFightWeights == null || zFightBindposes == null)
-                return false;
-            if (zFightVerts.Length == 0 || zFightWeights.Length != zFightVerts.Length)
+            if (zFightMesh == null || zFightVerts.Length == 0 || zFightWeights.Length != zFightVerts.Length || zFightTriangles.Length == 0)
                 return false;
 
             Transform[] bones = skin.bones;
@@ -739,54 +737,74 @@ namespace iiMenu.Modules.Categories
             if (zFightBoneMatrices.Length < boneCount)
                 zFightBoneMatrices = new Matrix4x4[boneCount];
 
-            for (int i = 0; i < boneCount; i++)
-                zFightBoneMatrices[i] = bones[i] != null ? bones[i].localToWorldMatrix * zFightBindposes[i] : Matrix4x4.identity;
-
             Matrix4x4 toRig = rig.transform.worldToLocalMatrix;
-            zFightContactVerts.Clear();
+            for (int i = 0; i < boneCount; i++)
+                zFightBoneMatrices[i] = bones[i] != null ? toRig * bones[i].localToWorldMatrix * zFightBindposes[i] : Matrix4x4.identity;
 
             for (int i = 0; i < zFightVerts.Length; i++)
             {
                 Vector3 v = zFightVerts[i];
                 BoneWeight bw = zFightWeights[i];
-                Vector3 world = Vector3.zero;
+                Vector3 local = Vector3.zero;
 
                 if (bw.weight0 > 0f && bw.boneIndex0 >= 0 && bw.boneIndex0 < boneCount)
-                    world += bw.weight0 * zFightBoneMatrices[bw.boneIndex0].MultiplyPoint3x4(v);
+                    local += bw.weight0 * zFightBoneMatrices[bw.boneIndex0].MultiplyPoint3x4(v);
                 if (bw.weight1 > 0f && bw.boneIndex1 >= 0 && bw.boneIndex1 < boneCount)
-                    world += bw.weight1 * zFightBoneMatrices[bw.boneIndex1].MultiplyPoint3x4(v);
+                    local += bw.weight1 * zFightBoneMatrices[bw.boneIndex1].MultiplyPoint3x4(v);
                 if (bw.weight2 > 0f && bw.boneIndex2 >= 0 && bw.boneIndex2 < boneCount)
-                    world += bw.weight2 * zFightBoneMatrices[bw.boneIndex2].MultiplyPoint3x4(v);
+                    local += bw.weight2 * zFightBoneMatrices[bw.boneIndex2].MultiplyPoint3x4(v);
                 if (bw.weight3 > 0f && bw.boneIndex3 >= 0 && bw.boneIndex3 < boneCount)
-                    world += bw.weight3 * zFightBoneMatrices[bw.boneIndex3].MultiplyPoint3x4(v);
+                    local += bw.weight3 * zFightBoneMatrices[bw.boneIndex3].MultiplyPoint3x4(v);
 
-                Vector3 local = toRig.MultiplyPoint3x4(world);
-                float depth = Vector3.Dot(local, faceLocal);
-                if (depth > extent)
-                {
-                    extent = depth;
-                    zFightContactVerts.Clear();
-                    zFightContactVerts.Add(local);
-                }
-                else if (depth >= extent - 0.02f)
-                    zFightContactVerts.Add(local);
+                zFightSkinned[i] = local;
             }
-
-            if (zFightContactVerts.Count == 0)
-                return false;
-
-            for (int i = 0; i < zFightContactVerts.Count; i++)
-                contactLocal += zFightContactVerts[i];
-            contactLocal /= zFightContactVerts.Count;
 
             return true;
         }
 
-        /// <summary>
-        /// Presses the chosen face of the body flat onto whatever the ray hits. The rig is put into a
-        /// fixed pose (head and hands locked to the body, so IK never changes) and the face depth is
-        /// read from the real skinned mesh vertices (manual bone skinning, no BakeMesh).
-        /// </summary>
+        private static Vector3 ZFightNormal(int triangle) =>
+            Vector3.Cross(zFightSkinned[zFightTriangles[triangle + 1]] - zFightSkinned[zFightTriangles[triangle]],
+                zFightSkinned[zFightTriangles[triangle + 2]] - zFightSkinned[zFightTriangles[triangle]]);
+
+        // The biggest triangle on the chosen side with nothing in front of it, so it can sit on the surface with the rest of the body behind
+        private static int FindZFightTriangle(Vector3 faceLocal)
+        {
+            int best = -1, fallback = -1;
+            float bestArea = 0f, fallbackArea = 0f;
+
+            for (int i = 0; i + 2 < zFightTriangles.Length; i += 3)
+            {
+                Vector3 normal = ZFightNormal(i);
+                float area = normal.magnitude;
+                if (area <= 0f || Vector3.Dot(normal / area, faceLocal) < 0.7f)
+                    continue;
+
+                if (area > fallbackArea)
+                {
+                    fallbackArea = area;
+                    fallback = i;
+                }
+
+                if (area <= bestArea)
+                    continue;
+
+                normal /= area;
+                Vector3 origin = zFightSkinned[zFightTriangles[i]];
+                bool outermost = true;
+
+                for (int j = 0; j < zFightSkinned.Length && outermost; j++)
+                    outermost = Vector3.Dot(zFightSkinned[j] - origin, normal) <= 0.005f;
+
+                if (outermost)
+                {
+                    bestArea = area;
+                    best = i;
+                }
+            }
+
+            return best >= 0 ? best : fallback;
+        }
+
         public static void ZFightingGun() =>
             Aim(gunData =>
             {
@@ -795,7 +813,12 @@ namespace iiMenu.Modules.Categories
                 if (ray.collider == null || rig == null)
                     return;
 
-                rig.enabled = false;
+                if (rig.enabled)
+                {
+                    rig.enabled = false;
+                    zFightTriangle = -1;
+                    zFightPosedAt = Time.time + 0.25f;
+                }
 
                 Vector3 faceLocal = zFightFace switch
                 {
@@ -808,18 +831,28 @@ namespace iiMenu.Modules.Categories
                 };
 
                 Transform body = rig.transform;
-                Vector3 into = -ray.normal;
 
-                if (ComputeZFightExtent(rig, faceLocal, out _, out Vector3 contact))
+                if (SkinZFightMesh(rig))
                 {
-                    Quaternion rotation = Quaternion.FromToRotation(faceLocal, into);
-                    body.rotation = rotation;
-                    body.position = ray.point + into * 0.004f - rotation * contact;
+                    // The arms need a few frames to reach the pose before the triangle is picked
+                    if (zFightTriangleFace != zFightFace || zFightTriangle < 0 || Time.time < zFightPosedAt)
+                    {
+                        zFightTriangle = FindZFightTriangle(faceLocal);
+                        zFightTriangleFace = zFightFace;
+                    }
+
+                    if (zFightTriangle >= 0)
+                    {
+                        Vector3 centre = (zFightSkinned[zFightTriangles[zFightTriangle]] + zFightSkinned[zFightTriangles[zFightTriangle + 1]] + zFightSkinned[zFightTriangles[zFightTriangle + 2]]) / 3f;
+                        body.rotation = Quaternion.FromToRotation(ZFightNormal(zFightTriangle).normalized, ray.normal);
+                        body.position = ray.point - body.TransformVector(centre);
+                    }
                 }
 
+                Vector3 behind = faceLocal * -0.2f + new Vector3(0f, -0.1f, 0f);
                 rig.head.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightHeadLocal), body.rotation);
-                rig.leftHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightLeftHandLocal), body.rotation);
-                rig.rightHand.rigTarget.SetPositionAndRotation(body.TransformPoint(zFightRightHandLocal), body.rotation);
+                rig.leftHand.rigTarget.SetPositionAndRotation(body.TransformPoint(behind + new Vector3(-0.15f, 0f, 0f)), body.rotation);
+                rig.rightHand.rigTarget.SetPositionAndRotation(body.TransformPoint(behind + new Vector3(0.15f, 0f, 0f)), body.rotation);
                 FixRigHandRotation();
             }, new GunSettings { onIdle = () => References.LocalRig.enabled = true });
         public static void Fan()
