@@ -6032,7 +6032,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 emoteLooping = emote.loop;
-                emoteEnd = Time.time + animation.length / emoteSpeed;
+                emoteEnd = Time.time + Mathf.Max(animation.length, sound == null ? 0f : sound.length) / emoteSpeed;
                 return true;
             }
 
