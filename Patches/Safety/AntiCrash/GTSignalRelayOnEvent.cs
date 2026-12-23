@@ -27,13 +27,18 @@ namespace iiMenu.Patches.Safety.AntiCrash
     [HarmonyPatch(typeof(GTSignalRelay), "Photon.Realtime.IOnEventCallback.OnEvent", new System.Type[] { typeof(EventData) })]
     public class GTSignalRelayOnEvent
     {
+        private const byte SignalEventCode = 186;
+        private const double MaxSignalsPerSecond = 80d;
+        private const byte SignalBudgetChannel = 2;
+
         public static bool Prefix(EventData eventData)
         {
-            if (AntiCrashPatches.enabled && eventData.Code == 186 && eventData.CustomData is object[] array)
+            if (AntiCrashPatches.enabled && eventData.Code == SignalEventCode)
             {
-                if (array.Length == 0)
+                if (!(eventData.CustomData is object[] array) || array.Length == 0 || !(array[0] is int))
                     return false;
-                if (!(array[0] is int))
+
+                if (!TrafficLimiter.Allow(SignalBudgetChannel, eventData.Sender, MaxSignalsPerSecond, MaxSignalsPerSecond))
                     return false;
             }
             return true;

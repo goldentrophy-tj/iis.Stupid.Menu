@@ -30,8 +30,11 @@ namespace iiMenu.Patches.Safety.AntiCrash
     {
         private const byte HeaderSize = 4;
         private const int MaxPayload = 500;
+        private const int MinPayload = 2;
+        private const double MaxFramesPerSecond = 160d;
+        private const byte FrameBudgetChannel = 0;
 
-        public static bool Prefix(object content0)
+        public static bool Prefix(object content0, int playerId, int localPlayerId)
         {
             if (!AntiCrashPatches.enabled)
                 return true;
@@ -55,9 +58,16 @@ namespace iiMenu.Patches.Safety.AntiCrash
                 count = buffer.Length;
             }
 
-            bool valid = buffer != null && offset >= 0 && count >= HeaderSize &&
+            bool allowed = playerId == localPlayerId ||
+                TrafficLimiter.Allow(FrameBudgetChannel, playerId, MaxFramesPerSecond, MaxFramesPerSecond);
+
+            int payload = count - HeaderSize;
+            bool valid = allowed && buffer != null && offset >= 0 && count >= HeaderSize &&
                 count <= MaxPayload && offset <= buffer.Length - count && buffer[offset] == HeaderSize &&
-                (count > HeaderSize || (buffer[offset + 3] & (byte)FrameFlags.EndOfStream) != 0);
+                (payload == 0
+                    ? (buffer[offset + 3] & (byte)FrameFlags.EndOfStream) != 0
+                    : payload >= MinPayload);
+
             if (!valid && content0 is ByteArraySlice rejected)
                 rejected.Release();
             return valid;

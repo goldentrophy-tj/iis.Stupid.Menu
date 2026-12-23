@@ -10,10 +10,14 @@ namespace iiMenu.Patches.Safety.AntiCrash
     internal static class VoiceEnvelopeGuard
     {
         internal const int MaxStreamsPerPlayer = 2;
+        private const double MaxControlEventsPerSecond = 30d;
+        private const byte ControlBudgetChannel = 1;
 
-        internal static bool Prefix(object content0)
+        internal static bool Prefix(object content0, int playerId, bool isLocalPlayer)
         {
             if (!AntiCrashPatches.enabled) return true;
+            if (!isLocalPlayer && !TrafficLimiter.Allow(ControlBudgetChannel, playerId, MaxControlEventsPerSecond, MaxControlEventsPerSecond))
+                return false;
             if (!(content0 is object[] envelope) || envelope.Length < 3 || envelope.Length > 4 ||
                 !(envelope[0] is byte stream) || !(envelope[1] is byte number)) return false;
 
