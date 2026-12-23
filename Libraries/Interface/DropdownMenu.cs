@@ -796,7 +796,7 @@ namespace iiMenu.Libraries.Interface
             pointerLine.SetPosition(1, end);
 
             held = (useLeft ? Controllers.leftTrigger : Controllers.rightTrigger) > 0.5f && pointerOnMenu;
-            scrollAccumulator += pointerOnMenu ? (useLeft ? Controllers.rightJoystick.y : Controllers.leftJoystick.y) * Time.unscaledDeltaTime * 8f : 0f;
+            scrollAccumulator += pointerOnMenu ? (useLeft ? Controllers.leftJoystick.y : Controllers.rightJoystick.y) * Time.unscaledDeltaTime * 8f : 0f;
         }
     }
 }

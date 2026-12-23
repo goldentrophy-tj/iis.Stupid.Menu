@@ -136,8 +136,8 @@ namespace iiMenu.Libraries.Interface
 
             GameObject canvasObject = new GameObject("Canvas");
             canvasObject.transform.SetParent(transform, false);
-            canvasTransform = canvasObject.transform;
             Canvas canvas = canvasObject.AddComponent<Canvas>();
+            canvasTransform = canvasObject.transform;
 
             if (vr)
             {
@@ -624,7 +624,7 @@ namespace iiMenu.Libraries.Interface
             inputDown = trigger && pointerOnMenu;
 
             if (pointerOnMenu)
-                scrollAccumulator += Controllers.rightJoystick.y * Time.unscaledDeltaTime * 8f;
+                scrollAccumulator += (useLeft ? Controllers.leftJoystick.y : Controllers.rightJoystick.y) * Time.unscaledDeltaTime * 8f;
         }
     }
 }

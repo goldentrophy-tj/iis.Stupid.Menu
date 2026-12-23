@@ -271,7 +271,7 @@ namespace iiMenu.Libraries.Interface
             lastMouseDown = mouseDown;
 
             if (pointerOnMenu)
-                wheel += Controllers.rightJoystick.y * Time.unscaledDeltaTime * 8f;
+                wheel += (useLeft ? Controllers.leftJoystick.y : Controllers.rightJoystick.y) * Time.unscaledDeltaTime * 8f;
         }
 
         // The quad is only drawn on its -Z side, so it is turned around when the player is behind it.
