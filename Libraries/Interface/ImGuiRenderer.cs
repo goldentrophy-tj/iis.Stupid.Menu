@@ -80,6 +80,7 @@ namespace iiMenu.Libraries.Interface
 
         private Vector2 mouse;
         private bool mouseDown;
+        private bool awaitRelease = true;
         private float wheel;
         private bool lastMouseDown;
         private bool pointerOnMenu;
@@ -198,7 +199,8 @@ namespace iiMenu.Libraries.Interface
                 io.DisplaySize = new Vec2(TextureWidth, TextureHeight);
                 io.DeltaTime = Mathf.Max(Time.unscaledDeltaTime, 1e-5f);
                 io.AddMousePosEvent(mouse.x, mouse.y);
-                io.AddMouseButtonEvent(0, mouseDown);
+                awaitRelease &= mouseDown;
+                io.AddMouseButtonEvent(0, mouseDown && !awaitRelease);
                 io.AddMouseWheelEvent(0, wheel);
                 wheel = 0f;
 

@@ -109,7 +109,7 @@ namespace iiMenu.Libraries.Interface
         private Vector2 pointerLocal;
         private bool pointerOnMenu;
         private bool inputDown;
-        private static bool clickLatched;
+        private bool clickLatched = true;
         private float scrollAccumulator;
         private int hovered = -1;
 

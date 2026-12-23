@@ -90,7 +90,7 @@ namespace iiMenu.Libraries.Interface
         private Vector3 pointer;
         private bool pointerOnMenu;
         private bool clickPressed;
-        private bool lastTrigger;
+        private bool lastTrigger = true;
         private float scrollAccumulator;
         private int hovered = -1;
 

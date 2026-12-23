@@ -102,7 +102,7 @@ namespace iiMenu.Libraries.Interface
         private bool pointerOnMenu;
         private bool pressed;
         private bool held;
-        private bool lastHeld;
+        private bool lastHeld = true;
         private float scrollAccumulator;
         private float nextCheck;
 

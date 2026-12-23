@@ -91,7 +91,7 @@ namespace iiMenu.Libraries.Interface
         private Vector2 pointerLocal;
         private bool pointerOnMenu;
         private bool inputDown;
-        private static bool clickLatched;
+        private bool clickLatched = true;
         private float scrollAccumulator;
         private int hovered = -1;
 
@@ -498,7 +498,10 @@ namespace iiMenu.Libraries.Interface
                         if (hit.label != null)
                             hit.label.color = modColor;
                         if (hit.value != null)
+                        {
                             hit.value.color = modColor;
+                            hit.value.text = RowValue(hit.module);
+                        }
                         if (hit.highlight != null)
                         {
                             hit.highlight.enabled = over;
