@@ -31,7 +31,7 @@ namespace iiMenu.Extensions
         private static Sprite roundedSprite;
         private static Material backdropMaterial;
 
-        private static Material BackdropMaterial()
+        public static Material BackdropMaterial()
         {
             if (backdropMaterial == null)
             {
