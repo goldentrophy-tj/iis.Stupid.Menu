@@ -33,6 +33,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using WebSocketSharp;
@@ -766,43 +767,221 @@ namespace iiMenu.Modules.Categories
             Vector3.Cross(zFightSkinned[zFightTriangles[triangle + 1]] - zFightSkinned[zFightTriangles[triangle]],
                 zFightSkinned[zFightTriangles[triangle + 2]] - zFightSkinned[zFightTriangles[triangle]]);
 
-        // The biggest triangle on the chosen side with nothing in front of it, so it can sit on the surface with the rest of the body behind
         private static int FindZFightTriangle(Vector3 faceLocal)
         {
-            int best = -1, fallback = -1;
-            float bestArea = 0f, fallbackArea = 0f;
+            List<(int Triangle, float Area)> candidates = new List<(int, float)>();
 
             for (int i = 0; i + 2 < zFightTriangles.Length; i += 3)
             {
                 Vector3 normal = ZFightNormal(i);
                 float area = normal.magnitude;
-                if (area <= 0f || Vector3.Dot(normal / area, faceLocal) < 0.7f)
+                if (area > 0f && Vector3.Dot(normal / area, faceLocal) >= 0.5f)
+                    candidates.Add((i, area));
+            }
+
+            if (candidates.Count == 0)
+                return -1;
+
+            candidates.Sort((a, b) => b.Area.CompareTo(a.Area));
+
+            foreach (var (triangle, _) in candidates)
+                if (!IsZFightTriangleCovered(triangle))
+                    return triangle;
+
+            return candidates[0].Triangle;
+        }
+
+        private static bool IsZFightTriangleCovered(int triangle)
+        {
+            Vector3 origin = zFightSkinned[zFightTriangles[triangle]];
+            Vector3 edge1 = zFightSkinned[zFightTriangles[triangle + 1]] - origin;
+            Vector3 edge2 = zFightSkinned[zFightTriangles[triangle + 2]] - origin;
+            Vector3 normal = Vector3.Cross(edge1, edge2).normalized;
+
+            float d00 = Vector3.Dot(edge1, edge1), d01 = Vector3.Dot(edge1, edge2), d11 = Vector3.Dot(edge2, edge2);
+            float denominator = d00 * d11 - d01 * d01;
+
+            foreach (Vector3 vertex in zFightSkinned)
+            {
+                Vector3 offset = vertex - origin;
+                if (Vector3.Dot(offset, normal) <= 0.005f)
                     continue;
 
-                if (area > fallbackArea)
+                float d20 = Vector3.Dot(offset, edge1), d21 = Vector3.Dot(offset, edge2);
+                float u = (d11 * d20 - d01 * d21) / denominator;
+                float v = (d00 * d21 - d01 * d20) / denominator;
+
+                if (u >= 0f && v >= 0f && u + v <= 1f)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static readonly Dictionary<Mesh, (Vector3[] Vertices, int[][] SubMeshes)> zFightSurfaces = new Dictionary<Mesh, (Vector3[], int[][])>();
+        private static Vector3 zFightAim = Vector3.positiveInfinity;
+        private static Vector3 zFightPoint;
+        private static Vector3 zFightNormal;
+
+        private static (Vector3[] Vertices, int[][] SubMeshes) ReadSurfaceMesh(Mesh mesh)
+        {
+            if (zFightSurfaces.TryGetValue(mesh, out var cached))
+                return cached;
+
+            (Vector3[] Vertices, int[][] SubMeshes) data = (null, null);
+            try
+            {
+                if (mesh.isReadable)
                 {
-                    fallbackArea = area;
-                    fallback = i;
+                    int[][] readable = new int[mesh.subMeshCount][];
+                    for (int i = 0; i < readable.Length; i++)
+                        readable[i] = mesh.GetTopology(i) == MeshTopology.Triangles ? mesh.GetIndices(i) : new int[0];
+
+                    data = (mesh.vertices, readable);
                 }
+                else
+                    data = ReadSurfaceFromGpu(mesh);
+            }
+            catch (Exception swallowed) { Core.Logs.Debug(swallowed); }
 
-                if (area <= bestArea)
-                    continue;
+            zFightSurfaces[mesh] = data;
+            return data;
+        }
 
-                normal /= area;
-                Vector3 origin = zFightSkinned[zFightTriangles[i]];
-                bool outermost = true;
+        private static (Vector3[] Vertices, int[][] SubMeshes) ReadSurfaceFromGpu(Mesh mesh)
+        {
+            int stream = mesh.GetVertexAttributeStream(VertexAttribute.Position);
+            int offset = mesh.GetVertexAttributeOffset(VertexAttribute.Position);
+            bool half = mesh.GetVertexAttributeFormat(VertexAttribute.Position) == VertexAttributeFormat.Float16;
+            int stride = mesh.GetVertexBufferStride(stream);
 
-                for (int j = 0; j < zFightSkinned.Length && outermost; j++)
-                    outermost = Vector3.Dot(zFightSkinned[j] - origin, normal) <= 0.005f;
+            using GraphicsBuffer vertexBuffer = mesh.GetVertexBuffer(stream);
+            byte[] bytes = new byte[vertexBuffer.count * vertexBuffer.stride];
+            vertexBuffer.GetData(bytes);
 
-                if (outermost)
+            Vector3[] vertices = new Vector3[mesh.vertexCount];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                int at = i * stride + offset;
+                for (int axis = 0; axis < 3; axis++)
+                    vertices[i][axis] = half ? Mathf.HalfToFloat(BitConverter.ToUInt16(bytes, at + axis * 2)) : BitConverter.ToSingle(bytes, at + axis * 4);
+            }
+
+            using GraphicsBuffer indexBuffer = mesh.GetIndexBuffer();
+            byte[] indexBytes = new byte[indexBuffer.count * indexBuffer.stride];
+            indexBuffer.GetData(indexBytes);
+            bool shortIndices = indexBuffer.stride == 2;
+
+            int[][] subMeshes = new int[mesh.subMeshCount][];
+            for (int i = 0; i < subMeshes.Length; i++)
+            {
+                SubMeshDescriptor part = mesh.GetSubMesh(i);
+                subMeshes[i] = new int[part.topology == MeshTopology.Triangles ? part.indexCount : 0];
+                for (int j = 0; j < subMeshes[i].Length; j++)
                 {
-                    bestArea = area;
-                    best = i;
+                    int index = part.indexStart + j;
+                    subMeshes[i][j] = part.baseVertex + (shortIndices ? BitConverter.ToUInt16(indexBytes, index * 2) : BitConverter.ToInt32(indexBytes, index * 4));
                 }
             }
 
-            return best >= 0 ? best : fallback;
+            return (vertices, subMeshes);
+        }
+
+        private static readonly List<(Vector3 A, Vector3 B, Vector3 C)> zFightNearby = new List<(Vector3, Vector3, Vector3)>();
+        private static Vector3 zFightNearbyCentre = Vector3.positiveInfinity;
+
+        private static void CollectNearbySurface(Vector3 centre, GameObject pointer)
+        {
+            const float radius = 1f;
+            zFightNearbyCentre = centre;
+            zFightNearby.Clear();
+
+            foreach (MeshRenderer renderer in GetAllType<MeshRenderer>())
+            {
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.gameObject == pointer || renderer.gameObject.layer == 2)
+                    continue;
+
+                Bounds bounds = renderer.bounds;
+                if (bounds.size.magnitude < 0.5f || bounds.SqrDistance(centre) > radius * radius || renderer.GetComponentInParent<VRRig>() != null)
+                    continue;
+
+                Mesh mesh = renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+                if (mesh == null)
+                    continue;
+
+                var (vertices, subMeshes) = ReadSurfaceMesh(mesh);
+                if (vertices == null)
+                    continue;
+
+                bool batched = renderer.isPartOfStaticBatch;
+                Matrix4x4 toWorld = batched ? Matrix4x4.identity : renderer.localToWorldMatrix;
+                Vector3 localCentre = toWorld.inverse.MultiplyPoint3x4(centre);
+                Vector3 scale = toWorld.lossyScale;
+                float localRadius = radius / Mathf.Max(0.0001f, Mathf.Min(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+
+                int first = batched ? renderer.subMeshStartIndex : 0;
+                int last = batched ? Mathf.Min(first + renderer.sharedMaterials.Length, subMeshes.Length) : subMeshes.Length;
+
+                for (int sub = first; sub < last; sub++)
+                {
+                    int[] triangles = subMeshes[sub];
+                    for (int i = 0; i + 2 < triangles.Length; i += 3)
+                    {
+                        Vector3 a = vertices[triangles[i]];
+                        Vector3 b = vertices[triangles[i + 1]];
+                        Vector3 c = vertices[triangles[i + 2]];
+
+                        Vector3 closest = Vector3.Max(Vector3.Min(a, Vector3.Min(b, c)), Vector3.Min(localCentre, Vector3.Max(a, Vector3.Max(b, c))));
+                        if ((closest - localCentre).sqrMagnitude > localRadius * localRadius)
+                            continue;
+
+                        zFightNearby.Add((toWorld.MultiplyPoint3x4(a), toWorld.MultiplyPoint3x4(b), toWorld.MultiplyPoint3x4(c)));
+                    }
+                }
+            }
+        }
+
+        private static void FindVisibleSurface(RaycastHit hit, GameObject pointer)
+        {
+            zFightAim = hit.point;
+            zFightPoint = hit.point;
+            zFightNormal = hit.normal;
+
+            if ((hit.point - zFightNearbyCentre).sqrMagnitude > 0.16f)
+                CollectNearbySurface(hit.point, pointer);
+
+            Vector3 origin = hit.point + hit.normal * 0.5f;
+            Vector3 direction = -hit.normal;
+            float nearest = 1f;
+
+            foreach (var (a, b, c) in zFightNearby)
+            {
+                Vector3 edge1 = b - a;
+                Vector3 edge2 = c - a;
+                Vector3 cross = Vector3.Cross(direction, edge2);
+                float determinant = Vector3.Dot(edge1, cross);
+                if (determinant > -1e-8f && determinant < 1e-8f)
+                    continue;
+
+                Vector3 toOrigin = origin - a;
+                float u = Vector3.Dot(toOrigin, cross) / determinant;
+                if (u < 0f || u > 1f)
+                    continue;
+
+                Vector3 other = Vector3.Cross(toOrigin, edge1);
+                float v = Vector3.Dot(direction, other) / determinant;
+                if (v < 0f || u + v > 1f)
+                    continue;
+
+                float distance = Vector3.Dot(edge2, other) / determinant;
+                if (distance < 0f || distance >= nearest)
+                    continue;
+
+                Vector3 normal = Vector3.Cross(edge1, edge2).normalized;
+                nearest = distance;
+                zFightPoint = origin + direction * distance;
+                zFightNormal = Vector3.Dot(normal, direction) > 0f ? -normal : normal;
+            }
         }
 
         public static void ZFightingGun() =>
@@ -810,12 +989,23 @@ namespace iiMenu.Modules.Categories
             {
                 RaycastHit ray = gunData.Ray;
                 VRRig rig = References.LocalRig;
-                if (ray.collider == null || rig == null)
+                if (rig == null)
+                    return;
+
+                if (!GetGunInput(true))
+                {
+                    rig.enabled = true;
+                    return;
+                }
+
+                if (ray.collider == null)
                     return;
 
                 if (rig.enabled)
                 {
                     rig.enabled = false;
+                    zFightAim = Vector3.positiveInfinity;
+                    zFightNearbyCentre = Vector3.positiveInfinity;
                     zFightTriangle = -1;
                     zFightPosedAt = Time.time + 0.25f;
                 }
@@ -835,7 +1025,7 @@ namespace iiMenu.Modules.Categories
                 if (SkinZFightMesh(rig))
                 {
                     // The arms need a few frames to reach the pose before the triangle is picked
-                    if (zFightTriangleFace != zFightFace || zFightTriangle < 0 || Time.time < zFightPosedAt)
+                    if (Time.time >= zFightPosedAt && (zFightTriangleFace != zFightFace || zFightTriangle < 0))
                     {
                         zFightTriangle = FindZFightTriangle(faceLocal);
                         zFightTriangleFace = zFightFace;
@@ -844,8 +1034,11 @@ namespace iiMenu.Modules.Categories
                     if (zFightTriangle >= 0)
                     {
                         Vector3 centre = (zFightSkinned[zFightTriangles[zFightTriangle]] + zFightSkinned[zFightTriangles[zFightTriangle + 1]] + zFightSkinned[zFightTriangles[zFightTriangle + 2]]) / 3f;
-                        body.rotation = Quaternion.FromToRotation(ZFightNormal(zFightTriangle).normalized, ray.normal);
-                        body.position = ray.point - body.TransformVector(centre);
+                        if ((ray.point - zFightAim).sqrMagnitude > 0.0004f)
+                            FindVisibleSurface(ray, gunData.NewPointer);
+
+                        body.rotation = Quaternion.FromToRotation(ZFightNormal(zFightTriangle).normalized, zFightNormal);
+                        body.position = zFightPoint - body.TransformVector(centre);
                     }
                 }
 
@@ -854,7 +1047,7 @@ namespace iiMenu.Modules.Categories
                 rig.leftHand.rigTarget.SetPositionAndRotation(body.TransformPoint(behind + new Vector3(-0.15f, 0f, 0f)), body.rotation);
                 rig.rightHand.rigTarget.SetPositionAndRotation(body.TransformPoint(behind + new Vector3(0.15f, 0f, 0f)), body.rotation);
                 FixRigHandRotation();
-            }, new GunSettings { onIdle = () => References.LocalRig.enabled = true });
+            }, new GunSettings { onIdle = () => References.LocalRig.enabled = true, layerMask = References.Player.locomotionEnabledLayers });
         public static void Fan()
         {
             if (rightPrimary)

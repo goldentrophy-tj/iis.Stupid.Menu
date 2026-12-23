@@ -224,7 +224,7 @@ namespace iiMenu.Modules.Classes
             Physics.Raycast(StartPosition + Direction / 4f * (scaleWithPlayer ? References.Player.scale : 1f), Direction, out var Ray, 512f, overrideLayerMask ?? NoInvisLayerMask());
 
             if (shouldBePC)
-                UI.AimGunAtMouse(out Ray, ref Direction);
+                UI.AimGunAtMouse(out Ray, ref Direction, overrideLayerMask);
             Vector3 EndPosition = gunLocked ? lockTarget.transform.position : Ray.point;
 
             if (EndPosition == Vector3.zero)

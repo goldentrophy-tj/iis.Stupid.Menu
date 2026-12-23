@@ -287,10 +287,10 @@ namespace iiMenu.Frontend
         public static bool IsKeyboardHeld() =>
             UnityInput.GetKey(Settings.KeyboardBind) || (inTextInput && isKeyboardPc) || IsKeyboardToggled;
 
-        public static void AimGunAtMouse(out RaycastHit hit, ref Vector3 direction)
+        public static void AimGunAtMouse(out RaycastHit hit, ref Vector3 direction, int? overrideLayerMask = null)
         {
             Ray ray = TPC.ScreenPointToRay(Mouse.current.position.ReadValue());
-            Physics.Raycast(ray, out hit, 512f, NoInvisLayerMask());
+            Physics.Raycast(ray, out hit, 512f, overrideLayerMask ?? NoInvisLayerMask());
             direction = ray.direction;
         }
 
