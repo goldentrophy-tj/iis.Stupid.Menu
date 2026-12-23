@@ -206,6 +206,7 @@ namespace iiMenu.Libraries.Interface
         public GameObject changelogTitle;
         public GameObject changelogText;
         private string cachedChangelog;
+        private string cachedChangelogTitle;
         private bool changelogShown;
         private float nextChangelogPass;
         private TMP_FontAsset changelogFont;
@@ -342,7 +343,11 @@ namespace iiMenu.Libraries.Interface
 
             bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled || changelogUppercase != Frontend.Keyboard.uppercaseMode || changelogLowercase != Frontend.Keyboard.lowercaseMode;
             if (changelogShown && !changelogDirty && !styleChanged)
+            {
+                changelogTitle.GetComponent<TextMeshPro>().SafeSetText(cachedChangelogTitle);
+                changelogText.GetComponent<TextMeshPro>().SafeSetText(cachedChangelog);
                 return;
+            }
 
             changelogShown = true;
             changelogFont = activeFont;
@@ -371,7 +376,8 @@ namespace iiMenu.Libraries.Interface
                 changelogDirty = false;
             }
 
-            title.SafeSetText(FollowMenuSettings("Changelog"));
+            cachedChangelogTitle = FollowMenuSettings("Changelog");
+            title.SafeSetText(cachedChangelogTitle);
             body.SafeSetText(cachedChangelog);
         }
 
