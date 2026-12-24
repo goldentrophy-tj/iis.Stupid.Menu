@@ -43,6 +43,8 @@ namespace iiMenu.Patches.Safety.AntiCheat
             if (susReason.ToLower() == "empty rig")
                 return false;
 
+            Libraries.Core.MovementRecorder.Flag(susId);
+
             if (AntiReportQuit && susId == PhotonNetwork.LocalPlayer.UserId)
                 Application.Quit();
 

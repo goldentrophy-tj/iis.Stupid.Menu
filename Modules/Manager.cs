@@ -997,6 +997,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Source Movement", aliases = new[] { "Bunny Hop", "Bhop", "Strafe Movement", "GorillaSource" }, enableMethod = Movement.EnableSourceMovement, disableMethod = Movement.DisableSourceMovement, toolTip = "Ports Source and GoldSrc bunny hopping. On PC use <color=green>WASD</color>, the mouse and <color=green>space</color> (<color=green>C</color> toggles the cursor lock). In VR use the <color=green>left joystick</color> and <color=green>A</color> to jump. Chain jumps while strafing to build speed.", settings = "Disable Source BGM"},
                 new Module { name = "Walk Simulator",enableMethod = Movement.EnableWalkSimulator, method = Movement.WalkSimulator, disableMethod = Movement.DisableWalkSimulator, toolTip = "Looks around like <color=green>WASD Fly</color> but walks with <color=green>WASD</color> like the self bot, with your hands held out in front of you. <color=green>Space</color> jumps, <color=green>Shift</color> sprints and <color=green>left click</color> grips."},
+                new Module { name = "Neural Assist", method =() => CurrentCategoryName = "Neural Assist", isTogglable = false, toolTip = "Opens a movement model that learns from how you and others play."},
                 new Module { name = "Self Bot", aliases = new[] { "AI Bot" }, method = Movement.SelfBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that wanders, greets players and follows its owner. Hold your <color=green>right trigger</color> near the bot for a few seconds to become its owner.", settings = "Change Self Bot Mode"},
                 new Module { name = "Infection Chase Bot", method = Movement.InfectionChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when infected and runs away from them when not."},
                 new Module { name = "Freeze Tag Chase Bot", method = Movement.FreezeTagChaseBot, disableMethod = Movement.StopBot, toolTip = "Turns your character into a bot that chases players when tagged and runs away from them when not, in freeze tag."},
@@ -3643,6 +3644,16 @@ namespace iiMenu.Modules
             },
 
             ["Chat Messages"] = new Module[] { },
+
+            ["Neural Assist"] = new[]
+            {
+                new Module { name = "Exit Neural Assist", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
+                new Module { name = "Record Movement Data", enableMethod = Libraries.Core.MovementRecorder.Start, method = Libraries.Core.MovementRecorder.Record, disableMethod = Libraries.Core.MovementRecorder.Stop, toolTip = "Saves how you and others in the room move to iisStupidMenu/MovementData, without names or IDs.", legal = true},
+                new Module { name = "Train Neural Assist", enableMethod = Libraries.Core.NeuralAssist.StartTraining, method = Libraries.Core.NeuralAssist.TrainingStatus, disableMethod = Libraries.Core.NeuralAssist.StopTraining, toolTip = "Trains the movement model on what you recorded, in the background. Turn off to stop."},
+                new Module { name = $"Neural Run {Bracket("green", "A")}", method = Libraries.Core.NeuralAssist.Assist, toolTip = "Hold <color=green>A</color> to have the model move your hands towards where you look."},
+                new Module { name = "Movement Dummy", clientSided = true, enableMethod = Libraries.Core.MovementDummy.Spawn, disableMethod = Libraries.Core.MovementDummy.Despawn, toolTip = "Spawns a client sided player next to you that copies your hands."},
+                new Module { name = "Neural Dummy", clientSided = true, enableMethod = Libraries.Core.NeuralAssist.SpawnDummy, disableMethod = Libraries.Core.MovementDummy.Despawn, toolTip = "Spawns a client sided player that the model runs towards where you look."},
+            },
 
             ["Macros"] = new[]
             {
