@@ -1050,7 +1050,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Body Collider", method =() => References.BodyCollider.enabled = false, disableMethod =() => References.BodyCollider.enabled = true, toolTip = "Disables your body's collider."},
                 new Module { name = "Disable Head Collider", method =() => References.HeadCollider.enabled = false, disableMethod =() => References.HeadCollider.enabled = true, toolTip = "Disables your head's collider."},
 
-                new Module { name = "Slide Control Helper", aliases = new[] { "Ice Skating", "Slide Helper" }, enableMethod = IceSkating.StartSkating, disableMethod = IceSkating.StopSkating, toolTip = "Hold <color=green>right grip</color> to steer and control your slide. Doesn't make surfaces slippery.", settings = "Slide Control Amount"},
+                new Module { name = "Slide Control Helper", aliases = new[] { "Slide Helper" }, enableMethod = SlideControlHelper.Start, disableMethod = SlideControlHelper.Stop, toolTip = "Hold <color=green>right grip</color> to steer your slide in the direction you are looking."},
                 new Module { name = "Slide Control", enableMethod = Movement.EnableSlideControl, disableMethod = Movement.DisableSlideControl, toolTip = "Lets you control yourself on ice. Use Slide Control Amount in Movement Settings to pick how much grip.", settings = "Slide Control Amount"},
 
                 new Module { name = $"Launch {Bracket("green", "A")}", method = Fun.Launch, toolTip = "Launches you straight up when you press <color=green>A</color>.", settings = "Change Launch Strength"},
