@@ -21,6 +21,7 @@
 
 using HarmonyLib;
 using iiMenu.Libraries.Interface;
+using UnityEngine.UI;
 
 namespace iiMenu.Patches.Safety
 {
@@ -28,45 +29,16 @@ namespace iiMenu.Patches.Safety
     {
         public static bool enabled;
 
-        private static void Notify(string message) =>
-            Notifications.SendFormat("red", "AUTOMOD", message, 10000);
-
-        [HarmonyPatch(typeof(GorillaMetaReport), "OnWarning")]
-        public static class Warning
+        // The game writes the board text first, then opens the overlay. Only sanctions pass isSanction.
+        [HarmonyPatch(typeof(GorillaMetaReport), "StartOverlay")]
+        public static class Overlay
         {
-            private static bool Prefix(string warningNotification)
+            private static bool Prefix(GorillaMetaReport __instance, bool isSanction)
             {
-                if (!enabled)
+                if (!enabled || !isSanction)
                     return true;
 
-                // "kind|reason,reason"
-                string[] parts = warningNotification.Split('|');
-                if (parts.Length != 2)
-                    return true;
-
-                Notify($"{parts[0].ToUpper()} WARNING FOR {parts[1].Replace(",", ", ").ToUpper()}");
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(GorillaMetaReport), "OnMuteSanction")]
-        public static class Mute
-        {
-            private static bool Prefix(string muteNotification)
-            {
-                if (!enabled)
-                    return true;
-
-                // "voice|...|seconds", with no seconds for a permanent mute
-                string[] parts = muteNotification.Split('|');
-                if (parts.Length != 3 || !parts[0].Equals("voice", System.StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                bool timed = int.TryParse(parts[2], out int seconds);
-                if (GorillaTagger.hasInstance)
-                    GorillaTagger.moderationMutedTime = timed ? seconds : float.PositiveInfinity;
-
-                Notify(timed ? $"MUTED FOR {seconds / 60} MINUTES" : "MUTED FOREVER");
+                Notifications.SendFormat("red", "AUTOMOD", __instance.ReportText.GetComponent<Text>().text, 10000);
                 return false;
             }
         }
