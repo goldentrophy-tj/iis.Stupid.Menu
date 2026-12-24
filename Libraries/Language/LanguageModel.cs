@@ -67,6 +67,10 @@ Use a command only when asked to do something, and add a short comment. Question
 
         static Module FindSimilar(string argument)
         {
+            // An empty name would match the first mod there is
+            if (string.IsNullOrWhiteSpace(argument))
+                return null;
+
             string spaced = Regex.Replace(argument, "([a-z])([A-Z])", "$1 $2");
             return Manager.GetIndex(argument)
                 ?? Manager.modules.Values.SelectMany(b => b).FirstOrDefault(b => (b.RenderName).Contains(argument, StringComparison.OrdinalIgnoreCase))
@@ -196,8 +200,7 @@ Use a command only when asked to do something, and add a short comment. Question
                 response = (string)JObject.Parse(request.downloadHandler.text)["choices"][0]["message"]["content"];
             }
 
-            if (Modules.Categories.Settings.debugDictation)
-                Logs.Log($"AI Response: {response}");
+            Logs.Log($"AI heard: {text}\nAI Response: {response}");
 
             MatchCollection matches = Regex.Matches(response, @"<([A-Z]+)(?:_""?([^"">]*)""?)?>");
 
@@ -308,7 +311,11 @@ Use a command only when asked to do something, and add a short comment. Question
                         }
                     case "SETCOLOR":
                         {
-                            LocalPlayer.ChangeColor(Colors.HexToColor("#" + argument.TrimStart('#')));
+                            // Models send hex with or without the #, or just the color's name
+                            if (ColorUtility.TryParseHtmlString(argument, out Color color) || ColorUtility.TryParseHtmlString("#" + argument, out color))
+                                LocalPlayer.ChangeColor(color);
+                            else
+                                Notifications.SendFormat("red", "ERROR", $"The AI sent a color I don't know: {argument}");
                             break;
                         }
                 }
