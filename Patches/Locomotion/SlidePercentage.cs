@@ -43,9 +43,6 @@ namespace iiMenu.Patches.Locomotion
 
             if (minimalSlip)
                 __result *= 0.75f;
-
-            if (IceSkating.IsSkatingFloor(__instance, raycastHit.normal))
-                __result = 1f;
         }
     }
 }

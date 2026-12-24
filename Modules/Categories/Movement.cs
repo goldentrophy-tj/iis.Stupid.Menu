@@ -6394,11 +6394,10 @@ namespace iiMenu.Modules.Categories
         private static IceSkating active;
 
         private GTPlayer player;
-        private CapsuleCollider body;
-        private PhysicsMaterial ice;
-        private PhysicsMaterial originalMaterial;
         private Vector3 previousLeft, previousRight;
         private bool sampled;
+        private bool slideCached;
+        private float oldSlideControl;
 
         public static void StartSkating()
         {
@@ -6414,27 +6413,17 @@ namespace iiMenu.Modules.Categories
             active = null;
         }
 
-        public static bool IsSkatingFloor(GTPlayer owner, Vector3 normal) =>
-            active != null && active.isActiveAndEnabled && active.player == owner && normal.y >= MinimumFloorNormalY;
-
-        private void Awake()
-        {
+        private void Awake() =>
             player = GetComponent<GTPlayer>();
-            body = References.BodyCollider;
-            ice = new PhysicsMaterial("Ice Skating")
-            {
-                staticFriction = 0f, dynamicFriction = 0f, frictionCombine = PhysicsMaterialCombine.Minimum
-            };
-        }
 
-        private void RestoreMaterial()
+        private void OnDisable()
         {
-            if (body != null && body.sharedMaterial == ice)
-                body.sharedMaterial = originalMaterial;
+            if (slideCached && player != null)
+            {
+                player.slideControl = oldSlideControl;
+                slideCached = false;
+            }
         }
-
-        private void OnDisable() => RestoreMaterial();
-        private void OnDestroy() => Destroy(ice);
 
         private void LateUpdate()
         {
@@ -6448,16 +6437,28 @@ namespace iiMenu.Modules.Categories
             bool continuous = sampled && dt > 0f && dt < 0.1f;
             sampled = true;
 
+            if (!rightGrab)
+            {
+                if (slideCached)
+                {
+                    player.slideControl = oldSlideControl;
+                    slideCached = false;
+                }
+
+                return;
+            }
+
+            if (!slideCached)
+            {
+                oldSlideControl = player.slideControl;
+                slideCached = true;
+            }
+
+            player.slideControl = Movement.slideamt;
+
             bool leftDown = player.LeftHand.isColliding && player.LeftHand.slideNormal.y >= MinimumFloorNormalY;
             bool rightDown = player.RightHand.isColliding && player.RightHand.slideNormal.y >= MinimumFloorNormalY;
             bool grounded = player.BodyOnGround && player.bodyGroundContact.normal.y >= MinimumFloorNormalY;
-            if (grounded && body.sharedMaterial != ice)
-            {
-                originalMaterial = body.sharedMaterial;
-                body.sharedMaterial = ice;
-            }
-            else if (!grounded)
-                RestoreMaterial();
 
             if (!continuous || (!grounded && !leftDown && !rightDown)) return;
             Vector3 normal = grounded ? player.bodyGroundContact.normal :
