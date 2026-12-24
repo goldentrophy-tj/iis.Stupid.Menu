@@ -81,7 +81,7 @@ namespace iiMenu.Libraries.QuickSongWS
         {
             Installed = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
             if (!Installed)
-                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", ("Yes", () => Coroutines.instance.StartCoroutine(Download())), ("No", () => Toggle(moduleName)));
+                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", ("Yes", () => Coroutines.instance.StartCoroutine(Download())), ("No", () => { if (moduleName != null) Toggle(moduleName); }));
         }
 
         private static IEnumerator Download()
