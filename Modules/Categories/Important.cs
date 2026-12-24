@@ -56,6 +56,7 @@ using UnityEngine.TextCore;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit;
 using Valve.Newtonsoft.Json;
+using static iiMenu.Extensions.Strings;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Frontend.Core;
 using static iiMenu.Frontend.Prompts;
@@ -1076,12 +1077,9 @@ exit";
             cameraButtons.Add((new Rect(min.x, min.y, right - left, bottom - top), press));
         }
 
-        private static string CameraValue(string name, object value) =>
-            $"{name} <color=grey>[</color><color={iiMenu.Frontend.Keyboard.inputTextColor}>{value}</color><color=grey>]</color>";
-
         private static void CameraStepper(Transform canvas, string name, float left, float top, string value, Action<int> change)
         {
-            CameraText(canvas, CameraValue(name, value), left + 51f, top - 16f, 104f, 19f);
+            CameraText(canvas, $"{name} {Bracket(iiMenu.Frontend.Keyboard.inputTextColor, value.ToString())}", left + 51f, top - 16f, 104f, 19f);
             CameraButton(canvas, left, top, left + 48f, top + 48f, "-", false, 44f, () => change(-1));
             CameraButton(canvas, left + 53f, top, left + 101f, top + 48f, "+", false, 44f, () => change(1));
         }
@@ -1105,12 +1103,12 @@ exit";
 
             if (cameraSettingsPage)
             {
-                CameraButton(front, 215f, 150f, 505f, 190f, CameraValue("Follow Mode", CameraFollowModes[config.followMode]), false, 26f, () =>
+                CameraButton(front, 215f, 150f, 505f, 190f, $"Follow Mode {Bracket(iiMenu.Frontend.Keyboard.inputTextColor, CameraFollowModes[config.followMode])}", false, 26f, () =>
                 {
                     config.followMode = (config.followMode + 1) % CameraFollowModes.Length;
                     config.anchorPosition = null;
                 });
-                CameraButton(front, 215f, 200f, 505f, 240f, CameraValue("Head Rotation", config.followHeadRotation ? "ON" : "OFF"), config.followHeadRotation, 26f, () => config.followHeadRotation ^= true);
+                CameraButton(front, 215f, 200f, 505f, 240f, $"Head Rotation {Bracket(iiMenu.Frontend.Keyboard.inputTextColor, config.followHeadRotation ? "ON" : "OFF")}", config.followHeadRotation, 26f, () => config.followHeadRotation ^= true);
                 CameraStepper(front, "Distance", 222f, 340f, config.minDistance.ToString("0.#"), step => config.minDistance = Mathf.Clamp(config.minDistance + step * 0.5f, 0.5f, 10f));
                 CameraStepper(front, "Speed", 340f, 340f, config.followSpeed.ToString(), step => config.followSpeed = Mathf.Clamp(config.followSpeed + step, 1, 10));
             }
@@ -1121,7 +1119,7 @@ exit";
                     config.firstPerson ^= true;
                     config.follow = false;
                 });
-                CameraButton(front, 201f, 143f, 298f, 182f, CameraValue("Follow", config.follow ? "ON" : "OFF"), config.follow, 26f, () =>
+                CameraButton(front, 201f, 143f, 298f, 182f, $"Follow {Bracket(iiMenu.Frontend.Keyboard.inputTextColor, config.follow ? "ON" : "OFF")}", config.follow, 26f, () =>
                 {
                     config.follow ^= true;
                     config.firstPerson = false;
