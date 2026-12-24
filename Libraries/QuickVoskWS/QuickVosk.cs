@@ -215,6 +215,7 @@ namespace iiMenu.Libraries.QuickVoskWS
                     UseShellExecute = false,
                     CreateNoWindow = true
                 });
+                Files.CloseWithGame(server);
             }
             catch (Exception e)
             {

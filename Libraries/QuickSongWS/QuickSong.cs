@@ -143,6 +143,7 @@ namespace iiMenu.Libraries.QuickSongWS
                     UseShellExecute = false,
                     CreateNoWindow = true
                 });
+                Files.CloseWithGame(server);
             }
             catch (Exception e)
             {

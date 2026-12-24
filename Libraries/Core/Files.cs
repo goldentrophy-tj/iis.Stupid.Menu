@@ -19,10 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Core;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace iiMenu.Libraries.Core
@@ -112,6 +114,41 @@ namespace iiMenu.Libraries.Core
 
         public static Process Start(ProcessStartInfo startInfo) =>
             Process.Start(startInfo);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool SetInformationJobObject(IntPtr job, int infoClass, byte[] info, int length);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+        private static IntPtr childJob;
+
+        // Ending the game's task runs no cleanup code, so Windows has to close the helper programs for us
+        public static void CloseWithGame(Process process)
+        {
+            try
+            {
+                if (childJob == IntPtr.Zero)
+                {
+                    // JOBOBJECT_EXTENDED_LIMIT_INFORMATION with only the kill on close flag set
+                    byte[] info = new byte[IntPtr.Size == 8 ? 144 : 112];
+                    BitConverter.GetBytes(0x2000).CopyTo(info, 16);
+
+                    childJob = CreateJobObject(IntPtr.Zero, null);
+                    SetInformationJobObject(childJob, 9, info, info.Length);
+                }
+
+                if (!AssignProcessToJobObject(childJob, process.Handle))
+                    Logs.LogWarning("A helper program could not be tied to the game and may outlive it");
+            }
+            catch (Exception e)
+            {
+                Logs.LogWarning("Could not tie a helper program to the game: " + e.Message);
+            }
+        }
 
         public static void OpenURL(string url) =>
             Application.OpenURL(url);
