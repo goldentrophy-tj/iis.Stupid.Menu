@@ -87,15 +87,13 @@ namespace iiMenu.Patches.Weapons
             if (!enabled)
                 return;
 
-            ProjectileEntry entry = GetAll()?.FirstOrDefault(e =>
-            {
-                e.Resolve();
-                return e.ThrowableLeft != null || e.ThrowableRight != null;
-            });
-            if (entry == null)
+            SnowballThrowable left = Projectile.GetThrowableByHand(ThrowableHand.Left);
+            SnowballThrowable right = Projectile.GetThrowableByHand(ThrowableHand.Right);
+
+            bool leftHand = left != null && left.gameObject.activeSelf;
+            if (!leftHand && (right == null || !right.gameObject.activeSelf))
                 return;
 
-            bool leftHand = entry.ThrowableLeft != null;
             if (leftHand ? leftTrigger > 0.5f : rightTrigger > 0.5f)
                 return;
 
