@@ -23,6 +23,7 @@ using GorillaExtensions;
 using Photon.Voice;
 using Photon.Voice.Unity;
 using Photon.Voice.Unity.UtilityScripts;
+using HarmonyLib;
 using POpusCodec.Enums;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -504,8 +505,33 @@ namespace iiMenu.Modules.Categories.Sound
         public static void EnableVoiceJammer() =>
             Voices.Get().PostProcessors[VoiceJammerProcessor] = JamVoice;
 
-        public static void DisableVoiceJammer() =>
+        public static void DisableVoiceJammer()
+        {
             Voices.Get().PostProcessors.Remove(VoiceJammerProcessor);
+            ForceJammerChannels(ForceChannels.NoForce);
+
+            if (!Manager.GetIndex("High Quality Microphone").enabled)
+                SetMicrophoneQuality(20000, 16000);
+        }
+
+        // Opus downmixes to mono below this bitrate, and MonkeAgentVoice rejects anything above it.
+        public static void VoiceJammer()
+        {
+            if (!Manager.GetIndex("High Quality Microphone").enabled)
+                SetMicrophoneQuality(30000, 16000);
+
+            ForceJammerChannels(ForceChannels.Stereo);
+        }
+
+        private static void ForceJammerChannels(ForceChannels channels)
+        {
+            if (!Networking.InRoom || !VoiceRecorder.enabled || !ManagerRegistry.NetworkSystem.LocalRecorder)
+                return;
+
+            Traverse encoder = Traverse.Create(ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder).Field("voice").Field("encoder").Field("encoder");
+            if (encoder.GetValue() != null)
+                encoder.Property("ForceChannels").SetValue(channels);
+        }
 
         // The microphone is stereo here: static is added to the left and taken from the right, so a mono mix cancels it.
         private static void JamVoice(float[] buffer)
