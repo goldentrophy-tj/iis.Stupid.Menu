@@ -673,7 +673,7 @@ namespace iiMenu.Modules.Categories
             if (Time.time > Blocks.startTimeBuilding)
                 return;
 
-            foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line => line.linePlayer == Networking.LocalPlayer))
+            foreach (var line in Networking.LocalPlayer.GetScoreboardLines())
             {
                 Blocks.CreatePiece(-566818631, line.reportButton.transform.position + RandomVector3(0.3f), RandomQuaternion(), 0, null, true);
                 RPCProtection();

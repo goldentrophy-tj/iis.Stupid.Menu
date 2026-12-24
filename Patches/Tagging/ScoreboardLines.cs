@@ -56,11 +56,8 @@ namespace iiMenu.Patches.Tagging
     {
         public static void Postfix(string PlayerID, GorillaPlayerLineButton.ButtonType buttonType)
         {
-            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            foreach (GorillaPlayerScoreboardLine line in Players.GetScoreboardLines(PlayerID))
             {
-                if (line == null || line.linePlayer?.UserId != PlayerID)
-                    continue;
-
                 line.reportedCheating |= buttonType == GorillaPlayerLineButton.ButtonType.Cheating;
                 line.reportedToxicity |= buttonType == GorillaPlayerLineButton.ButtonType.Toxicity;
                 line.reportedHateSpeech |= buttonType == GorillaPlayerLineButton.ButtonType.HateSpeech;

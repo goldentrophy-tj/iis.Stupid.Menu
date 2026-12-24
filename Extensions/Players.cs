@@ -40,6 +40,39 @@ namespace iiMenu.Extensions
 {
     public static class Players
     {
+        #region Scoreboard
+        private static readonly Dictionary<string, List<GorillaPlayerScoreboardLine>> linesByPlayer = new Dictionary<string, List<GorillaPlayerScoreboardLine>>();
+        private static readonly List<GorillaPlayerScoreboardLine> noLines = new List<GorillaPlayerScoreboardLine>();
+        private static int linesFrame = -1;
+
+        /// <summary>A player's line on every scoreboard. The game only keeps one flat list, so it is sorted by player once a frame.</summary>
+        public static List<GorillaPlayerScoreboardLine> GetScoreboardLines(string userId)
+        {
+            if (linesFrame != Time.frameCount)
+            {
+                linesFrame = Time.frameCount;
+                foreach (List<GorillaPlayerScoreboardLine> lines in linesByPlayer.Values)
+                    lines.Clear();
+
+                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                {
+                    string owner = line != null ? line.linePlayer?.UserId : null;
+                    if (owner == null)
+                        continue;
+
+                    if (!linesByPlayer.TryGetValue(owner, out List<GorillaPlayerScoreboardLine> lines))
+                        linesByPlayer[owner] = lines = new List<GorillaPlayerScoreboardLine>();
+                    lines.Add(line);
+                }
+            }
+
+            return userId != null && linesByPlayer.TryGetValue(userId, out List<GorillaPlayerScoreboardLine> found) ? found : noLines;
+        }
+
+        public static List<GorillaPlayerScoreboardLine> GetScoreboardLines(this NetPlayer player) =>
+            GetScoreboardLines(player?.UserId);
+        #endregion
+
         #region NetPlayer
         public static Player GetPlayer(this NetPlayer self) =>
             Players.NetPlayerToPlayer(self);
@@ -86,13 +119,13 @@ namespace iiMenu.Extensions
         }
 
         public static NetPlayer GetPlayerFromID(string id) =>
-            PhotonNetwork.PlayerList.FirstOrDefault(player => player.UserId == id);
+            ManagerRegistry.NetworkSystem.AllNetPlayers.FirstOrDefault(player => player.UserId == id);
 
         public static Player NetPlayerToPlayer(NetPlayer p) =>
             p.GetPlayerRef();
 
         public static NetPlayer PlayerToNetPlayer(Player p) =>
-            GetPlayerFromID(p.UserId);
+            ManagerRegistry.NetworkSystem.GetPlayer(p.ActorNumber);
 
         public static Player GetRandomPlayer(bool includeSelf = false)
         {

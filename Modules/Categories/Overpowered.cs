@@ -3774,7 +3774,7 @@ namespace iiMenu.Modules.Categories
 
         private static void MuteLocally(NetPlayer player)
         {
-            foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line => line.linePlayer == player))
+            foreach (var line in player.GetScoreboardLines())
             {
                 line.muteButton.isOn = true;
                 line.PressButton(true, GorillaPlayerLineButton.ButtonType.Mute);
@@ -3783,7 +3783,7 @@ namespace iiMenu.Modules.Categories
 
         private static void HideFromLeaderboardLocally(NetPlayer player)
         {
-            foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line => line.linePlayer == player))
+            foreach (var line in player.GetScoreboardLines())
                 line.playerNameVisible = "";
         }
 

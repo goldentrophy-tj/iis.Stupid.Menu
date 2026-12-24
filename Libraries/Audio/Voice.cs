@@ -507,8 +507,7 @@ namespace iiMenu.Libraries.Audio
             {
                 if (action.Mute)
                 {
-                    GorillaPlayerScoreboardLine line = GorillaScoreboardTotalUpdater.allScoreboardLines
-                        .FirstOrDefault(candidate => candidate != null && candidate.linePlayer?.UserId == action.UserId);
+                    GorillaPlayerScoreboardLine line = iiMenu.Extensions.Players.GetScoreboardLines(action.UserId).FirstOrDefault();
 
                     if (line != null && !line.muteButton.isOn)
                     {

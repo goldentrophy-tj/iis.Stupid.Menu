@@ -422,9 +422,8 @@ namespace iiMenu.Modules.Categories
 
         public static void VisualizeAntiReport()
         {
-            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            foreach (GorillaPlayerScoreboardLine line in Networking.LocalPlayer.GetScoreboardLines())
             {
-                if (line.linePlayer != Networking.LocalPlayer) continue;
                 Transform report = line.reportButton.gameObject.transform;
 
                 Visual.Visualize(PrimitiveType.Sphere, report.position, Quaternion.identity, new Vector3(threshold, threshold, threshold), Color.red, alpha: 0.1f);
@@ -810,7 +809,7 @@ namespace iiMenu.Modules.Categories
 
                 GorillaPlayerLineButton.ButtonType buttonType = reason == 0 ? GorillaPlayerLineButton.ButtonType.HateSpeech : reason == 1 ? GorillaPlayerLineButton.ButtonType.Cheating : GorillaPlayerLineButton.ButtonType.Toxicity;
 
-                GorillaPlayerScoreboardLine line = GorillaScoreboardTotalUpdater.allScoreboardLines.FirstOrDefault(l => l != null && l.linePlayer?.UserId == subjectId);
+                GorillaPlayerScoreboardLine line = Players.GetScoreboardLines(subjectId).FirstOrDefault();
                 if (line != null && ((buttonType == GorillaPlayerLineButton.ButtonType.Cheating && line.reportedCheating) || (buttonType == GorillaPlayerLineButton.ButtonType.HateSpeech && line.reportedHateSpeech) || (buttonType == GorillaPlayerLineButton.ButtonType.Toxicity && line.reportedToxicity)))
                     return;
 
@@ -872,10 +871,8 @@ namespace iiMenu.Modules.Categories
                     flaggedRigs[vrrig] = vrrig.playerText1.color;
                 vrrig.playerText1.color = Color.red;
 
-                foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+                foreach (GorillaPlayerScoreboardLine line in player.GetScoreboardLines())
                 {
-                    if (line.linePlayer != player) continue;
-
                     if (!flaggedLines.ContainsKey(line))
                         flaggedLines[line] = line.playerName.color;
                     line.playerName.color = Color.red;
@@ -921,9 +918,8 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            foreach (GorillaPlayerScoreboardLine line in Networking.LocalPlayer.GetScoreboardLines())
             {
-                if (line.linePlayer != Networking.LocalPlayer) continue;
                 Transform report = line.reportButton.gameObject.transform;
 
                 foreach (var vrrig in from vrrig in Players.ActiveRigs where !vrrig.isLocal where OverlappingButton(vrrig, report.position) || (antiMute && OverlappingButton(vrrig, line.muteButton.gameObject.transform.position)) where !smartAntiReport || SmartAntiReport(line.linePlayer) select vrrig)
@@ -1579,9 +1575,8 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool reachable = false;
-            foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
+            foreach (GorillaPlayerScoreboardLine line in Networking.LocalPlayer.GetScoreboardLines())
             {
-                if (line.linePlayer != Networking.LocalPlayer) continue;
                 Vector3 reportPos = line.reportButton.gameObject.transform.position;
                 if (Players.ActiveRigs.Any(vrrig => !vrrig.IsLocal() && OverlappingButton(vrrig, reportPos)))
                     reachable = true;
@@ -1668,7 +1663,7 @@ namespace iiMenu.Modules.Categories
                     continue;
                 }
 
-                GorillaPlayerScoreboardLine line = GorillaScoreboardTotalUpdater.allScoreboardLines.FirstOrDefault(l => l != null && l.linePlayer?.UserId == player.UserId);
+                GorillaPlayerScoreboardLine line = player.GetScoreboardLines().FirstOrDefault();
                 if (line == null || line.muteButton == null || line.muteButton.isOn || line.muteButton.isAutoOn)
                 {
                     micSpamStates.Remove(player.UserId);

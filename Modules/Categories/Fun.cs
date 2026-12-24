@@ -1068,7 +1068,7 @@ namespace iiMenu.Modules.Categories
         {
             GunLibrary.Target(gunTarget =>
             {
-                foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line => line.linePlayer == GetPlayerFromVRRig(gunTarget)))
+                foreach (var line in GetPlayerFromVRRig(gunTarget).GetScoreboardLines())
                 {
                     muteDelay = Time.time + 0.5f;
 
@@ -1197,7 +1197,7 @@ namespace iiMenu.Modules.Categories
 
                     try
                     {
-                        foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where line.linePlayer == lockTarget.GetPlayer() && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                        foreach (var report in from line in lockTarget.GetPlayer().GetScoreboardLines() where Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
                         {
                             References.LocalRig.transform.position = report.transform.position;
                             References.LocalRig.leftHand.rigTarget.transform.position = report.transform.position;
@@ -1252,7 +1252,7 @@ namespace iiMenu.Modules.Categories
                 {
                     try
                     {
-                        foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where line.linePlayer == Player && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                        foreach (var report in from line in Player.GetScoreboardLines() where Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
                         {
                             References.LocalRig.justTeleportedSendsRemaining = 3;
                             References.LocalRig.transform.position = report.transform.position;
@@ -1298,7 +1298,7 @@ namespace iiMenu.Modules.Categories
 
                 try
                 {
-                    foreach (var report in from line in GorillaScoreboardTotalUpdater.allScoreboardLines where line.linePlayer == plr && Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
+                    foreach (var report in from line in plr.GetScoreboardLines() where Vector3.Distance(line.reportButton.transform.position, References.BodyCollider.transform.position) < 50f select line.reportButton.gameObject.transform)
                     {
                         References.LocalRig.justTeleportedSendsRemaining = 3;
                         References.LocalRig.transform.position = report.transform.position;
@@ -4600,16 +4600,16 @@ $@"{largeNewLine}
 
         public static void HideWeatherText()
         {
-            GorillaScoreBoard scoreboard = Object.FindFirstObjectByType<GorillaScoreBoard>();
-            if (scoreboard != null && scoreboard.weatherControlsParent != null)
-                scoreboard.weatherControlsParent.SetActive(false);
+            foreach (GorillaScoreBoard scoreboard in GorillaScoreboardTotalUpdater.allScoreboards)
+                if (scoreboard.weatherControlsParent != null)
+                    scoreboard.weatherControlsParent.SetActive(false);
         }
 
         public static void ShowWeatherText()
         {
-            GorillaScoreBoard scoreboard = Object.FindFirstObjectByType<GorillaScoreBoard>();
-            if (scoreboard != null && scoreboard.weatherControlsParent != null)
-                scoreboard.weatherControlsParent.SetActive(true);
+            foreach (GorillaScoreBoard scoreboard in GorillaScoreboardTotalUpdater.allScoreboards)
+                if (scoreboard.weatherControlsParent != null)
+                    scoreboard.weatherControlsParent.SetActive(true);
         }
 
         public static void MuteAllTVs()
