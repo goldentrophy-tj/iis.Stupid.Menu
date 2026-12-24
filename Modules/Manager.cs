@@ -853,6 +853,7 @@ namespace iiMenu.Modules
                 new Module { name = "Steam Detector", method = Safety.SteamDetector, toolTip = "Detects when a player in your room is on Steam.", legal = true},
 
                 new Module { name = "Bypass Automod", method = Safety.BypassAutomod, toolTip = "Attempts to bypass automod muting yourself and others."},
+                new Module { name = "Negate Automod Warnings", enableMethod =() => Patches.Safety.AutomodWarnings.enabled = true, disableMethod =() => Patches.Safety.AutomodWarnings.enabled = false, toolTip = "Replaces the big automod warning and mute screen with a notification."},
                 new Module { name = "Bypass Mod Checkers", enableMethod =() => PropertyOverrides.enabled = true, method = Safety.BypassModCheckers, disableMethod =() => PropertyOverrides.enabled = false, toolTip = "Tells players using mod checkers that you have no mods."},
                 new Module { name = "Bypass Cosmetic Check", method =() => CosmeticRequests.bypassCosmeticCheck = true, disableMethod =() => CosmeticRequests.bypassCosmeticCheck = false, toolTip = "Turns off the networking for any cosmetic mods, stopping people from seeing if you're using one."},
 
@@ -1767,7 +1768,8 @@ namespace iiMenu.Modules
 
                 new Module { name = "Schizophrenic Gun", method = Fun.SchizophrenicGun, toolTip = "Makes you disappear for whoever your hand desires."},
                 new Module { name = "Reverse Schizophrenic Gun", method = Fun.ReverseSchizophrenicGun, toolTip = "Makes you only appear for whoever your hand desires."},
-                new Module { name = "Hide Rig Skin", aliases = new[] { "Invisible Body", "Hide Skin" }, method = Fun.HideRigSkinNoMaster, isTogglable = false, toolTip = "Hides your rig's body mesh while keeping your cosmetics visible."},
+                new Module { name = "True Invisible", aliases = new[] { "Invisible Body", "Hide Skin" }, method = Fun.HideRigSkinNoMaster, isTogglable = false, settings = "True Invisible Cosmetics", toolTip = "Hides your rig's body mesh while keeping your cosmetics visible."},
+                new Module { name = "True Invisible Cosmetics", enableMethod =() => Fun.trueInvisibleShowCosmetics = true, disableMethod =() => Fun.trueInvisibleShowCosmetics = false, toolTip = "Makes True Invisible show your cosmetics to others again after hiding you."},
 
                 new Module { name = $"Auto Clicker {Bracket("green", "T")}", method = Fun.AutoClicker, toolTip = "Automatically presses  trigger for you when holding <color=green>trigger</color>."},
 
