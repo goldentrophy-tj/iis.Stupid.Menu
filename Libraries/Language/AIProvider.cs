@@ -20,6 +20,7 @@
  */
 
 using iiMenu.Core;
+using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
@@ -43,6 +44,14 @@ namespace iiMenu.Libraries.Language
         private const string FileHeader = "// DO NOT SHARE THIS FILE. It holds your AI API key: anyone who gets it can use your AI account and spend your money.\n";
         private const int HistoryLimit = 40;
         private const int ToolTurns = 6;
+
+        public static readonly string[] ReasoningLevels = { "Off", "Low", "High", "Max" };
+        private const string ReasoningKey = "iiMenu_AIReasoning";
+
+        public static int ReasoningLevel => Mathf.Clamp(PlayerPrefs.GetInt(ReasoningKey, 0), 0, ReasoningLevels.Length - 1);
+
+        public static void ApplyReasoningLevel(int index) =>
+            PlayerPrefs.SetInt(ReasoningKey, index);
 
         private const string ScriptGuide = @"Script code is C# statements only: no classes, methods, using lines or return.
 on_enable runs once when turned on, update runs every frame, on_disable runs once when turned off. Pass an empty string for unused ones.
@@ -243,6 +252,12 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
             if (Enabled("AI Memory") && File.Exists(MemoryPath))
                 system += "\n\nThings you remembered about the user:\n" + File.ReadAllText(MemoryPath);
 
+            system += "\n\nAnswer as fast as possible. Teleporting, mods, name, color, rooms and pictures are done with the <COMMAND> text in your first reply, never with a tool.";
+            if (Enabled("AI Code Execution"))
+                system += " Only use run_code when the user asks you to run code. Never use it to test, explore, or check on a script.";
+            if (Enabled("AI Script Writing"))
+                system += "\n\n# Scripts\nTo fix or change a script, call read_script, then edit_script. Do not write a second copy.\n" + ScriptGuide + "\nGorillaTagger, ControllerInputPoller and GetComponent<Rigidbody>() are wrong here: use References and Controllers.";
+
             // A chat left alone for a while starts over
             if (Time.realtimeSinceStartup - lastChat > HistoryIdleSeconds)
                 history.Clear();
@@ -269,12 +284,25 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
                 }
                 if (tools.Count > 0)
                     body["tools"] = tools;
+                if (!anthropic)
+                    body["reasoning_effort"] = ReasoningLevel == 0 ? "none" : ReasoningLevels[ReasoningLevel].ToLower();
 
                 JObject data = null;
                 string error = null;
+                float sent = Time.realtimeSinceStartup;
                 IEnumerator send = Send(config, body, (d, e) => { data = d; error = e; });
                 while (send.MoveNext())
                     yield return send.Current;
+                Logs.Log($"AI request {turn + 1} took {Time.realtimeSinceStartup - sent:F1}s");
+
+                // Not every provider knows reasoning_effort
+                if (error != null && body["reasoning_effort"] != null && error.IndexOf("reasoning", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    body.Remove("reasoning_effort");
+                    send = Send(config, body, (d, e) => { data = d; error = e; });
+                    while (send.MoveNext())
+                        yield return send.Current;
+                }
 
                 if (error != null)
                 {
@@ -292,6 +320,10 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
                     }
 
                     JArray content = (JArray)data["content"];
+                    foreach (JToken block in content)
+                        if ((string)block["type"] == "thinking")
+                            ShowThought((string)block["thinking"]);
+
                     foreach (JToken block in content)
                         if ((string)block["type"] == "text")
                             reply.Append((string)block["text"]).Append(' ');
@@ -313,6 +345,7 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
                         yield break;
                     }
 
+                    ShowThought((string)(message["reasoning_content"] ?? message["reasoning"]));
                     reply.Append((string)message["content"]).Append(' ');
                     if (!(message["tool_calls"] is JArray requested) || requested.Count == 0)
                         break;
@@ -331,9 +364,11 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
                 foreach ((string id, string name, JObject input) in calls)
                 {
                     string result = null;
+                    ShowStep($"Running {name}");
                     IEnumerator tool = RunTool(name, input, value => result = value);
                     while (tool.MoveNext())
                         yield return tool.Current;
+                    Logs.Log($"AI tool {name}: {Shorten(input?.ToString(Formatting.None) ?? "", 400)} => {Shorten(result ?? "", 400)}");
 
                     if (anthropic)
                         results.Add(new JObject { ["type"] = "tool_result", ["tool_use_id"] = id, ["content"] = result });
@@ -365,7 +400,7 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body.ToString(Formatting.None)));
             request.downloadHandler = new DownloadHandlerBuffer();
             request.redirectLimit = 0;
-            request.timeout = 180;
+            request.timeout = 90;
             request.SetRequestHeader("Content-Type", "application/json");
 
             string key = (string)config["key"];
@@ -421,7 +456,7 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
 
             if (Enabled("AI Script Writing"))
             {
-                Add("write_script", "Save a new menu script the user can turn on in the Script Settings category. Compile errors are returned so you can fix them and try again.\n" + ScriptGuide, "name", "description", "on_enable", "update", "on_disable");
+                Add("write_script", "Save a new menu script the user can turn on in the Script Settings category. Compile errors are returned so you can fix them and try again. Follow the Scripts rules.", "name", "description", "on_enable", "update", "on_disable");
                 Add("list_scripts", "Names of the saved menu scripts.");
                 Add("read_script", "Read a saved script. Do this before editing one.", "name");
                 Add("edit_script", "Replace a saved script's description and code. Send all three pieces, including unchanged ones. Same code rules as write_script.", "name", "description", "on_enable", "update", "on_disable");
@@ -506,6 +541,20 @@ Example update that bounces while the right trigger is held: if (Controllers.rig
             else
                 done("That tool is turned off.");
         }
+
+        private static void ShowThought(string thought)
+        {
+            if (string.IsNullOrWhiteSpace(thought))
+                return;
+
+            Logs.Log($"AI thinking: {thought}");
+
+            thought = thought.Trim().Replace("\n", " ");
+            ShowStep(thought.Length > 200 ? "..." + thought[^200..] : thought);
+        }
+
+        private static void ShowStep(string text) =>
+            Notifications.SendLive("Thinking", $"{"THINKING".FormatTag("grey")} {text.Replace("<", "(").Replace(">", ")")}");
 
         private static string Shorten(string text, int length) =>
             text.Length > length ? text[..length] + "..." : text;
