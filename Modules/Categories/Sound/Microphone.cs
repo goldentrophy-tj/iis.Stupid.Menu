@@ -498,6 +498,45 @@ namespace iiMenu.Modules.Categories.Sound
                 Prompt("The narration has been saved in your Soundboard!", true, ("Ok", null));
             }, text, path));
         }
+        private const string VoiceJammerProcessor = "VoiceJammer";
+        private static readonly System.Random jammerRandom = new System.Random();
+
+        public static void EnableVoiceJammer() =>
+            Voices.Get().PostProcessors[VoiceJammerProcessor] = JamVoice;
+
+        public static void DisableVoiceJammer() =>
+            Voices.Get().PostProcessors.Remove(VoiceJammerProcessor);
+
+        // The microphone is stereo here: static is added to the left and taken from the right, so a mono mix cancels it.
+        private static void JamVoice(float[] buffer)
+        {
+            if (buffer == null || buffer.Length < 2)
+                return;
+
+            float power = 0f;
+            for (int i = 0; i + 1 < buffer.Length; i += 2)
+            {
+                float voice = (buffer[i] + buffer[i + 1]) * 0.5f;
+                power += voice * voice;
+            }
+
+            float loudness = Mathf.Sqrt(power / (buffer.Length / 2));
+            if (loudness < 0.01f)
+                return;
+
+            // Evenly spread noise needs a peak of 1.732 times the voice's level to sound as loud.
+            float peak = loudness * 1.732f;
+            for (int i = 0; i + 1 < buffer.Length; i += 2)
+            {
+                float voice = (buffer[i] + buffer[i + 1]) * 0.5f;
+                float room = Mathf.Max(0f, 1f - Mathf.Abs(voice));
+                float noise = Mathf.Clamp(((float)jammerRandom.NextDouble() * 2f - 1f) * peak, -room, room);
+
+                buffer[i] = voice + noise;
+                buffer[i + 1] = voice - noise;
+            }
+        }
+
         private const string MaskVoiceHook = "Mask Voice";
 
         public static void MaskVoice()

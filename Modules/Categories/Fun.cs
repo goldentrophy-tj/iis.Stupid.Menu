@@ -1885,6 +1885,8 @@ namespace iiMenu.Modules.Categories
         public static void SetPlayerState(VRRig Target, GRPlayer.GRPlayerState State) =>
             SetPlayerState(NetPlayerToPlayer(GetPlayerFromVRRig(Target)), State);
 
+        public static bool trueInvisibleShowCosmetics;
+
         public static void HideRigSkinNoMaster()
         {
             if (!PhotonNetwork.InRoom)
@@ -1908,6 +1910,20 @@ namespace iiMenu.Modules.Categories
             }
 
             view.RPC("ReportLocalPlayerHitRPC", RpcTarget.All);
+            Security.RPCProtection();
+
+            if (trueInvisibleShowCosmetics)
+                Coroutines.instance.StartCoroutine(ShowCosmeticsOnceHidden());
+        }
+
+        // The hit hides your cosmetics a few frames later, so showing them right away does nothing.
+        private static IEnumerator ShowCosmeticsOnceHidden()
+        {
+            float giveUp = Time.time + 3f;
+            while (!CosmeticsController.instance.isHidingCosmeticsFromRemotePlayers && Time.time < giveUp)
+                yield return null;
+
+            CosmeticsController.instance.SetHideCosmeticsFromRemotePlayers(false);
             Security.RPCProtection();
         }
 

@@ -848,11 +848,13 @@ namespace iiMenu.Modules
                 new Module { name = "Auto Clear Cache", method = Safety.AutoClearCache, toolTip = "Automatically clears your game's cache (garbage collector) every minute to prevent memory leaks.", legal = true},
                 new Module { name = "Anti Moderator", method = Safety.AntiModerator, toolTip = "When someone with the stick joins, you get disconnected and their player ID and room code gets saved to a file."},
                 new Module { name = "Anti Content Creator", method = Safety.AntiContentCreator, toolTip = "When a content creator joins, you get disconnected and their player ID and room code gets saved to a file."},
+                new Module { name = "Known Person Notifications", method = Safety.KnownPersonNotifications, disableMethod = Safety.DisableKnownPersonNotifications, toolTip = "Sends you a notification if a known person is in your room."},
                 new Module { name = "Cosmetic Notifications", method = Safety.CosmeticNotifications, toolTip = "Sends you a notification if there is a Finger Painter, Illustrator, Administrator, Stick, Forest Guide, or Another Axiom Creator in your room."},
 
                 new Module { name = "Steam Detector", method = Safety.SteamDetector, toolTip = "Detects when a player in your room is on Steam.", legal = true},
 
                 new Module { name = "Bypass Automod", method = Safety.BypassAutomod, toolTip = "Attempts to bypass automod muting yourself and others."},
+                new Module { name = "Negate Automod Warnings", enableMethod =() => Patches.Safety.AutomodWarnings.enabled = true, disableMethod =() => Patches.Safety.AutomodWarnings.enabled = false, toolTip = "Replaces the big automod warning and mute screen with a notification."},
                 new Module { name = "Bypass Mod Checkers", enableMethod =() => PropertyOverrides.enabled = true, method = Safety.BypassModCheckers, disableMethod =() => PropertyOverrides.enabled = false, toolTip = "Tells players using mod checkers that you have no mods."},
                 new Module { name = "Bypass Cosmetic Check", method =() => CosmeticRequests.bypassCosmeticCheck = true, disableMethod =() => CosmeticRequests.bypassCosmeticCheck = false, toolTip = "Turns off the networking for any cosmetic mods, stopping people from seeing if you're using one."},
 
@@ -1596,6 +1598,7 @@ namespace iiMenu.Modules
                 new Module { name = "Gorillaware Nametags", method = () => Visual.PlayerCards(true), disableMethod = () => Visual.PlayerCards(false), toolTip = "Shows each player's name, distance, and a flame when tagged." },
                 new Module { name = "Gorillaware Box ESP", method = () => Visual.GorillawareBoxESP(true), disableMethod = () => Visual.GorillawareBoxESP(false), toolTip = "Draws a menu-gradient box with corner brackets around each player." },
                 new Module { name = "Name Tags", method = Visual.NameTags, disableMethod = Visual.DisableNameTags, toolTip = "Gives players name tags above their heads that show their nickname.", legal = true},
+                new Module { name = "Too Much Info", method = Visual.TooMuchInfo, disableMethod = Visual.DisableTooMuchInfo, clientSided = true, toolTip = "Shows too much info about everyone on their name tag."},
                 new Module { name = "Fortnite Name Tags", method = Visual.FortniteNameTags, disableMethod = Visual.DisableFortniteNameTags, clientSided = true, toolTip = "Shows compact white player names with a blue teammate dot and dark shadow, inspired by Fortnite. Only visible to you.", legal = true},
                 new Module { name = "Velocity Name Tags", method = Visual.VelocityTags, disableMethod = Visual.DisableVelocityTags, toolTip = "Gives players name tags above their heads that show their velocity."},
                 new Module { name = "FPS Name Tags", method = Visual.FPSTags, disableMethod = Visual.DisableFPSTags, toolTip = "Gives players name tags above their heads that show their FPS."},
@@ -1608,6 +1611,7 @@ namespace iiMenu.Modules
                 new Module { name = "Subscriber Name Tags", method = Visual.SubscriberNameTags, disableMethod = Visual.DisableSubscriberNameTags, toolTip = "Gives players name tags above their heads that show if they're subscribed to the fan club."},
                 new Module { name = "Creation Date Name Tags", method = Visual.CreationDateTags, disableMethod = Visual.DisableCreationDateTags, toolTip = "Gives players name tags above their heads that show their creation date."},
                 new Module { name = "Cosmetic-Based Creation Date", method = Visual.CosmeticCreationDateTags, disableMethod = Visual.DisableCosmeticCreationDateTags, toolTip = "Gives players name tags above their heads that estimate their creation date based on their legacy cosmetic code, instead of querying their account."},
+                new Module { name = "System Flags Name Tags", method = Visual.SystemFlagTags, disableMethod = Visual.DisableSystemFlagTags, toolTip = "Gives players name tags above their heads that show their system property flags."},
                 new Module { name = "Ping Name Tags", method = Visual.PingTags, disableMethod = Visual.DisablePingTags, toolTip = "Gives players name tags above their heads that show their ping."},
                 new Module { name = "Turn Name Tags", method = Visual.TurnTags, disableMethod = Visual.DisableTurnTags, toolTip = "Gives players name tags above their heads that show their turn settings."},
                 new Module { name = "Tagged Name Tags", method = Visual.TaggedTags, disableMethod = Visual.DisableTaggedTags, toolTip = "Gives players name tags above their heads that show who tagged them."},
@@ -1767,7 +1771,8 @@ namespace iiMenu.Modules
 
                 new Module { name = "Schizophrenic Gun", method = Fun.SchizophrenicGun, toolTip = "Makes you disappear for whoever your hand desires."},
                 new Module { name = "Reverse Schizophrenic Gun", method = Fun.ReverseSchizophrenicGun, toolTip = "Makes you only appear for whoever your hand desires."},
-                new Module { name = "Hide Rig Skin", aliases = new[] { "Invisible Body", "Hide Skin" }, method = Fun.HideRigSkinNoMaster, isTogglable = false, toolTip = "Hides your rig's body mesh while keeping your cosmetics visible."},
+                new Module { name = "True Invisible", aliases = new[] { "Invisible Body", "Hide Skin" }, method = Fun.HideRigSkinNoMaster, isTogglable = false, settings = "True Invisible Cosmetics", toolTip = "Hides your rig's body mesh while keeping your cosmetics visible."},
+                new Module { name = "True Invisible Cosmetics", enableMethod =() => Fun.trueInvisibleShowCosmetics = true, disableMethod =() => Fun.trueInvisibleShowCosmetics = false, toolTip = "Makes True Invisible show your cosmetics to others again after hiding you."},
 
                 new Module { name = $"Auto Clicker {Bracket("green", "T")}", method = Fun.AutoClicker, toolTip = "Automatically presses  trigger for you when holding <color=green>trigger</color>."},
 
@@ -2146,6 +2151,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Soundboard", method =() => Soundboard.LoadSoundboard(), isTogglable = false, toolTip = "A working, customizable soundboard that lets you play audios through your microphone."},
 
+                new Module { name = "Voice Jammer", enableMethod = Microphone.EnableVoiceJammer, disableMethod = Microphone.DisableVoiceJammer, toolTip = "Hides static under your voice while you talk, opposite in each ear. It cancels out when heard in mono. Does not work with Legacy Microphone."},
                 new Module { name = "Legacy Microphone", enableMethod =() => { VoiceRecorder.enabled = false; Microphone.ReloadMicrophone();  }, disableMethod =() => { VoiceRecorder.enabled = true; Microphone.ReloadMicrophone(); }, toolTip = "Reverts the microphone system into using the legacy input switcher. This is generally not recommended unless you know what you are doing.", legal = true },
                 new Module { name = "Low Quality Microphone", enableMethod =() => Microphone.SetLowQualityMicrophone(true), disableMethod =() => Microphone.SetLowQualityMicrophone(false), toolTip = "Makes your microphone have really bad quality."},
                 new Module { name = "High Quality Microphone", enableMethod =() => Microphone.SetMicrophoneQuality(30000, 24000), disableMethod =() => Microphone.SetMicrophoneQuality(20000, 16000), toolTip = "Makes your microphone have really high quality."},

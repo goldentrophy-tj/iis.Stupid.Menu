@@ -977,7 +977,7 @@ exit";
 
         private static string CameraMenuSignature() => string.Join("|",
             outlineMenu, outlineMenuColorEnabled, roundMenu, roundingAmount, menuThickness, menuOutlineAmount,
-            outlineText, textOutlineAmount, activeFont?.GetInstanceID(), activeFontStyle,
+            outlineText, textOutlineAmount, activeFont?.GetInstanceID(), activeFontStyle, iiMenu.Frontend.Keyboard.inputTextColor,
             backgroundColor.GetColor(0), buttonColors[0].GetColor(0), buttonColors[1].GetColor(0),
             backgroundColor.transparent, buttonColors[0].transparent, buttonColors[1].transparent);
 
@@ -1077,7 +1077,7 @@ exit";
         }
 
         private static string CameraValue(string name, object value) =>
-            $"{name} <color=grey>[</color><color=green>{value}</color><color=grey>]</color>";
+            $"{name} <color=grey>[</color><color={iiMenu.Frontend.Keyboard.inputTextColor}>{value}</color><color=grey>]</color>";
 
         private static void CameraStepper(Transform canvas, string name, float left, float top, string value, Action<int> change)
         {
