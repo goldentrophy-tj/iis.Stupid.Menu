@@ -694,6 +694,7 @@ exit";
         private static float cameraSignatureCheck;
         private static bool cameraSettingsPage;
         private static float cameraPressDelay;
+        private static bool cameraResetHeld;
         private static float cameraNearClip;
         private static Vector3 cameraPosition;
         private static Quaternion cameraRotation;
@@ -777,8 +778,7 @@ exit";
                 previewTexture = new RenderTexture(726, 418, 24);
                 previewCamera = new GameObject("iiMenu_CameraPreview").AddComponent<Camera>();
                 cameraDevice = new GameObject("iiMenu_CameraMod");
-                Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-                cameraDevice.transform.SetPositionAndRotation(head.position + forward * (0.5f * playerScale), Quaternion.LookRotation(forward));
+                PlaceCameraDevice(head, playerScale);
                 BuildCameraDevice();
             }
             else if (Time.time > cameraSignatureCheck)
@@ -788,7 +788,12 @@ exit";
                     BuildCameraDevice();
             }
 
-            cameraDevice.transform.localScale = Vector3.one * (cameraConfig.scale * playerScale);
+            cameraDevice.transform.localScale = Vector3.one * (cameraConfig.scale * 1.5f * playerScale);
+
+            bool reset = leftJoystickClick;
+            if (reset && !cameraResetHeld)
+                PlaceCameraDevice(head, playerScale);
+            cameraResetHeld = reset;
 
             UpdateCameraGrab();
             UpdateCameraPress();
@@ -802,6 +807,14 @@ exit";
 
             if (cameraCone != null)
                 cameraCone.localRotation = Quaternion.Euler(0f, 0f, rockWatermark ? Mathf.Sin(Time.time * 2f) * 10f : 0f);
+        }
+
+        private static void PlaceCameraDevice(Transform head, float playerScale)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
+            cameraDevice.transform.SetPositionAndRotation(head.position + forward * (0.5f * playerScale), Quaternion.LookRotation(forward));
+            cameraConfig.anchorPosition = null;
+            grabbingHand = -1;
         }
 
         private static void MoveCameraMod(Transform head, float playerScale)
@@ -899,7 +912,9 @@ exit";
             for (int i = 0; i < 2; i++)
             {
                 Transform hand = i == 0 ? References.LeftHand : References.RightHand;
-                bool grip = i == 0 ? leftGrab : rightGrab;
+                bool grip = i == 0
+                    ? leftGrab || References.InputPoller.leftControllerGripFloat > 0.5f
+                    : rightGrab || References.InputPoller.rightControllerGripFloat > 0.5f;
 
                 if (grip && !gripHeld[i])
                 {
@@ -989,14 +1004,16 @@ exit";
             piece.AddComponent<ObjectColors>().colors = color;
         }
 
-        private static void CameraBox(float left, float top, float right, float bottom, float z, float depth, bool on, ExtGradient color = null)
+        private static void CameraBox(float left, float top, float right, float bottom, float z, float depth, bool on, ExtGradient color = null, float outlineRoom = float.MaxValue)
         {
             Vector2 center = CameraPoint((left + right) / 2f, (top + bottom) / 2f);
             Vector2 size = new Vector2(right - left, bottom - top);
-            CameraPiece(center, size, z, depth, color ?? buttonColors[on ? 1 : 0]);
+            float outline = outlineMenu ? 7f * menuOutlineAmount : 0f;
+            float grow = Mathf.Min(outline, outlineRoom);
+            CameraPiece(center, size - Vector2.one * (outline - grow), z, depth, color ?? buttonColors[on ? 1 : 0]);
 
             if (outlineMenu)
-                CameraPiece(center, size + Vector2.one * (7f * menuOutlineAmount), z, depth * 0.8f, OutlineMenuColor ?? buttonColors[on ? 1 : 0]);
+                CameraPiece(center, size + Vector2.one * grow, z, depth * 0.8f, OutlineMenuColor ?? buttonColors[on ? 1 : 0]);
         }
 
         private static Transform CameraCanvas(float z, float angle)
@@ -1050,7 +1067,8 @@ exit";
         private static void CameraButton(Transform canvas, float left, float top, float right, float bottom, string text, bool on, float textSize, Action press)
         {
             float t = 0.01f * menuThickness;
-            CameraBox(left, top, right, bottom, -t / 2f, t * 0.6f, on);
+            // Buttons sit 3px apart: wider outlines overlap on the same plane and z-fight.
+            CameraBox(left, top, right, bottom, -t / 2f, t * 0.6f, on, outlineRoom: 3f);
             if (text != null)
                 CameraText(canvas, text, (left + right) / 2f, (top + bottom) / 2f, right - left - 6f, textSize);
 
@@ -1123,7 +1141,7 @@ exit";
                 CameraStepper(front, "Smoothing", 207f, 352f, config.smoothing.ToString(), step => config.smoothing = Mathf.Clamp(config.smoothing + step, 1, 10));
                 CameraStepper(front, "FOV", 324f, 352f, config.fov.ToString(), step => config.fov = Mathf.Clamp(config.fov + step * 10, 30, 180));
                 CameraStepper(front, "Clipping", 442f, 352f, config.clipping.ToString(), step => config.clipping = Mathf.Clamp(config.clipping + step, 1, 10));
-                CameraStepper(front, "Scale", 562f, 352f, config.scale.ToString("0.0"), step => config.scale = Mathf.Clamp(config.scale + step * 0.5f, 1f, 8f));
+                CameraStepper(front, "Scale", 562f, 352f, config.scale.ToString("0.0"), step => config.scale = Mathf.Clamp(Mathf.Round(config.scale * 10f + step) / 10f, 0.5f, 8f));
             }
 
             CameraButton(front, 627f, 104f, 668f, 144f, null, cameraSettingsPage, 0f, () => cameraSettingsPage ^= true);

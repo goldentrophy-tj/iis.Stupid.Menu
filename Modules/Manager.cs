@@ -725,7 +725,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
                 new Module { name = "Replays", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays.", legal = true},
-                new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger.", legal = true},
+                new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger. Click your <color=green>left joystick</color> to bring it back in front of you.", legal = true},
                 new Module { name = "First Person Camera", enableMethod = Important.EnableFPC, postMethod = Important.MoveFPC, disableMethod = Important.DisableFPC, toolTip = "Makes your camera output what you see in VR.", legal = true, settings = "Change First Person FOV"},
                 new Module { name = "Force Enable Hands", enableMethod =() => Important.ForceEnableHands(), disableMethod =() => Important.ForceEnableHands(false), toolTip = "Prevents your hands from disconnecting.", legal = true},
 
