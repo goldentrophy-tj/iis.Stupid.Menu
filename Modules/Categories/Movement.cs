@@ -6306,7 +6306,13 @@ namespace iiMenu.Modules.Categories
                 Transform rightHand = spine.Find("RightShoulder/RightUpperArm/RightArm/RightHand");
 
                 if (sessionTraversal)
+                {
                     kyle.transform.position = GorillaTagger.Instance.bodyCollider.transform.position - new Vector3(0f, 1.15f, 0f);
+
+                    // Poses and custom animations also come through here and keep the way they were placed.
+                    if (active >= 0)
+                        kyle.transform.rotation = Quaternion.Euler(0f, GorillaTagger.Instance.bodyCollider.transform.eulerAngles.y, 0f);
+                }
                 else
                 {
                     GorillaTagger.Instance.transform.position = World2Player(kyle.transform.position + kyle.transform.forward * 1.5f + new Vector3(0f, 1.15f, 0f)) + new Vector3(0f, 0.5f, 0f);
