@@ -70,6 +70,7 @@ namespace iiMenu.Libraries.Interface
             public string BaseDisplay;
             public int Counter;
             public float ExpireTime;
+            public string Key;
         }
 
         private static readonly List<NotificationEntry> activeNotifications = new List<NotificationEntry>();
@@ -419,15 +420,7 @@ namespace iiMenu.Libraries.Interface
         public static void SetPinned(string text)
         {
             if (text != null)
-            {
-                if (inputTextColor != "green")
-                    text = text.Replace("<color=green>", "<color=" + inputTextColor + ">");
-
-                text = FixTMProTags(text);
-
-                if (hideBrackets)
-                    text = text.Replace("[", "").Replace("]", "");
-            }
+                text = Style(text);
 
             if (pinnedText == text || notificationText == null)
                 return;
@@ -436,10 +429,38 @@ namespace iiMenu.Libraries.Interface
             RebuildNotificationText();
         }
 
+        private static string Style(string text)
+        {
+            if (inputTextColor != "green")
+                text = text.Replace("<color=green>", "<color=" + inputTextColor + ">");
+
+            text = FixTMProTags(text);
+
+            return hideBrackets ? text.Replace("[", "").Replace("]", "") : text;
+        }
+
+        // For text that keeps changing, like live dictation: replaces the line with the same key, silently
+        public static void SendLive(string key, string text)
+        {
+            if (disableNotifications || notificationText == null) return;
+
+            text = Style(text);
+            activeNotifications.RemoveAll(entry => entry.Key == key);
+            activeNotifications.Add(new NotificationEntry
+            {
+                Key = key,
+                RawText = text,
+                BaseDisplay = text,
+                ExpireTime = Time.time + Mathf.Max(notificationDecayTime, 3000) / 1000f
+            });
+
+            RebuildNotificationText();
+        }
+
         public static void Clear()
         {
             activeNotifications.Clear();
-            notificationText.SafeSetText("");
+            RebuildNotificationText();
         }
 
         public static void ClearPastNotifications(int amount)

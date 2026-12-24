@@ -22,6 +22,7 @@
 using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
+using iiMenu.Libraries.QuickVoskWS;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -53,10 +54,14 @@ namespace iiMenu.Libraries.Audio
 
         private static KeywordRecognizer keywords;
         private static DictationRecognizer dictation;
+        private static LocalSpeech localSpeech;
         private static string[] activePhrases;
         private static Coroutine loop;
         private static bool restart;
         private static int playedUndos;
+
+        // Windows dictation instead of QuickVosk for free speech
+        public static bool legacyDictation;
 
         public static void Listen(string key, Hook hook)
         {
@@ -86,15 +91,17 @@ namespace iiMenu.Libraries.Audio
             while (hooks.Count > 0)
             {
                 bool free = hooks.Values.Any(hook => hook.Phrases == null);
-                string[] phrases = free ? null : hooks.Values
+                bool legacy = free && legacyDictation;
+                string[] phrases = legacy ? null : hooks.Values
+                    .Where(hook => hook.Phrases != null)
                     .SelectMany(hook => hook.Phrases)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(phrase => phrase, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
 
-                bool current = free
+                bool current = legacy
                     ? dictation != null
-                    : keywords != null && activePhrases.SequenceEqual(phrases);
+                    : dictation == null && activePhrases != null && activePhrases.SequenceEqual(phrases) && localSpeech != null == free;
 
                 if (!current || restart && Application.isFocused)
                 {
@@ -102,7 +109,7 @@ namespace iiMenu.Libraries.Audio
                     Dispose();
                     yield return null;
 
-                    if (free)
+                    if (legacy)
                     {
                         PhraseRecognitionSystem.Shutdown();
                         while (PhraseRecognitionSystem.Status == SpeechSystemStatus.Running)
@@ -110,10 +117,10 @@ namespace iiMenu.Libraries.Audio
                     }
 
                     // The hooks can change while waiting, so work out what is needed again.
-                    if (free != hooks.Values.Any(hook => hook.Phrases == null))
+                    if (free != hooks.Values.Any(hook => hook.Phrases == null) || legacy != (free && legacyDictation))
                         continue;
 
-                    Start(phrases);
+                    Start(phrases, free && !legacy);
                 }
                 else
                 {
@@ -121,6 +128,7 @@ namespace iiMenu.Libraries.Audio
                         if (hooks.ContainsValue(hook))
                             hook.Ready?.Invoke();
                     waiting.Clear();
+                    localSpeech?.Poll(Partial, Result);
                 }
 
                 yield return null;
@@ -133,16 +141,23 @@ namespace iiMenu.Libraries.Audio
             loop = null;
         }
 
-        private static void Start(string[] phrases)
+        private static void Start(string[] phrases, bool local)
         {
             try
             {
                 if (phrases != null)
                 {
                     activePhrases = phrases;
-                    keywords = new KeywordRecognizer(phrases);
-                    keywords.OnPhraseRecognized += args => Dispatch(args.text);
-                    keywords.Start();
+                    if (phrases.Length > 0)
+                    {
+                        keywords = new KeywordRecognizer(phrases);
+                        keywords.OnPhraseRecognized += args => Dispatch(args.text);
+                        keywords.Start();
+                    }
+
+                    if (local)
+                        StartLocal();
+
                     return;
                 }
 
@@ -155,10 +170,7 @@ namespace iiMenu.Libraries.Audio
                     if (dictation != recognizer)
                         return;
 
-                    Log($"Dictation result: {text}");
-                    PlayUndos(text);
-                    playedUndos = 0;
-                    Dispatch(text);
+                    Result(text);
                 };
 
                 recognizer.DictationHypothesis += text =>
@@ -166,11 +178,7 @@ namespace iiMenu.Libraries.Audio
                     if (dictation != recognizer)
                         return;
 
-                    Log($"Hypothesis: {text}");
-                    PlayUndos(text);
-                    string edited = ApplyUndo(text);
-                    foreach (Hook hook in hooks.Values.ToArray())
-                        hook.Hypothesis?.Invoke(edited);
+                    Partial(text);
                 };
 
                 recognizer.DictationComplete += cause =>
@@ -211,8 +219,46 @@ namespace iiMenu.Libraries.Audio
             }
         }
 
+        private static void StartLocal()
+        {
+            if (!QuickVosk.ProgramExists)
+            {
+                Fail("Speech recognition needs QuickVosk.");
+                Prompt("This mod requires the \"QuickVosk\" library. Would you like to automatically download it? (100mb) Turn the mod back on once it has downloaded.",
+                    ("Yes", () => Coroutines.instance.StartCoroutine(QuickVosk.DownloadProgram())), ("No", null));
+                return;
+            }
+
+            playedUndos = 0;
+            QuickVosk.EnsureServer();
+            localSpeech = new LocalSpeech(QuickVosk.TranscribeAudio);
+        }
+
+        private static void Partial(string text)
+        {
+            Log($"Hypothesis: {text}");
+            PlayUndos(text);
+            string edited = ApplyUndo(text);
+            foreach (Hook hook in hooks.Values.ToArray())
+                hook.Hypothesis?.Invoke(edited);
+        }
+
+        private static void Result(string text)
+        {
+            Log($"Dictation result: {text}");
+            PlayUndos(text);
+            playedUndos = 0;
+
+            // QuickVosk punctuates, which would stop "cancel." from matching
+            Dispatch(text.TrimEnd('.', '!', '?'), true);
+        }
+
         private static void Dispose()
         {
+            localSpeech?.Dispose();
+            localSpeech = null;
+            activePhrases = null;
+
             KeywordRecognizer oldKeywords = keywords;
             DictationRecognizer oldDictation = dictation;
             keywords = null;
@@ -247,9 +293,10 @@ namespace iiMenu.Libraries.Audio
             }
         }
 
-        private static void Dispatch(string text)
+        // fromSpeech marks a free speech transcript, as opposed to a phrase the keyword recognizer heard
+        private static void Dispatch(string text, bool fromSpeech = false)
         {
-            bool free = dictation != null;
+            bool free = dictation != null || localSpeech != null;
             if (free)
                 text = ApplyUndo(text);
 
@@ -267,11 +314,13 @@ namespace iiMenu.Libraries.Audio
                     continue;
 
                 claimed = true;
-                Invoke(pair, match);
+                // With QuickVosk the keyword recognizer is still running and has already reported this one
+                if (!fromSpeech || dictation != null)
+                    Invoke(pair, match);
             }
 
             // A wake word or command said on its own is not passed on as speech.
-            if (free && !claimed)
+            if (free && !claimed && (fromSpeech || dictation != null))
                 foreach (KeyValuePair<string, Hook> pair in snapshot)
                     if (pair.Value.Phrases == null)
                         Invoke(pair, text);

@@ -585,18 +585,14 @@ namespace iiMenu.Modules.Categories.Sound
             {
                 Heard = text =>
                 {
-                    Notifications.SendFormat("green", "VOICE", $"{text}");
+                    Notifications.SendLive("Voice", $"{"VOICE".FormatTag("green")} {text}");
 
                     if (ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder != null && Networking.InRoom)
                         SpeakText(text, true);
                     else
                         NarrateText(text);
                 },
-                Hypothesis = text =>
-                {
-                    Notifications.Clear();
-                    Notifications.SendFormat("green", "VOICE", $"{text}");
-                },
+                Hypothesis = text => Notifications.SendLive("Voice", $"{"VOICE".FormatTag("green")} {text}"),
                 Failed = () =>
                 {
                     if (mod.enabled)

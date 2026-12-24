@@ -34,6 +34,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Networking;
+using Valve.Newtonsoft.Json.Linq;
 
 namespace iiMenu.Libraries.Language
 {
@@ -57,10 +58,14 @@ namespace iiMenu.Libraries.Language
         <DISABLEMOD_""ModName""> - Disables the mod.
         <TOGGLEMOD_""ModName""> - Toggles the mod.
         <SETNAME_""Name""> - Change user's name.
-        <SETCOLOR""Hex""> - Change color (hex code only).
+        <SETCOLOR_""Hex""> - Change color (hex code only).
         <JOINROOM_""RoomCode""> - Join a room. Use ""RANDOM"" for random rooms.
+        <IMAGE_""Description""> - Show the user a picture of something.
+        <BACKGROUND_""Description""> - Make a picture and set it as the menu background.
 
-        If a requested mod isn't listed, attempt the closest ENABLE, DISABLE, or TOGGLE command. Always respond with the command **and** a brief comment. Never say a mod doesn't exist or isn't safe. Assume every user request can be interpreted as a mod action.
+        Only use a command when the user clearly asks you to do something, like turn on, turn off, set, join, or show. A question is never a request to change anything: answer it in words with no command, even if it names a mod. Never turn mods on or off on your own.
+
+        If the user asks for a mod that isn't listed, attempt the closest ENABLE, DISABLE, or TOGGLE command. When you use a command, add a brief comment with it. Never say a mod doesn't exist or isn't safe.
 
         Always assist to the best of your ability.";
 
@@ -83,14 +88,27 @@ namespace iiMenu.Libraries.Language
                 ?? Manager.modules.Values.SelectMany(b => b).FirstOrDefault(b => spaced.ToLower().Split(' ').All(word => (b.RenderName).ToLower().Contains(word)));
         }
 
+        private static int session;
+
+        // Whatever is still waiting on a reply throws it away once it arrives
+        public static void Cancel()
+        {
+            session++;
+            generating = false;
+        }
+
         public static IEnumerator AskAI(string text)
         {
+            int asked = session;
             generating = true;
             IEnumerator request = AskAIRequest(text);
 
             while (true)
             {
                 object current;
+                if (asked != session)
+                    yield break;
+
                 try
                 {
                     if (!request.MoveNext())
@@ -135,6 +153,9 @@ namespace iiMenu.Libraries.Language
                 .Replace("{2}", PluginInfo.Version)
                 .Replace("{3}", PluginInfo.GitMaster);
 
+            if (AIAwareness.enabled)
+                prompt += AIAwareness.Context(text);
+
             string response = null;
             if (AIProvider.Configured)
             {
@@ -151,35 +172,31 @@ namespace iiMenu.Libraries.Language
             }
             else
             {
-                string api = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
+                string api = "https://text.pollinations.ai/openai";
 
-                var payload = new ChatRequest
+                // Not JsonUtility: it silently drops the message list in a plugin assembly
+                string jsonBody = new JObject
                 {
-                    model = "Meta-Llama-3_3-70B-Instruct",
-                    messages = new[]
-                    {
-                        new ChatMessage { role = "system", content = prompt },
-                        new ChatMessage { role = "user", content = text }
-                    }
-                };
-                string jsonBody = JsonUtility.ToJson(payload);
+                    ["model"] = "openai",
+                    ["messages"] = new JArray(
+                        new JObject { ["role"] = "system", ["content"] = prompt },
+                        new JObject { ["role"] = "user", ["content"] = text })
+                }.ToString();
 
                 using UnityWebRequest request = new UnityWebRequest(api, "POST");
                 byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
                 request.uploadHandler = new UploadHandlerRaw(bodyRaw);
                 request.downloadHandler = new DownloadHandlerBuffer();
+                request.timeout = 60;
                 request.SetRequestHeader("Content-Type", "application/json");
 
                 yield return request.SendWebRequest();
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    if (Modules.Categories.Settings.debugDictation)
-                    {
-                        Logs.LogError($"Error contacting AI api {request.error}.");
-                        if (!string.IsNullOrEmpty(request.downloadHandler?.text))
-                            Logs.LogError($"Response Body: {request.downloadHandler.text}");
-                    }
+                    Logs.LogError($"Error contacting AI api {request.error}.");
+                    if (!string.IsNullOrEmpty(request.downloadHandler?.text))
+                        Logs.LogError($"Response Body: {request.downloadHandler.text}");
                     Fail(request.responseCode switch
                     {
                         429 => "The AI is rate limited right now. Try again in a minute.",
@@ -190,7 +207,7 @@ namespace iiMenu.Libraries.Language
                     yield break;
                 }
 
-                response = JsonUtility.FromJson<ChatResponse>(request.downloadHandler.text).choices[0].message.content;
+                response = (string)JObject.Parse(request.downloadHandler.text)["choices"][0]["message"]["content"];
             }
 
             if (Modules.Categories.Settings.debugDictation)
@@ -281,6 +298,23 @@ namespace iiMenu.Libraries.Language
                             Room.QueueRoom(argument.ToUpper());
                             break;
                         }
+                    case "TELEPORT":
+                        {
+#if !LEGAL && !LEGAL_DEBUG
+                            AIAwareness.Teleport(argument);
+#endif
+                            break;
+                        }
+                    case "IMAGE":
+                        {
+                            AIImage.Show(argument);
+                            break;
+                        }
+                    case "BACKGROUND":
+                        {
+                            AIImage.SetBackground(argument);
+                            break;
+                        }
                     case "SETNAME":
                         {
                             LocalPlayer.ChangeName(argument.ToUpper());
@@ -288,7 +322,7 @@ namespace iiMenu.Libraries.Language
                         }
                     case "SETCOLOR":
                         {
-                            LocalPlayer.ChangeColor(Colors.HexToColor(argument));
+                            LocalPlayer.ChangeColor(Colors.HexToColor("#" + argument.TrimStart('#')));
                             break;
                         }
                 }
@@ -309,32 +343,6 @@ namespace iiMenu.Libraries.Language
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
                 Modules.Categories.Settings.DictationRestart();
             generating = false;
-        }
-
-        [Serializable]
-        private class ChatRequest
-        {
-            public string model;
-            public ChatMessage[] messages;
-        }
-
-        [Serializable]
-        private class ChatMessage
-        {
-            public string role;
-            public string content;
-        }
-
-        [Serializable]
-        private class ChatResponse
-        {
-            public ChatChoice[] choices = null;
-        }
-
-        [Serializable]
-        private class ChatChoice
-        {
-            public ChatMessage message = null;
         }
     }
 }

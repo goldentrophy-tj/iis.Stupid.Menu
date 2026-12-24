@@ -47,6 +47,8 @@ namespace iiMenu.Libraries.Language
         private static readonly string[] Features = { "AI Memory", "AI Script Writing", "AI Code Execution" };
         private static readonly string[] FallbackModels = { "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5" };
         private static readonly List<JObject> history = new List<JObject>();
+        private const float HistoryIdleSeconds = 300f;
+        private static float lastChat;
 
         private static string SettingsPath => $"{PluginInfo.BaseDirectory}/AISettings.json";
         private static string MemoryPath => $"{PluginInfo.BaseDirectory}/AIMemory.txt";
@@ -127,7 +129,7 @@ namespace iiMenu.Libraries.Language
                 AskText("Copy your API key, then press Paste.", Done);
         }
 
-        private static void AskText(string title, Action<string> done)
+        internal static void AskText(string title, Action<string> done)
         {
             void Submit(string value)
             {
@@ -225,6 +227,11 @@ namespace iiMenu.Libraries.Language
             system += "\n\nYou are running on the user's own AI provider. Ignore the sentence and character limits when the user wants a conversation or an explanation, and you may ask questions. Reply in plain text.";
             if (Enabled("AI Memory") && File.Exists(MemoryPath))
                 system += "\n\nThings you remembered about the user:\n" + File.ReadAllText(MemoryPath);
+
+            // A chat left alone for a while starts over
+            if (Time.realtimeSinceStartup - lastChat > HistoryIdleSeconds)
+                history.Clear();
+            lastChat = Time.realtimeSinceStartup;
 
             JArray messages = new JArray(history.Select(message => message.DeepClone()));
             if (!anthropic)
@@ -329,6 +336,7 @@ namespace iiMenu.Libraries.Language
             // Only plain text is kept, so trimming old turns never invalidates thinking blocks.
             history.Add(new JObject { ["role"] = "user", ["content"] = text });
             history.Add(new JObject { ["role"] = "assistant", ["content"] = answer });
+            lastChat = Time.realtimeSinceStartup;
             while (history.Count > HistoryLimit)
                 history.RemoveRange(0, 2);
 

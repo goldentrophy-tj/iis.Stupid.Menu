@@ -5437,6 +5437,7 @@ exit 0";
                         return;
                     }
 
+                    Notifications.SendLive("Voice", $"{"VOICE".FormatTag("green")} {text}");
                     Notifications.SendFormat("blue", "AI", $"Generating response..");
                     Coroutines.instance.StartCoroutine(LanguageModel.AskAI(text));
                 },
@@ -5446,8 +5447,7 @@ exit 0";
                     if (LanguageModel.generating)
                         return;
 
-                    Notifications.Clear();
-                    Notifications.SendFormat("green", "VOICE", $"{text}");
+                    Notifications.SendLive("Voice", $"{"VOICE".FormatTag("green")} {text}");
                 },
                 Failed = () => DisableVoiceMod("AI Assistant")
             });
@@ -5485,6 +5485,7 @@ exit 0";
 
         public static void DictationOff()
         {
+            LanguageModel.Cancel();
             StopAssistantTimeout();
             SpeechListener.Stop(AssistantHook);
         }
