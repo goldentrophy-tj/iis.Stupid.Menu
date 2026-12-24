@@ -105,7 +105,7 @@ namespace iiMenu.Libraries.Language
                     generating = false;
 
                     if (!Manager.GetIndex("Chain Voice Commands").enabled)
-                        Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+                        Modules.Categories.Settings.DictationRestart();
 
                     yield break;
                 }
@@ -295,7 +295,7 @@ namespace iiMenu.Libraries.Language
             }
 
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
-                Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+                Modules.Categories.Settings.DictationRestart();
 
             generating = false;
 
@@ -307,7 +307,7 @@ namespace iiMenu.Libraries.Language
             Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {reason}", 4000);
             Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
-                Coroutines.instance.StartCoroutine(Modules.Categories.Settings.DictationRestart());
+                Modules.Categories.Settings.DictationRestart();
             generating = false;
         }
 

@@ -1,0 +1,327 @@
+/*
+ * ii's Stupid Menu  Libraries/Audio/SpeechListener.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2026  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using iiMenu.Core;
+using iiMenu.Libraries.Core;
+using iiMenu.Libraries.Interface;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.Windows.Speech;
+using static iiMenu.Frontend.Prompts;
+using static iiMenu.Libraries.Core.Assets;
+
+namespace iiMenu.Libraries.Audio
+{
+    /// <summary>
+    /// The only speech recognizer in the menu. Mods hook onto it, and it runs only while something is hooked.
+    /// </summary>
+    public static class SpeechListener
+    {
+        public sealed class Hook
+        {
+            public string[] Phrases; // null listens for free speech
+            public Action<string> Heard;
+            public Action<string> Hypothesis;
+            public Action Ready;
+            public Action Failed;
+        }
+
+        private static readonly Dictionary<string, Hook> hooks = new Dictionary<string, Hook>();
+        private static readonly List<Hook> waiting = new List<Hook>();
+
+        private static KeywordRecognizer keywords;
+        private static DictationRecognizer dictation;
+        private static string[] activePhrases;
+        private static Coroutine loop;
+        private static bool restart;
+        private static int playedUndos;
+
+        public static void Listen(string key, Hook hook)
+        {
+            if (!PhraseRecognitionSystem.isSupported)
+            {
+                Notifications.SendFormat("red", "ERROR", "Voice recognition is not supported on this device.", 4000);
+                hook.Failed?.Invoke();
+                return;
+            }
+
+            hooks[key] = hook;
+            waiting.Add(hook);
+
+            if (loop == null)
+                loop = Coroutines.instance.StartCoroutine(Run());
+        }
+
+        public static void Stop(string key) =>
+            hooks.Remove(key);
+
+        public static void Restart() =>
+            restart = true;
+
+        // Recognizers are only created and disposed here, never from inside one of their own events.
+        private static IEnumerator Run()
+        {
+            while (hooks.Count > 0)
+            {
+                bool free = hooks.Values.Any(hook => hook.Phrases == null);
+                string[] phrases = free ? null : hooks.Values
+                    .SelectMany(hook => hook.Phrases)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(phrase => phrase, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                bool current = free
+                    ? dictation != null
+                    : keywords != null && activePhrases.SequenceEqual(phrases);
+
+                if (!current || restart && Application.isFocused)
+                {
+                    restart = false;
+                    Dispose();
+                    yield return null;
+
+                    if (free)
+                    {
+                        PhraseRecognitionSystem.Shutdown();
+                        while (PhraseRecognitionSystem.Status == SpeechSystemStatus.Running)
+                            yield return null;
+                    }
+
+                    // The hooks can change while waiting, so work out what is needed again.
+                    if (free != hooks.Values.Any(hook => hook.Phrases == null))
+                        continue;
+
+                    Start(phrases);
+                }
+                else
+                {
+                    foreach (Hook hook in waiting.ToArray())
+                        if (hooks.ContainsValue(hook))
+                            hook.Ready?.Invoke();
+                    waiting.Clear();
+                }
+
+                yield return null;
+            }
+
+            Dispose();
+            waiting.Clear();
+            restart = false;
+            PhraseRecognitionSystem.Shutdown();
+            loop = null;
+        }
+
+        private static void Start(string[] phrases)
+        {
+            try
+            {
+                if (phrases != null)
+                {
+                    activePhrases = phrases;
+                    keywords = new KeywordRecognizer(phrases);
+                    keywords.OnPhraseRecognized += args => Dispatch(args.text);
+                    keywords.Start();
+                    return;
+                }
+
+                DictationRecognizer recognizer = new DictationRecognizer();
+                dictation = recognizer;
+                playedUndos = 0;
+
+                recognizer.DictationResult += (text, confidence) =>
+                {
+                    if (dictation != recognizer)
+                        return;
+
+                    Log($"Dictation result: {text}");
+                    PlayUndos(text);
+                    playedUndos = 0;
+                    Dispatch(text);
+                };
+
+                recognizer.DictationHypothesis += text =>
+                {
+                    if (dictation != recognizer)
+                        return;
+
+                    Log($"Hypothesis: {text}");
+                    PlayUndos(text);
+                    string edited = ApplyUndo(text);
+                    foreach (Hook hook in hooks.Values.ToArray())
+                        hook.Hypothesis?.Invoke(edited);
+                };
+
+                recognizer.DictationComplete += cause =>
+                {
+                    if (dictation != recognizer)
+                        return;
+
+                    Log($"Completion cause: {cause}");
+                    if (cause == DictationCompletionCause.MicrophoneUnavailable)
+                        Fail("Speech recognition cannot use your microphone.");
+                    else if (cause == DictationCompletionCause.NetworkFailure || cause == DictationCompletionCause.UnknownError)
+                        Fail("Speech recognition was lost. Check your internet connection.");
+                    else
+                        restart = true;
+                };
+
+                recognizer.DictationError += (error, hresult) =>
+                {
+                    if (dictation != recognizer)
+                        return;
+
+                    Logs.LogError($"Dictation error: {error}; HResult = {hresult}.");
+                    if (error.Contains("Dictation support is not enabled on this device"))
+                    {
+                        Fail("Online Speech Recognition is not enabled on this device.");
+                        Prompt("Online Speech Recognition is not enabled on your device. Would you like to open the Settings page to enable it?",
+                            ("Yes", () => { Files.Start("ms-settings:privacy-speech"); Prompt("Once you enable Online Speech Recognition, turn the mod back on!", ("Ok", null)); }),
+                            ("No", () => Prompt("Voice mods that transcribe speech will not work until you enable Online Speech Recognition.", ("Ok", null))));
+                    }
+                };
+
+                recognizer.Start();
+            }
+            catch (Exception exc)
+            {
+                Logs.LogError($"Could not start speech recognition: {exc}");
+                Fail("Could not start listening.");
+            }
+        }
+
+        private static void Dispose()
+        {
+            KeywordRecognizer oldKeywords = keywords;
+            DictationRecognizer oldDictation = dictation;
+            keywords = null;
+            dictation = null;
+
+            if (oldKeywords != null)
+            {
+                try { if (oldKeywords.IsRunning) oldKeywords.Stop(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+                try { oldKeywords.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+
+            if (oldDictation != null)
+            {
+                try { oldDictation.Stop(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+                try { oldDictation.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        // A failed dictation leaves the phrase-only hooks alone, since those work without it.
+        private static void Fail(string reason)
+        {
+            bool free = hooks.Values.Any(hook => hook.Phrases == null);
+            Notifications.SendFormat("red", "ERROR", reason, 4000);
+
+            foreach (KeyValuePair<string, Hook> pair in hooks.ToArray())
+            {
+                if (free && pair.Value.Phrases != null)
+                    continue;
+
+                hooks.Remove(pair.Key);
+                pair.Value.Failed?.Invoke();
+            }
+        }
+
+        private static void Dispatch(string text)
+        {
+            bool free = dictation != null;
+            if (free)
+                text = ApplyUndo(text);
+
+            if (text.Length == 0)
+                return;
+
+            KeyValuePair<string, Hook>[] snapshot = hooks.ToArray();
+            string spoken = Normalize(text);
+            bool claimed = false;
+
+            foreach (KeyValuePair<string, Hook> pair in snapshot)
+            {
+                string match = pair.Value.Phrases?.FirstOrDefault(phrase => Normalize(phrase) == spoken);
+                if (match == null)
+                    continue;
+
+                claimed = true;
+                Invoke(pair, match);
+            }
+
+            // A wake word or command said on its own is not passed on as speech.
+            if (free && !claimed)
+                foreach (KeyValuePair<string, Hook> pair in snapshot)
+                    if (pair.Value.Phrases == null)
+                        Invoke(pair, text);
+        }
+
+        private static void Invoke(KeyValuePair<string, Hook> pair, string text)
+        {
+            if (hooks.TryGetValue(pair.Key, out Hook hook) && hook == pair.Value)
+                hook.Heard?.Invoke(text);
+        }
+
+        private static string Normalize(string text) =>
+            Regex.Replace(text.ToLowerInvariant(), @"[^a-z0-9 ]", "").Trim();
+
+        public static string ApplyUndo(string text)
+        {
+            List<string> words = new List<string>();
+            foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!IsUndo(word))
+                    words.Add(word);
+                else if (words.Count > 0)
+                    words.RemoveAt(words.Count - 1);
+            }
+
+            return string.Join(" ", words);
+        }
+
+        private static bool IsUndo(string word) =>
+            word.Trim('.', ',', '!', '?').Equals("undo", StringComparison.OrdinalIgnoreCase);
+
+        private static void PlayUndos(string text)
+        {
+            int undos = text.Split(' ').Count(IsUndo);
+            if (undos <= playedUndos)
+                return;
+
+            playedUndos = undos;
+            if (!Frontend.Settings.dynamicSounds)
+                return;
+
+            int sound = UnityEngine.Random.Range(1, 21);
+            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Undo/{sound}.ogg", $"Audio/Mods/Undo/{sound}.ogg",
+                clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
+        }
+
+        private static void Log(string message)
+        {
+            if (Modules.Categories.Settings.debugDictation)
+                Logs.Log(message);
+        }
+    }
+}
