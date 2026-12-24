@@ -488,19 +488,36 @@ namespace iiMenu.Libraries.Core
 
             Mono.CSharp.Evaluator created = new Mono.CSharp.Evaluator(new Mono.CSharp.CompilerContext(settings, new Mono.CSharp.StreamReportPrinter(output)));
 
+            created.InteractiveBaseClass = typeof(object);
+
+            Assembly menu = typeof(ScriptEngine).Assembly;
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 string name = assembly.GetName().Name;
-                if (assembly.IsDynamic || name == "mscorlib" || name == "System" || name == "System.Core" || name == "System.Xml" || name == "completions" || name == "mcs")
+                if (assembly == menu || assembly.IsDynamic || name == "mscorlib" || name == "System" || name == "System.Core" || name == "System.Xml" || name == "completions" || name == "mcs")
                     continue;
 
-                try { created.ReferenceAssembly(assembly); } catch { }
+                try { created.ReferenceAssembly(assembly); }
+                catch (Exception e) { Logs.Debug(e); }
+            }
+
+            Type[] types;
+            try { types = menu.GetTypes(); }
+            catch (ReflectionTypeLoadException e) { types = e.Types; }
+
+            foreach (Type type in types.Where(type => type != null && type.IsPublic))
+            {
+                try { created.ImportTypes(true, type); }
+                catch (Exception e) { Logs.Log($"Scripts can't use {type.FullName}: {e.Message}"); }
             }
 
             foreach (string ns in Usings)
                 created.Run($"using {ns};");
 
             evaluator = created;
+
+            try { Compile("var probe = typeof(References).Name + typeof(Controllers).Name + typeof(ScriptApi).Name;"); }
+            catch (Exception e) { Logs.LogError($"Scripts can't see the menu: {e.Message}"); }
         }
 
         public static Action Compile(string code)
