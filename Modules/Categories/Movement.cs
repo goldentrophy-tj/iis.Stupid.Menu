@@ -42,6 +42,7 @@ using iiMenu.Libraries.Networking;
 using iiMenu.Modules.Classes;
 using iiMenu.Patches.Locomotion;
 using iiMenu.Patches.Netcode;
+using GorillaTagScripts.Subscription.AlarmClocks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -389,6 +390,7 @@ namespace iiMenu.Modules.Categories
             { "Forest", GTZone.forest },
             { "Ranked Forest", GTZone.ranked },
             { "City", GTZone.city },
+            { "Atrium", GTZone.mall },
             { "Canyons", GTZone.canyon },
             { "Clouds", GTZone.skyJungle },
             { "Caves", GTZone.cave },
@@ -3391,7 +3393,7 @@ namespace iiMenu.Modules.Categories
                 }
             }
             else
-                TeleportToMap(zone);
+                yield return TeleportToZone(zone);
 
             yield return new WaitForSeconds(1f);
 
@@ -3419,7 +3421,7 @@ namespace iiMenu.Modules.Categories
                 }
             };
 
-            foreach (KeyValuePair<string, GTZone> entry in mapData)
+            foreach (KeyValuePair<string, GTZone> entry in AllMaps())
             {
                 tpbuttons.Add(new Module
                 {
@@ -3435,12 +3437,47 @@ namespace iiMenu.Modules.Categories
             Manager.CurrentCategoryName = "Temporary Category";
         }
 
-        public static void TeleportToMap(GTZone zone)
+        // Alarm clock spawns and join triggers cover maps added after mapData was written.
+        private static IEnumerable<KeyValuePair<string, GTZone>> AllMaps()
+        {
+            HashSet<GTZone> known = new HashSet<GTZone>(mapData.Values) { GTZone.none };
+
+            IEnumerable<GTZone> found = (AlarmClockManager.Instance?._clockData.Where(clock => clock.Zones.Length > 0).Select(clock => clock.Zones[0]) ?? Enumerable.Empty<GTZone>())
+                .Concat(ManagerRegistry.PhotonNetworkController.allJoinTriggers.Select(trigger => trigger.zone));
+
+            return mapData.Concat(found.Where(known.Add).Select(zone => new KeyValuePair<string, GTZone>(zone.ToString(), zone)).ToArray());
+        }
+
+        public static void TeleportToMap(GTZone zone) =>
+            Coroutines.instance.StartCoroutine(TeleportToZone(zone));
+
+        private static IEnumerator TeleportToZone(GTZone zone)
         {
             GorillaNetworkJoinTrigger trigger = ManagerRegistry.PhotonNetworkController.allJoinTriggers.FirstOrDefault(t => t.zone == zone);
-            ZoneManagement.SetActiveZone(zone);
+            AlarmClockManager.AlarmClockData clock = AlarmClockManager.Instance?._clockData.FirstOrDefault(data => data.Zones.Length > 0 && data.Zones[0] == zone && data.SpawnPoint != null);
+
+            if (clock == null)
+            {
+                ZoneManagement.SetActiveZone(zone);
+                trigger?.OnBoxTriggered();
+                TeleportPlayer(trigger?.transform.position ?? References.LocalRig.transform.position);
+                yield break;
+            }
+
+            // The same steps the game takes when an alarm clock wakes you up in this map.
+            ZoneManagement.SetActiveZones(clock.Zones);
             trigger?.OnBoxTriggered();
-            TeleportPlayer(trigger?.transform.position ?? References.LocalRig.transform.position);
+
+            float giveUp = Time.time + 10f;
+            while (!clock.SkipZoneReadyWait && Time.time < giveUp && (ZoneManagement.instance.AnyActiveLoadOps() || clock.Zones.Any(loading => !ZoneManagement.instance.IsSceneLoaded(loading))))
+                yield return null;
+
+            foreach (XSceneRef reference in clock.Objects)
+                if (reference.TryResolve(out GameObject target))
+                    target.SetActive(true);
+
+            TeleportPlayer(clock.SpawnPoint.position);
+            References.Rigidbody.linearVelocity = Vector3.zero;
         }
         public static void TeleportGun()
         {
@@ -6279,7 +6316,7 @@ namespace iiMenu.Modules.Categories
                 }
 
                 rig.transform.position = spine.position - spine.right / 2.5f;
-                rig.transform.rotation = fullRotation ? spine.rotation : Quaternion.Euler(0f, spine.rotation.eulerAngles.y, 0f);
+                rig.transform.rotation = fullRotation ? spine.rotation * Quaternion.Euler(0f, 0f, 90f) : Quaternion.Euler(0f, spine.rotation.eulerAngles.y, 0f);
 
                 rig.leftHand.rigTarget.transform.position = leftHand.position;
                 rig.rightHand.rigTarget.transform.position = rightHand.position;
