@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using GorillaLocomotion;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -236,6 +237,159 @@ namespace iiMenu.Libraries.Entities
                 if (!References.LocalRig.enabled)
                     References.LocalRig.enabled = true;
             }
+        }
+
+        private const float TornadoSpinSpeed = 720f;
+        private const float TornadoGrabDelaySeconds = 0.25f;
+
+        private static float tornadoSpinAngle;
+        private static float tornadoOriginalYaw;
+        private static float tornadoGrabDelay;
+
+        public static void EnableGrabTornado()
+        {
+            GrabStatus = true;
+
+            tornadoOriginalYaw = References.Player != null ? References.Player.transform.eulerAngles.y : 0f;
+            tornadoSpinAngle = tornadoOriginalYaw;
+            tornadoGrabDelay = 0f;
+        }
+
+        public static void DisableGrabTornado()
+        {
+            GrabStatus = false;
+
+            if (References.LocalRig != null)
+            {
+                FlingTornadoVictim(References.LocalRig.leftHandLink);
+                FlingTornadoVictim(References.LocalRig.rightHandLink);
+
+                References.LocalRig.leftHandLink?.BreakLink();
+                References.LocalRig.rightHandLink?.BreakLink();
+                References.LocalRig.enabled = true;
+            }
+
+            if (References.Player != null)
+                GTPlayerTransform.ApplyRotationOverride(Quaternion.Euler(0f, tornadoOriginalYaw, 0f), Time.frameCount);
+        }
+
+        private static void FlingTornadoVictim(TakeMyHand_HandLink link)
+        {
+            NetPlayer target = link?.grabbedPlayer;
+            if (target == null)
+                return;
+
+            VRRig rig = target.VRRig();
+            if (rig == null || rig.GetNetView() == null)
+                return;
+
+            rig.GetNetView().SendRPC("DroppedByPlayer", target, rig.transform.up * 3f);
+        }
+
+        public static void GrabTornado()
+        {
+            if (References.LocalRig == null || References.Player == null)
+                return;
+
+            tornadoSpinAngle = Mathf.Repeat(tornadoSpinAngle + TornadoSpinSpeed * Time.deltaTime, 360f);
+
+            if (Time.time >= tornadoGrabDelay)
+            {
+                if (TryGrabTornadoHand(true, null, out VRRig leftRig))
+                    tornadoGrabDelay = Time.time + TornadoGrabDelaySeconds;
+
+                if (TryGrabTornadoHand(false, leftRig, out _))
+                    tornadoGrabDelay = Time.time + TornadoGrabDelaySeconds;
+            }
+
+            PoseTornadoRig();
+            GTPlayerTransform.ApplyRotationOverride(Quaternion.Euler(0f, tornadoSpinAngle, 0f), Time.frameCount);
+        }
+
+        private static void PoseTornadoRig()
+        {
+            VRRig rig = References.LocalRig;
+            Vector3 center = References.BodyCollider.transform.position + Vector3.up * 0.15f;
+            Quaternion spin = Quaternion.Euler(0f, tornadoSpinAngle, 0f);
+
+            rig.enabled = false;
+            rig.transform.position = center;
+            rig.transform.rotation = spin;
+
+            rig.head.rigTarget.transform.rotation = spin;
+
+            rig.leftHand.rigTarget.transform.position = center + spin * new Vector3(-0.45f, 1.55f, 0.15f);
+            rig.rightHand.rigTarget.transform.position = center + spin * new Vector3(0.45f, 1.55f, 0.15f);
+
+            rig.leftHand.rigTarget.transform.rotation = spin;
+            rig.rightHand.rigTarget.transform.rotation = spin;
+
+            iiMenu.Modules.Categories.Rig.FixRigHandRotation();
+        }
+
+        private static bool TryGrabTornadoHand(bool left, VRRig exclude, out VRRig grabbedRig)
+        {
+            grabbedRig = null;
+
+            if (References.LocalRig == null)
+                return false;
+
+            TakeMyHand_HandLink localLink = left ? References.LocalRig.leftHandLink : References.LocalRig.rightHandLink;
+            if (localLink == null || localLink.grabbedPlayer != null)
+                return false;
+
+            VRRig target = null;
+            TakeMyHand_HandLink remoteLink = null;
+            Vector3 origin = References.LocalRig.transform.position;
+            float bestDistance = float.MaxValue;
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.IsLocal() || rig == exclude || !rig.isActiveAndEnabled)
+                    continue;
+                if (IsGrabbedByLocal(rig))
+                    continue;
+
+                TakeMyHand_HandLink candidate = left ? rig.leftHandLink : rig.rightHandLink;
+                if (candidate == null || !candidate.CanBeGrabbed())
+                    continue;
+
+                float distance = (rig.transform.position - origin).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    target = rig;
+                    remoteLink = candidate;
+                }
+            }
+
+            if (target == null || remoteLink == null || Time.time < remoteLink.rejectGrabsUntilTimestamp)
+                return false;
+
+            Vector3 savedPosition = References.LocalRig.transform.position;
+            Quaternion savedRotation = References.LocalRig.transform.rotation;
+            bool wasEnabled = References.LocalRig.enabled;
+
+            References.LocalRig.enabled = false;
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.transform.position = target.syncPos;
+
+            localLink.TentacleTryCreateLink(remoteLink);
+
+            References.LocalRig.transform.position = savedPosition;
+            References.LocalRig.transform.rotation = savedRotation;
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            References.LocalRig.enabled = wasEnabled;
+
+            grabbedRig = target;
+            return true;
+        }
+
+        private static bool IsGrabbedByLocal(VRRig rig)
+        {
+            NetPlayer localPlayer = iiMenu.Core.Networking.LocalPlayer;
+            return (rig.leftHandLink != null && rig.leftHandLink.grabbedPlayer == localPlayer) ||
+                (rig.rightHandLink != null && rig.rightHandLink.grabbedPlayer == localPlayer);
         }
 
         public static void BringPlayerGun()

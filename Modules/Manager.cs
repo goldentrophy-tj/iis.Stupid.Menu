@@ -2968,6 +2968,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Grab Fling Gun", enableMethod =() => Grabbing.GrabStatus = true, method = Grabbing.GrabFlingGun, disableMethod =() => Grabbing.GrabStatus = false, toolTip = "Tries to fling whoever your hand desires."},
                 new Module { name = "Grab Fling All", enableMethod =() => Grabbing.GrabStatus = true, postMethod = Grabbing.GrabFlingAll, disableMethod =() => Grabbing.GrabStatus = false, toolTip = "Tries to fling everyone in the room."},
+                new Module { name = "Grab Tornado", aliases = new[] { "Tornado", "Grab Spin" }, enableMethod = Grabbing.EnableGrabTornado, postMethod = Grabbing.GrabTornado, disableMethod = Grabbing.DisableGrabTornado, toolTip = "Grabs players with both hands and spins you around, swinging them in a tornado."},
 
                 //new ButtonInfo { name = "Grab Crash Gun", enableMethod =() => Grabbing.GrabStatus = true, postMethod = Grabbing.GrabCrashGun, disableMethod =() => Grabbing.GrabStatus = false, toolTip = "Tries to crash whoever your hand desires."},
                 //new ButtonInfo { name = "Grab Crash All", enableMethod =() => Grabbing.GrabStatus = true, postMethod = Grabbing.GrabCrashAll, disableMethod =() => Grabbing.GrabStatus = false, toolTip = "Tries to crash everyone in the room."},
