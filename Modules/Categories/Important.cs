@@ -790,7 +790,7 @@ exit";
 
             cameraDevice.transform.localScale = Vector3.one * (cameraConfig.scale * 1.5f * playerScale);
 
-            bool reset = leftJoystickClick;
+            bool reset = leftPrimary && leftSecondary && rightJoystick.y < -0.8f;
             if (reset && !cameraResetHeld)
                 PlaceCameraDevice(head, playerScale);
             cameraResetHeld = reset;
