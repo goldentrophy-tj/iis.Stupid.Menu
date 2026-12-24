@@ -745,7 +745,7 @@ namespace iiMenu.Modules.Categories.Gamemode
 
             iTagAll = null;
 
-            if (Players.ActiveRigs.Any(vrrig => vrrig != null && !vrrig.IsTagged()))
+            if (!Players.ActiveRigs.Any(vrrig => vrrig != null && !vrrig.IsTagged()))
                 successAction();
         }
 
