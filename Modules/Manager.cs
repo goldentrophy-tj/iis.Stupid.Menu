@@ -724,8 +724,6 @@ namespace iiMenu.Modules
                 new Module { name = "Media Integration", aliases = new[] { "Spotify" }, enableMethod = Important.EnsureIntegrationProgram, method = Important.MediaIntegration, disableMethod = Important.DisableMediaIntegration, toolTip = "Shows you what media you are watching/listening to in the top left. To switch media, open the menu and use your left joystick.", legal = true},
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
-                new Module { name = "Clip Recorder", enableMethod = Libraries.Core.Replays.StartRecording, postMethod = Libraries.Core.Replays.RecordUpdate, disableMethod = Libraries.Core.Replays.StopRecording, toolTip = "Records the room. Click your <color=green>right joystick</color> to save the last moments as a replay.", legal = true},
-                ButtonHelper.CreateNumeric("Change Clip Length", 3, 12, 6, v => Libraries.Core.Replays.clipLength = v * 5, v => $"{v * 5}s", "Changes how many seconds a clip saves."),
                 new Module { name = "Replays", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays.", legal = true},
                 new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger.", legal = true},
                 new Module { name = "First Person Camera", enableMethod = Important.EnableFPC, postMethod = Important.MoveFPC, disableMethod = Important.DisableFPC, toolTip = "Makes your camera output what you see in VR.", legal = true, settings = "Change First Person FOV"},
@@ -3331,6 +3329,12 @@ namespace iiMenu.Modules
             },
 
             ["Temporary Category"] = new Module[] { },
+
+            ["Replay Category"] = new[]
+            {
+                new Module { name = "Clip Recorder", enableMethod = Libraries.Core.Replays.StartRecording, postMethod = Libraries.Core.Replays.RecordUpdate, disableMethod = Libraries.Core.Replays.StopRecording, toolTip = "Records the room. Click your <color=green>right joystick</color> to save the last moments as a replay.", legal = true},
+                ButtonHelper.CreateNumeric("Change Clip Length", 3, 12, 6, v => Libraries.Core.Replays.clipLength = v * 5, v => $"{v * 5}s", "Changes how many seconds a clip saves."),
+            },
 
             ["Soundboard Settings"] = new[]
             {

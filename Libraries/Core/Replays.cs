@@ -415,6 +415,8 @@ namespace iiMenu.Libraries.Core
             List<Module> buttons = new List<Module>
             {
                 new Module { name = "Exit Replays", method = () => Manager.CurrentCategoryName = "Important Mods", isTogglable = false, toolTip = "Returns you back to the important mods." },
+                Manager.GetIndex("Clip Recorder"),
+                Manager.GetIndex("Change Clip Length"),
                 new Module { name = "Pause Replay", method = () => ReplayPlayer.instance?.TogglePause(), isTogglable = false, toolTip = "Pauses or resumes the replay." },
                 new Module { name = "Rewind Replay", method = () => ReplayPlayer.instance?.Seek(-5f), isTogglable = false, toolTip = "Goes back 5 seconds." },
                 new Module { name = "Skip Replay", method = () => ReplayPlayer.instance?.Seek(5f), isTogglable = false, toolTip = "Goes forward 5 seconds." },
@@ -431,8 +433,8 @@ namespace iiMenu.Libraries.Core
                 buttons.Add(new Module { name = Path.GetFileNameWithoutExtension(file), method = () => Play(file), isTogglable = false, toolTip = "Plays this replay." });
             }
 
-            Manager.modules["Temporary Category"] = buttons.ToArray();
-            Manager.CurrentCategoryName = "Temporary Category";
+            Manager.modules["Replay Category"] = buttons.ToArray();
+            Manager.CurrentCategoryName = "Replay Category";
         }
 
         public static void Play(string path)
