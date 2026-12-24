@@ -2515,6 +2515,8 @@ namespace iiMenu.Modules
                 new Module { name = "Emoji Name Cycle", method =() => Fun.NameCycle(new[] { "😀", "😃", "😄", "😁", "😆", "😊", "🙂", "😎" }), toolTip = "Sets your name on a loop to a bunch of smiley emojis.", settings = "Change Cycle Delay" },
                 new Module { name = "Random Name Cycle", method = Fun.RandomNameCycle, toolTip = "Sets your name on a loop to a bunch of random characters.", settings = "Change Cycle Delay" },
                 new Module { name = "Custom Name Cycle", enableMethod = Fun.EnableCustomNameCycle, method =() => Fun.NameCycle(Fun.names), toolTip = "Sets your name on a loop to whatever's in the file.", settings = "Change Cycle Delay" },
+                new Module { name = "Text Cycle Gun", enableMethod =() => Fun.EnableTextCycle("Text Cycle Gun"), method = Fun.TextCycleGun, disableMethod = Fun.StopTextCycleGun, toolTip = "Puts your name in front of the face of whoever your hand desires, cycling through your words.", settings = "Change Cycle Delay" },
+                new Module { name = "Text Cycle All", enableMethod =() => Fun.EnableTextCycle("Text Cycle All"), method = Fun.TextCycleAll, disableMethod = Fun.DisableTextCycleAll, toolTip = "Puts your name in front of everyone's face, cycling through your words.", settings = "Change Cycle Delay" },
                 new Module { name = "Animated Name", method = Fun.AnimatedName, disableMethod =() => { ChangeName(Fun.name); Fun.name = null;  }, toolTip = "Animates your current username." },
                 new Module { name = "Flash Color", method = Fun.FlashColor, toolTip = "Makes your character flash.", settings = "Change Color Delay" },
                 new Module { name = "Strobe Color", method = Fun.StrobeColor, toolTip = "Makes your character random colors.", settings = "Change Color Delay" },
@@ -4194,6 +4196,9 @@ namespace iiMenu.Modules
             leftJoystickClick = _leftJoystickClick; rightJoystickClick = _rightJoystickClick;
         }
 
+        public static bool toggledByBind;
+        public static bool enabledDirectly;
+
         public static void Toggle(string buttonText, bool fromMenu = false, bool ignoreForce = false)
         {
             switch (buttonText)
@@ -4385,6 +4390,7 @@ namespace iiMenu.Modules
                                                 if (fromMenu)
                                                     Notifications.SendFormat("green", "ENABLE", $"{target.toolTip}");
 
+                                                enabledDirectly = fromMenu && !toggledByBind;
                                                 if (target.enableMethod != null)
                                                     try { target.enableMethod.Invoke(); }
                                                     catch (Exception exc)

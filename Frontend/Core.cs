@@ -749,6 +749,7 @@ namespace iiMenu.Frontend
 
                         if (boundMods.Count <= 0) continue;
                         bool bindValue = Inputs[bindInput];
+                        Manager.toggledByBind = true;
                         foreach (string modName in boundMods)
                         {
                             Module buttonInfo = Manager.GetIndex(modName);
@@ -766,6 +767,7 @@ namespace iiMenu.Frontend
                                 Toggle(modName, true, true);
                         }
 
+                        Manager.toggledByBind = false;
                         BindStates[bindInput] = bindValue;
                     }
                 }

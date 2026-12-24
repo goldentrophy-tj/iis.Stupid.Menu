@@ -120,6 +120,7 @@ namespace iiMenu.Libraries.Networking
 
         private static Coroutine colorChangeCoroutine = null;
         private static Color targetColor;
+        public static bool ChangingColor => colorChangeCoroutine != null;
         public static IEnumerator ChangeColorCoroutine(object target = null)
         {
             Vector3 rigPosition = References.LocalRig.transform.position;

@@ -2725,6 +2725,114 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static string[] textCycleNames = Array.Empty<string>();
+        private static bool textCycleHolding;
+        private static string TextCyclePath => $"{PluginInfo.BaseDirectory}/iiMenu_TextCycle.txt";
+
+        public static void EnableTextCycle(string moduleName)
+        {
+            textCycleNames = SplitTextCycle(File.Exists(TextCyclePath) ? File.ReadAllText(TextCyclePath) : "YOUR TEXT HERE");
+            nameCycleIndex = -1;
+
+            if (!Manager.enabledDirectly)
+                return;
+
+            string[] previous = textCycleNames;
+            textCycleNames = Array.Empty<string>();
+
+            Frontend.Prompts.Prompt("What names should it cycle through? Separate them with spaces.", true, ("Done", () =>
+            {
+                textCycleNames = SplitTextCycle(Frontend.Keyboard.keyboardInput);
+                if (textCycleNames.Length == 0)
+                    textCycleNames = previous;
+                else
+                    File.WriteAllText(TextCyclePath, string.Join(" ", textCycleNames));
+            }
+            ), ("Cancel", () =>
+            {
+                textCycleNames = previous;
+                Manager.Toggle(moduleName);
+            }));
+        }
+
+        private static string[] SplitTextCycle(string text) =>
+            text.ToUpper().Split(new[] { ' ', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(word => word.Length > 12 ? word[..12] : word)
+                .ToArray();
+
+        // Where our chest, and the name on it, sits right in front of their eyes
+        private static (Vector3 Position, Quaternion Rotation) InFrontOfFace(VRRig target)
+        {
+            Transform head = target.headMesh.transform;
+            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
+            return (head.position + forward * 0.5f + Vector3.up * 0.15f, Quaternion.LookRotation(-forward));
+        }
+
+        public static void TextCycleGun()
+        {
+            GunLibrary.Target(gunTarget =>
+            {
+                textCycleHolding = true;
+                NameCycle(textCycleNames);
+                References.LocalRig.enabled = false;
+
+                // Changing name teleports us to a wardrobe for a moment so it applies right away
+                if (LocalPlayer.ChangingColor)
+                    return;
+
+                var (position, rotation) = InFrontOfFace(gunTarget);
+                References.LocalRig.transform.SetPositionAndRotation(position, rotation);
+            }, new GunLibrary.GunSettings { locks = true, onIdle = StopTextCycleGun });
+        }
+
+        public static void StopTextCycleGun()
+        {
+            if (!textCycleHolding)
+                return;
+
+            textCycleHolding = false;
+            References.LocalRig.enabled = true;
+        }
+
+        public static void TextCycleAll()
+        {
+            if (!Networking.InRoom)
+                return;
+
+            NameCycle(textCycleNames);
+
+            ViewSerialization.OverrideSerialization = () =>
+            {
+                MassSerialize(true, new[] { References.LocalRig.GetPhotonView() });
+
+                if (LocalPlayer.ChangingColor)
+                    return false;
+
+                Transform rig = References.LocalRig.transform;
+                Vector3 archivePosition = rig.position;
+                Quaternion archiveRotation = rig.rotation;
+
+                foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+                {
+                    VRRig targetRig = GetVRRigFromPlayer(player);
+                    if (targetRig == null)
+                        continue;
+
+                    var (position, rotation) = InFrontOfFace(targetRig);
+                    rig.SetPositionAndRotation(position, rotation);
+                    SendSerialize(References.LocalRig.GetPhotonView(), new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
+                }
+
+                Security.RPCProtection();
+                rig.SetPositionAndRotation(archivePosition, archiveRotation);
+
+                return false;
+            };
+        }
+
+        public static void DisableTextCycleAll() =>
+            ViewSerialization.OverrideSerialization = null;
+
         public static void RandomNameCycle() =>
             NameCycle(new[] { RandomString(8) });
         public static void EnableCustomNameCycle()
