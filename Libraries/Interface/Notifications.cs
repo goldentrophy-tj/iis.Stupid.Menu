@@ -413,6 +413,29 @@ namespace iiMenu.Libraries.Interface
         public static void PlayNotificationSound() =>
             Sounds.Play(Sounds.DefaultSounds["Notification"], action: clip => Sounds.Play2DAudio(clip, buttonClickVolume / 10f), vibrate: false);
 
+        private static string pinnedText;
+
+        // A line that stays under the other notifications until it is set to null
+        public static void SetPinned(string text)
+        {
+            if (text != null)
+            {
+                if (inputTextColor != "green")
+                    text = text.Replace("<color=green>", "<color=" + inputTextColor + ">");
+
+                text = FixTMProTags(text);
+
+                if (hideBrackets)
+                    text = text.Replace("[", "").Replace("]", "");
+            }
+
+            if (pinnedText == text || notificationText == null)
+                return;
+
+            pinnedText = text;
+            RebuildNotificationText();
+        }
+
         public static void Clear()
         {
             activeNotifications.Clear();
@@ -457,6 +480,9 @@ namespace iiMenu.Libraries.Interface
                     ? $"{entry.BaseDisplay} <color=grey>(x{entry.Counter + 1})</color>"
                     : entry.BaseDisplay);
             }
+
+            if (pinnedText != null)
+                lines.Add(pinnedText);
 
             string combined = string.Join(Environment.NewLine, lines);
 

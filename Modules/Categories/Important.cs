@@ -56,6 +56,7 @@ using UnityEngine.TextCore;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit;
 using Valve.Newtonsoft.Json;
+using iiMenu.Libraries.QuickSongWS;
 using static iiMenu.Extensions.Strings;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Frontend.Core;
@@ -102,23 +103,6 @@ namespace iiMenu.Modules.Categories
         private static DateTime? startTime;
         private static DateTime? endTime;
         private static float updateTime;
-
-        private static bool quickSongExists;
-        private static Process quickSongServer;
-        private static ClientWebSocket quickSongSocket;
-        private static int quickSongPort;
-        private static bool quickSongQuerying;
-
-        public static string Title { get; private set; } = "Unknown";
-        public static string Artist { get; private set; } = "Unknown";
-        public static Texture2D Icon { get; private set; } = new Texture2D(2, 2);
-        public static bool Paused { get; private set; } = true;
-
-        public static float StartTime { get; private set; }
-        public static float EndTime { get; private set; }
-        public static float ElapsedTime { get; private set; }
-
-        public static bool ValidData { get; private set; }
 
         private static float updateDataDelay;
         private static float inputDelay;
@@ -367,164 +351,6 @@ exit";
                 discord = null;
             }
         }
-        public static void EnsureIntegrationProgram()
-        {
-            quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
-            if (!quickSongExists)
-                Prompt("This mod requires the \"QuickSong\" library. Would you like to automatically download it? (17.8mb)", ("Yes", () => iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadQuickSong())), ("No", () => Toggle("Media Integration")));
-        }
-
-        private static IEnumerator DownloadQuickSong()
-        {
-            using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.GitMaster[..PluginInfo.GitMaster.LastIndexOf('/')] + "/QuickSongWS/releases/download/latest/QuickSong.exe");
-            yield return request.SendWebRequest();
-
-            if (request.result == UnityWebRequest.Result.Success)
-            {
-                File.WriteAllBytes($"{PluginInfo.BaseDirectory}/QuickSong.exe", request.downloadHandler.data);
-                Notifications.SendFormat("green", "SUCCESS", $"Successfully downloaded QuickSong to {PluginInfo.BaseDirectory}/QuickSong.exe.");
-            }
-            else
-                Notifications.SendFormat("red", "ERROR", $"Could not download QuickSong: {(request.error.IsNullOrEmpty() ? "Unknown error" : request.error)}");
-
-            quickSongExists = File.Exists($"{PluginInfo.BaseDirectory}/QuickSong.exe");
-        }
-
-        // Picks a random port from the dynamic range that is free and not a round number.
-        private static int FindQuickSongPort()
-        {
-            System.Random random = new System.Random();
-            for (int i = 0; i < 100; i++)
-            {
-                int port = random.Next(49152, 65536);
-                if (port % 100 == 0)
-                    continue;
-
-                try
-                {
-                    TcpListener probe = new TcpListener(IPAddress.Loopback, port);
-                    probe.Start();
-                    probe.Stop();
-                    return port;
-                }
-                catch (SocketException) { }
-            }
-
-            return 0;
-        }
-
-        public static void StartQuickSongServer()
-        {
-            StopQuickSongServer();
-
-            quickSongPort = FindQuickSongPort();
-            if (quickSongPort == 0)
-            {
-                Logs.LogError("Could not find a free port for QuickSong");
-                return;
-            }
-
-            try
-            {
-                quickSongServer = Process.Start(new ProcessStartInfo
-                {
-                    FileName = $"{Files.GetGamePath()}/{PluginInfo.BaseDirectory}/QuickSong.exe",
-                    Arguments = $"-server {quickSongPort}",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                });
-            }
-            catch (Exception e)
-            {
-                Logs.LogError($"Could not start QuickSong: {e.Message}");
-            }
-        }
-
-        public static void StopQuickSongServer()
-        {
-            try { quickSongSocket?.Dispose(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
-            quickSongSocket = null;
-
-            try
-            {
-                if (quickSongServer != null && !quickSongServer.HasExited)
-                    quickSongServer.Kill();
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-
-            quickSongServer = null;
-        }
-
-        private static async Task<string> QueryQuickSong(string option)
-        {
-            if (quickSongSocket == null || quickSongSocket.State != WebSocketState.Open)
-            {
-                quickSongSocket?.Dispose();
-                quickSongSocket = new ClientWebSocket();
-                await quickSongSocket.ConnectAsync(new Uri($"ws://localhost:{quickSongPort}/"), CancellationToken.None);
-            }
-
-            await quickSongSocket.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(option)), WebSocketMessageType.Text, true, CancellationToken.None);
-
-            byte[] buffer = new byte[16384];
-            using MemoryStream reply = new MemoryStream();
-            WebSocketReceiveResult result;
-            do
-            {
-                result = await quickSongSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
-                reply.Write(buffer, 0, result.Count);
-            } while (!result.EndOfMessage);
-
-            return Encoding.UTF8.GetString(reply.ToArray());
-        }
-
-        public static async Task UpdateDataAsync()
-        {
-            if (quickSongQuerying)
-                return;
-
-            quickSongQuerying = true;
-
-            try
-            {
-                string output = await QueryQuickSong("-all");
-
-                Paused = true;
-                Title = "Unknown";
-                Artist = "Unknown";
-
-                StartTime = 0f;
-                EndTime = 0f;
-                ElapsedTime = 0f;
-
-                Dictionary<string, object> data = JsonConvert.DeserializeObject<Dictionary<string, object>>(output);
-                Title = (string)data["Title"];
-                Artist = (string)data["Artist"];
-
-                StartTime = Convert.ToSingle(data["StartTime"]);
-                EndTime = Convert.ToSingle(data["EndTime"]);
-                ElapsedTime = Convert.ToSingle(data["ElapsedTime"]);
-
-                Paused = (string)data["Status"] != "Playing";
-                Icon.LoadImage(Convert.FromBase64String((string)data["ThumbnailBase64"]));
-
-                ValidData = true;
-            }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-            finally
-            {
-                quickSongQuerying = false;
-            }
-        }
-
-        private static IEnumerator UpdateDataCoroutine(float delay = 0f)
-        {
-            yield return new WaitForSeconds(delay);
-
-            _ = UpdateDataAsync();
-            yield return null;
-        }
-
         [DllImport("user32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
         internal static extern void keybd_event(uint bVk, uint bScan, uint dwFlags, uint dwExtraInfo);
         internal static void SendKey(VirtualKeyCodes virtualKeyCode) => keybd_event((uint)virtualKeyCode, 0, 0, 0);
@@ -534,31 +360,31 @@ exit";
 
         public static void PreviousTrack()
         {
-            Coroutines.instance.StartCoroutine(UpdateDataCoroutine(0.1f));
-            ElapsedTime = 0f;
+            Coroutines.instance.StartCoroutine(QuickSong.UpdateDataCoroutine(0.1f));
+            QuickSong.ElapsedTime = 0f;
             SendKey(VirtualKeyCodes.PREVIOUS_TRACK);
         }
 
         public static void PauseTrack()
         {
-            Paused = !Paused;
+            QuickSong.Paused = !QuickSong.Paused;
             SendKey(VirtualKeyCodes.PLAY_PAUSE);
         }
 
         public static void SkipTrack()
         {
-            Coroutines.instance.StartCoroutine(UpdateDataCoroutine(0.1f));
-            ElapsedTime = 0f;
+            Coroutines.instance.StartCoroutine(QuickSong.UpdateDataCoroutine(0.1f));
+            QuickSong.ElapsedTime = 0f;
             SendKey(VirtualKeyCodes.NEXT_TRACK);
         }
 
         public static void MediaIntegration()
         {
-            if (quickSongExists)
+            if (QuickSong.Installed)
             {
-                if (quickSongServer == null || quickSongServer.HasExited)
+                if (!QuickSong.Running)
                 {
-                    StartQuickSongServer();
+                    QuickSong.StartServer();
                     updateDataDelay = Time.time + 1f;
                 }
 
@@ -604,19 +430,19 @@ exit";
 
                 FollowMenuSettings(mediaText);
 
-                float clampedElapsed = Mathf.Clamp(ElapsedTime, StartTime, EndTime);
+                float clampedElapsed = Mathf.Clamp(QuickSong.ElapsedTime, QuickSong.StartTime, QuickSong.EndTime);
                 mediaText.text =
-                    $@"{Artist} - {Title}
-{(Paused ? "  <sprite name=\"Pause\"> " : "")}{Mathf.Floor(clampedElapsed / 60)}:{Mathf.Floor(clampedElapsed % 60):00} - {Mathf.Floor(EndTime / 60)}:{Mathf.Floor(EndTime % 60):00}";
+                    $@"{QuickSong.Artist} - {QuickSong.Title}
+{(QuickSong.Paused ? "  <sprite name=\"Pause\"> " : "")}{Mathf.Floor(clampedElapsed / 60)}:{Mathf.Floor(clampedElapsed % 60):00} - {Mathf.Floor(QuickSong.EndTime / 60)}:{Mathf.Floor(QuickSong.EndTime % 60):00}";
 
                 if (Time.time > updateDataDelay)
                 {
                     updateDataDelay = Time.time + 5f;
-                    Coroutines.instance.StartCoroutine(UpdateDataCoroutine());
+                    Coroutines.instance.StartCoroutine(QuickSong.UpdateDataCoroutine());
                 }
 
-                if (!Paused)
-                    ElapsedTime += Time.deltaTime;
+                if (!QuickSong.Paused)
+                    QuickSong.ElapsedTime += Time.deltaTime;
 
                 if (Time.time > inputDelay)
                 {
@@ -640,7 +466,7 @@ exit";
                     }
                 }
 
-                Texture2D targetIcon = Icon == null || !ValidData ? null : Icon;
+                Texture2D targetIcon = QuickSong.Icon == null || !QuickSong.ValidData ? null : QuickSong.Icon;
                 Renderer icon = mediaIcon.GetComponent<Renderer>();
 
                 if (icon.material.GetTexture("_MainTex") != targetIcon)
@@ -650,8 +476,7 @@ exit";
 
         public static void DisableMediaIntegration()
         {
-            quickSongExists = false;
-            StopQuickSongServer();
+            QuickSong.StopServer();
 
             if (mediaIcon != null)
                 Object.Destroy(mediaIcon);

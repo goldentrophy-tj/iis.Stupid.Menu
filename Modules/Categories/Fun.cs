@@ -2727,12 +2727,19 @@ namespace iiMenu.Modules.Categories
 
         private static string[] textCycleNames = Array.Empty<string>();
         private static bool textCycleHolding;
+        public static bool textCycleLyrics;
         private static string TextCyclePath => $"{PluginInfo.BaseDirectory}/iiMenu_TextCycle.txt";
 
         public static void EnableTextCycle(string moduleName)
         {
             textCycleNames = SplitTextCycle(File.Exists(TextCyclePath) ? File.ReadAllText(TextCyclePath) : "YOUR TEXT HERE");
             nameCycleIndex = -1;
+
+            if (textCycleLyrics)
+            {
+                Lyrics.Enable(moduleName);
+                return;
+            }
 
             if (!Manager.enabledDirectly)
                 return;
@@ -2768,12 +2775,20 @@ namespace iiMenu.Modules.Categories
             return (head.position + forward * 0.5f + Vector3.up * 0.15f, Quaternion.LookRotation(-forward));
         }
 
+        private static void StepTextCycle()
+        {
+            if (textCycleLyrics)
+                Lyrics.CycleName();
+            else
+                NameCycle(textCycleNames);
+        }
+
         public static void TextCycleGun()
         {
             GunLibrary.Target(gunTarget =>
             {
                 textCycleHolding = true;
-                NameCycle(textCycleNames);
+                StepTextCycle();
                 References.LocalRig.enabled = false;
 
                 // Changing name teleports us to a wardrobe for a moment so it applies right away
@@ -2799,7 +2814,7 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom)
                 return;
 
-            NameCycle(textCycleNames);
+            StepTextCycle();
 
             ViewSerialization.OverrideSerialization = () =>
             {
@@ -2830,8 +2845,12 @@ namespace iiMenu.Modules.Categories
             };
         }
 
-        public static void DisableTextCycleAll() =>
+        public static void DisableTextCycleAll()
+        {
             ViewSerialization.OverrideSerialization = null;
+            if (textCycleLyrics)
+                Lyrics.Release();
+        }
 
         public static void RandomNameCycle() =>
             NameCycle(new[] { RandomString(8) });
