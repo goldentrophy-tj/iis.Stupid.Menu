@@ -310,7 +310,8 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f - StretchLength) : new Vector3(0.56f, -0.7f, -0.58f - StretchLength);
+            float cornerY = templateSearchPos.HasValue ? 0f : Menu.NextCornerY(false);
+            buttonObject.transform.localPosition = new Vector3(0.56f, cornerY, -0.58f - StretchLength);
 
             if (templateSearchPos.HasValue)
                 buttonObject.transform.localPosition = new Vector3(0.56f, templateSearchPos.Value.x, templateSearchPos.Value.y);
@@ -353,7 +354,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, cornerY * 0.2991453f, (-0.58f - StretchLength) / 2.6f);
 
             if (templateSearchPos.HasValue)
                 imageTransform.localPosition = new Vector3(.064f, templateSearchPos.Value.x * 0.3f, templateSearchPos.Value.y / 2.6f);

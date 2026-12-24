@@ -662,18 +662,18 @@ namespace iiMenu.Frontend
                 }
             }
 
-            // Search button
+            // Corner buttons. Order here is the order they stack in from the corner.
+            leftCornerButtons = 0;
+            rightCornerButtons = 0;
+
             if (!disableSearchButton && !(((templateQuirks & QuirkSearchBar) != 0 || searchBarMode) && !isSearching))
-            {
                 AddSearchButton();
-                if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
-                    AddReturnButton(true);
-            }
-            else
-            {
-                if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
-                    AddReturnButton(false);
-            }
+
+            if (!disableReturnButton && (Manager.CurrentCategoryName != "Main" || pageButtonType == 8))
+                AddReturnButton(false);
+
+            if (homeButton && Manager.CurrentCategoryName != "Main")
+                AddReturnButton(true);
 
             if (templateSettingsIconPos.HasValue)
                 CreateIconButton("Settings", "settings", templateSettingsIconPos.Value, 0f, new Vector3(0.09f, 0.102f, 0.08f));
@@ -688,12 +688,12 @@ namespace iiMenu.Frontend
                 AddQuickUI();
 
             if ((templateQuirks & QuirkBottomHome) != 0)
-                AddButton((_pageSize - 1) * ButtonDistance, -1, new Module { name = "Global Return", displayName = "Home", isTogglable = false, legal = true });
+                AddButton((_pageSize - 1) * ButtonDistance, -1, new Module { name = HomeTarget, displayName = "Home", isTogglable = false, legal = true });
 
             if ((templateQuirks & QuirkSideHome) != 0)
             {
                 templateButtonWidth = 0.45f;
-                AddButton(0.95f, -1, new Module { name = "Global Return", displayName = "Home", isTogglable = false, legal = true }, thinMenu ? -0.3f : -0.45f);
+                AddButton(0.95f, -1, new Module { name = HomeTarget, displayName = "Home", isTogglable = false, legal = true }, thinMenu ? -0.3f : -0.45f);
                 templateButtonWidth = 1f;
             }
 
@@ -1283,8 +1283,21 @@ namespace iiMenu.Frontend
             updater.UpdateText();
         }
 
+        private static string HomeTarget => homeButton ? "Global Home" : "Global Return";
+        private const float CornerIconScale = 0.2991453f;
+        private static int leftCornerButtons;
+        private static int rightCornerButtons;
+
+        // Each side fills from its own corner towards the middle, so the buttons never share a spot
+        public static float NextCornerY(bool left)
+        {
+            float inset = (thinMenu ? 0.45f : 0.7f) - 0.16f * (left ? leftCornerButtons++ : rightCornerButtons++);
+            return left ? inset : -inset;
+        }
+
         public static void AddDebugButton()
         {
+            float cornerY = NextCornerY(true);
             bool infoScreenEnabled = Manager.GetIndex("Info Screen").enabled;
 
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1296,7 +1309,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
+            buttonObject.transform.localPosition = new Vector3(0.56f, cornerY, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Info Screen";
 
@@ -1326,7 +1339,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, cornerY * CornerIconScale, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -1335,6 +1348,7 @@ namespace iiMenu.Frontend
 
         public static void AddDonateButton()
         {
+            float cornerY = NextCornerY(true);
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
                 buttonObject.layer = 2;
@@ -1344,7 +1358,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
+            buttonObject.transform.localPosition = new Vector3(0.56f, cornerY, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Donate Button";
 
@@ -1374,7 +1388,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, cornerY * CornerIconScale, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -1383,6 +1397,7 @@ namespace iiMenu.Frontend
 
         public static void AddUpdateButton()
         {
+            float cornerY = NextCornerY(true);
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
                 buttonObject.layer = 2;
@@ -1392,7 +1407,7 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, 0.450f, -0.58f - StretchLength) : new Vector3(0.56f, 0.7f, -0.58f - StretchLength);
+            buttonObject.transform.localPosition = new Vector3(0.56f, cornerY, -0.58f - StretchLength);
 
             buttonObject.AddComponent<ButtonCollider>().relatedText = "Update Button";
 
@@ -1422,7 +1437,7 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, 0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, 0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
+            imageTransform.localPosition = new Vector3(.064f, cornerY * CornerIconScale, (-0.58f - StretchLength) / 2.6f);
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
@@ -1463,7 +1478,7 @@ namespace iiMenu.Frontend
             return menuShapeMeshes[shape] = mesh;
         }
 
-        public static void AddReturnButton(bool offcenteredPosition)
+        public static void AddReturnButton(bool home)
         {
             GameObject buttonObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
             if (!UI.IsKeyboardActive())
@@ -1474,21 +1489,23 @@ namespace iiMenu.Frontend
             buttonObject.transform.localRotation = Quaternion.identity;
 
             buttonObject.transform.localScale = new Vector3(0.09f, 0.102f, 0.08f);
-            buttonObject.transform.localPosition = thinMenu ? new Vector3(0.56f, -0.450f, -0.58f - StretchLength) : new Vector3(0.56f, -0.7f, -0.58f - StretchLength);
+            bool wideRow = pageButtonType == 8 && !home;
+            bool left = home && leftHomeButton;
+            float cornerY = wideRow ? 0f : NextCornerY(left);
+            buttonObject.transform.localPosition = new Vector3(0.56f, cornerY, -0.58f - StretchLength);
 
-            if (pageButtonType == 8)
+            if (wideRow)
             {
                 float retRow = (_pageSize - 1) * ButtonDistance;
                 buttonObject.transform.localScale = new Vector3(0.09f, (thinMenu ? 0.9f : 1.3f) * 0.34f, ButtonSize * 0.8f);
                 buttonObject.transform.localPosition = new Vector3(0.56f, 0f, 0.28f - retRow);
             }
-            else if (offcenteredPosition)
-                buttonObject.transform.localPosition += new Vector3(0f, 0.16f, 0f);
 
-            bool centerDisconnect = pageButtonType == 8 && (templateQuirks & QuirkCenterDisconnect) != 0;
-            buttonObject.AddComponent<ButtonCollider>().relatedText = centerDisconnect ? "Disconnect" : "Global Return";
+            bool centerDisconnect = wideRow && (templateQuirks & QuirkCenterDisconnect) != 0;
+            string target = home ? "Global Home" : centerDisconnect ? "Disconnect" : "Global Return";
+            buttonObject.AddComponent<ButtonCollider>().relatedText = target;
 
-            if (lastClickedName != "Global Return")
+            if (lastClickedName != target)
             {
                 ObjectColors colorChanger = buttonObject.AddComponent<ObjectColors>();
                 colorChanger.colors = templateReturnColor ?? buttonColors[swapButtonColors ? 1 : 0];
@@ -1506,7 +1523,6 @@ namespace iiMenu.Frontend
                 }
             }.AddComponent<Image>();
 
-            bool home = Modules.Categories.Settings.ShowHomeButton && !centerDisconnect;
             if (home)
             {
                 if (homeIcon == null)
@@ -1532,21 +1548,18 @@ namespace iiMenu.Frontend
             imageTransform.localPosition = Vector3.zero;
             imageTransform.sizeDelta = new Vector2(.03f, .03f);
 
-            imageTransform.localPosition = thinMenu ? new Vector3(.064f, -0.35f / 2.6f, (-0.58f - StretchLength) / 2.6f) : new Vector3(.064f, -0.54444444444f / 2.6f, (-0.58f - StretchLength) / 2.6f);
-            if (pageButtonType == 8)
+            imageTransform.localPosition = new Vector3(.064f, cornerY * CornerIconScale, (-0.58f - StretchLength) / 2.6f);
+            if (wideRow)
                 imageTransform.localPosition = new Vector3(.064f, 0f, 0.109f - (_pageSize - 1) * ButtonDistance / 2.55f);
 
-            if (offcenteredPosition && pageButtonType != 8)
-                imageTransform.localPosition += new Vector3(0f, 0.0475f, 0f);
-
-            if (MenuRetroTheme.Active != RetroStyle.None)
+            if (MenuRetroTheme.Active != RetroStyle.None && !left)
             {
                 // Retro themes move the Start (Search) button to the left end of the taskbar, so put the
                 // return button just past the right edge of the taskbar instead of shifted toward the middle.
-                float targetY = -(menuBackground.transform.localScale.y / 2f + 0.08f);
+                float targetY = -(menuBackground.transform.localScale.y / 2f + (home ? 0.2f : 0.08f));
                 float deltaY = targetY - buttonObject.transform.localPosition.y;
                 buttonObject.transform.localPosition = new Vector3(buttonObject.transform.localPosition.x, targetY, buttonObject.transform.localPosition.z);
-                imageTransform.localPosition += new Vector3(0f, deltaY * 0.2991453f, 0f);
+                imageTransform.localPosition += new Vector3(0f, deltaY * CornerIconScale, 0f);
             }
 
             imageTransform.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
@@ -1898,7 +1911,7 @@ namespace iiMenu.Frontend
             CreateIconButton("Mute Microphone", muted ? "micoff" : "mic", new Vector2(boardHalf + 0.1f, barZ - 0.015f), 0f, iconScale, iconColorIndex: muted ? 2 : 1, colors: muted ? QuickMuted : null);
             CreateIconButton("Enabled Mods", "star", new Vector2(-boardHalf - 0.1f, barZ - 0.015f), 0f, iconScale, colors: category == "Enabled Mods" ? buttonColors[1] : null);
 
-            (string target, string icon, string active)[] bar = { ("Disconnect", "return", null), ("Settings", "settings", "Settings"), ("Players", "players", "Players"), ("Search", "search", null), ("Global Return", "home", "Main") };
+            (string target, string icon, string active)[] bar = { ("Disconnect", "return", null), ("Settings", "settings", "Settings"), ("Players", "players", "Players"), ("Search", "search", null), (HomeTarget, "home", "Main") };
             for (int i = 0; i < bar.Length; i++)
                 CreateIconButton(bar[i].target, bar[i].icon, new Vector2(((bar.Length - 1) / 2f - i) * pitch, barZ), 0f, iconScale, colors: bar[i].active == category ? buttonColors[1] : null);
         }
@@ -1960,7 +1973,7 @@ namespace iiMenu.Frontend
 
         public static void AddTemplateIconRow()
         {
-            (string target, string icon)[] icons = { ("Global Return", "home"), ("Search", "search"), ("Enabled Mods", "star"), ("Disconnect", "return") };
+            (string target, string icon)[] icons = { (HomeTarget, "home"), ("Search", "search"), ("Enabled Mods", "star"), ("Disconnect", "return") };
             for (int i = 0; i < icons.Length; i++)
                 CreateIconButton(icons[i].target, icons[i].icon, new Vector2(0.84f - i * 0.18f, -0.58f - StretchLength), 0f, new Vector3(0.09f, 0.15f, 0.08f));
         }

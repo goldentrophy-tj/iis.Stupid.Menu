@@ -138,7 +138,7 @@ namespace iiMenu.Libraries.Networking
             Flag(27, backgroundColor.transparent);
             Flag(28, Frontend.Keyboard.disableSearchButton);
             Flag(29, disableReturnButton);
-            Flag(30, iiMenu.Modules.Categories.Settings.ShowHomeButton);
+            Flag(30, homeButton);
             Flag(31, enableDebugButton);
 
             return string.Join(";",
@@ -244,6 +244,7 @@ namespace iiMenu.Libraries.Networking
                 state["on"] = pageEnabled;
                 state["lb"] = pageLabels;
                 state["prefs"] = preferences;
+                state["hl"] = leftHomeButton ? 1 : 0;
                 state["name"] = name;
 
                 // Up to eight quick actions: their names, and which of them are on
@@ -264,7 +265,7 @@ namespace iiMenu.Libraries.Networking
                 state["qa"] = quickList;
                 state["qon"] = quickEnabled;
 
-                signature += $"|{page}|{category}|{buttons}|{pageEnabled}|{pageLabels}|{preferences}|{name}|{quickList}|{quickEnabled}";
+                signature += $"|{page}|{category}|{buttons}|{pageEnabled}|{pageLabels}|{preferences}|{name}|{quickList}|{quickEnabled}|{leftHomeButton}";
             }
 
             // A fresh join always sends, and so does the first state after the mod is turned back on.
@@ -891,7 +892,7 @@ namespace iiMenu.Libraries.Networking
             void SpecialButton(string label, Vector3 scale, Vector3 position, Vector3 textPosition, Vector2? textSize = null)
             {
                 AddCube(remote, position, scale, pageFill, pageFillGradient, pageOutline, pageOutlineGradient);
-                string icon = label == "Search" ? "search" : label == "Info" ? "debug" : label == "Return" ? (remote.Has(30) ? "home" : "return") : null;
+                string icon = label == "Search" ? "search" : label == "Info" ? "debug" : label == "Return" ? "return" : label == "Home" ? "home" : null;
                 if (icon != null)
                 {
                     AddIcon(remote, canvas, icon, textPosition, textOff, textOffGradient);
@@ -923,18 +924,29 @@ namespace iiMenu.Libraries.Networking
             }
 
             Vector3 cornerScale = new Vector3(0.09f, 0.102f, 0.08f);
-            Vector3 cornerPosition = new Vector3(0.56f, thin ? -0.450f : -0.7f, -0.58f - stretchLength);
-            Vector3 cornerText = new Vector3(0.064f, thin ? -0.35f / 2.6f : -0.54444444444f / 2.6f, (-0.58f - stretchLength) / 2.6f);
-            bool searchShown = !remote.Has(28);
+            float cornerZ = -0.58f - stretchLength;
+            int leftCorner = 0, rightCorner = 0;
 
-            if (searchShown)
-                SpecialButton("Search", cornerScale, cornerPosition, cornerText, new Vector2(0.03f, 0.03f));
+            void CornerButton(string label, bool left)
+            {
+                float inset = (thin ? 0.45f : 0.7f) - 0.16f * (left ? leftCorner++ : rightCorner++);
+                float y = left ? inset : -inset;
+                SpecialButton(label, cornerScale, new Vector3(0.56f, y, cornerZ), new Vector3(0.064f, y * 0.2991453f, cornerZ / 2.6f), new Vector2(0.03f, 0.03f));
+            }
+
+            bool away = remote.category != "Main" && remote.category.Length > 0;
+
+            if (!remote.Has(28))
+                CornerButton("Search", false);
+
+            if (!remote.Has(29) && away)
+                CornerButton("Return", false);
+
+            if (remote.Has(30) && away)
+                CornerButton("Home", ReadInt(table, "hl", 0, 1, 0) == 1);
 
             if (remote.Has(31))
-                SpecialButton("Info", cornerScale, new Vector3(0.56f, thin ? 0.450f : 0.7f, cornerPosition.z), new Vector3(0.064f, thin ? 0.35f / 2.6f : 0.54444444444f / 2.6f, cornerText.z), new Vector2(0.03f, 0.03f));
-
-            if (!remote.Has(29) && remote.category != "Main" && remote.category.Length > 0)
-                SpecialButton("Return", cornerScale, cornerPosition + (searchShown ? new Vector3(0f, 0.16f, 0f) : Vector3.zero), cornerText + (searchShown ? new Vector3(0f, 0.0475f, 0f) : Vector3.zero), new Vector2(0.03f, 0.03f));
+                CornerButton("Info", true);
 
             // The build label and watermark face backwards and stay on the back of the menu as it gets thicker
             if (!remote.Has(27))

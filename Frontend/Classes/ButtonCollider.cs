@@ -58,7 +58,7 @@ namespace iiMenu.Frontend.Classes
         {
             if (menu == null || Time.time <= buttonCooldown) return;
             buttonCooldown = Time.time + Mathf.Max(buttonPressDelay, Time.smoothDeltaTime * 1.5f);
-            if (relatedText != "Global Return")
+            if (relatedText != "Global Return" && relatedText != "Global Home")
                 Sounds.Play(Sounds.DefaultSounds["Button"], buttonText: relatedText, overlapHand: leftHand.HasValue, leftOverlap: leftHand ?? false);
 
             if (annoyingMode)

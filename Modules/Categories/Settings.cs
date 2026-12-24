@@ -3225,8 +3225,31 @@ namespace iiMenu.Modules.Categories
             orbTrail = null;
         }
 
-        public static bool ShowHomeButton =>
-            homeButton && !(settingsReturn != null && settingsReturn.Target == Manager.CurrentCategoryName);
+        public static void GlobalHome()
+        {
+            Notifications.Clear();
+
+            if (Manager.CurrentCategoryName == DropdownCategory)
+                CloseDropdown();
+
+            if (isSearching)
+            {
+                isSearching = false;
+                DestroyKeyboard();
+            }
+
+            settingsReturn = null;
+            pingedSetting = null;
+            Manager.CurrentCategoryName = "Main";
+            pageNumber = 0;
+            pageOffset = 0;
+            ReloadMenu();
+
+            Sounds.Play("Return");
+
+            if (prompts.Count > 0)
+                StopCurrentPrompt();
+        }
 
         public static void GlobalReturn()
         {
@@ -3260,15 +3283,6 @@ namespace iiMenu.Modules.Categories
                 pageNumber = point.Page;
                 pageOffset = point.Offset;
 
-                ReloadMenu();
-            }
-            else if (homeButton && Manager.CurrentCategoryName != "Main")
-            {
-                settingsReturn = null;
-                pingedSetting = null;
-                Manager.CurrentCategoryName = "Main";
-                pageNumber = 0;
-                pageOffset = 0;
                 ReloadMenu();
             }
             else if (Manager.CurrentCategoryName != "Main")

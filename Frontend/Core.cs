@@ -2078,7 +2078,7 @@ result = result.Where(b => b.legal || b.label);
                 rockWatermark, disableWatermark, noAutoSizeText, customMenuBackground, scaleWithPlayer, dynamicGradients,
                 horizontalGradients, scrollingGradients, loopGradients, animatedTitle, gradientTitle, gradientText, rainbowText, searchBarMode, pageScrolling,
                 incrementalButtons, incrementalSliders, incrementalDropdowns, disableDisconnectButton, disableFpsCounter, disableReturnButton, disableSearchButton,
-                homeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
+                homeButton, leftHomeButton, enableDebugButton, checkMode, doCustomName, translate, redactText, annoyingMode, hideTextOnCamera,
                 adaptiveButtons, dynamicAnimations, joystickMenu, clickGUI, slowFadeColors, hideSettings, hideMacros, outlineMenuColorEnabled
             };
             foreach (bool flag in flags)
