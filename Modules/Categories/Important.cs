@@ -865,7 +865,6 @@ exit";
             if (menu != null && !XRSettings.isDeviceActive)
                 return;
 
-            AttachCamera();
             TPC.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
             TPC.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
             TPC.fieldOfView = fov;
@@ -1145,20 +1144,7 @@ exit";
             previewCamera.stereoTargetEye = StereoTargetEyeMask.None;
         }
 
-        private static Transform cameraHolder;
-        private static Transform cameraParent;
-
-        private static void AttachCamera()
-        {
-            if (cameraHolder == null)
-                cameraHolder = new GameObject("iiMenu_CameraHolder").transform;
-
-            if (TPC.transform.parent == cameraHolder)
-                return;
-
-            cameraParent = TPC.transform.parent;
-            TPC.transform.SetParent(cameraHolder, true);
-        }
+        private static Quaternion firstPersonRotation;
 
         public static void EnableFPC()
         {
@@ -1166,7 +1152,10 @@ exit";
                 Manager.Toggle("Camera Mod");
 
             if (TPC != null)
+            {
                 wasenabled = TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled;
+                firstPersonRotation = TPC.transform.rotation;
+            }
         }
         public static void MoveFPC()
         {
@@ -1190,10 +1179,9 @@ exit";
                 }
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
 
-                AttachCamera();
-
                 TPC.gameObject.transform.position = zooming ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
-                Quaternion rotation = Quaternion.Lerp(TPC.transform.rotation, References.HeadCollider.transform.rotation, CameraSmoothingSteps[cameraSmoothing]);
+                firstPersonRotation = Quaternion.Lerp(firstPersonRotation, References.HeadCollider.transform.rotation, CameraSmoothingSteps[cameraSmoothing]);
+                Quaternion rotation = firstPersonRotation;
                 if (removeCameraRoll)
                     rotation = Quaternion.Euler(rotation.eulerAngles.x, rotation.eulerAngles.y, 0f);
 
@@ -1207,9 +1195,6 @@ exit";
             {
                 TPC.GetComponent<Camera>().fieldOfView = 60f;
                 TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = wasenabled;
-
-                if (cameraHolder != null && TPC.transform.parent == cameraHolder)
-                    TPC.transform.SetParent(cameraParent, true);
             }
         }
 #pragma warning restore CS0618 // Type or member is obsolete
