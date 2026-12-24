@@ -869,7 +869,9 @@ namespace iiMenu.Modules.Categories
             { "github.com/DeezVrOfficial/FortniteEmoteWheel", "Deez's FortniteEmoteWheel" },
             { "Deez's Nametags", "Deez's Nametags" },
             { "FN_Vertex", "Fancy Nametags" },
-            { "github.com/DeezVrOfficial/GorillaMedia", "Deez's Gorilla Media" }
+            { "github.com/DeezVrOfficial/GorillaMedia", "Deez's Gorilla Media" },
+            { "iiStupidMenu", "ii's Stupid Menu" },
+            { "67ur actually so weird for making a mod checker LMAO get a life kid9.1.5", "Malachi Menu" }
         };
 
         private static readonly Dictionary<VRRig, GameObject> modNameTags = new Dictionary<VRRig, GameObject>();
@@ -985,7 +987,40 @@ namespace iiMenu.Modules.Categories
             { "172E4982BEE4A8AD", "H4KPY" },
             { "A339740A8ED97FC2", "Coffeeperson" },
             { "502575B001FE6FCD", "Mikeyourman" },
-            { "7DC729B66A15F9DE", "TrumpGT" }
+            { "7DC729B66A15F9DE", "TrumpGT" },
+            { "10D31D3BDCCE5B1F", "Deezey" },
+            { "5CCCAA8A225A468B", "furina" },
+            { "2FB3C7950D2159AF", "CLYDE" },
+            { "378D7E14A11734FF", "ERIK1515" },
+            { "FD39927817389160", "FOOJ" },
+            { "184F12FF07A0BC9E", "CHAOSVR" },
+            { "A2EADA9BE5CF6238", "MANJO" },
+            { "6790C05198B8F76B", "ITZTAPU" },
+            { "F5A7710573B60137", "ZEEP" },
+            { "DF64F7147DDA2783", "EddieGt" },
+            { "D1E4A70539D65788", "Horizon" },
+            { "CCB1C711632603E2", "The Doctor" },
+            { "7C0234D9AAEA2D04", "StarBoyVR" },
+            { "C8D2B81BCA39663D", "The Great Aqua" },
+            { "D2E5322571FBE776", "ZoomMeta" },
+            { "24654A0098DEC89", "Zellix" },
+            { "6DC3706AB3CDCD71", "Ghosty" },
+            { "E5C93C594117714D", "OliverSage" },
+            { "CCE1DFF266E49868", "MooseVR" },
+            { "93F1FB8CA70CEC7A", "Archie" },
+            { "62AF723065924DDF", "Jawdat" },
+            { "49711FD5F83DE549", "Juan" },
+            { "37A90E7453C556DE", "Shroom" },
+            { "D51261E11BBA1099", "FishTaco" },
+            { "592FBBCDBED74C11", "Goat" },
+            { "1F4C2B7569C0A633", "Razzle" },
+            { "6E1B5925485E2540", "TBM Jay" },
+            { "35019113279BF26C", "Waterman" },
+            { "F1A846A0B44E9C69", "Cat Craze" },
+            { "D1B352029BB4F9E3", "Zellix" },
+            { "BF1D6517C14FAD3D", "Lucid" },
+            { "9B72392CE6DCE55E", "RJ The Shade" },
+            { "213A9CA002C907D6", "ElectronicWall 3" }
         };
 
         private static readonly Dictionary<VRRig, GameObject> verifiedNameTags = new Dictionary<VRRig, GameObject>();
@@ -3585,6 +3620,90 @@ namespace iiMenu.Modules.Categories
 
             subNameTags.Clear();
         }
+        private static readonly Dictionary<VRRig, bool> tooMuchInfoRigs = new Dictionary<VRRig, bool>();
+        private static float tooMuchInfoDelay;
+
+        public static void TooMuchInfo()
+        {
+            if (Time.time < tooMuchInfoDelay)
+                return;
+
+            tooMuchInfoDelay = Time.time + 0.25f;
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                try
+                {
+                    if (vrrig.isLocal || vrrig.Creator == null)
+                        continue;
+
+                    if (!tooMuchInfoRigs.ContainsKey(vrrig))
+                        tooMuchInfoRigs[vrrig] = vrrig.playerText1.richText;
+
+                    vrrig.playerText1.richText = true;
+                    vrrig.playerText1.text = TooMuchInfoText(vrrig);
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        public static void DisableTooMuchInfo()
+        {
+            foreach (KeyValuePair<VRRig, bool> pair in tooMuchInfoRigs)
+            {
+                try
+                {
+                    pair.Key.playerText1.richText = pair.Value;
+                    pair.Key.UpdateName();
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+
+            tooMuchInfoRigs.Clear();
+            tooMuchInfoDelay = 0f;
+        }
+
+        private static string TooMuchInfoText(VRRig rig)
+        {
+            NetPlayer creator = rig.Creator;
+            string created = Players.GetCreationDate(creator.UserId, format: "MMM dd, yyyy HH:mm").ToUpper();
+            Color color = rig.playerColor;
+
+            List<string> lines = new List<string>
+            {
+                "",
+                "",
+                "",
+                creator.NickName.ClearTags(),
+                "ID " + creator.UserId,
+                created,
+                $"COLOR <color=red>{Math.Round(color.r * 255)}</color> <color=green>{Math.Round(color.g * 255)}</color> <color=blue>{Math.Round(color.b * 255)}</color>",
+                rig.GetPlatform().ToString().ToUpper()
+            };
+
+            string cosmetics = string.Join(", ", specialCosmetics
+                .Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key))
+                .Select(cosmetic => cosmetic.Value.ToUpper()));
+            if (cosmetics.Length > 0)
+                lines.Add(cosmetics);
+
+            HashSet<string> properties = new HashSet<string>(creator.GetPlayerRef().CustomProperties.Keys.Select(key => key.ToString().ToLower()));
+            List<string> mods = modDictionary.Where(mod => properties.Contains(mod.Key.ToLower())).Select(mod => mod.Value.ToUpper()).ToList();
+            if (rig.cosmeticSet.items.Any(item => !item.isNullItem && !rig.Cosmetics().Contains(item.itemName)))
+                mods.Add("<color=green>COSMETX</color>");
+            if (mods.Count > 0)
+                lines.Add("MODS " + string.Join(", ", mods));
+
+            NetPlayer tagger = PhotonNetwork.CurrentRoom?.GetPlayer(rig.taggedById);
+            if (tagger != null)
+                lines.Add("TAGGED BY " + tagger.NickName.ClearTags());
+
+            lines.Add("FPS " + rig.GetFPS());
+            lines.Add(rig.turnType == "NONE" ? "NONE" : rig.turnType + " " + rig.turnFactor);
+
+            return string.Join("\n", lines);
+        }
+
         public static void CreationDateTags()
         {
             PruneRigObjects(creationDateTags);
@@ -3662,6 +3781,47 @@ namespace iiMenu.Modules.Categories
 
             creationDateTags.Clear();
         }
+        private static readonly Dictionary<VRRig, GameObject> systemFlagNameTags = new Dictionary<VRRig, GameObject>();
+
+        public static void SystemFlagTags()
+        {
+            PruneRigObjects(systemFlagNameTags);
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                try
+                {
+                    if (!vrrig.isLocal || selfNameTag)
+                    {
+                        if (!systemFlagNameTags.ContainsKey(vrrig))
+                        {
+                            systemFlagNameTags.Add(vrrig, CreateNameTag("iiMenu_SystemFlagtag"));
+                        }
+
+                        GameObject nameTag = systemFlagNameTags[vrrig];
+                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+
+                        if (NameTagOptimize())
+                        {
+                            SystemProperties flags = vrrig.rigContainer.PlayerStats.SystemPropertiesFlags;
+                            tmp.SafeSetText(flags == 0 ? "No Flags" : flags.ToString());
+                            StyleNameTag(tmp, vrrig);
+                        }
+                        PlaceNameTag(nameTag, tmp, vrrig);
+                    }
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        public static void DisableSystemFlagTags()
+        {
+            foreach (KeyValuePair<VRRig, GameObject> nametag in systemFlagNameTags)
+                Object.Destroy(nametag.Value);
+
+            systemFlagNameTags.Clear();
+        }
+
         public static void PingTags()
         {
             PruneRigObjects(pingNameTags);

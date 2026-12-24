@@ -1209,6 +1209,27 @@ namespace iiMenu.Modules.Categories
             previousSpecial = specialRig != null;
         }
 
+        private static readonly HashSet<string> announcedPeople = new HashSet<string>();
+
+        public static void KnownPersonNotifications()
+        {
+            if (!Networking.InRoom)
+            {
+                announcedPeople.Clear();
+                return;
+            }
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                string userId = rig.IsLocal() ? null : rig.Creator?.UserId;
+                if (userId != null && Visual.verifiedDictionary.TryGetValue(userId, out string name) && announcedPeople.Add(userId))
+                    Notifications.SendFormat($"#{rig.GetColor().ToHex()}", "KNOWN", $"{name} is in your room as {rig.GetName().ClearTags()}.", 10000);
+            }
+        }
+
+        public static void DisableKnownPersonNotifications() =>
+            announcedPeople.Clear();
+
         public static void BypassAutomod()
         {
             GorillaTagger.moderationMutedTime = -1f;

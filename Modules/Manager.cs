@@ -848,6 +848,7 @@ namespace iiMenu.Modules
                 new Module { name = "Auto Clear Cache", method = Safety.AutoClearCache, toolTip = "Automatically clears your game's cache (garbage collector) every minute to prevent memory leaks.", legal = true},
                 new Module { name = "Anti Moderator", method = Safety.AntiModerator, toolTip = "When someone with the stick joins, you get disconnected and their player ID and room code gets saved to a file."},
                 new Module { name = "Anti Content Creator", method = Safety.AntiContentCreator, toolTip = "When a content creator joins, you get disconnected and their player ID and room code gets saved to a file."},
+                new Module { name = "Known Person Notifications", method = Safety.KnownPersonNotifications, disableMethod = Safety.DisableKnownPersonNotifications, toolTip = "Sends you a notification if a known person is in your room."},
                 new Module { name = "Cosmetic Notifications", method = Safety.CosmeticNotifications, toolTip = "Sends you a notification if there is a Finger Painter, Illustrator, Administrator, Stick, Forest Guide, or Another Axiom Creator in your room."},
 
                 new Module { name = "Steam Detector", method = Safety.SteamDetector, toolTip = "Detects when a player in your room is on Steam.", legal = true},
@@ -1597,6 +1598,7 @@ namespace iiMenu.Modules
                 new Module { name = "Gorillaware Nametags", method = () => Visual.PlayerCards(true), disableMethod = () => Visual.PlayerCards(false), toolTip = "Shows each player's name, distance, and a flame when tagged." },
                 new Module { name = "Gorillaware Box ESP", method = () => Visual.GorillawareBoxESP(true), disableMethod = () => Visual.GorillawareBoxESP(false), toolTip = "Draws a menu-gradient box with corner brackets around each player." },
                 new Module { name = "Name Tags", method = Visual.NameTags, disableMethod = Visual.DisableNameTags, toolTip = "Gives players name tags above their heads that show their nickname.", legal = true},
+                new Module { name = "Too Much Info", method = Visual.TooMuchInfo, disableMethod = Visual.DisableTooMuchInfo, clientSided = true, toolTip = "Shows too much info about everyone on their name tag."},
                 new Module { name = "Fortnite Name Tags", method = Visual.FortniteNameTags, disableMethod = Visual.DisableFortniteNameTags, clientSided = true, toolTip = "Shows compact white player names with a blue teammate dot and dark shadow, inspired by Fortnite. Only visible to you.", legal = true},
                 new Module { name = "Velocity Name Tags", method = Visual.VelocityTags, disableMethod = Visual.DisableVelocityTags, toolTip = "Gives players name tags above their heads that show their velocity."},
                 new Module { name = "FPS Name Tags", method = Visual.FPSTags, disableMethod = Visual.DisableFPSTags, toolTip = "Gives players name tags above their heads that show their FPS."},
@@ -1609,6 +1611,7 @@ namespace iiMenu.Modules
                 new Module { name = "Subscriber Name Tags", method = Visual.SubscriberNameTags, disableMethod = Visual.DisableSubscriberNameTags, toolTip = "Gives players name tags above their heads that show if they're subscribed to the fan club."},
                 new Module { name = "Creation Date Name Tags", method = Visual.CreationDateTags, disableMethod = Visual.DisableCreationDateTags, toolTip = "Gives players name tags above their heads that show their creation date."},
                 new Module { name = "Cosmetic-Based Creation Date", method = Visual.CosmeticCreationDateTags, disableMethod = Visual.DisableCosmeticCreationDateTags, toolTip = "Gives players name tags above their heads that estimate their creation date based on their legacy cosmetic code, instead of querying their account."},
+                new Module { name = "System Flags Name Tags", method = Visual.SystemFlagTags, disableMethod = Visual.DisableSystemFlagTags, toolTip = "Gives players name tags above their heads that show their system property flags."},
                 new Module { name = "Ping Name Tags", method = Visual.PingTags, disableMethod = Visual.DisablePingTags, toolTip = "Gives players name tags above their heads that show their ping."},
                 new Module { name = "Turn Name Tags", method = Visual.TurnTags, disableMethod = Visual.DisableTurnTags, toolTip = "Gives players name tags above their heads that show their turn settings."},
                 new Module { name = "Tagged Name Tags", method = Visual.TaggedTags, disableMethod = Visual.DisableTaggedTags, toolTip = "Gives players name tags above their heads that show who tagged them."},
