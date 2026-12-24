@@ -44,6 +44,21 @@ namespace iiMenu.Libraries.Language
         private const int HistoryLimit = 40;
         private const int ToolTurns = 6;
 
+        private const string ScriptGuide = @"Script code is C# statements only: no classes, methods, using lines or return.
+on_enable runs once when turned on, update runs every frame, on_disable runs once when turned off. Pass an empty string for unused ones.
+Each of the three is compiled on its own. A variable declared in one does not exist in the others, and variables in update reset every frame. Keep values with ScriptApi.Set(""timer"", 0f) and ScriptApi.Get<float>(""timer""). Never use a name you did not declare in that same piece.
+Already imported: System, System.Linq, System.Collections.Generic, UnityEngine. Write UnityEngine.Random, not Random.
+Available:
+References.Rigidbody (the player's body; set .linearVelocity or call .AddForce(v, ForceMode.VelocityChange))
+References.HeadCollider, References.BodyCollider, References.LeftHand, References.RightHand (use .transform.position or .position; hands are Transforms)
+References.LocalRig (the player's VRRig)
+Controllers.leftTrigger, Controllers.rightTrigger (float 0 to 1), Controllers.leftGrab, rightGrab, leftPrimary, rightPrimary, leftSecondary, rightSecondary (bool), Controllers.leftJoystick, rightJoystick (Vector2)
+LocalPlayer.TeleportPlayer(position)
+Players.ActiveRigs (every VRRig in the room, rig.transform.position, rig.GetName())
+Time.time, Time.deltaTime, Physics.Raycast
+ScriptApi.Notify(""text""), ScriptApi.Disable()
+Example update that bounces while the right trigger is held: if (Controllers.rightTrigger > 0.5f && Time.time > ScriptApi.Get<float>(""next"")) { ScriptApi.Set(""next"", Time.time + 0.6f); References.Rigidbody.linearVelocity = new Vector3(References.Rigidbody.linearVelocity.x, 6f, References.Rigidbody.linearVelocity.z); }";
+
         private static readonly string[] Features = { "AI Memory", "AI Script Writing", "AI Code Execution" };
         private static readonly string[] FallbackModels = { "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5" };
         private static readonly List<JObject> history = new List<JObject>();
@@ -241,7 +256,8 @@ namespace iiMenu.Libraries.Language
             JArray tools = Tools(anthropic);
             StringBuilder reply = new StringBuilder();
 
-            for (int turn = 0; turn < ToolTurns; turn++)
+            int turn;
+            for (turn = 0; turn < ToolTurns; turn++)
             {
                 JObject body = new JObject { ["model"] = config["model"], ["messages"] = messages };
                 if (anthropic)
@@ -331,7 +347,7 @@ namespace iiMenu.Libraries.Language
 
             string answer = reply.ToString().Trim();
             if (answer.Length == 0)
-                answer = "Done.";
+                answer = turn == ToolTurns ? "I couldn't finish that." : "Done.";
 
             // Only plain text is kept, so trimming old turns never invalidates thinking blocks.
             history.Add(new JObject { ["role"] = "user", ["content"] = text });
@@ -404,7 +420,13 @@ namespace iiMenu.Libraries.Language
                 Add("remember", "Save one short fact about the user for future conversations.", "fact");
 
             if (Enabled("AI Script Writing"))
-                Add("write_script", "Save a new menu script the user can turn on in the Script Settings category. Each of on_enable, update and on_disable is C# statements (Unity and Gorilla Tag APIs are available, ScriptApi.Notify(\"text\") shows a message). update runs every frame. Pass an empty string for unused ones.", "name", "description", "on_enable", "update", "on_disable");
+            {
+                Add("write_script", "Save a new menu script the user can turn on in the Script Settings category. Compile errors are returned so you can fix them and try again.\n" + ScriptGuide, "name", "description", "on_enable", "update", "on_disable");
+                Add("list_scripts", "Names of the saved menu scripts.");
+                Add("read_script", "Read a saved script. Do this before editing one.", "name");
+                Add("edit_script", "Replace a saved script's description and code. Send all three pieces, including unchanged ones. Same code rules as write_script.", "name", "description", "on_enable", "update", "on_disable");
+                Add("delete_script", "Delete a saved script. Only when the user asks.", "name");
+            }
 
             if (Enabled("AI Code Execution"))
                 Add("run_code", "Run C# statements inside the game once, after the user approves them. Call ScriptApi.Return(value) to get a value back.", "code");
@@ -421,11 +443,37 @@ namespace iiMenu.Libraries.Language
                 File.AppendAllText(MemoryPath, "- " + Field("fact").Replace("\n", " ") + "\n");
                 done("Saved.");
             }
-            else if (name == "write_script" && Enabled("AI Script Writing"))
+            else if ((name == "write_script" || name == "edit_script") && Enabled("AI Script Writing"))
             {
-                string file = Scripts.Create(Field("name"), Field("description"), Field("on_enable"), Field("update"), Field("on_disable"));
-                Notifications.SendFormat("green", "AI", $"Wrote the script {file}. Turn it on in Script Settings.", 5000);
-                done($"Saved as {file}. It is off until the user turns it on.");
+                string errors = null;
+                IEnumerator check = Scripts.Check(new[] { Field("on_enable"), Field("update"), Field("on_disable") }, value => errors = value);
+                while (check.MoveNext())
+                    yield return check.Current;
+
+                if (errors != null)
+                    done("Not saved, it does not compile. Fix it and call the tool again.\n" + errors);
+                else if (name == "write_script")
+                {
+                    string file = Scripts.Create(Field("name"), Field("description"), Field("on_enable"), Field("update"), Field("on_disable"));
+                    Notifications.SendFormat("green", "AI", $"Wrote the script {file}. Turn it on in Script Settings.", 5000);
+                    done($"Saved as {file}. It is off until the user turns it on.");
+                }
+                else
+                {
+                    string result = Scripts.Edit(Field("name"), Field("description"), Field("on_enable"), Field("update"), Field("on_disable"));
+                    Notifications.SendFormat("green", "AI", result, 5000);
+                    done(result);
+                }
+            }
+            else if (name == "list_scripts" && Enabled("AI Script Writing"))
+                done(Scripts.Names());
+            else if (name == "read_script" && Enabled("AI Script Writing"))
+                done(Scripts.Read(Field("name")));
+            else if (name == "delete_script" && Enabled("AI Script Writing"))
+            {
+                string result = Scripts.Delete(Field("name"));
+                Notifications.SendFormat("yellow", "AI", result, 5000);
+                done(result);
             }
             else if (name == "run_code" && Enabled("AI Code Execution"))
             {

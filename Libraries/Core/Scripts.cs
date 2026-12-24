@@ -45,6 +45,7 @@ namespace iiMenu.Libraries.Core
         {
             public string Id;
             public string Name;
+            public string Path;
             public string[] Code = new string[3];
             public Action[] Compiled = new Action[3];
             public bool[] Failed = new bool[3];
@@ -96,6 +97,7 @@ namespace iiMenu.Libraries.Core
                 {
                     Id = "Script: " + fileName,
                     Name = name,
+                    Path = file,
                     Category = category,
                     Code = new[] { CodeOf(data["onEnable"]), CodeOf(data["update"]), CodeOf(data["onDisable"]) }
                 };
@@ -127,6 +129,8 @@ namespace iiMenu.Libraries.Core
         {
             script.Active = true;
             script.Started = false;
+            foreach (string key in state.Keys.Where(key => key.StartsWith(script.Id + "/")).ToArray())
+                state.Remove(key);
             WhenReady(() =>
             {
                 if (!script.Active) return;
@@ -271,6 +275,93 @@ namespace iiMenu.Libraries.Core
             return Path.GetFileName(path);
         }
 
+        private static string DeletedFolder => $"{Folder}/Deleted";
+
+        private static Script Find(string name) =>
+            list.FirstOrDefault(script => string.Equals(script.Name, name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Path.GetFileNameWithoutExtension(script.Path), name, StringComparison.OrdinalIgnoreCase));
+
+        internal static string Names() =>
+            list.Count == 0 ? "There are no scripts." : string.Join(", ", list.Select(script => script.Name));
+
+        internal static string Read(string name)
+        {
+            Script script = Find(name);
+            return script == null ? $"Error: no script called {name}. {Names()}" : File.ReadAllText(script.Path);
+        }
+
+        // Nothing is destroyed, the old file is kept so a bad edit can be undone by hand
+        private static void Backup(Script script)
+        {
+            Directory.CreateDirectory(DeletedFolder);
+            File.Copy(script.Path, $"{DeletedFolder}/{Path.GetFileNameWithoutExtension(script.Path)} {DateTime.Now:yyyyMMdd-HHmmss-fff}.json");
+        }
+
+        private static void Unregister(Script script)
+        {
+            if (script.Active)
+                Manager.Toggle(script.Id);
+
+            Manager.RemoveModule(script.Category, script.Id);
+            list.Remove(script);
+        }
+
+        internal static string Edit(string name, string description, string onEnable, string update, string onDisable)
+        {
+            Script script = Find(name);
+            if (script == null)
+                return $"Error: no script called {name}. {Names()}";
+
+            JObject data = JObject.Parse(File.ReadAllText(script.Path));
+            data["description"] = description;
+            data["onEnable"] = onEnable;
+            data["update"] = update;
+            data["onDisable"] = onDisable;
+
+            Backup(script);
+            Unregister(script);
+            File.WriteAllText(script.Path, data.ToString());
+            Register(script.Path);
+            return $"Updated {script.Name}. It is off until the user turns it on.";
+        }
+
+        internal static string Delete(string name)
+        {
+            Script script = Find(name);
+            if (script == null)
+                return $"Error: no script called {name}. {Names()}";
+
+            Backup(script);
+            Unregister(script);
+            File.Delete(script.Path);
+            return $"Deleted {script.Name}.";
+        }
+
+        internal static IEnumerator Check(string[] code, Action<string> done)
+        {
+            WhenReady(() => { });
+            while (fetching)
+                yield return null;
+
+            if (!ready)
+            {
+                done("Error: the C# library could not be loaded.");
+                yield break;
+            }
+
+            string errors = "";
+            for (int hook = 0; hook < code.Length; hook++)
+            {
+                if (string.IsNullOrWhiteSpace(code[hook]))
+                    continue;
+
+                try { ScriptEngine.Compile(code[hook]); }
+                catch (Exception e) { errors += $"{HookNames[hook]}: {e.Message}\n"; }
+            }
+
+            done(errors.Length == 0 ? null : errors);
+        }
+
         internal static IEnumerator Execute(string code, Action<string> done)
         {
             WhenReady(() => { });
@@ -327,6 +418,14 @@ namespace iiMenu.Libraries.Core
             }.ToString());
         }
 
+        private static readonly Dictionary<string, object> state = new Dictionary<string, object>();
+
+        internal static void SetState(string key, object value) =>
+            state[current?.Id + "/" + key] = value;
+
+        internal static object GetState(string key) =>
+            state.TryGetValue(current?.Id + "/" + key, out object value) ? value : null;
+
         internal static void DisableCurrent()
         {
             if (current != null && current.Active)
@@ -346,6 +445,17 @@ namespace iiMenu.Libraries.Core
 
         public static void Return(object value) =>
             Result = value?.ToString() ?? "null";
+
+        public static void Set(string key, object value) =>
+            Scripts.SetState(key, value);
+
+        public static T Get<T>(string key, T fallback = default) =>
+            Scripts.GetState(key) switch
+            {
+                T value => value,
+                IConvertible value => (T)Convert.ChangeType(value, typeof(T)),
+                _ => fallback
+            };
     }
 
     internal static class ScriptEngine
@@ -353,7 +463,8 @@ namespace iiMenu.Libraries.Core
         private static readonly string[] Usings =
         {
             "System", "System.Collections.Generic", "System.Linq", "UnityEngine",
-            "iiMenu", "iiMenu.Libraries.Core", "iiMenu.Core", "iiMenu.Extensions", "iiMenu.Modules.Categories"
+            "iiMenu", "iiMenu.Libraries.Core", "iiMenu.Core", "iiMenu.Extensions", "iiMenu.Modules.Categories",
+            "iiMenu.Libraries.Controls", "iiMenu.Libraries.Networking"
         };
 
         private static object evaluator;
