@@ -24,17 +24,26 @@ using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
+using iiMenu.Patches.Safety.AntiBan;
 using iiMenu.Libraries.QuickSongWS;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 using Valve.Newtonsoft.Json.Linq;
 using static iiMenu.Libraries.Networking.LocalPlayer;
+using static iiMenu.Frontend.Core;
+using static iiMenu.Frontend.Keyboard;
+using static iiMenu.Frontend.Resources.Fonts;
+using static iiMenu.Frontend.Settings;
+using Object = UnityEngine.Object;
+using TextMeshPro = TMPro.TextMeshPro;
 
 namespace iiMenu.Libraries.Audio
 {
@@ -120,18 +129,24 @@ namespace iiMenu.Libraries.Audio
             {
                 float Off(JToken result) => duration > 0f ? Mathf.Abs(((float?)result["duration"] ?? 0f) - duration) : 0f;
 
-                JToken best = JArray.Parse(request.downloadHandler.text)
-                    .Where(result => (!string.IsNullOrEmpty((string)result["lyricsfile"]) || !string.IsNullOrEmpty((string)result["syncedLyrics"])) && Off(result) <= 10f)
-                    .OrderByDescending(result => Off(result) <= 3f)
-                    .ThenByDescending(result => (bool?)result["hasWordSync"] ?? false)
-                    .ThenBy(Off)
-                    .FirstOrDefault();
+                var found = JArray.Parse(request.downloadHandler.text)
+                    .Where(result => Off(result) <= 10f)
+                    .SelectMany(result => new[] { ParseLyricsFile((string)result["lyricsfile"]), ParseSynced((string)result["syncedLyrics"]) }
+                        .Select(parsed => (Result: result, Lines: parsed, Length: parsed.Sum(line => line.Text.Length))))
+                    .Where(candidate => candidate.Length > 0)
+                    .ToList();
 
-                if (best == null)
+                if (found.Count == 0)
                     yield break;
 
-                List<Line> parsed = ParseLyricsFile((string)best["lyricsfile"]);
-                lines = parsed.Count > 0 ? parsed : ParseSynced((string)best["syncedLyrics"]);
+                // Some word timed copies are missing whole verses, so those lose to a complete line timed one
+                int longest = found.Max(candidate => candidate.Length);
+                lines = found
+                    .Where(candidate => candidate.Length >= longest * 0.85f)
+                    .OrderByDescending(candidate => Off(candidate.Result) <= 3f)
+                    .ThenByDescending(candidate => candidate.Lines.Any(line => line.Words.Count > 0))
+                    .ThenBy(candidate => Off(candidate.Result))
+                    .First().Lines;
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
@@ -281,13 +296,116 @@ namespace iiMenu.Libraries.Audio
             if (QuickSong.Paused || Time.time < nextNameChange)
                 return;
 
-            string name = new string((CurrentWord() ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).Take(12).ToArray());
-            if (name.Length == 0 || name == lastName)
+            // Accents are split off so the plain letter is kept
+            string name = new string((CurrentWord() ?? "").Normalize(NormalizationForm.FormD).ToUpperInvariant()
+                .Where(c => c >= 'A' && c <= 'Z' || c >= '0' && c <= '9').Take(12).ToArray());
+
+            // Lyrics swear, and a banned name gets you banned
+            if (name.Length == 0 || name == lastName || !CheckAutoBanListForName.CheckBanList(name))
                 return;
 
             lastName = name;
             nextNameChange = Time.time + 0.3f;
             ChangeName(name);
+        }
+
+        private class SkyText
+        {
+            public TextMeshPro Label;
+            public float Angle;
+            public float Scale;
+            public float Born;
+            public float Ended = -1f;
+        }
+
+        private const float SkyFadeSeconds = 3f;
+        private static readonly List<SkyText> sky = new List<SkyText>();
+        private static Line skyLine;
+
+        public static void ShowSkyLyrics()
+        {
+            Tick();
+
+            Line line = QuickSong.Paused ? skyLine : CurrentLine().Line;
+            if (line != skyLine)
+            {
+                if (skyLine != null && sky.Count > 0)
+                    sky[^1].Ended = Time.time;
+
+                skyLine = line;
+                if (line != null)
+                    sky.Add(SpawnSkyText());
+            }
+
+            for (int i = sky.Count - 1; i >= 0; i--)
+            {
+                SkyText entry = sky[i];
+                float fade = entry.Ended < 0f ? 1f : 1f - (Time.time - entry.Ended) / SkyFadeSeconds;
+                if (fade <= 0f || entry.Label == null)
+                {
+                    if (entry.Label != null)
+                        Object.Destroy(entry.Label.gameObject);
+
+                    sky.RemoveAt(i);
+                    continue;
+                }
+
+                TextMeshPro label = entry.Label;
+                if (entry.Ended < 0f && !QuickSong.Paused)
+                {
+                    string text = CurrentText() ?? "";
+                    text = lowercaseMode ? text.ToLower() : uppercaseMode ? text.ToUpper() : text;
+                    label.SafeSetText(text);
+                }
+
+                label.SafeSetFont(activeFont);
+                label.SafeSetFontStyle(activeFontStyle);
+                FollowMenuSettings(label);
+                label.Chams();
+
+                Color color = textColors[1].GetCurrentColor();
+                color.a = fade;
+                label.color = color;
+
+                label.transform.localScale = Vector3.one * (entry.Scale * Mathf.SmoothStep(0.15f, 1f, (Time.time - entry.Born) / 0.6f));
+            }
+        }
+
+        private static SkyText SpawnSkyText()
+        {
+            // Take the direction furthest from the lines still in the air, picking randomly among the clear ones
+            float Clearance(float angle) => sky.Count == 0 ? 180f : sky.Min(entry => Mathf.Abs(Mathf.DeltaAngle(angle, entry.Angle)));
+
+            float offset = UnityEngine.Random.Range(0f, 30f);
+            List<float> angles = Enumerable.Range(0, 12).Select(i => i * 30f + offset).ToList();
+            float needed = Mathf.Min(90f, angles.Max(Clearance));
+            List<float> clear = angles.Where(angle => Clearance(angle) >= needed).ToList();
+            float chosen = clear[UnityEngine.Random.Range(0, clear.Count)];
+
+            float scale = References.Player.scale;
+            Vector3 head = References.HeadCollider.transform.position;
+            Vector3 position = head + (Quaternion.Euler(0f, chosen, 0f) * Vector3.forward * UnityEngine.Random.Range(9f, 13f)
+                + Vector3.up * UnityEngine.Random.Range(2f, 6f)) * scale;
+
+            TextMeshPro label = new GameObject("iiMenu_SkyLyric").AddComponent<TextMeshPro>();
+            label.fontSize = 14f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.rectTransform.sizeDelta = new Vector2(12f, 8f);
+            label.transform.position = position;
+            label.transform.rotation = Quaternion.LookRotation(position - head);
+            label.transform.localScale = Vector3.zero;
+
+            return new SkyText { Label = label, Angle = chosen, Scale = scale, Born = Time.time };
+        }
+
+        public static void HideSkyLyrics()
+        {
+            foreach (SkyText entry in sky.Where(entry => entry.Label != null))
+                Object.Destroy(entry.Label.gameObject);
+
+            sky.Clear();
+            skyLine = null;
+            Release();
         }
     }
 }
