@@ -725,7 +725,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
                 new Module { name = "Replays", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays.", legal = true},
-                new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger. Click your <color=green>left joystick</color> to bring it back in front of you.", legal = true},
+                new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger. Hold <color=green>X</color> and <color=green>Y</color> and pull your <color=green>right joystick</color> down to bring it back in front of you.", legal = true},
                 new Module { name = "First Person Camera", enableMethod = Important.EnableFPC, postMethod = Important.MoveFPC, disableMethod = Important.DisableFPC, toolTip = "Makes your camera output what you see in VR.", legal = true, settings = "Change First Person FOV"},
                 new Module { name = "Force Enable Hands", enableMethod =() => Important.ForceEnableHands(), disableMethod =() => Important.ForceEnableHands(false), toolTip = "Prevents your hands from disconnecting.", legal = true},
 
@@ -1499,7 +1499,7 @@ namespace iiMenu.Modules
                 new Module { name = "Day Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(3), toolTip = "Sets your time of day to daytime."},
                 new Module { name = "Evening Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(7), toolTip = "Sets your time of day to evening."},
                 new Module { name = "Night Time", method =() => ManagerRegistry.BetterDayNightManager.SetTimeOfDay(0), toolTip = "Sets your time of day to night."},
-                new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Disables the dynamic lighting in maps that use it."},
+                new Module { name = "Fullbright", method =() => Visual.SetFullbrightStatus(true), disableMethod =() => Visual.SetFullbrightStatus(false), toolTip = "Lights up every map by removing its shadows and darkness."},
                 new Module { name = "Time Freeze", method = Visual.TimeFreeze, disableMethod = Visual.DisableTimeFreeze, toolTip = "Allows you to Freeze Time which turns your screen gray and freezes all rigs when you click <color=green>right trigger</color>.", settings = "timeFreezeHand"},
                 new Module { name = "Shaders", displayName = "Gorilla Lighting", aliases = new[] { "Lighting", "Gorilla Lighting" }, enableMethod = Visual.EnableShaders, disableMethod = Visual.DisableShaders, toolTip = "Adds screen-space bounced light, reflections, depth of field, color grading and player shadows, client sided."},
                 new Module { name = "Gorilla Lighting Settings", method =() => CurrentCategoryName = "Lighting Settings", isTogglable = false, toolTip = "Opens the settings for Gorilla Lighting.", legal = true},
@@ -1575,7 +1575,8 @@ namespace iiMenu.Modules
                 new Module { name = "Info Watch", enableMethod = Visual.WatchOn, method = Visual.WatchStep, disableMethod = Visual.WatchOff, toolTip = "Puts a watch on your hand that tells you the time and your FPS."},
                 new Module { name = "Leaderboard Info", enableMethod =() => ScoreboardLines.enabled = true, method = Visual.LeaderboardInfo, disableMethod =() => ScoreboardLines.enabled = false, toolTip = "Shows info next to players' names on the leaderboard."},
 
-                new Module { name = "FPS Boost", aliases = new[] { "Low Quality" }, enableMethod =() => QualitySettings.globalTextureMipmapLimit = int.MaxValue, disableMethod =() => QualitySettings.globalTextureMipmapLimit = 1, toolTip = "Makes everything low quality in an attempt to boost your FPS.", },
+                new Module { name = "Low Quality", enableMethod =() => QualitySettings.globalTextureMipmapLimit = int.MaxValue, disableMethod =() => QualitySettings.globalTextureMipmapLimit = 1, toolTip = "Makes everything low quality in an attempt to boost your FPS.", },
+                new Module { name = "FPS Boost", enableMethod = Visual.EnableFPSBoost, disableMethod = Visual.DisableFPSBoost, toolTip = "Stops Unity logging, caches lookups and turns graphics settings down for more FPS. Cuts the view distance to 50 meters."},
                 new Module { name = "Freeze In Background", enableMethod =() => Application.runInBackground = false, disableMethod =() => Application.runInBackground = true, toolTip = "Freezes the game when the application is not focused.", legal = true},
 
                 new Module { name = "Fake Unban Self", method = Visual.FakeUnbanSelf, isTogglable = false, toolTip = "Makes it appear as if you're not banned." },

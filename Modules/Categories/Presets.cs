@@ -148,6 +148,7 @@ namespace iiMenu.Modules.Categories
                 "Disable Enabled GUI",
                 "Disable Board Colors",
                 "Disable FPS Counter",
+                "Low Quality",
                 "FPS Boost",
                 "Disable Ghostview"
             };

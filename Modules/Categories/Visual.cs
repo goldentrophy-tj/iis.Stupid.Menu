@@ -1479,10 +1479,189 @@ namespace iiMenu.Modules.Categories
                 Visualize(PrimitiveType.Sphere, resource.position, resource.rotation, resource.lossyScale, coreESPColor, i + 451961280, coreESPColor.a);
             }
         }
+        private static readonly string[] LogMethods = { "Log", "LogError", "LogException", "LogWarning", "LogFormat", "LogErrorFormat", "LogWarningFormat" };
+        private static HarmonyLib.Harmony fpsBoostPatches;
+        private static Action fpsBoostRestore;
+        private static readonly Dictionary<string, GameObject> findCache = new Dictionary<string, GameObject>();
+        private static readonly Dictionary<(GameObject, Type), Component> componentCache = new Dictionary<(GameObject, Type), Component>();
+        private static Action<Transform, Transform> setParent;
+
+        public static void EnableFPSBoost()
+        {
+            DisableFPSBoost();
+
+            fpsBoostPatches = new HarmonyLib.Harmony($"{PluginInfo.GUID}.fpsboost");
+            setParent ??= AccessTools.MethodDelegate<Action<Transform, Transform>>(AccessTools.PropertySetter(typeof(Transform), "parentInternal"));
+
+            foreach (System.Reflection.MethodInfo method in AccessTools.GetDeclaredMethods(typeof(Debug)))
+                if (LogMethods.Contains(method.Name)
+                    && method.GetParameters().All(parameter => parameter.ParameterType != typeof(LogType)))
+                    Boost(method, nameof(SkipLog));
+
+            Boost(AccessTools.Method(typeof(GameObject), "Find", new[] { typeof(string) }), nameof(FindPrefix), nameof(FindPostfix));
+            Boost(AccessTools.Method(typeof(GameObject), "GetComponent", new[] { typeof(Type) }), nameof(GetComponentPrefix), nameof(GetComponentPostfix));
+            Boost(AccessTools.Method(typeof(TextGenerator), "ValidatedSettings"), nameof(ValidatedSettingsPrefix));
+            Boost(AccessTools.PropertySetter(typeof(Transform), "parent"), nameof(ParentPrefix));
+
+            ApplyFPSBoostSettings();
+        }
+
+        public static void DisableFPSBoost()
+        {
+            fpsBoostPatches?.UnpatchSelf();
+            fpsBoostPatches = null;
+            findCache.Clear();
+            componentCache.Clear();
+
+            fpsBoostRestore?.Invoke();
+            fpsBoostRestore = null;
+        }
+
+        private static void Boost(System.Reflection.MethodBase original, string prefix, string postfix = null)
+        {
+            try
+            {
+                fpsBoostPatches.Patch(original,
+                    new HarmonyMethod(typeof(Visual), prefix) { priority = Priority.First },
+                    postfix == null ? null : new HarmonyMethod(typeof(Visual), postfix));
+            }
+            catch (Exception e) { Logs.LogError($"FPS Boost could not patch {original?.Name ?? prefix}: {e.Message}"); }
+        }
+
+        private static void ApplyFPSBoostSettings()
+        {
+            int frameRate = Application.targetFrameRate, level = QualitySettings.GetQualityLevel(), antiAliasing = QualitySettings.antiAliasing;
+            int particles = QualitySettings.particleRaycastBudget, pixelLights = QualitySettings.pixelLightCount, maximumLod = QualitySettings.maximumLODLevel;
+            UnityEngine.ShadowQuality shadows = QualitySettings.shadows;
+            AnisotropicFiltering filtering = QualitySettings.anisotropicFiltering;
+            bool reflections = QualitySettings.realtimeReflectionProbes, crossFade = QualitySettings.enableLODCrossFade;
+            float lodBias = QualitySettings.lodBias;
+
+            fpsBoostRestore = () =>
+            {
+                Application.targetFrameRate = frameRate;
+                QualitySettings.SetQualityLevel(level);
+                QualitySettings.antiAliasing = antiAliasing;
+                QualitySettings.shadows = shadows;
+                QualitySettings.particleRaycastBudget = particles;
+                QualitySettings.pixelLightCount = pixelLights;
+                QualitySettings.anisotropicFiltering = filtering;
+                QualitySettings.realtimeReflectionProbes = reflections;
+                QualitySettings.lodBias = lodBias;
+                QualitySettings.enableLODCrossFade = crossFade;
+                QualitySettings.maximumLODLevel = maximumLod;
+            };
+
+            Application.targetFrameRate = 144;
+            QualitySettings.SetQualityLevel(1);
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+            QualitySettings.particleRaycastBudget = 0;
+            QualitySettings.pixelLightCount = 0;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+            QualitySettings.realtimeReflectionProbes = false;
+            QualitySettings.lodBias = 0f;
+            QualitySettings.enableLODCrossFade = false;
+            QualitySettings.maximumLODLevel = 0;
+
+            foreach (Camera camera in Camera.allCameras)
+            {
+                bool msaa = camera.allowMSAA, hdr = camera.allowHDR;
+                float farClip = camera.farClipPlane, focus = camera.focusDistance;
+                fpsBoostRestore += () =>
+                {
+                    if (camera == null)
+                        return;
+
+                    camera.allowMSAA = msaa;
+                    camera.allowHDR = hdr;
+                    camera.farClipPlane = farClip;
+                    camera.focusDistance = focus;
+                };
+
+                camera.allowMSAA = false;
+                camera.allowHDR = false;
+                camera.farClipPlane = 50f;
+                camera.focusDistance = 1f;
+            }
+        }
+
+        private static bool SkipLog() => false;
+
+        private static bool FindPrefix(string name, ref GameObject __result)
+        {
+            if (!findCache.TryGetValue(name, out GameObject cached) || cached == null || !cached.activeInHierarchy)
+                return true;
+
+            __result = cached;
+            return false;
+        }
+
+        private static void FindPostfix(string name, GameObject __result)
+        {
+            if (__result == null)
+                return;
+
+            if (findCache.Count >= 512)
+                findCache.Clear();
+            findCache[name] = __result;
+        }
+
+        private static bool GetComponentPrefix(GameObject __instance, Type type, ref Component __result)
+        {
+            lock (componentCache)
+            {
+                if (!componentCache.TryGetValue((__instance, type), out Component cached) || cached == null)
+                    return true;
+
+                __result = cached;
+                return false;
+            }
+        }
+
+        private static void GetComponentPostfix(GameObject __instance, Type type, Component __result)
+        {
+            if (__result == null)
+                return;
+
+            lock (componentCache)
+            {
+                if (componentCache.Count >= 512)
+                    componentCache.Clear();
+                componentCache[(__instance, type)] = __result;
+            }
+        }
+
+        private static bool ValidatedSettingsPrefix(TextGenerationSettings settings, ref TextGenerationSettings __result)
+        {
+            if (settings.font == null || !settings.font.dynamic)
+            {
+                if (settings.fontSize != 0 || settings.fontStyle > FontStyle.Normal)
+                {
+                    settings.fontSize = 0;
+                    settings.fontStyle = FontStyle.Normal;
+                }
+
+                if (settings.resizeTextForBestFit)
+                    settings.resizeTextForBestFit = settings.font != null;
+            }
+
+            __result = settings;
+            return false;
+        }
+
+        private static bool ParentPrefix(Transform __instance, Transform value)
+        {
+            setParent(__instance, value);
+            return false;
+        }
+
         public static void SetFullbrightStatus(bool fullBright)
         {
             if (fullBright)
             {
+                BrightenLightmaps();
+
                 if (Time.time < fullbrightDelay)
                     return;
 
@@ -1509,7 +1688,53 @@ namespace iiMenu.Modules.Categories
 
                 fullbrightManagers.Clear();
                 fullbrightDelay = 0f;
+                RestoreLightmaps();
             }
+        }
+
+        private static readonly Dictionary<int, (Texture2D color, Texture2D direction)> fullbrightLightmaps = new Dictionary<int, (Texture2D, Texture2D)>();
+
+        // The day/night cycle blends two lightmap sets and keeps the second one in lightmapDir, so both are replaced.
+        private static void BrightenLightmaps()
+        {
+            LightmapData[] lightmaps = LightmapSettings.lightmaps;
+            Texture2D white = Texture2D.whiteTexture;
+            bool changed = false;
+
+            for (int i = 0; i < lightmaps.Length; i++)
+            {
+                LightmapData data = lightmaps[i];
+                if (data.lightmapColor == white)
+                    continue;
+
+                fullbrightLightmaps[i] = (data.lightmapColor, data.lightmapDir);
+                data.lightmapColor = white;
+                if (data.lightmapDir != null)
+                    data.lightmapDir = white;
+                changed = true;
+            }
+
+            if (changed)
+                LightmapSettings.lightmaps = lightmaps;
+        }
+
+        private static void RestoreLightmaps()
+        {
+            LightmapData[] lightmaps = LightmapSettings.lightmaps;
+            foreach (KeyValuePair<int, (Texture2D color, Texture2D direction)> pair in fullbrightLightmaps)
+            {
+                if (pair.Key >= lightmaps.Length || lightmaps[pair.Key].lightmapColor != Texture2D.whiteTexture)
+                    continue;
+
+                lightmaps[pair.Key].lightmapColor = pair.Value.color;
+                lightmaps[pair.Key].lightmapDir = pair.Value.direction;
+            }
+
+            LightmapSettings.lightmaps = lightmaps;
+            fullbrightLightmaps.Clear();
+
+            if (BetterDayNightManager.instance != null)
+                BetterDayNightManager.instance.RequestRepopulateLightmaps();
         }
         private static bool timeFrozen;
         private static bool lastFreezeTrigger;
