@@ -319,7 +319,8 @@ namespace iiMenu.Libraries.Audio
             if (string.IsNullOrWhiteSpace(text))
                 return null;
 
-            text = text.Trim();
+            // Whisper writes non-speech sounds as [BLANK_AUDIO], (wind blowing) or *coughs*.
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*", "").Trim();
             if (text.Length < 2 || text == "File not found" || text == "Could not transcribe audio")
                 return null;
 
@@ -489,7 +490,7 @@ namespace iiMenu.Libraries.Audio
             if (ProgramExists)
                 return;
 
-            Prompt("This mod requires the \"QuickVosk\" library. Would you like to automatically download it? (85mb)", ("Yes", () => Coroutines.instance.StartCoroutine(DownloadProgram())), ("No", () => Manager.Toggle(moduleName)));
+            Prompt("This mod requires the \"QuickVosk\" library. Would you like to automatically download it? (100mb)", ("Yes", () => Coroutines.instance.StartCoroutine(DownloadProgram())), ("No", () => Manager.Toggle(moduleName)));
         }
 
         private static void ResetIfIdle()
