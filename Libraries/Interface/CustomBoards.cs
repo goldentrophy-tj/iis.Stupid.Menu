@@ -145,6 +145,9 @@ namespace iiMenu.Libraries.Interface
                 {
                     foreach (TextMeshPro txt in instance.textMeshPro)
                     {
+                        if (txt == null) continue;
+
+                        SetStockLocalizer(txt, true);
                         if (!txt.isActiveAndEnabled) continue;
 
                         txt.SafeSetFont(instance.archiveGorillaTagFont);
@@ -159,6 +162,13 @@ namespace iiMenu.Libraries.Interface
 
                 _customBoardFonts = value;
             }
+        }
+
+        private static void SetStockLocalizer(TextMeshPro text, bool enabled)
+        {
+            LocalizedText localized = text.GetComponent<LocalizedText>();
+            if (localized != null && localized.enabled != enabled)
+                localized.enabled = enabled;
         }
 
         private static Material _screenRed;
@@ -261,6 +271,13 @@ namespace iiMenu.Libraries.Interface
             if (display != null)
                 display.enabled = false;
 
+            // The game's LocalizedText puts the stock font, spacing and text back whenever it refreshes
+            foreach (LocalizedText localized in clone.GetComponentsInChildren<LocalizedText>(true))
+            {
+                localized.enabled = false;
+                Destroy(localized);
+            }
+
             return clone;
         }
 
@@ -294,6 +311,13 @@ namespace iiMenu.Libraries.Interface
 
             MatchBoardText(title, heading, false);
             MatchBoardText(body, description, true);
+        }
+
+        private static void ApplyChangelogFont(TextMeshPro text)
+        {
+            text.SafeSetFontStyle(activeFontStyle);
+            text.SafeSetFont(activeFont);
+            FollowMenuSettings(text, -4f);
         }
 
         private void RestoreChangelogBoard()
@@ -344,6 +368,8 @@ namespace iiMenu.Libraries.Interface
             bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled || changelogUppercase != Frontend.Keyboard.uppercaseMode || changelogLowercase != Frontend.Keyboard.lowercaseMode;
             if (changelogShown && !changelogDirty && !styleChanged)
             {
+                ApplyChangelogFont(changelogTitle.GetComponent<TextMeshPro>());
+                ApplyChangelogFont(changelogText.GetComponent<TextMeshPro>());
                 changelogTitle.GetComponent<TextMeshPro>().SafeSetText(cachedChangelogTitle);
                 changelogText.GetComponent<TextMeshPro>().SafeSetText(cachedChangelog);
                 return;
@@ -363,9 +389,7 @@ namespace iiMenu.Libraries.Interface
             {
                 text.richText = true;
                 text.color = CustomBoardTextEnabled ? textColors[0].GetCurrentColor() : Color.white;
-                text.SafeSetFontStyle(activeFontStyle);
-                text.SafeSetFont(activeFont);
-                FollowMenuSettings(text, -4f);
+                ApplyChangelogFont(text);
             }
 
             PlaceChangelogTexts(title, body);
@@ -533,7 +557,7 @@ namespace iiMenu.Libraries.Interface
                 {
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText");
                     if (motdObject == null) break;
-                    motdTitle = Instantiate(motdObject, motdObject.transform.parent);
+                    motdTitle = CloneBoardText("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText");
                     motdObject.SetActive(false);
                 }
 
@@ -559,12 +583,8 @@ namespace iiMenu.Libraries.Interface
                 {
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
                     if (motdObject == null) break;
-                    motdText = Instantiate(motdObject, motdObject.transform.parent);
+                    motdText = CloneBoardText("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
                     motdObject.SetActive(false);
-
-                    PlayFabTitleDataTextDisplay display = motdText.GetComponent<PlayFabTitleDataTextDisplay>();
-                    if (display != null)
-                        display.enabled = false;
                 }
 
                 TextMeshPro motdBodyText = motdText.GetComponent<TextMeshPro>();
@@ -614,6 +634,7 @@ namespace iiMenu.Libraries.Interface
                     if (!fontPass) continue;
 
                     archiveGorillaTagFont ??= txt.font;
+                    SetStockLocalizer(txt, false);
 
                     if (!characterDistanceArchive.ContainsKey(txt))
                         characterDistanceArchive[txt] = txt.characterSpacing;
