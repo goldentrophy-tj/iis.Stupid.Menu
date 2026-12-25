@@ -129,13 +129,9 @@ namespace iiMenu.Libraries.Core
             torso.radius = player.bodyCollider.radius;
             torso.height = player.bodyCollider.height;
 
-            foreach (Collider own in new Collider[] { head, torso })
-            {
-                Physics.IgnoreCollision(own, player.headCollider);
-                Physics.IgnoreCollision(own, player.bodyCollider);
-            }
+            head.isTrigger = torso.isTrigger = true;
 
-            material = new Material(GameObj.FindShader("GorillaTag/UberShader")) { color = Color.magenta };
+            material = new Material(GameObj.FindShader("GorillaTag/UberShader")) { color = References.LocalRig != null ? References.LocalRig.playerColor : Color.white };
             headVisual = Visual(PrimitiveType.Sphere, player.headCollider.radius * 2f);
             torsoVisual = Visual(PrimitiveType.Capsule, 0.3f);
             left.visual = Visual(PrimitiveType.Sphere, player.minimumRaycastDistance * 2f);
