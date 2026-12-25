@@ -91,6 +91,15 @@ namespace iiMenu.Libraries.Core
 
                 AudioClip clip = handler.audioClip;
 
+                while (clip != null && clip.loadState == AudioDataLoadState.Loading)
+                    yield return null;
+
+                if (clip != null && clip.loadState == AudioDataLoadState.Failed)
+                {
+                    Logs.LogError($"Failed to decode audio file '{fileName}'");
+                    clip = null;
+                }
+
                 if (clip != null)
                     audioFilePool[fileName] = clip;
 
