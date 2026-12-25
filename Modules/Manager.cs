@@ -1598,6 +1598,7 @@ namespace iiMenu.Modules
                 new Module { name = "Paintbrawl Trajectories", displayName = "Projectile Trajectories", method = Visual.PaintbrawlTrajectories, disableMethod = Visual.DisablePaintbrawlTrajectories, toolTip = "Shows a visualizer of where all projectiles and your slingshot will hit."},
 
                 new Module { name = "Audio Visualizer", enableMethod = Visual.CreateAudioVisualizer, method = Visual.AudioVisualizer, disableMethod = Visual.DestroyAudioVisualizer, toolTip = "Shows a visualizer of your microphone loudness below your player.", legal = true},
+                new Module { name = "Media Audio Visualizer", enableMethod = Visual.CreateMediaVisualizer, method = Visual.MediaVisualizer, disableMethod = Visual.DestroyMediaVisualizer, toolTip = "Shows a visualizer of your music and video players below your player.", legal = true},
                 new Module { name = "Show Server Position", method = Visual.ShowServerPosition, disableMethod = Visual.DisableShowServerPosition, toolTip = "Shows your current syncronized position on the server.", legal = true},
                 new Module { name = "Show Scheduled Objects", enableMethod = Visual.ShowScheduledObjects, toolTip = "Shows all scheduled and planned objects before their target date."},
 
@@ -2169,6 +2170,8 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Microphone Bass", -12, 12, 0, v => Microphone.SetMicrophoneBass(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the low frequencies of your microphone.", true),
                 ButtonHelper.CreateNumeric("Microphone Treble", -12, 12, 0, v => Microphone.SetMicrophoneTreble(v), v => (v > 0 ? "+" : "") + v + "dB", "Boosts or cuts the high frequencies of your microphone.", true),
                 new Module { name = "Microphone Limiter", enableMethod =() => Microphone.SetMicrophoneLimiter(true), disableMethod =() => Microphone.SetMicrophoneLimiter(false), toolTip = "Levels and limits your microphone so it stays clear and loud without clipping."},
+                new Module { name = "Media Passthrough", enableMethod = Microphone.EnableMediaPassthrough, disableMethod = Microphone.DisableMediaPassthrough, toolTip = "Plays your music and video players (Spotify, browsers, VLC and more) through your microphone."},
+                ButtonHelper.CreateNumeric("Media Passthrough Volume", 1, 50, 10, v => Microphone.SetMediaVolume(v), v => $"{v * 10}%", "Changes how loud Media Passthrough is.", true),
 
                 new Module { name = "Mute Microphone", method =() => Microphone.MuteMicrophone(true), disableMethod =() => Microphone.MuteMicrophone(false), toolTip = "Disables your microphone.", legal = true},
                 new Module { name = "Reload Microphone", aliases = new[] { "Restart Microphone" }, method = Microphone.ReloadMicrophone, isTogglable = false,  toolTip = "Restarts / fixes your microphone.", legal = true},

@@ -28,6 +28,7 @@ using GorillaTagScripts;
 using HarmonyLib;
 using Photon.Pun;
 using iiMenu.Core;
+using iiMenu.Libraries.Audio;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
@@ -2487,43 +2488,77 @@ namespace iiMenu.Modules.Categories
             References.Computer.screenText.DisableFailedState();
             References.Computer.functionSelectText.DisableFailedState();
         }
+        private static GameObject[] CreateVisualizerDiscs(int renderQueue)
+        {
+            GameObject[] discs = new GameObject[2];
+            for (int i = 0; i < discs.Length; i++)
+            {
+                discs[i] = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(discs[i].GetComponent<Collider>());
+
+                Material material = discs[i].GetComponent<Renderer>().material;
+                material.shader = GameObj.FindShader("GUI/Text Shader");
+                material.renderQueue = renderQueue + i;
+            }
+
+            return discs;
+        }
+
+        // The outline is first in the queue, so the fill draws over it even through walls
+        private static void UpdateVisualizerDiscs(GameObject outline, GameObject fill, float size)
+        {
+            Physics.Raycast(References.BodyCollider.transform.position - new Vector3(0f, 0.2f, 0f), Vector3.down, out var Ray, 512f, References.Player.locomotionEnabledLayers);
+
+            outline.GetComponent<Renderer>().material.color = buttonColors[0].GetCurrentColor();
+            fill.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
+
+            outline.transform.position = fill.transform.position = Ray.point;
+            outline.transform.rotation = fill.transform.rotation = Quaternion.identity;
+            outline.transform.localScale = new Vector3(size + 0.05f, 0.001f, size + 0.05f);
+            fill.transform.localScale = new Vector3(size, 0.001f, size);
+
+            outline.GetComponent<Renderer>().enabled = fill.GetComponent<Renderer>().enabled = size > 0.05f;
+        }
+
         public static void CreateAudioVisualizer()
         {
-            visualizerObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            visualizerOutline = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(visualizerObject.GetComponent<Collider>());
-            Object.Destroy(visualizerOutline.GetComponent<Collider>());
+            GameObject[] discs = CreateVisualizerDiscs(3002);
+            visualizerOutline = discs[0];
+            visualizerObject = discs[1];
         }
 
         public static void AudioVisualizer()
         {
-            visualizerObject.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
-            visualizerOutline.GetComponent<Renderer>().material.color = buttonColors[0].GetCurrentColor();
-
-            Physics.Raycast(References.BodyCollider.transform.position - new Vector3(0f, 0.2f, 0f), Vector3.down, out var Ray, 512f, References.Player.locomotionEnabledLayers);
-            visualizerObject.transform.position = Ray.point;
-            visualizerObject.transform.rotation = Quaternion.LookRotation(Ray.normal) * Quaternion.Euler(90f, 0f, 0f);
-
-            float size = 0f;
             GorillaSpeakerLoudness recorder = References.LocalRig.GetComponent<GorillaSpeakerLoudness>();
-            if (recorder != null)
-                size = recorder.Loudness;
-
-            size *= 16f;
-            visualizerObject.transform.localScale = new Vector3(size, 0.05f, size);
-
-            visualizerObject.GetComponent<Renderer>().enabled = size > 0.05f;
-            visualizerOutline.GetComponent<Renderer>().enabled = size > 0.05f;
-
-            visualizerOutline.transform.position = visualizerObject.transform.position;
-            visualizerOutline.transform.rotation = visualizerObject.transform.rotation;
-            visualizerOutline.transform.localScale = new Vector3(size + 0.05f, 0.025f, size + 0.05f);
+            UpdateVisualizerDiscs(visualizerOutline, visualizerObject, (recorder != null ? recorder.Loudness : 0f) * 16f);
         }
 
         public static void DestroyAudioVisualizer()
         {
             Object.Destroy(visualizerObject);
             Object.Destroy(visualizerOutline);
+        }
+
+        private static GameObject[] mediaDiscs;
+        private static float mediaSize;
+
+        public static void CreateMediaVisualizer()
+        {
+            MediaCapture.Acquire("Visualizer");
+            mediaDiscs = CreateVisualizerDiscs(3000);
+        }
+
+        public static void MediaVisualizer()
+        {
+            mediaSize = Mathf.Lerp(mediaSize, Mathf.Min(MediaCapture.Level * 12f, 4f), Time.deltaTime * 20f);
+            UpdateVisualizerDiscs(mediaDiscs[0], mediaDiscs[1], mediaSize);
+        }
+
+        public static void DestroyMediaVisualizer()
+        {
+            MediaCapture.Release("Visualizer");
+            foreach (GameObject disc in mediaDiscs ?? Array.Empty<GameObject>())
+                Object.Destroy(disc);
         }
         public static void ShowServerPosition()
         {

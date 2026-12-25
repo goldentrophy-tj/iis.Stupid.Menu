@@ -323,6 +323,28 @@ namespace iiMenu.Modules.Categories.Sound
                 }
             };
         }
+        private static float mediaVolume = 1f;
+        public static void SetMediaVolume(int value) => mediaVolume = value / 10f;
+
+        public static void EnableMediaPassthrough()
+        {
+            if (!VoiceRecorder.enabled)
+            {
+                Notifications.SendFormat("red", "ERROR", "Media Passthrough does not work with the Legacy Microphone system.", 4000);
+                Manager.GetIndex("Media Passthrough").SetEnabled(false);
+                return;
+            }
+
+            MediaCapture.Acquire("Passthrough");
+            Voices.Get().PostProcessors["Media"] = buffer => MediaCapture.Mix(buffer, Voices.Get().OutputRate, mediaVolume);
+        }
+
+        public static void DisableMediaPassthrough()
+        {
+            MediaCapture.Release("Passthrough");
+            Voices.Get().PostProcessors.Remove("Media");
+        }
+
         public static void MuteMicrophone(bool mute)
         {
             if (VoiceRecorder.enabled)
