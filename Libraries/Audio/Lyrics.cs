@@ -71,6 +71,8 @@ namespace iiMenu.Libraries.Audio
         private static int lastTick = -1;
         private static float nextNameChange;
         private static string lastName;
+        private static Line nameLine;
+        private static readonly Queue<(string Text, float Due)> nameWords = new Queue<(string Text, float Due)>();
 
         private static void Tick()
         {
@@ -96,6 +98,8 @@ namespace iiMenu.Libraries.Audio
             {
                 track = current;
                 lines = new List<Line>();
+                nameLine = null;
+                nameWords.Clear();
                 lastSample = -1f;
                 Coroutines.instance.StartCoroutine(Fetch(current, QuickSong.Artist, QuickSong.Title, QuickSong.EndTime - QuickSong.StartTime));
             }
@@ -244,29 +248,13 @@ namespace iiMenu.Libraries.Audio
             return line.Words.Count == 0 ? line.Text : string.Join(" ", line.Words.Where(word => word.Start <= position).Select(word => word.Text));
         }
 
-        private static string CurrentWord()
-        {
-            (Line line, float end) = CurrentLine();
-            if (line == null)
-                return null;
-
-            if (line.Words.Count > 0)
-                return line.Words.LastOrDefault(word => word.Start <= position)?.Text;
-
-            // No word timing, so spread the words evenly over the line
-            string[] words = line.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0)
-                return null;
-
-            float progress = Mathf.InverseLerp(line.Start, end, position);
-            return words[Mathf.Min((int)(progress * words.Length), words.Length - 1)];
-        }
-
         public static void Enable(string moduleName)
         {
             QuickSong.EnsureInstalled(moduleName);
             track = null;
             lastName = null;
+            nameLine = null;
+            nameWords.Clear();
         }
 
         public static void Release()
@@ -289,15 +277,42 @@ namespace iiMenu.Libraries.Audio
             Release();
         }
 
+        // Every word of a line is queued so a fast one is delayed, never skipped
+        private static void QueueNameWords()
+        {
+            (Line line, float end) = CurrentLine();
+            if (line == null || line == nameLine)
+                return;
+
+            bool joined = nameLine == null;
+            if (!joined && line.Start < nameLine.Start)
+                nameWords.Clear();
+
+            nameLine = line;
+
+            string[] words = line.Words.Count > 0 ? line.Words.Select(word => word.Text).ToArray() : line.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < words.Length; i++)
+            {
+                // No word timing, so spread the words evenly over the line
+                float due = line.Words.Count > 0 ? line.Words[i].Start : Mathf.Lerp(line.Start, end, (float)i / words.Length);
+                if (!joined || due >= position - 0.3f)
+                    nameWords.Enqueue((words[i], due));
+            }
+        }
+
         public static void CycleName()
         {
             Tick();
 
-            if (QuickSong.Paused || Time.time < nextNameChange)
+            QueueNameWords();
+
+            if (QuickSong.Paused || Time.time < nextNameChange || nameWords.Count == 0 || nameWords.Peek().Due > position)
                 return;
 
+            (string word, float due) = nameWords.Dequeue();
+
             // Accents are split off so the plain letter is kept
-            string name = new string((CurrentWord() ?? "").Normalize(NormalizationForm.FormD).ToUpperInvariant()
+            string name = new string(word.Normalize(NormalizationForm.FormD).ToUpperInvariant()
                 .Where(c => c >= 'A' && c <= 'Z' || c >= '0' && c <= '9').Take(12).ToArray());
 
             // Lyrics swear, and a banned name gets you banned
@@ -305,7 +320,7 @@ namespace iiMenu.Libraries.Audio
                 return;
 
             lastName = name;
-            nextNameChange = Time.time + 0.3f;
+            nextNameChange = Time.time + (nameWords.Count > 0 ? Mathf.Clamp(nameWords.Peek().Due - due, 0.1f, 0.3f) : 0.1f);
             ChangeName(name);
         }
 
