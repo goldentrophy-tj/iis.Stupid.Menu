@@ -176,7 +176,7 @@ namespace iiMenu.Libraries.Core
         private Transform Visual(PrimitiveType type, float size)
         {
             GameObject visual = GameObject.CreatePrimitive(type);
-            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            Object.Destroy(visual.GetComponent<Collider>());
             visual.GetComponent<Renderer>().material = material;
             visual.transform.SetParent(transform, false);
             visual.transform.localScale = Vector3.one * size;
