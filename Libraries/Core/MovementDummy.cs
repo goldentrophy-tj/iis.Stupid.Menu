@@ -95,7 +95,17 @@ namespace iiMenu.Libraries.Core
             Despawn();
 
             GTPlayer player = GTPlayer.Instance;
-            GameObject root = new GameObject("iiMovementDummy") { layer = References.PhysicsLayer };
+            int mask = player.locomotionEnabledLayers.value;
+            int layer = -1;
+            for (int pass = 0; pass < 2 && layer < 0; pass++)
+                for (int candidate = 31; candidate >= 0; candidate--)
+                    if ((mask & (1 << candidate)) == 0 && (pass == 1 || string.IsNullOrEmpty(LayerMask.LayerToName(candidate))))
+                    {
+                        layer = candidate;
+                        break;
+                    }
+
+            GameObject root = new GameObject("iiMovementDummy") { layer = layer };
             root.transform.SetPositionAndRotation(player.transform.position + player.headCollider.transform.right * 1.5f, player.transform.rotation);
             instance = root.AddComponent<MovementDummy>();
             instance.Setup(player);
@@ -129,7 +139,12 @@ namespace iiMenu.Libraries.Core
             torso.radius = player.bodyCollider.radius;
             torso.height = player.bodyCollider.height;
 
-            head.isTrigger = torso.isTrigger = true;
+            Collider[] mine = player.GetComponentsInChildren<Collider>(true);
+            Collider[] rigColliders = References.LocalRig != null ? References.LocalRig.GetComponentsInChildren<Collider>(true) : new Collider[0];
+            foreach (Collider own in new Collider[] { head, torso })
+                foreach (Collider other in mine.Concat(rigColliders))
+                    if (other != null)
+                        Physics.IgnoreCollision(own, other);
 
             material = new Material(GameObj.FindShader("GorillaTag/UberShader")) { color = References.LocalRig != null ? References.LocalRig.playerColor : Color.white };
             headVisual = Visual(PrimitiveType.Sphere, player.headCollider.radius * 2f);
