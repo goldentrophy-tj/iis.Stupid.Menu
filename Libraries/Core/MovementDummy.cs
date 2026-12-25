@@ -95,7 +95,11 @@ namespace iiMenu.Libraries.Core
             Despawn();
 
             GTPlayer player = GTPlayer.Instance;
-            GameObject root = new GameObject("iiMovementDummy") { layer = References.PhysicsLayer };
+            int layer = 31;
+            while (layer > 0 && ((player.locomotionEnabledLayers.value & (1 << layer)) != 0 || !string.IsNullOrEmpty(LayerMask.LayerToName(layer))))
+                layer--;
+
+            GameObject root = new GameObject("iiMovementDummy") { layer = layer };
             root.transform.SetPositionAndRotation(player.transform.position + player.headCollider.transform.right * 1.5f, player.transform.rotation);
             instance = root.AddComponent<MovementDummy>();
             instance.Setup(player);
@@ -129,7 +133,9 @@ namespace iiMenu.Libraries.Core
             torso.radius = player.bodyCollider.radius;
             torso.height = player.bodyCollider.height;
 
-            head.isTrigger = torso.isTrigger = true;
+            head.enabled = false;
+            for (int other = 0; other < 32; other++)
+                Physics.IgnoreLayerCollision(gameObject.layer, other, true);
 
             material = new Material(GameObj.FindShader("GorillaTag/UberShader")) { color = References.LocalRig != null ? References.LocalRig.playerColor : Color.white };
             headVisual = Visual(PrimitiveType.Sphere, player.headCollider.radius * 2f);
@@ -187,9 +193,13 @@ namespace iiMenu.Libraries.Core
             var surface = player.currentOverride;
             int material = player.currentMaterialIndex;
 
+            LayerMask locomotion = player.locomotionEnabledLayers;
+            player.locomotionEnabledLayers = locomotion.value | (1 << gameObject.layer);
+
             try { Step(player, source(), delta); }
             finally
             {
+                player.locomotionEnabledLayers = locomotion;
                 player.currentPlatform = platform;
                 player.currentOverride = surface;
                 player.currentMaterialIndex = material;
@@ -238,6 +248,7 @@ namespace iiMenu.Libraries.Core
             if (divisor != 0)
                 total /= divisor;
 
+            torso.enabled = false;
             float headRadius = head.radius * 0.9f * scale;
             if (!player.MaxSphereSizeForNoOverlap(headRadius, lastHead, true, out _) && !player.CrazyCheck2(headRadius * 0.75f, lastHead))
                 lastHead = lastOpenHead;
@@ -256,6 +267,7 @@ namespace iiMenu.Libraries.Core
             Vector3 headPosition = transform.position + transform.rotation * pose.headLocal;
             lastHead = headPosition;
 
+            torso.enabled = true;
             bool bothTouching = (!left.colliding && !left.wasColliding) || (!right.colliding && !right.wasColliding);
             Finalize(player, left, headPosition + pose.leftHand, handRadius, bothTouching);
             Finalize(player, right, headPosition + pose.rightHand, handRadius, bothTouching);
@@ -397,6 +409,7 @@ namespace iiMenu.Libraries.Core
             float scale = player.scale;
             Vector3 origin = head.transform.position + head.transform.rotation * player.bodyOffset * scale;
             float height = player.bodyInitialHeight;
+            torso.enabled = false;
 
             if (player.MaxSphereSizeForNoOverlap(player.bodyInitialRadius * scale, origin, false, out float radius))
             {
