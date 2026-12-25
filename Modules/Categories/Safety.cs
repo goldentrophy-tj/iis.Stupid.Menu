@@ -1723,6 +1723,22 @@ namespace iiMenu.Modules.Categories
             public static bool TagReachCheck;
             public static bool HandTeleportCheck;
 
+            public static bool Dedupe;
+            private static readonly Dictionary<string, float> lastNotified = new Dictionary<string, float>();
+
+            public static bool ShouldNotify(string userId)
+            {
+                if (!Dedupe)
+                    return true;
+
+                string key = userId ?? "";
+                if (lastNotified.TryGetValue(key, out float time) && Time.unscaledTime - time < 1f)
+                    return false;
+
+                lastNotified[key] = Time.unscaledTime;
+                return true;
+            }
+
             private static bool antiCheatEnabled;
 
             private abstract class AntiCheatCheck
@@ -1788,8 +1804,12 @@ namespace iiMenu.Modules.Categories
                     string flagTag = $"<color=grey>[</color><color=#{ColorToHex(flagColor)}>X</color><color=grey>]</color>";
                     string score = $"[{Math.Min(entry.Count, FailureCount)}{(entry.Count > FailureCount ? "+" : "")}/{FailureCount}]";
 
-                    if (!NotifyOnce || notifiedCheaters.Add(Name + ":" + userId + ":" + Math.Min(entry.Count, FailureCount)))
+                    string notifyKey = Name + ":" + userId + ":" + Math.Min(entry.Count, FailureCount);
+                    if ((!NotifyOnce || !notifiedCheaters.Contains(notifyKey)) && ShouldNotify(userId))
+                    {
+                        notifiedCheaters.Add(notifyKey);
                         Notifications.Send($"{flagTag} Player {playerName} failed check {Name} {score}");
+                    }
 
                     if (entry.Count == FailureCount)
                         Logs.Log($"[Anti Cheat] {playerName} ({userId}) failed check {Name} ({Label}) {score}.");

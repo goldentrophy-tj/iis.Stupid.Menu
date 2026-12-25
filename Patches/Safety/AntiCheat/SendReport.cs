@@ -48,7 +48,7 @@ namespace iiMenu.Patches.Safety.AntiCheat
             if (AntiReportQuit && susId == PhotonNetwork.LocalPlayer.UserId)
                 Application.Quit();
 
-            if (AntiCheatSelf || AntiCheatAll)
+            if ((AntiCheatSelf && susId == PhotonNetwork.LocalPlayer.UserId || AntiCheatAll) && Modules.Categories.Safety.AntiCheat.ShouldNotify(susId))
             {
                 if (susId == PhotonNetwork.LocalPlayer.UserId)
                     Notifications.SendFormat("green", "ANTI-CHEAT", $"You have been reported for {(AntiCheatReasonHide ? "hidden reason" : susReason)}.");
