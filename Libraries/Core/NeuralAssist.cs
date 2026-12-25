@@ -28,6 +28,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
 using static iiMenu.Libraries.Controls.Controllers;
 using Random = System.Random;
@@ -40,8 +41,8 @@ namespace iiMenu.Libraries.Core
     /// </summary>
     public static class NeuralAssist
     {
-        // goal height, velocity, hands, hand movement, walls, tagged
-        private const int Inputs = 1 + 3 + 6 + 6 + MovementRecorder.Rays + 1;
+        // goal height, velocity, hands, hand movement, surfaces, tagged
+        private const int Inputs = 1 + 3 + 6 + 6 + MovementRecorder.Probes * MovementRecorder.ProbeSize + 1;
         private const int Outputs = 6;
         private const int Horizon = 10;
         private static readonly int[] Layers = { Inputs, 128, 128, Outputs };
@@ -69,18 +70,43 @@ namespace iiMenu.Libraries.Core
             Add(left - lastLeft, 3f);
             Add(right - lastRight, 3f);
 
-            float turn = Mathf.Repeat(yaw, 360f) / 360f * MovementRecorder.Azimuths;
-            for (int ring = 0; ring < 3; ring++)
-                for (int i = 0; i < MovementRecorder.Azimuths; i++)
+            Vector3 Normal(int at) => new Vector3(rays[at + 1] - 128, rays[at + 2] - 128, rays[at + 3] - 128) / 127f;
+
+            void Probe(int first, int second, float blend)
+            {
+                int a = first * MovementRecorder.ProbeSize, b = second * MovementRecorder.ProbeSize;
+                input[index++] = Mathf.Lerp(rays[a], rays[b], blend) / 255f;
+                Add(Vector3.Lerp(Normal(a), Normal(b), blend), 1f);
+                input[index++] = Mathf.Lerp(rays[a + 4], rays[b + 4], blend) / 255f;
+            }
+
+            // Rings are turned to the heading by blending the two nearest directions
+            void Ring(int start, int count)
+            {
+                float turn = Mathf.Repeat(yaw, 360f) / 360f * count;
+                for (int i = 0; i < count; i++)
                 {
                     float at = turn + i;
                     int low = (int)at;
-                    int start = ring * MovementRecorder.Azimuths;
-                    input[index++] = Mathf.Lerp(rays[start + low % MovementRecorder.Azimuths], rays[start + (low + 1) % MovementRecorder.Azimuths], at - low) / 255f;
+                    Probe(start + low % count, start + (low + 1) % count, at - low);
                 }
+            }
 
-            input[index++] = rays[MovementRecorder.Rays - 2] / 255f;
-            input[index++] = rays[MovementRecorder.Rays - 1] / 255f;
+            int probe = 0;
+            void Around(int rings, int count)
+            {
+                for (int ring = 0; ring < rings; ring++, probe += count)
+                    Ring(probe, count);
+
+                Probe(probe, probe, 0f);
+                Probe(probe + 1, probe + 1, 0f);
+                probe += 2;
+            }
+
+            Around(3, MovementRecorder.Azimuths);
+            Around(1, MovementRecorder.HandAzimuths);
+            Around(1, MovementRecorder.HandAzimuths);
+
             input[index] = tagged ? 1f : 0f;
             return input;
         }
@@ -115,6 +141,30 @@ namespace iiMenu.Libraries.Core
                     for (int i = 0; i < count; i++)
                         weights[layer][i] = ((float)random.NextDouble() * 2f - 1f) * range;
                 }
+            }
+
+            // A worker reads the same weights and collects its own gradients, so a batch can be split across threads
+            public Network(Network shared)
+            {
+                weights = shared.weights;
+                for (int layer = 0; layer < Layers.Length; layer++)
+                {
+                    values[layer] = new float[Layers[layer]];
+                    errors[layer] = new float[Layers[layer]];
+                }
+
+                for (int layer = 0; layer < weights.Length; layer++)
+                    gradients[layer] = new float[weights[layer].Length];
+            }
+
+            public void Take(Network worker)
+            {
+                for (int layer = 0; layer < weights.Length; layer++)
+                    for (int i = 0; i < gradients[layer].Length; i++)
+                    {
+                        gradients[layer][i] += worker.gradients[layer][i];
+                        worker.gradients[layer][i] = 0f;
+                    }
             }
 
             public float[] Forward(float[] input)
@@ -237,6 +287,9 @@ namespace iiMenu.Libraries.Core
             public float weight;
         }
 
+        public static volatile int Threads = DefaultThreads;
+        public static int DefaultThreads => Math.Max(1, Environment.ProcessorCount / 4);
+
         private static Thread trainer;
         private static volatile bool training;
         private static volatile string status;
@@ -273,8 +326,12 @@ namespace iiMenu.Libraries.Core
             if (!Directory.Exists(folder))
                 return examples;
 
-            foreach (string path in Directory.GetFiles(folder, "*.mv"))
+            // shortcut: newest recordings only past 500k moments (about 750MB), stream from disk if more is ever needed
+            foreach (string path in Directory.GetFiles(folder, "*.mv2").OrderByDescending(path => path))
             {
+                if (examples.Count >= 500000)
+                    break;
+
                 try
                 {
                     using BinaryReader reader = new BinaryReader(File.OpenRead(path));
@@ -321,7 +378,7 @@ namespace iiMenu.Libraries.Core
                     continue;
 
                 Vector3 travel = goal.head - now.head;
-                if (travel.magnitude < 1f)
+                if (travel.magnitude < 1f && travel.y < 0.5f)
                     continue;
 
                 float yaw = new Vector2(travel.x, travel.z).magnitude > 0.5f ? Mathf.Atan2(travel.x, travel.z) * Mathf.Rad2Deg : now.yaw;
@@ -333,8 +390,8 @@ namespace iiMenu.Libraries.Core
                 {
                     input = Features(yaw, travel.normalized.y, (now.head - last.head) / (now.time - last.time), now.left, now.right, last.left, last.right, now.rays, now.tagged),
                     target = new[] { left.x, left.y, left.z, right.x, right.y, right.z },
-                    // Fast movement counts for more, so the model prefers it
-                    weight = Mathf.Clamp(speed * speed / 36f, 0.05f, 2f)
+                    // Fast movement counts for more, so the model prefers it. Climbing is slow, so it gets its own share.
+                    weight = Mathf.Clamp(speed * speed / 36f + Mathf.Max(0f, travel.y / ahead), 0.05f, 2f)
                 });
             }
         }
@@ -362,28 +419,48 @@ namespace iiMenu.Libraries.Core
                     saved = DateTime.UtcNow;
                 }
 
+                const int batch = 256;
+                List<Network> workers = new List<Network>();
+
                 for (int pass = 1; training; pass++)
                 {
                     double error = 0;
-                    for (int i = 0; i < examples.Count && training; i++)
+                    int done = 0;
+                    for (; done + batch <= examples.Count && training; done += batch)
                     {
-                        int pick = random.Next(i, examples.Count);
-                        (examples[i], examples[pick]) = (examples[pick], examples[i]);
-
-                        error += network.Backward(examples[i].input, examples[i].target, examples[i].weight);
-                        if (i % 64 == 63)
+                        for (int i = done; i < done + batch; i++)
                         {
-                            network.Apply(64);
-                            if ((DateTime.UtcNow - saved).TotalSeconds > 30)
-                                Keep();
+                            int pick = random.Next(i, examples.Count);
+                            (examples[i], examples[pick]) = (examples[pick], examples[i]);
                         }
+
+                        int threads = Threads, start = done;
+                        while (workers.Count < threads)
+                            workers.Add(new Network(network));
+
+                        double[] errors = new double[threads];
+                        Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, thread =>
+                        {
+                            for (int i = start + thread; i < start + batch; i += threads)
+                                errors[thread] += workers[thread].Backward(examples[i].input, examples[i].target, examples[i].weight);
+                        });
+
+                        for (int thread = 0; thread < threads; thread++)
+                        {
+                            network.Take(workers[thread]);
+                            error += errors[thread];
+                        }
+
+                        network.Apply(batch);
+                        if ((DateTime.UtcNow - saved).TotalSeconds > 30)
+                            Keep();
                     }
 
                     Keep();
                     if (!training)
                         break;
 
-                    status = $"Pass {pass} over {examples.Count} moments, hands off by {Math.Sqrt(error / examples.Count / 2) * 100:F1}cm.";
+                    status = $"Pass {pass} over {examples.Count} moments, hands off by {Math.Sqrt(error / done / 2) * 100:F1}cm.";
                 }
             }
             catch (Exception e) { status = $"Failed: {e.Message}"; }
@@ -424,7 +501,7 @@ namespace iiMenu.Libraries.Core
                     right = nextRight;
 
                     float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
-                    MovementRecorder.Sense(head, rays);
+                    MovementRecorder.Sense(head, head + left, head + right, rays);
                     float[] output = model.Forward(Features(yaw, look.normalized.y, (head - lastHead) / since, left, right, lastLeft, lastRight, rays, tagged));
 
                     Quaternion fromFrame = Quaternion.Euler(0f, yaw, 0f);

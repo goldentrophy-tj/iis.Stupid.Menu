@@ -38,14 +38,18 @@ namespace iiMenu.Libraries.Core
     /// Other players are sampled as their data arrives (about ten times a second), and you at the same rate.
     ///
     /// File: repeated chunks of (bool keep, int samples, samples). A sample is float time, byte flags (1 tagged),
-    /// Vector3 head, float yaw, Vector3 leftHand and rightHand relative to the head, then the wall distances.
+    /// Vector3 head, float yaw, Vector3 leftHand and rightHand relative to the head, then the surface probes.
     /// </summary>
     public static class MovementRecorder
     {
         public const float Interval = 0.1f;
         public const float RayLength = 10f;
         public const int Azimuths = 16;
-        public const int Rays = Azimuths * 3 + 2;
+        public const int HandAzimuths = 8;
+        public const float HandRayLength = 2f;
+        public const int ProbeSize = 5;
+        public const int Probes = Azimuths * 3 + 2 + (HandAzimuths + 2) * 2;
+        public const int Rays = Probes * ProbeSize;
         private const float ImpossibleSpeed = 20f;
 
         public static string Folder => $"{PluginInfo.BaseDirectory}/MovementData";
@@ -68,12 +72,14 @@ namespace iiMenu.Libraries.Core
         private static string room;
         private static float nextSample;
         private static float nextSave;
+        private static float nextReport;
+        private const int SampleBytes = 4 + 1 + 12 + 4 + 12 + 12 + Rays;
         private static bool recording;
 
         public static void Start()
         {
             Directory.CreateDirectory(Folder);
-            file = $"{Folder}/{DateTime.Now:yyyyMMdd-HHmmss}.mv";
+            file = $"{Folder}/{DateTime.Now:yyyyMMdd-HHmmss}.mv2";
             if (!recording)
             {
                 recording = true;
@@ -135,6 +141,12 @@ namespace iiMenu.Libraries.Core
                 Save(false);
             }
 
+            if (room != null && Time.time > nextReport)
+            {
+                nextReport = Time.time + 10f;
+                Notifications.SendLive("Recording", $"{"RECORDING".FormatTag("grey")} {Total()} of player data.");
+            }
+
             if (room == null || Time.time < nextSample)
                 return;
             nextSample = Mathf.Max(nextSample + Interval, Time.time);
@@ -193,27 +205,73 @@ namespace iiMenu.Libraries.Core
             Write(writer, right - head);
 
             byte[] rays = new byte[Rays];
-            Sense(head, rays);
+            Sense(head, left, right, rays);
             writer.Write(rays);
 
             track.samples++;
         }
 
-        // Distances to everything the hands can push off, in fixed world directions so they can be turned later
-        public static void Sense(Vector3 origin, byte[] rays)
+        // What the hands can push off, seen from the head and from each hand, in fixed world directions so they can be turned later.
+        // Each probe is a distance, the surface normal and how slippery it is.
+        public static void Sense(Vector3 head, Vector3 leftHand, Vector3 rightHand, byte[] rays)
         {
-            int mask = GTPlayer.Instance.locomotionEnabledLayers.value;
-
-            byte Cast(Vector3 direction) =>
-                (byte)(Physics.Raycast(origin, direction, out RaycastHit hit, RayLength, mask, QueryTriggerInteraction.Ignore) ? hit.distance / RayLength * 254f : 255f);
-
+            GTPlayer player = GTPlayer.Instance;
+            int mask = player.locomotionEnabledLayers.value;
             int index = 0;
+
+            void Cast(Vector3 origin, Vector3 direction, float length)
+            {
+                bool found = Physics.Raycast(origin, direction, out RaycastHit hit, length, mask, QueryTriggerInteraction.Ignore);
+                Vector3 normal = found ? hit.normal : Vector3.zero;
+
+                rays[index++] = (byte)(found ? hit.distance / length * 254f : 255f);
+                rays[index++] = (byte)(normal.x * 127f + 128f);
+                rays[index++] = (byte)(normal.y * 127f + 128f);
+                rays[index++] = (byte)(normal.z * 127f + 128f);
+                rays[index++] = found ? Slip(player, hit) : (byte)0;
+            }
+
             foreach (float pitch in new[] { 45f, 0f, -35f })
                 for (int i = 0; i < Azimuths; i++)
-                    rays[index++] = Cast(Quaternion.Euler(pitch, i * 360f / Azimuths, 0f) * Vector3.forward);
+                    Cast(head, Quaternion.Euler(pitch, i * 360f / Azimuths, 0f) * Vector3.forward, RayLength);
 
-            rays[index++] = Cast(Vector3.up);
-            rays[index] = Cast(Vector3.down);
+            Cast(head, Vector3.up, RayLength);
+            Cast(head, Vector3.down, RayLength);
+
+            foreach (Vector3 hand in new[] { leftHand, rightHand })
+            {
+                for (int i = 0; i < HandAzimuths; i++)
+                    Cast(hand, Quaternion.Euler(0f, i * 360f / HandAzimuths, 0f) * Vector3.forward, HandRayLength);
+
+                Cast(hand, Vector3.up, HandRayLength);
+                Cast(hand, Vector3.down, HandRayLength);
+            }
+        }
+
+        private static readonly Dictionary<(Collider, int), byte> slips = new Dictionary<(Collider, int), byte>();
+
+        private static byte Slip(GTPlayer player, RaycastHit hit)
+        {
+            (Collider, int) key = (hit.collider, hit.triangleIndex);
+            if (slips.TryGetValue(key, out byte slip))
+                return slip;
+
+            // The game's own lookup, which writes these and reads them back for the real player
+            var platform = player.currentPlatform;
+            var surface = player.currentOverride;
+            int material = player.currentMaterialIndex;
+            try { slip = (byte)(Mathf.Clamp01(player.GetSlidePercentage(hit)) * 255f); }
+            finally
+            {
+                player.currentPlatform = platform;
+                player.currentOverride = surface;
+                player.currentMaterialIndex = material;
+            }
+
+            if (!player.IsFrozen)
+                slips[key] = slip;
+
+            return slip;
         }
 
         private static void Write(BinaryWriter writer, Vector3 value)
@@ -221,6 +279,31 @@ namespace iiMenu.Libraries.Core
             writer.Write(value.x);
             writer.Write(value.y);
             writer.Write(value.z);
+        }
+
+        // Everything on disk plus what has not been saved yet, leaving out removed cheaters
+        private static string Total()
+        {
+            long samples = tracks.Values.Sum(track => (long)track.samples);
+            try
+            {
+                foreach (string path in Directory.GetFiles(Folder, "*.mv2"))
+                {
+                    using BinaryReader reader = new BinaryReader(File.OpenRead(path));
+                    while (reader.BaseStream.Position + 5 <= reader.BaseStream.Length)
+                    {
+                        bool keep = reader.ReadBoolean();
+                        int count = reader.ReadInt32();
+                        reader.BaseStream.Seek((long)count * SampleBytes, SeekOrigin.Current);
+                        if (keep)
+                            samples += count;
+                    }
+                }
+            }
+            catch (Exception e) { Logs.LogError($"Could not count movement data: {e.Message}"); }
+
+            int minutes = (int)(samples * Interval / 60f);
+            return minutes < 60 ? $"{minutes}m" : $"{minutes / 60}h {minutes % 60}m";
         }
 
         private static void Save() =>
@@ -234,7 +317,6 @@ namespace iiMenu.Libraries.Core
             try
             {
                 using BinaryWriter writer = new BinaryWriter(new FileStream(file, FileMode.Append));
-                int samples = 0;
                 foreach (KeyValuePair<string, Track> pair in tracks.Where(pair => pair.Value.samples > 0))
                 {
                     if (!written.TryGetValue(pair.Key, out var chunks))
@@ -244,15 +326,15 @@ namespace iiMenu.Libraries.Core
                     writer.Write(true);
                     writer.Write(pair.Value.samples);
                     writer.Write(pair.Value.data.ToArray());
-                    samples += pair.Value.samples;
                 }
 
-                if (announce)
-                    Notifications.SendFormat("green", "MOVEMENT", $"Saved {samples * Interval / 60f:F0} player minutes.");
             }
             catch (Exception e) { Logs.LogError($"Could not save movement data: {e.Message}"); }
 
             tracks.Clear();
+
+            if (announce)
+                Notifications.SendFormat("green", "MOVEMENT", $"Saved. {Total()} of player data in total.");
         }
     }
 }
