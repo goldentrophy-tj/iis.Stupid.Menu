@@ -46,6 +46,7 @@ using TMPro;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TextCore;
 using UnityEngine.UI;
 using UnityEngine.XR;
@@ -1519,8 +1520,139 @@ namespace iiMenu.Modules.Categories
         private static HarmonyLib.Harmony fpsBoostPatches;
         private static Action fpsBoostRestore;
         private static readonly Dictionary<string, GameObject> findCache = new Dictionary<string, GameObject>();
-        private static readonly Dictionary<(GameObject, Type), Component> componentCache = new Dictionary<(GameObject, Type), Component>();
         private static Action<Transform, Transform> setParent;
+
+        private static readonly List<Camera> boostCameras = new List<Camera>();
+        private static readonly List<ParticleSystem> boostParticles = new List<ParticleSystem>();
+        private static readonly List<Renderer> boostParticleRenderers = new List<Renderer>();
+        private static readonly Dictionary<Animator, AnimatorCullingMode> boostAnimators = new Dictionary<Animator, AnimatorCullingMode>();
+        private static readonly List<Renderer> boostCosmetics = new List<Renderer>();
+        private static readonly List<Renderer> boostRendererBuffer = new List<Renderer>();
+        private static float boostSceneSweep;
+        private static float boostCosmeticSweep;
+
+        public static void UpdateFPSBoost()
+        {
+            if (Time.unscaledTime > boostCosmeticSweep)
+            {
+                boostCosmeticSweep = Time.unscaledTime + 0.5f;
+                HideFarCosmetics();
+            }
+
+            if (Time.unscaledTime > boostSceneSweep)
+            {
+                boostSceneSweep = float.MaxValue;
+                SweepScene();
+            }
+        }
+
+        // The new zone's objects are still loading when the event fires
+        private static void OnBoostZoneChange(ZoneData[] zones) =>
+            boostSceneSweep = Time.unscaledTime + 3f;
+
+        private static void HideFarCosmetics()
+        {
+            ShowRenderers(boostCosmetics);
+
+            Vector3 head = GorillaTagger.Instance.headCollider.transform.position;
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                if (rig == null || rig.isLocal || !rig.initializedCosmetics || (rig.transform.position - head).sqrMagnitude < 15f * 15f)
+                    continue;
+
+                foreach (GameObject cosmetic in rig.cosmetics.Concat(rig.overrideCosmetics))
+                {
+                    if (cosmetic == null || !cosmetic.activeInHierarchy)
+                        continue;
+
+                    cosmetic.GetComponentsInChildren(true, boostRendererBuffer);
+                    foreach (Renderer renderer in boostRendererBuffer)
+                    {
+                        renderer.forceRenderingOff = true;
+                        boostCosmetics.Add(renderer);
+                    }
+                }
+            }
+        }
+
+        private static void ShowRenderers(List<Renderer> renderers)
+        {
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer != null)
+                    renderer.forceRenderingOff = false;
+            }
+
+            renderers.Clear();
+        }
+
+        private static void SweepScene()
+        {
+            // Root cameras are skipped so the menu's own preview and spectate cameras keep working
+            foreach (Camera camera in Camera.allCameras)
+            {
+                if (camera.targetTexture == null || camera.transform.parent == null)
+                    continue;
+
+                camera.enabled = false;
+                boostCameras.Add(camera);
+            }
+
+            foreach (ParticleSystem particles in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+            {
+                if (particles.isPlaying)
+                {
+                    particles.Pause(false);
+                    boostParticles.Add(particles);
+                }
+
+                if (particles.TryGetComponent(out ParticleSystemRenderer renderer) && !renderer.forceRenderingOff)
+                {
+                    renderer.forceRenderingOff = true;
+                    boostParticleRenderers.Add(renderer);
+                }
+            }
+
+            foreach (Animator animator in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None))
+            {
+                // Animators that move colliders are left alone, or doors and platforms would stop off screen
+                if (boostAnimators.ContainsKey(animator) || animator.cullingMode != AnimatorCullingMode.AlwaysAnimate || animator.GetComponentInChildren<Collider>(true) != null)
+                    continue;
+
+                boostAnimators[animator] = animator.cullingMode;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            }
+        }
+
+        private static void RestoreSweeps()
+        {
+            foreach (Camera camera in boostCameras)
+            {
+                if (camera != null)
+                    camera.enabled = true;
+            }
+
+            foreach (ParticleSystem particles in boostParticles)
+            {
+                if (particles != null && particles.isPaused)
+                    particles.Play(false);
+            }
+
+            foreach (var pair in boostAnimators)
+            {
+                if (pair.Key != null)
+                    pair.Key.cullingMode = pair.Value;
+            }
+
+            ShowRenderers(boostParticleRenderers);
+            ShowRenderers(boostCosmetics);
+
+            boostCameras.Clear();
+            boostParticles.Clear();
+            boostAnimators.Clear();
+            boostSceneSweep = 0f;
+            boostCosmeticSweep = 0f;
+        }
 
         public static void EnableFPSBoost()
         {
@@ -1535,11 +1667,11 @@ namespace iiMenu.Modules.Categories
                     Boost(method, nameof(SkipLog));
 
             Boost(AccessTools.Method(typeof(GameObject), "Find", new[] { typeof(string) }), nameof(FindPrefix), nameof(FindPostfix));
-            Boost(AccessTools.Method(typeof(GameObject), "GetComponent", new[] { typeof(Type) }), nameof(GetComponentPrefix), nameof(GetComponentPostfix));
             Boost(AccessTools.Method(typeof(TextGenerator), "ValidatedSettings"), nameof(ValidatedSettingsPrefix));
             Boost(AccessTools.PropertySetter(typeof(Transform), "parent"), nameof(ParentPrefix));
 
             ApplyFPSBoostSettings();
+            ZoneManagement.OnZoneChange += OnBoostZoneChange;
         }
 
         public static void DisableFPSBoost()
@@ -1547,7 +1679,8 @@ namespace iiMenu.Modules.Categories
             fpsBoostPatches?.UnpatchSelf();
             fpsBoostPatches = null;
             findCache.Clear();
-            componentCache.Clear();
+            ZoneManagement.OnZoneChange -= OnBoostZoneChange;
+            RestoreSweeps();
 
             fpsBoostRestore?.Invoke();
             fpsBoostRestore = null;
@@ -1588,7 +1721,7 @@ namespace iiMenu.Modules.Categories
                 QualitySettings.maximumLODLevel = maximumLod;
             };
 
-            Application.targetFrameRate = 144;
+            Application.targetFrameRate = -1;
             QualitySettings.SetQualityLevel(1);
             QualitySettings.antiAliasing = 0;
             QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
@@ -1604,6 +1737,8 @@ namespace iiMenu.Modules.Categories
             {
                 bool msaa = camera.allowMSAA, hdr = camera.allowHDR;
                 float farClip = camera.farClipPlane, focus = camera.focusDistance;
+                UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
+                bool postProcessing = data.renderPostProcessing;
                 fpsBoostRestore += () =>
                 {
                     if (camera == null)
@@ -1613,13 +1748,77 @@ namespace iiMenu.Modules.Categories
                     camera.allowHDR = hdr;
                     camera.farClipPlane = farClip;
                     camera.focusDistance = focus;
+                    data.renderPostProcessing = postProcessing;
                 };
 
                 camera.allowMSAA = false;
                 camera.allowHDR = false;
                 camera.farClipPlane = 50f;
                 camera.focusDistance = 1f;
+                data.renderPostProcessing = false;
             }
+
+            float eyeScale = UnityEngine.XR.XRSettings.eyeTextureResolutionScale;
+            fpsBoostRestore += () => UnityEngine.XR.XRSettings.eyeTextureResolutionScale = eyeScale;
+            UnityEngine.XR.XRSettings.eyeTextureResolutionScale = 0.8f;
+
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)
+            {
+                int samples = pipeline.msaaSampleCount;
+                bool pipelineHdr = pipeline.supportsHDR, depth = pipeline.supportsCameraDepthTexture, opaque = pipeline.supportsCameraOpaqueTexture;
+                float shadowDistance = pipeline.shadowDistance;
+                fpsBoostRestore += () =>
+                {
+                    pipeline.msaaSampleCount = samples;
+                    pipeline.supportsHDR = pipelineHdr;
+                    pipeline.supportsCameraDepthTexture = depth;
+                    pipeline.supportsCameraOpaqueTexture = opaque;
+                    pipeline.shadowDistance = shadowDistance;
+                };
+
+                pipeline.msaaSampleCount = 1;
+                pipeline.supportsHDR = false;
+                pipeline.supportsCameraDepthTexture = false;
+                pipeline.supportsCameraOpaqueTexture = false;
+                pipeline.shadowDistance = 0f;
+            }
+
+            Camera shoulder = GorillaTagger.Instance.thirdPersonCamera.GetComponentInChildren<Camera>(true);
+            if (shoulder == null || !shoulder.enabled)
+                return;
+
+            if (UnityEngine.XR.XRSettings.isDeviceActive)
+            {
+                shoulder.enabled = false;
+                fpsBoostRestore += () =>
+                {
+                    if (shoulder != null)
+                        shoulder.enabled = true;
+                };
+                return;
+            }
+
+            // The VR camera has to stay enabled or Camera.main goes null, so it draws nothing and draws first
+            Camera headset = GorillaTagger.Instance.mainCamera.GetComponent<Camera>();
+            if (headset == null || headset == shoulder)
+                return;
+
+            int mask = headset.cullingMask;
+            CameraClearFlags clearFlags = headset.clearFlags;
+            float order = headset.depth;
+            fpsBoostRestore += () =>
+            {
+                if (headset == null)
+                    return;
+
+                headset.cullingMask = mask;
+                headset.clearFlags = clearFlags;
+                headset.depth = order;
+            };
+
+            headset.cullingMask = 0;
+            headset.clearFlags = CameraClearFlags.SolidColor;
+            headset.depth = shoulder.depth - 1f;
         }
 
         private static bool SkipLog() => false;
@@ -1641,31 +1840,6 @@ namespace iiMenu.Modules.Categories
             if (findCache.Count >= 512)
                 findCache.Clear();
             findCache[name] = __result;
-        }
-
-        private static bool GetComponentPrefix(GameObject __instance, Type type, ref Component __result)
-        {
-            lock (componentCache)
-            {
-                if (!componentCache.TryGetValue((__instance, type), out Component cached) || cached == null)
-                    return true;
-
-                __result = cached;
-                return false;
-            }
-        }
-
-        private static void GetComponentPostfix(GameObject __instance, Type type, Component __result)
-        {
-            if (__result == null)
-                return;
-
-            lock (componentCache)
-            {
-                if (componentCache.Count >= 512)
-                    componentCache.Clear();
-                componentCache[(__instance, type)] = __result;
-            }
         }
 
         private static bool ValidatedSettingsPrefix(TextGenerationSettings settings, ref TextGenerationSettings __result)

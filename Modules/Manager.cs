@@ -1588,7 +1588,7 @@ namespace iiMenu.Modules
                 new Module { name = "Leaderboard Info", enableMethod =() => ScoreboardLines.enabled = true, method = Visual.LeaderboardInfo, disableMethod =() => ScoreboardLines.enabled = false, toolTip = "Shows info next to players' names on the leaderboard."},
 
                 new Module { name = "Low Quality", enableMethod =() => QualitySettings.globalTextureMipmapLimit = int.MaxValue, disableMethod =() => QualitySettings.globalTextureMipmapLimit = 1, toolTip = "Makes everything low quality in an attempt to boost your FPS.", },
-                new Module { name = "FPS Boost", enableMethod = Visual.EnableFPSBoost, disableMethod = Visual.DisableFPSBoost, toolTip = "Stops Unity logging, caches lookups and turns graphics settings down for more FPS. Cuts the view distance to 50 meters."},
+                new Module { name = "FPS Boost", enableMethod = Visual.EnableFPSBoost, method = Visual.UpdateFPSBoost, disableMethod = Visual.DisableFPSBoost, toolTip = "Stops Unity logging and turns graphics down for more FPS. Blurs the headset slightly, cuts the view distance to 50 meters and turns off the desktop camera (the VR camera without a headset), mirrors, particles and far players' cosmetics."},
                 new Module { name = "Freeze In Background", enableMethod =() => Application.runInBackground = false, disableMethod =() => Application.runInBackground = true, toolTip = "Freezes the game when the application is not focused.", legal = true},
 
                 new Module { name = "Fake Unban Self", method = Visual.FakeUnbanSelf, isTogglable = false, toolTip = "Makes it appear as if you're not banned." },
