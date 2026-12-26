@@ -88,7 +88,6 @@ namespace iiMenu.Modules.Categories.Gamemode
             });
         }
 
-        private static readonly Dictionary<VRRig, GameObject> huntTags = new Dictionary<VRRig, GameObject>();
         public static void HuntTargetNameTags()
         {
             if (!InHunt())
@@ -97,50 +96,23 @@ namespace iiMenu.Modules.Categories.Gamemode
                 return;
             }
 
-            Visual.PruneRigObjects(huntTags);
-
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer myTarget = hunt.GetTargetOf(Networking.LocalPlayer);
 
-            var relevant = new Dictionary<VRRig, string>();
-            foreach (VRRig vrrig in Players.ActiveRigs)
+            Visual.RigTags("HuntTag", rig =>
             {
-                if (!(!vrrig.isLocal))
-                    continue;
+                if (rig.isLocal)
+                    return null;
 
-                NetPlayer owner = GetPlayerFromVRRig(vrrig);
-
+                NetPlayer owner = GetPlayerFromVRRig(rig);
                 if (owner == myTarget)
-                    relevant[vrrig] = "TARGET";
-                else if (hunt.GetTargetOf(owner) == Networking.LocalPlayer)
-                    relevant[vrrig] = "HUNTING YOU";
-            }
+                    return "TARGET";
 
-            foreach (VRRig stale in huntTags.Keys.Where(rig => !relevant.ContainsKey(rig)).ToList())
-            {
-                Object.Destroy(huntTags[stale]);
-                huntTags.Remove(stale);
-            }
-
-            foreach (var pair in relevant)
-            {
-                if (!huntTags.TryGetValue(pair.Key, out GameObject nameTag))
-                    huntTags.Add(pair.Key, nameTag = Visual.CreateNameTag("iiMenu_HuntTag"));
-
-                TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                tmp.SafeSetText(pair.Value);
-                tmp.color = pair.Value == "TARGET" ? Color.green : Color.red;
-
-                Visual.PlaceNameTag(nameTag, tmp, pair.Key);
-            }
+                return hunt.GetTargetOf(owner) == Networking.LocalPlayer ? "HUNTING YOU" : null;
+            }, rig => GetPlayerFromVRRig(rig) == myTarget ? Color.green : Color.red);
         }
 
-        public static void DisableHuntTargetNameTags()
-        {
-            foreach (GameObject tag in huntTags.Values)
-                Object.Destroy(tag);
-
-            huntTags.Clear();
-        }
+        public static void DisableHuntTargetNameTags() =>
+            Visual.DisableRigTags("HuntTag");
     }
 }

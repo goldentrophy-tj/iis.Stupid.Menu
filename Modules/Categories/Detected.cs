@@ -967,7 +967,7 @@ namespace iiMenu.Modules.Categories
                 customPropertyDelay = Time.time + 0.25f;
 
                 Hashtable props = new Hashtable();
-                foreach (string mod in Visual.modDictionary.Keys)
+                foreach (string mod in Visual.ModDictionary.Keys)
                     props[mod] = true;
 
                 gunTarget.GetPhotonPlayer().SetCustomProperties(props);
@@ -977,7 +977,7 @@ namespace iiMenu.Modules.Categories
         public static void BreakModCheckersAll()
         {
             Hashtable props = new Hashtable();
-            foreach (string mod in Visual.modDictionary.Keys)
+            foreach (string mod in Visual.ModDictionary.Keys)
                 props[mod] = true;
 
             foreach (Player player in PhotonNetwork.PlayerList)
@@ -1002,7 +1002,7 @@ namespace iiMenu.Modules.Categories
                 foreach (VRRig nearbyPlayer in nearbyPlayers)
                 {
                     Hashtable props = new Hashtable();
-                    foreach (string mod in Visual.modDictionary.Keys)
+                    foreach (string mod in Visual.ModDictionary.Keys)
                         props[mod] = true;
 
                     nearbyPlayer.GetPhotonPlayer().SetCustomProperties(props);
@@ -1019,7 +1019,7 @@ namespace iiMenu.Modules.Categories
                 if (!rig.IsLocal() && rig.IsBeingTouched())
                 {
                     Hashtable props = new Hashtable();
-                    foreach (string mod in Visual.modDictionary.Keys)
+                    foreach (string mod in Visual.ModDictionary.Keys)
                         props[mod] = true;
 
                     rig.GetPhotonPlayer().SetCustomProperties(props);

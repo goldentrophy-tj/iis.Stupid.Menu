@@ -83,7 +83,6 @@ namespace iiMenu.Modules.Categories
         private const float antiReportLeaveWindow = 0.2f;
         private static readonly Dictionary<string, float> antiReportLastNear = new Dictionary<string, float>();
         private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
-        private static readonly Dictionary<VRRig, GameObject> antiReportTags = new Dictionary<VRRig, GameObject>();
 
         public static bool antiMute;
 
@@ -528,43 +527,16 @@ namespace iiMenu.Modules.Categories
                 }
             }
 
-            Visual.PruneRigObjects(antiReportTags);
-            foreach (VRRig rig in Players.ActiveRigs)
+            Visual.RigTags("AntiReportTag", rig =>
             {
-                if (rig == null)
-                    continue;
-
-                var player = GetPlayerFromVRRig(rig);
-                bool flagged = player?.UserId != null && antiReportFlagged.Contains(player.UserId);
-
-                if (!flagged)
-                {
-                    if (antiReportTags.TryGetValue(rig, out GameObject old))
-                    {
-                        UnityEngine.Object.Destroy(old);
-                        antiReportTags.Remove(rig);
-                    }
-                    continue;
-                }
-
-                if (!antiReportTags.ContainsKey(rig))
-                    antiReportTags.Add(rig, Visual.CreateNameTag("iiMenu_AntiReportTag"));
-
-                GameObject tag = antiReportTags[rig];
-                TMPro.TextMeshPro tmp = tag.GetOrAddComponent<TMPro.TextMeshPro>();
-                tmp.SafeSetText("Anti Report");
-                tmp.color = new Color(0.65f, 0.3f, 1f);
-                tmp.SafeSetFontStyle(Frontend.Resources.Fonts.activeFontStyle);
-                tmp.SafeSetFont(Frontend.Resources.Fonts.activeFont);
-                Visual.PlaceNameTag(tag, tmp, rig);
-            }
+                string userId = GetPlayerFromVRRig(rig)?.UserId;
+                return userId != null && antiReportFlagged.Contains(userId) ? "Anti Report" : null;
+            }, _ => new Color(0.65f, 0.3f, 1f));
         }
 
         public static void DisableAntiReportNametags()
         {
-            foreach (GameObject tag in antiReportTags.Values)
-                UnityEngine.Object.Destroy(tag);
-            antiReportTags.Clear();
+            Visual.DisableRigTags("AntiReportTag");
             antiReportLastNear.Clear();
         }
 
@@ -1138,7 +1110,7 @@ namespace iiMenu.Modules.Categories
         {
             foreach (var vrrig in Players.ActiveRigs)
             {
-                if (!(!vrrig.isOfflineVRRig && Visual.specialCosmetics.Keys.Any(x => vrrig.Cosmetics().Contains(x))))
+                if (!(!vrrig.isOfflineVRRig && Visual.SpecialCosmetics.Keys.Any(x => vrrig.Cosmetics().Contains(x))))
                     continue;
 
                 try
@@ -1188,7 +1160,7 @@ namespace iiMenu.Modules.Categories
                 if (!(!rig.IsLocal()))
                     continue;
 
-                foreach (var cosmetic in Visual.specialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
+                foreach (var cosmetic in Visual.SpecialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
                 {
                     specialRig = rig;
                     specialCosmetic = cosmetic.Value;
@@ -1218,7 +1190,7 @@ namespace iiMenu.Modules.Categories
             foreach (VRRig rig in Players.ActiveRigs)
             {
                 string userId = rig.IsLocal() ? null : rig.Creator?.UserId;
-                if (userId != null && Visual.verifiedDictionary.TryGetValue(userId, out string name) && announcedPeople.Add(userId))
+                if (userId != null && Visual.VerifiedDictionary.TryGetValue(userId, out string name) && announcedPeople.Add(userId))
                     Notifications.SendFormat($"#{rig.GetColor().ToHex()}", "KNOWN", $"{name} is in your room as {rig.GetName().ClearTags()}.", 10000);
             }
         }

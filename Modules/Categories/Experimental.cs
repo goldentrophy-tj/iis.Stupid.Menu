@@ -67,8 +67,6 @@ namespace iiMenu.Modules.Categories
 
         public static bool userTagHooked;
 
-        public static readonly Dictionary<VRRig, GameObject> nametags = new Dictionary<VRRig, GameObject>();
-
         public static bool tracerTagHooked;
 
 

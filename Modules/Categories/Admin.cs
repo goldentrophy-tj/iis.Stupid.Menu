@@ -100,7 +100,6 @@ namespace iiMenu.Modules.Categories
                 Console.ExecuteCommand("kickall", others);
         }
 
-        private static readonly Dictionary<VRRig, GameObject> menuUserTags = new Dictionary<VRRig, GameObject>();
         private static float nextUserRequest;
         private static int lastUserPlayerCount = -1;
 
@@ -369,55 +368,25 @@ namespace iiMenu.Modules.Categories
             Dictionary<string, string> users = RefreshMenuUsers();
             Dictionary<string, string> userMods = ConsoleU.Loader.GetUserMods();
 
-            foreach (KeyValuePair<VRRig, GameObject> tag in menuUserTags.ToList())
+            Visual.RigTags("MenuUserTag", rig =>
             {
-                if (tag.Key == null || !Players.ActiveRigs.Contains(tag.Key) || tag.Key.Creator == null || !users.ContainsKey(tag.Key.Creator.UserId ?? ""))
-                {
-                    Object.Destroy(tag.Value);
-                    menuUserTags.Remove(tag.Key);
-                }
-            }
+                string userId = rig.isLocal ? null : rig.Creator?.UserId;
+                if (userId == null || !users.TryGetValue(userId, out string role))
+                    return null;
 
-            foreach (VRRig rig in Players.ActiveRigs)
-            {
-                if (rig == null || rig.isLocal || rig.Creator == null || rig.Creator.UserId == null || !users.TryGetValue(rig.Creator.UserId, out string role))
-                    continue;
-
-                if (!menuUserTags.TryGetValue(rig, out GameObject tag))
-                {
-                    tag = new GameObject("iiMenu_MenuUserTag");
-                    TextMeshPro text = tag.AddComponent<TextMeshPro>();
-                    text.alignment = TMPro.TextAlignmentOptions.Center;
-                    text.fontSize = 4.8f;
-                    menuUserTags[rig] = tag;
-                }
-
-                TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
-                tmp.text = userMods != null && userMods.TryGetValue(rig.Creator.UserId, out string theirMod) && !string.IsNullOrEmpty(theirMod) ? theirMod : "Menu User";
+                string text = userMods != null && userMods.TryGetValue(userId, out string theirMod) && !string.IsNullOrEmpty(theirMod) ? theirMod : "Menu User";
                 if (role == "staff" || role == "admin")
-                    tmp.text += "\n<size=60%>" + (role == "staff" ? "Console Staff" : "Console Admin") + "</size>";
-                tmp.color = rig.playerColor;
-                tmp.fontStyle = activeFontStyle;
-                tmp.font = activeFont;
+                    text += "\n<size=60%>" + (role == "staff" ? "Console Staff" : "Console Admin") + "</size>";
 
-                if (Visual.nameTagChams)
-                    tmp.Chams();
-
-                tag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * rig.scaleFactor;
-                tag.transform.position = Visual.GetNameTagPosition(rig);
-                tag.transform.LookAt(References.MainCamera.transform.position);
-                tag.transform.Rotate(0f, 180f, 0f);
-            }
+                return text;
+            }, rig => rig.playerColor);
         }
 
         //credits @.kingofcode1 (1519954787775549480)
 
         public static void DisableMenuUserNameTags()
         {
-            foreach (GameObject tag in menuUserTags.Values)
-                Object.Destroy(tag);
-
-            menuUserTags.Clear();
+            Visual.DisableRigTags("MenuUserTag");
             lastUserPlayerCount = -1;
         }
 

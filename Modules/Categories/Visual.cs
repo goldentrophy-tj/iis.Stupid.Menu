@@ -45,6 +45,8 @@ using System.Text;
 using TMPro;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Networking;
+using Valve.Newtonsoft.Json;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TextCore;
@@ -319,6 +321,65 @@ namespace iiMenu.Modules.Categories
         }
 
         private static readonly List<VRRig> staleRigBuffer = new List<VRRig>();
+        private static readonly Dictionary<string, Dictionary<VRRig, GameObject>> rigTags = new Dictionary<string, Dictionary<VRRig, GameObject>>();
+
+        // A null text removes the rig's tag, an empty one keeps it but takes no space above the head
+        public static void RigTags(string key, Func<VRRig, string> text, Func<VRRig, Color> color = null)
+        {
+            if (!rigTags.TryGetValue(key, out Dictionary<VRRig, GameObject> tags))
+                rigTags[key] = tags = new Dictionary<VRRig, GameObject>();
+
+            PruneRigObjects(tags);
+            bool refresh = NameTagOptimize();
+
+            foreach (VRRig rig in Players.ActiveRigs)
+            {
+                try
+                {
+                    bool exists = tags.TryGetValue(rig, out GameObject tag);
+                    if (!exists || refresh)
+                    {
+                        string value = rig.isLocal && !selfNameTag ? null : text(rig);
+                        if (value == null)
+                        {
+                            if (exists)
+                            {
+                                Object.Destroy(tag);
+                                tags.Remove(rig);
+                            }
+
+                            continue;
+                        }
+
+                        if (!exists)
+                            tags[rig] = tag = CreateNameTag("iiMenu_" + key);
+
+                        TextMeshPro label = tag.GetComponent<TextMeshPro>();
+                        label.SafeSetText(value);
+                        StyleNameTag(label, rig);
+                    }
+
+                    TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
+                    if (color != null)
+                        tmp.color = color(rig);
+
+                    if (!string.IsNullOrEmpty(tmp.text))
+                        PlaceNameTag(tag, tmp, rig);
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        public static void DisableRigTags(string key)
+        {
+            if (!rigTags.TryGetValue(key, out Dictionary<VRRig, GameObject> tags))
+                return;
+
+            foreach (GameObject tag in tags.Values)
+                Object.Destroy(tag);
+
+            rigTags.Remove(key);
+        }
 
         public static void PruneRigObjects(Dictionary<VRRig, GameObject> pool)
         {
@@ -707,37 +768,43 @@ namespace iiMenu.Modules.Categories
         private static int optimizeChangeStep;
         private static float optimizeDelay;
 
-        private static readonly Dictionary<VRRig, GameObject> nametags = new Dictionary<VRRig, GameObject>();
         public static bool nameTagChams;
         public static bool anchorNameTag;
         public static bool selfNameTag;
 
-        private static readonly Dictionary<VRRig, GameObject> velnametags = new Dictionary<VRRig, GameObject>();
 
-        private static readonly Dictionary<VRRig, GameObject> fpsNametags = new Dictionary<VRRig, GameObject>();
+        private static readonly HashSet<string> requestedLists = new HashSet<string>();
 
-        private static readonly Dictionary<VRRig, GameObject> targetFPSNameTags = new Dictionary<VRRig, GameObject>();
+        // The built-in entries stand until the server answers, and stay if it never does
+        private static Dictionary<string, string> ServerList(string path, Dictionary<string, string> current, Action<Dictionary<string, string>> apply)
+        {
+            if (requestedLists.Add(path))
+                Coroutines.instance.StartCoroutine(LoadServerList(path, apply));
 
-        private static readonly Dictionary<VRRig, GameObject> questScoreNametags = new Dictionary<VRRig, GameObject>();
+            return current;
+        }
 
-        private static readonly Dictionary<VRRig, GameObject> idNameTags = new Dictionary<VRRig, GameObject>();
+        private static IEnumerator LoadServerList(string path, Action<Dictionary<string, string>> apply)
+        {
+            using UnityWebRequest request = UnityWebRequest.Get(PluginInfo.ServerAPI + path);
+            yield return request.SendWebRequest();
 
-        private static readonly Dictionary<VRRig, GameObject> platformTags = new Dictionary<VRRig, GameObject>();
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Logs.LogError($"Could not load {path}: {request.error}");
+                yield break;
+            }
 
-        private static readonly Dictionary<VRRig, GameObject> kidNameTags = new Dictionary<VRRig, GameObject>();
+            try
+            {
+                Dictionary<string, string> list = JsonConvert.DeserializeObject<Dictionary<string, string>>(request.downloadHandler.text);
+                if (list != null && list.Count > 0)
+                    apply(list);
+            }
+            catch (JsonException e) { Logs.LogError($"Could not read {path}: {e.Message}"); }
+        }
 
-        private static readonly Dictionary<VRRig, GameObject> subNameTags = new Dictionary<VRRig, GameObject>();
-
-        private static readonly Dictionary<VRRig, GameObject> creationDateTags = new Dictionary<VRRig, GameObject>();
-        private static readonly Dictionary<VRRig, GameObject> cosmeticCreationDateTags = new Dictionary<VRRig, GameObject>();
-
-        private static readonly Dictionary<VRRig, GameObject> pingNameTags = new Dictionary<VRRig, GameObject>();
-
-        private static readonly Dictionary<VRRig, GameObject> turnNameTags = new Dictionary<VRRig, GameObject>();
-
-        private static readonly Dictionary<VRRig, GameObject> taggedNameTags = new Dictionary<VRRig, GameObject>();
-
-        public static readonly Dictionary<string, string> modDictionary = new Dictionary<string, string> {
+        private static Dictionary<string, string> builtInMods = new Dictionary<string, string> {
             { "genesis", "Genesis" },
             { "HP_Left", "Holdable Pad" },
             { "GrateVersion", "Grate" },
@@ -876,9 +943,11 @@ namespace iiMenu.Modules.Categories
             { "67ur actually so weird for making a mod checker LMAO get a life kid9.1.5", "Malachi Menu" }
         };
 
-        private static readonly Dictionary<VRRig, GameObject> modNameTags = new Dictionary<VRRig, GameObject>();
+        public static Dictionary<string, string> ModDictionary =>
+            ServerList("/modprops", builtInMods, list => builtInMods = list);
 
-        public static readonly Dictionary<string, string> specialCosmetics = new Dictionary<string, string>
+
+        private static Dictionary<string, string> cosmeticTitles = new Dictionary<string, string>
         {
             { "LBAAD.", "Administrator" },
             { "LBAAK.", "Forest Guide" },
@@ -890,9 +959,11 @@ namespace iiMenu.Modules.Categories
             { "LMAWP.", "Gold Lemming" }
         };
 
-        private static readonly Dictionary<VRRig, GameObject> cosmeticNameTags = new Dictionary<VRRig, GameObject>();
+        public static Dictionary<string, string> SpecialCosmetics =>
+            ServerList("/specialcosmetics", cosmeticTitles, list => cosmeticTitles = list);
 
-        public static readonly Dictionary<string, string> verifiedDictionary = new Dictionary<string, string>
+
+        private static Dictionary<string, string> verifiedPeople = new Dictionary<string, string>
         {
             { "9DBC90CF7449EF64", "StyledSnail" },
             { "33FFCE29A8DB5BB", "Jmancurly?" },
@@ -1025,9 +1096,8 @@ namespace iiMenu.Modules.Categories
             { "213A9CA002C907D6", "ElectronicWall 3" }
         };
 
-        private static readonly Dictionary<VRRig, GameObject> verifiedNameTags = new Dictionary<VRRig, GameObject>();
-
-        private static readonly Dictionary<VRRig, GameObject> crashedNameTags = new Dictionary<VRRig, GameObject>();
+        public static Dictionary<string, string> VerifiedDictionary =>
+            ServerList("/specialusers", verifiedPeople, list => verifiedPeople = list);
 
         private static readonly Dictionary<VRRig, GameObject> compactNameTags = new Dictionary<VRRig, GameObject>();
         private static readonly Dictionary<VRRig, GameObject> compactTagBackgrounds = new Dictionary<VRRig, GameObject>();
@@ -3410,425 +3480,66 @@ namespace iiMenu.Modules.Categories
             fortniteNameTagMaterial = null;
         }
 
-        public static void NameTags()
-        {
-            PruneRigObjects(nametags);
+        public static void NameTags() =>
+            RigTags("Nametag", rig => CleanPlayerName(GetPlayerFromVRRig(rig).NickName));
 
-            foreach (var vrrig in Players.ActiveRigs)
-            {
-                if (!(!vrrig.isLocal || selfNameTag))
-                    continue;
+        public static void DisableNameTags() =>
+            DisableRigTags("Nametag");
 
-                if (!nametags.ContainsKey(vrrig))
-                {
-                    nametags.Add(vrrig, CreateNameTag("iiMenu_Nametag"));
-                }
+        public static void VelocityTags() =>
+            RigTags("Veltag", rig => $"{rig.LatestVelocity().magnitude:F1}m/s");
 
-                GameObject nameTag = nametags[vrrig];
-                TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+        public static void DisableVelocityTags() =>
+            DisableRigTags("Veltag");
 
-                if (NameTagOptimize())
-                {
-                    tmp.SafeSetText(CleanPlayerName(GetPlayerFromVRRig(vrrig).NickName));
-                    StyleNameTag(tmp, vrrig);
-                }
+        public static void FPSTags() =>
+            RigTags("FPStag", rig => $"{rig.GetFPS()} FPS");
 
-                PlaceNameTag(nameTag, tmp, vrrig);
-            }
-        }
+        public static void DisableFPSTags() =>
+            DisableRigTags("FPStag");
 
-        public static void DisableNameTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in nametags)
-                Object.Destroy(nametag.Value);
+        public static void QuestScoreTags() =>
+            RigTags("QuestScoretag", rig => $"Quest Score: {rig.currentQuestScore}");
 
-            nametags.Clear();
-        }
-        public static void VelocityTags()
-        {
-            PruneRigObjects(velnametags);
+        public static void DisableQuestScoreTags() =>
+            DisableRigTags("QuestScoretag");
 
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!velnametags.ContainsKey(vrrig))
-                        {
-                            velnametags.Add(vrrig, CreateNameTag("iiMenu_Veltag"));
-                        }
+        public static void TargetFPSTags() =>
+            RigTags("TargetFPStag", rig => $"Target FPS: {rig.GetTargetFPS()}");
 
-                        GameObject nameTag = velnametags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+        public static void DisableTargetFPSTags() =>
+            DisableRigTags("TargetFPStag");
 
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"{vrrig.LatestVelocity().magnitude:F1}m/s");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
+        public static void IDTags() =>
+            RigTags("IDtag", rig => GetPlayerFromVRRig(rig).UserId);
 
-        public static void DisableVelocityTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in velnametags)
-                Object.Destroy(nametag.Value);
+        public static void DisableIDTags() =>
+            DisableRigTags("IDtag");
 
-            velnametags.Clear();
-        }
-        public static void FPSTags()
-        {
-            PruneRigObjects(fpsNametags);
+        public static void ShinyRockTags() =>
+            RigTags("ShinyRockTag", rig => $"{rig.GetShinyRocks()}SR");
 
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!fpsNametags.ContainsKey(vrrig))
-                        {
-                            fpsNametags.Add(vrrig, CreateNameTag("iiMenu_FPStag"));
-                        }
+        public static void DisableShinyRockTags() =>
+            DisableRigTags("ShinyRockTag");
 
-                        GameObject nameTag = fpsNametags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+        public static void PlatformTags() =>
+            RigTags("PlatformTag", rig => $"{rig.GetPlatform()}");
 
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"{vrrig.GetFPS()} FPS");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-        public static void DisableFPSTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in fpsNametags)
-                Object.Destroy(nametag.Value);
+        public static void DisablePlatformTags() =>
+            DisableRigTags("PlatformTag");
 
-            fpsNametags.Clear();
-        }
-        public static void QuestScoreTags()
-        {
-            PruneRigObjects(questScoreNametags);
+        public static void KIDNameTags() =>
+            RigTags("Kidtag", rig => rig.IsKIDRestricted() ? "k-ID Restricted" : null, _ => new Color32(56, 126, 138, 255));
 
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!questScoreNametags.ContainsKey(vrrig))
-                        {
-                            questScoreNametags.Add(vrrig, CreateNameTag("iiMenu_QuestScoretag"));
-                        }
+        public static void DisableKIDNameTags() =>
+            DisableRigTags("Kidtag");
 
-                        GameObject nameTag = questScoreNametags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+        public static void SubscriberNameTags() =>
+            RigTags("SubscriberTag", rig => SubscriptionManager.GetSubscriptionDetails(rig).tier > 0 ? "VIM Subscriber" : null, _ => SubscriptionManager.SUBSCRIBER_NAME_COLOR);
 
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"Quest Score: {vrrig.currentQuestScore}");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-        public static void DisableQuestScoreTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in questScoreNametags)
-                Object.Destroy(nametag.Value);
+        public static void DisableSubscriberNameTags() =>
+            DisableRigTags("SubscriberTag");
 
-            questScoreNametags.Clear();
-        }
-        public static void TargetFPSTags()
-        {
-            PruneRigObjects(targetFPSNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!targetFPSNameTags.ContainsKey(vrrig))
-                        {
-                            targetFPSNameTags.Add(vrrig, CreateNameTag("iiMenu_FPStag"));
-                        }
-
-                        GameObject nameTag = targetFPSNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"Target FPS: {vrrig.GetTargetFPS()}");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableTargetFPSTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in targetFPSNameTags)
-                Object.Destroy(nametag.Value);
-
-            targetFPSNameTags.Clear();
-        }
-        public static void IDTags()
-        {
-            PruneRigObjects(idNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!idNameTags.ContainsKey(vrrig))
-                        {
-                            idNameTags.Add(vrrig, CreateNameTag("iiMenu_IDtag"));
-                        }
-
-                        GameObject nameTag = idNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText(GetPlayerFromVRRig(vrrig).UserId);
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableIDTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in idNameTags)
-                Object.Destroy(nametag.Value);
-
-            idNameTags.Clear();
-        }
-        private static readonly Dictionary<VRRig, GameObject> shinyRockTags = new Dictionary<VRRig, GameObject>();
-
-        public static void ShinyRockTags()
-        {
-            PruneRigObjects(shinyRockTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!shinyRockTags.ContainsKey(vrrig))
-                            shinyRockTags.Add(vrrig, CreateNameTag("iiMenu_ShinyRockTag"));
-
-                        GameObject nameTag = shinyRockTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"{vrrig.GetShinyRocks()}SR");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableShinyRockTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in shinyRockTags)
-                Object.Destroy(nametag.Value);
-
-            shinyRockTags.Clear();
-        }
-
-        public static void PlatformTags()
-        {
-            PruneRigObjects(platformTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!platformTags.ContainsKey(vrrig))
-                        {
-                            platformTags.Add(vrrig, CreateNameTag("iiMenu_PlatformTag"));
-                        }
-
-                        GameObject nameTag = platformTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"{vrrig.GetPlatform()}");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisablePlatformTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in platformTags)
-                Object.Destroy(nametag.Value);
-
-            platformTags.Clear();
-        }
-        public static void KIDNameTags()
-        {
-            List<KeyValuePair<VRRig, GameObject>> kidNameTagsCopy = kidNameTags.ToList();
-            foreach (KeyValuePair<VRRig, GameObject> nametag in kidNameTagsCopy)
-            {
-                if (!Players.ActiveRigs.Contains(nametag.Key))
-                {
-                    Object.Destroy(nametag.Value);
-                    kidNameTags.Remove(nametag.Key);
-                }
-                else
-                {
-                    if (!nametag.Key.IsKIDRestricted())
-                    {
-                        Object.Destroy(nametag.Value);
-                        kidNameTags.Remove(nametag.Key);
-                    }
-                }
-            }
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!kidNameTags.ContainsKey(vrrig))
-                        {
-                            if (vrrig.IsKIDRestricted())
-                            {
-                                GameObject go = RegisterVisual(new GameObject("iiMenu_Kidtag"));
-                                go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
-                                TextMeshPro.fontSize = 4.8f;
-                                TextMeshPro.alignment = TextAlignmentOptions.Center;
-                                TextMeshPro.color = new Color32(56, 126, 138, 255);
-                                TextMeshPro.SafeSetText("k-ID Restricted");
-
-                                TextMeshPro.SafeSetFontStyle(activeFontStyle);
-                                TextMeshPro.SafeSetFont(activeFont);
-
-                                kidNameTags.Add(vrrig, go);
-                            }
-                        }
-
-                        if (kidNameTags.TryGetValue(vrrig, out GameObject nameTag))
-                        {
-                            TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                            PlaceNameTag(nameTag, tmp, vrrig);
-                        }
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableKIDNameTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in kidNameTags)
-                Object.Destroy(nametag.Value);
-
-            kidNameTags.Clear();
-        }
-        public static void SubscriberNameTags()
-        {
-            List<KeyValuePair<VRRig, GameObject>> subNameTagsCopy = subNameTags.ToList();
-            foreach (KeyValuePair<VRRig, GameObject> nametag in subNameTagsCopy)
-            {
-                if (!Players.ActiveRigs.Contains(nametag.Key))
-                {
-                    Object.Destroy(nametag.Value);
-                    subNameTags.Remove(nametag.Key);
-                }
-                else
-                {
-                    if (SubscriptionManager.GetSubscriptionDetails(nametag.Key).tier <= 0)
-                    {
-                        Object.Destroy(nametag.Value);
-                        subNameTags.Remove(nametag.Key);
-                    }
-                }
-            }
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!subNameTags.ContainsKey(vrrig))
-                        {
-                            var subDetails = SubscriptionManager.GetSubscriptionDetails(vrrig);
-                            if (subDetails.tier > 0)
-                            {
-                                GameObject go = RegisterVisual(new GameObject("iiMenu_SubscriberTag"));
-                                go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
-                                TextMeshPro.fontSize = 4.8f;
-                                TextMeshPro.alignment = TextAlignmentOptions.Center;
-                                TextMeshPro.color = SubscriptionManager.SUBSCRIBER_NAME_COLOR;
-                                TextMeshPro.SafeSetText($"VIM Subscriber");
-
-                                TextMeshPro.SafeSetFontStyle(activeFontStyle);
-                                TextMeshPro.SafeSetFont(activeFont);
-
-                                subNameTags.Add(vrrig, go);
-                            }
-                        }
-
-                        if (subNameTags.TryGetValue(vrrig, out GameObject nameTag))
-                        {
-                            TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                            PlaceNameTag(nameTag, tmp, vrrig);
-                        }
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableSubscriberNameTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in subNameTags)
-                Object.Destroy(nametag.Value);
-
-            subNameTags.Clear();
-        }
         private static readonly Dictionary<VRRig, bool> tooMuchInfoRigs = new Dictionary<VRRig, bool>();
         private static float tooMuchInfoDelay;
 
@@ -3890,14 +3601,14 @@ namespace iiMenu.Modules.Categories
                 rig.GetPlatform().ToString().ToUpper()
             };
 
-            string cosmetics = string.Join(", ", specialCosmetics
+            string cosmetics = string.Join(", ", SpecialCosmetics
                 .Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key))
                 .Select(cosmetic => cosmetic.Value.ToUpper()));
             if (cosmetics.Length > 0)
                 lines.Add(cosmetics);
 
             HashSet<string> properties = new HashSet<string>(creator.GetPlayerRef().CustomProperties.Keys.Select(key => key.ToString().ToLower()));
-            List<string> mods = modDictionary.Where(mod => properties.Contains(mod.Key.ToLower())).Select(mod => mod.Value.ToUpper()).ToList();
+            List<string> mods = ModDictionary.Where(mod => properties.Contains(mod.Key.ToLower())).Select(mod => mod.Value.ToUpper()).ToList();
             if (rig.cosmeticSet.items.Any(item => !item.isNullItem && !rig.Cosmetics().Contains(item.itemName)))
                 mods.Add("<color=green>COSMETX</color>");
             if (mods.Count > 0)
@@ -3913,290 +3624,59 @@ namespace iiMenu.Modules.Categories
             return string.Join("\n", lines);
         }
 
-        public static void CreationDateTags()
-        {
-            PruneRigObjects(creationDateTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
+        public static void CreationDateTags() =>
+            RigTags("CreationTag", rig =>
             {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!creationDateTags.ContainsKey(vrrig))
-                        {
-                            creationDateTags.Add(vrrig, CreateNameTag("iiMenu_CreationTag"));
-                        }
+                string date = GetCreationDate(GetPlayerFromVRRig(rig).UserId);
+                return date == "Error" ? "" : date;
+            });
 
-                        GameObject nameTag = creationDateTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            string vrrigCreationDate = GetCreationDate(GetPlayerFromVRRig(vrrig).UserId);
-                            tmp.SafeSetText(vrrigCreationDate == "Error" ? "" : vrrigCreationDate);
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void CosmeticCreationDateTags()
-        {
-            PruneRigObjects(cosmeticCreationDateTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
+        public static void CosmeticCreationDateTags() =>
+            RigTags("CosmeticCreationTag", rig =>
             {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!cosmeticCreationDateTags.ContainsKey(vrrig))
-                        {
-                            cosmeticCreationDateTags.Add(vrrig, CreateNameTag("iiMenu_CosmeticCreationTag"));
-                        }
+                string date = rig.GetCosmeticBasedCreationDate();
+                return date == "Error" ? "" : date;
+            });
 
-                        GameObject nameTag = cosmeticCreationDateTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+        public static void DisableCosmeticCreationDateTags() =>
+            DisableRigTags("CosmeticCreationTag");
 
-                        if (NameTagOptimize())
-                        {
-                            string vrrigCosmeticCreationDate = vrrig.GetCosmeticBasedCreationDate();
-                            tmp.SafeSetText(vrrigCosmeticCreationDate == "Error" ? "" : vrrigCosmeticCreationDate);
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
+        public static void DisableCreationDateTags() =>
+            DisableRigTags("CreationTag");
 
-        public static void DisableCosmeticCreationDateTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in cosmeticCreationDateTags)
-                Object.Destroy(nametag.Value);
+        public static void SystemFlagTags() =>
+            RigTags("SystemFlagtag", rig => rig.rigContainer.PlayerStats.SystemPropertiesFlags == 0 ? "No Flags" : rig.rigContainer.PlayerStats.SystemPropertiesFlags.ToString());
 
-            cosmeticCreationDateTags.Clear();
-        }
+        public static void DisableSystemFlagTags() =>
+            DisableRigTags("SystemFlagtag");
 
-        public static void DisableCreationDateTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in creationDateTags)
-                Object.Destroy(nametag.Value);
+        public static void PingTags() =>
+            RigTags("Pingtag", rig => $"{rig.GetPing()}ms");
 
-            creationDateTags.Clear();
-        }
-        private static readonly Dictionary<VRRig, GameObject> systemFlagNameTags = new Dictionary<VRRig, GameObject>();
+        public static void DisablePingTags() =>
+            DisableRigTags("Pingtag");
 
-        public static void SystemFlagTags()
-        {
-            PruneRigObjects(systemFlagNameTags);
+        public static void TurnTags() =>
+            RigTags("Turntag", rig => rig.turnType == "NONE" ? "None" : Strings.ToTitleCase(rig.turnType) + " " + rig.turnFactor);
 
-            foreach (VRRig vrrig in Players.ActiveRigs)
+        public static void DisableTurnTags() =>
+            DisableRigTags("Turntag");
+
+        public static void TaggedTags() =>
+            RigTags("Taggedtag", rig =>
             {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!systemFlagNameTags.ContainsKey(vrrig))
-                        {
-                            systemFlagNameTags.Add(vrrig, CreateNameTag("iiMenu_SystemFlagtag"));
-                        }
+                if (!rig.IsTagged())
+                    return "";
 
-                        GameObject nameTag = systemFlagNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
+                NetPlayer tagger = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(rig.taggedById);
+                return tagger == null ? "" : "Tagged by " + tagger.NickName;
+            });
 
-                        if (NameTagOptimize())
-                        {
-                            SystemProperties flags = vrrig.rigContainer.PlayerStats.SystemPropertiesFlags;
-                            tmp.SafeSetText(flags == 0 ? "No Flags" : flags.ToString());
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
+        public static void DisableTaggedTags() =>
+            DisableRigTags("Taggedtag");
 
-        public static void DisableSystemFlagTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in systemFlagNameTags)
-                Object.Destroy(nametag.Value);
-
-            systemFlagNameTags.Clear();
-        }
-
-        public static void PingTags()
-        {
-            PruneRigObjects(pingNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!pingNameTags.ContainsKey(vrrig))
-                        {
-                            pingNameTags.Add(vrrig, CreateNameTag("iiMenu_Pingtag"));
-                        }
-
-                        GameObject nameTag = pingNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText($"{vrrig.GetPing()}ms");
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisablePingTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in pingNameTags)
-                Object.Destroy(nametag.Value);
-
-            pingNameTags.Clear();
-        }
-        public static void TurnTags()
-        {
-            PruneRigObjects(turnNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!turnNameTags.ContainsKey(vrrig))
-                        {
-                            turnNameTags.Add(vrrig, CreateNameTag("iiMenu_Turntag"));
-                        }
-
-                        string turnType = vrrig.turnType;
-                        int turnFactor = vrrig.turnFactor;
-
-                        GameObject nameTag = turnNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            tmp.SafeSetText(turnType == "NONE" ? "None" : Strings.ToTitleCase(turnType) + " " + turnFactor);
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableTurnTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in turnNameTags)
-                Object.Destroy(nametag.Value);
-
-            turnNameTags.Clear();
-        }
-        public static void TaggedTags()
-        {
-            PruneRigObjects(taggedNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!taggedNameTags.ContainsKey(vrrig))
-                        {
-                            taggedNameTags.Add(vrrig, CreateNameTag("iiMenu_Taggedtag"));
-                        }
-
-                        GameObject nameTag = taggedNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            if (vrrig.IsTagged())
-                            {
-                                int taggedById = vrrig.taggedById;
-                                NetPlayer tagger = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(taggedById);
-
-                                if (tagger != null)
-                                    tmp.SafeSetText("Tagged by " + tagger?.NickName);
-                            }
-                            else
-                                tmp.SafeSetText("");
-
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableTaggedTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in taggedNameTags)
-                Object.Destroy(nametag.Value);
-
-            taggedNameTags.Clear();
-        }
-        public static void ModTags()
-        {
-            PruneRigObjects(modNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!modNameTags.ContainsKey(vrrig))
-                        {
-                            modNameTags.Add(vrrig, CreateNameTag("iiMenu_Modtag"));
-                        }
-
-                        GameObject nameTag = modNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-
-                        if (NameTagOptimize())
-                        {
-                            string specialMods = GetModTagText(vrrig);
-
-                            tmp.SafeSetText(specialMods);
-
-                            StyleNameTag(tmp, vrrig);
-                            if (nameTagChams)
-                                tmp.Chams();
-                        }
-
-                        if (!string.IsNullOrEmpty(tmp.text))
-                        {
-                            nameTag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * vrrig.scaleFactor;
-
-                            nameTag.transform.position = GetNameTagPosition(vrrig);
-                            nameTag.transform.LookAt(References.MainCamera.transform.position);
-                            nameTag.transform.Rotate(0f, 180f, 0f);
-                        }
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
+        public static void ModTags() =>
+            RigTags("Modtag", rig => GetModTagText(rig) ?? "");
 
         // Names of detected mods on a player, or null when none are found.
         public static string GetModTagText(VRRig vrrig)
@@ -4214,7 +3694,7 @@ namespace iiMenu.Modules.Categories
                     customProps[key.ToLower()] = dictionaryEntry.Value;
             }
 
-            foreach (var mod in modDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
+            foreach (var mod in ModDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
             {
                 if (specialMods == null)
                     specialMods = mod.Value;
@@ -4267,192 +3747,47 @@ namespace iiMenu.Modules.Categories
                 Notifications.SendFormat("red", "ERROR", "Failed to capture vanilla props. Join a room first and ensure no spoofers are active.");
         }
 
-        public static void DisableModTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in modNameTags)
-                Object.Destroy(nametag.Value);
+        public static void DisableModTags() =>
+            DisableRigTags("Modtag");
 
-            modNameTags.Clear();
-        }
-        public static void CosmeticTags()
-        {
-            PruneRigObjects(cosmeticNameTags);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
+        public static void CosmeticTags() =>
+            RigTags("CosmeticTag", rig =>
             {
-                try
+                string text = null;
+                foreach (var cosmetic in SpecialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
                 {
-                    if ((!vrrig.isLocal || selfNameTag) && cosmetics == null)
-                    {
-                        if (!cosmeticNameTags.ContainsKey(vrrig))
-                        {
-                            cosmeticNameTags.Add(vrrig, CreateNameTag("iiMenu_Modtag"));
-                        }
-
-                        GameObject nameTag = cosmeticNameTags[vrrig];
-                        TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                        if (NameTagOptimize())
-                        {
-                            string cosmetics = null;
-                            foreach (var cosmetic in specialCosmetics.Where(cosmetic => vrrig.Cosmetics().Contains(cosmetic.Key)))
-                            {
-                                if (cosmetics == null)
-                                    cosmetics = cosmetic.Value;
-                                else
-                                {
-                                    if (cosmetics.Contains("&"))
-                                        cosmetics = cosmetic.Value + ", " + cosmetics;
-                                    else
-                                        cosmetics += " & " + cosmetic.Value;
-                                }
-                            }
-
-                            tmp.SafeSetText(cosmetics);
-
-                            StyleNameTag(tmp, vrrig);
-                        }
-                        PlaceNameTag(nameTag, tmp, vrrig);
-                    }
+                    if (text == null)
+                        text = cosmetic.Value;
+                    else if (text.Contains("&"))
+                        text = cosmetic.Value + ", " + text;
+                    else
+                        text += " & " + cosmetic.Value;
                 }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
 
-        public static void DisableCosmeticTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in cosmeticNameTags)
-                Object.Destroy(nametag.Value);
+                return text ?? "";
+            });
 
-            cosmeticNameTags.Clear();
-        }
-        public static void VerifiedTags()
-        {
-            PruneRigObjects(verifiedNameTags);
+        public static void DisableCosmeticTags() =>
+            DisableRigTags("CosmeticTag");
 
-            foreach (VRRig vrrig in Players.ActiveRigs)
+        public static void VerifiedTags() =>
+            RigTags("Verifiedtag", rig => VerifiedDictionary.TryGetValue(GetPlayerFromVRRig(rig).UserId, out string name) ? name : null);
+
+        public static void DisableVerifiedTags() =>
+            DisableRigTags("Verifiedtag");
+
+        public static void CrashedTags() =>
+            RigTags("Crashedtag", rig => rig.GetTruePing() > 500 ? "Lagging" : null, rig =>
             {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!verifiedNameTags.ContainsKey(vrrig))
-                        {
-                            string userId = GetPlayerFromVRRig(vrrig).UserId;
-                            if (verifiedDictionary.TryGetValue(userId, out string name))
-                            {
-                                GameObject go = RegisterVisual(new GameObject("iiMenu_Verifiedtag"));
-                                go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
-                                TextMeshPro.fontSize = 4.8f;
-                                TextMeshPro.alignment = TextAlignmentOptions.Center;
-                                TextMeshPro.SafeSetText(name);
+                double crashPower = Math.Abs(rig.velocityHistoryList[0].time * 1000 - PhotonNetwork.ServerTimestamp);
+                if (crashPower > 2500)
+                    return Color.red;
 
-                                verifiedNameTags.Add(vrrig, go);
-                            }
-                        }
+                return crashPower > 1500 ? new Color32(255, 128, 0, 255) : (Color32)Color.yellow;
+            });
 
-                        if (verifiedNameTags.TryGetValue(vrrig, out GameObject nameTag))
-                        {
-                            TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                            tmp.color = ThemedColor(vrrig.GetColor(), vrrig.transform.position.y);
-                            if (NameTagOptimize())
-                            {
-                                tmp.SafeSetFontStyle(activeFontStyle);
-                                tmp.SafeSetFont(activeFont);
-                            }
-                            PlaceNameTag(nameTag, tmp, vrrig);
-                        }
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableVerifiedTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in verifiedNameTags)
-                Object.Destroy(nametag.Value);
-
-            verifiedNameTags.Clear();
-        }
-        public static void CrashedTags()
-        {
-            PruneRigObjects(crashedNameTags);
-
-            staleRigBuffer.Clear();
-            foreach (VRRig tagged in crashedNameTags.Keys)
-                if (tagged.GetTruePing() <= 500)
-                    staleRigBuffer.Add(tagged);
-
-            foreach (VRRig recovered in staleRigBuffer)
-            {
-                Object.Destroy(crashedNameTags[recovered]);
-                crashedNameTags.Remove(recovered);
-            }
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                try
-                {
-                    if (!vrrig.isLocal || selfNameTag)
-                    {
-                        if (!crashedNameTags.ContainsKey(vrrig))
-                        {
-                            int crashPower = vrrig.GetTruePing();
-                            bool crashed = crashPower > 500;
-
-                            if (crashed)
-                            {
-                                Color crashedColor = Color.yellow;
-                                if (crashPower > 5000)
-                                    crashedColor = Color.black;
-                                else if (crashPower > 2500)
-                                    crashedColor = Color.red;
-                                else if (crashPower > 1500)
-                                    crashedColor = new Color32(255, 128, 0, 255);
-
-                                GameObject go = RegisterVisual(new GameObject("iiMenu_Crashedtag"));
-                                go.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
-                                TextMeshPro TextMeshPro = go.GetOrAddComponent<TextMeshPro>();
-                                TextMeshPro.fontSize = 4.8f;
-                                TextMeshPro.alignment = TextAlignmentOptions.Center;
-                                TextMeshPro.color = crashedColor;
-                                TextMeshPro.SafeSetText("Lagging");
-
-                                TextMeshPro.SafeSetFontStyle(activeFontStyle);
-                                TextMeshPro.SafeSetFont(activeFont);
-
-                                crashedNameTags.Add(vrrig, go);
-                            }
-                        }
-
-                        if (crashedNameTags.TryGetValue(vrrig, out GameObject nameTag))
-                        {
-                            double crashPower = Math.Abs(vrrig.velocityHistoryList[0].time * 1000 - PhotonNetwork.ServerTimestamp);
-
-                            Color crashedColor = Color.yellow;
-                            if (crashPower > 2500)
-                                crashedColor = Color.red;
-                            else if (crashPower > 1500)
-                                crashedColor = new Color32(255, 128, 0, 255);
-
-                            TextMeshPro tmp = nameTag.GetOrAddComponent<TextMeshPro>();
-                            tmp.color = crashedColor;
-                            PlaceNameTag(nameTag, tmp, vrrig);
-                        }
-                    }
-                }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
-            }
-        }
-
-        public static void DisableCrashedTags()
-        {
-            foreach (KeyValuePair<VRRig, GameObject> nametag in crashedNameTags)
-                Object.Destroy(nametag.Value);
-
-            crashedNameTags.Clear();
-        }
+        public static void DisableCrashedTags() =>
+            DisableRigTags("Crashedtag");
 
         public static string GetPrettyPlatform(VRRig vrrig)
         {
@@ -8737,7 +8072,7 @@ namespace iiMenu.Modules.Categories
                     isTogglable = false
                 }
             };
-            var mods = Visual.modDictionary
+            var mods = Visual.ModDictionary
                .Where(mod => customProps.ContainsKey(mod.Key.ToLower()))
                .Select((mod, index) => new Module
                {

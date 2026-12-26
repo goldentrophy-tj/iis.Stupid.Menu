@@ -1454,7 +1454,7 @@ namespace iiMenu.Modules.Categories
         public static void BreakModCheckers()
         {
             Hashtable props = new Hashtable();
-            foreach (string mod in Visual.modDictionary.Keys)
+            foreach (string mod in Visual.ModDictionary.Keys)
                 props[mod] = true;
 
             PhotonNetwork.LocalPlayer.SetCustomProperties(props);
@@ -1483,7 +1483,7 @@ namespace iiMenu.Modules.Categories
             Prompt("Would you like to choose from a mod list or type the mod property?", ("Mod List", () =>
             {
                 List<Module> modList = new List<Module> { new Module { name = "Exit Mod List", method = () => Manager.CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page." } };
-                modList.AddRange(Visual.modDictionary.Select((t, i) => Visual.modDictionary.ElementAt(i))
+                modList.AddRange(Visual.ModDictionary.Select((t, i) => Visual.ModDictionary.ElementAt(i))
                 .Select((mod, i) => new Module
                 {
                     name = $"Mod{i}",
@@ -1506,7 +1506,7 @@ namespace iiMenu.Modules.Categories
                     {
                         string foundKey = null;
 
-                        foreach (var kv in Visual.modDictionary)
+                        foreach (var kv in Visual.ModDictionary)
                         {
                             if (string.Equals(kv.Value, mod, StringComparison.OrdinalIgnoreCase))
                             {
