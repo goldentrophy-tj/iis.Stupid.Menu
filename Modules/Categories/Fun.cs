@@ -2935,6 +2935,47 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static Material gradientCosmeticMaterial;
+        private static readonly Dictionary<Renderer, Material[]> gradientCosmeticOriginals = new Dictionary<Renderer, Material[]>();
+        private static readonly List<Renderer> gradientCosmeticBuffer = new List<Renderer>();
+
+        public static void GradientCosmetics()
+        {
+            if (gradientCosmeticMaterial == null)
+                gradientCosmeticMaterial = new Material(FindShader("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"));
+
+            gradientCosmeticMaterial.color = buttonColors[1].GetCurrentColor();
+
+            VRRig rig = References.LocalRig;
+            foreach (GameObject cosmetic in rig.cosmetics.Concat(rig.overrideCosmetics))
+            {
+                if (cosmetic == null || !cosmetic.activeInHierarchy)
+                    continue;
+
+                cosmetic.GetComponentsInChildren(true, gradientCosmeticBuffer);
+                foreach (Renderer renderer in gradientCosmeticBuffer)
+                {
+                    if (!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer) || renderer.sharedMaterial == gradientCosmeticMaterial || renderer.TryGetComponent(out TMPro.TMP_Text _))
+                        continue;
+
+                    Material[] originals = renderer.sharedMaterials;
+                    gradientCosmeticOriginals[renderer] = originals;
+                    renderer.sharedMaterials = Enumerable.Repeat(gradientCosmeticMaterial, originals.Length).ToArray();
+                }
+            }
+        }
+
+        public static void DisableGradientCosmetics()
+        {
+            foreach (var pair in gradientCosmeticOriginals)
+            {
+                if (pair.Key != null)
+                    pair.Key.sharedMaterials = pair.Value;
+            }
+
+            gradientCosmeticOriginals.Clear();
+        }
+
         private static float colorFadeStart = -1f;
         private static Color colorFadeFrom;
         private static Color? colorFadeOriginal;
