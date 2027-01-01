@@ -1896,6 +1896,7 @@ namespace iiMenu.Modules
                 new Module { name = "Third Person Camera", postMethod = Fun.ThirdPersonCamera, disableMethod = Fun.DisableFreecam, toolTip = "Moves your camera to behind your head."},
                 new Module { name = "Flip Camera", postMethod = Fun.FlipCamera, disableMethod = Fun.DisableFreecam, toolTip = "Flips your camera 180 degrees."},
                 new Module { name = "Camera FOV", postMethod = Fun.CameraFOV, disableMethod = Fun.FixCameraFOV, toolTip = "Changes the FOV of your PC camera.", legal = true, settings = "Change Target FOV"},
+                new Module { name = "Speed FOV", aliases = new[] { "Dynamic FOV", "Velocity FOV", "Sprint FOV", "Speed Effect", "Camera Mod FOV" }, enableMethod = SpeedFov.Enable, disableMethod = SpeedFov.Disable, toolTip = "Widens the view on your computer's screen the faster you move. Works with the Camera Mod, Casting Mod and First Person Camera while they follow you.", legal = true, settings = "Change Speed FOV Strength"},
                 new Module { name = "Stretchres", aliases = new[] { "Stretched Res", "Stretched Resolution", "4:3" }, postMethod = Fun.Stretchres, disableMethod = Fun.DisableStretchres, toolTip = "Stretches a 4:3 view across your PC window without changing the window size.", legal = true},
                 new Module { name = "Low Resolution", aliases = new[] { "800x600", "Low Quality PC" }, enableMethod =() => LowResolution.enabled = true, disableMethod =() => LowResolution.enabled = false, toolTip = "Renders your PC window at a height of 600 pixels, like an 800x600 screen. Your headset is not affected.", legal = true},
                 new Module { name = "Spectate Gun", postMethod = Fun.SpectateGun, disableMethod = Fun.DisableFreecam, toolTip = "Lets you see through the eyes of whoever your hand desires."},
@@ -4127,6 +4128,10 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Badge Tier", () => Safety.BadgeNames, Safety.targetBadge, Safety.ApplyBadgeTier, "Changes the target tier for the badge spoof mod."),
 
                 ButtonHelper.CreateNumeric("Change Target FOV", 0, 4, 2, Fun.ApplyTargetFOV, v => (70 + (v * 10)).ToString(), "Changes the target field of view for the \"Camera FOV\" mod.", legal: true),
+                ButtonHelper.CreateNumeric("Change Speed FOV Strength", 1, 12, 5, v => SpeedFov.strength = v * 5, v => (v * 5).ToString(), "Changes how many degrees the \"Speed FOV\" mod adds at full speed.", legal: true),
+                ButtonHelper.CreateNumeric("Change Speed FOV Start", 1, 30, 5, v => SpeedFov.start = v, v => $"{v} m/s", "Changes how fast you have to move before the \"Speed FOV\" mod does anything.", legal: true),
+                ButtonHelper.CreateNumeric("Change Speed FOV Full", 2, 60, 15, v => SpeedFov.full = v, v => $"{v} m/s", "Changes the speed where the \"Speed FOV\" mod adds the most.", legal: true),
+                ButtonHelper.CreateNumeric("Change Speed FOV Smoothness", 1, 10, 4, v => SpeedFov.smoothness = v, v => v.ToString(), "Changes how slowly the \"Speed FOV\" mod follows your speed.", legal: true),
 
                 new Module { name = "Zero Gravity Blocks", toolTip = "Removes the gravity from the blocks."},
                 new Module { name = "Random Block Type", toolTip = "Selects a random block when using block mods."},
@@ -4790,6 +4795,7 @@ namespace iiMenu.Modules
         private static readonly List<Module> postActions = new List<Module>();
         public static void Postfix()
         {
+            SpeedFov.Restore();
             try
             {
                 foreach (Module button in postActions)
@@ -4809,6 +4815,7 @@ namespace iiMenu.Modules
             }
 
             postActions.Clear();
+            SpeedFov.Update();
         }
 
         private static void InvokeModule(Module button, Action invoke)

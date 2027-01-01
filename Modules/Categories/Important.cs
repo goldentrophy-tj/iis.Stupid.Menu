@@ -536,6 +536,8 @@ exit";
         private static GameObject cameraDevice;
         private static Camera previewCamera;
         public static Camera HeldCamera => previewCamera;
+        /// <summary>False while the Camera Mod's camera stands somewhere on its own.</summary>
+        public static bool CameraFollowsYou => cameraConfig == null || (!cameraConfig.lockPosition && (cameraConfig.firstPerson || grabbingHand >= 0 || (cameraConfig.follow && cameraConfig.followMode != CameraTripod)));
         private static RenderTexture previewTexture;
         private static RectTransform previewScreen;
         private static int previewSeen;
@@ -1349,7 +1351,7 @@ exit";
             {
                 position = Casting.Position;
                 rotation = Casting.Rotation;
-                fov = Casting.Fov;
+                fov = SpeedFov.Widen(Casting.Fov);
                 nearClip = Casting.NearClip * References.Player.scale;
             }
             else if (previewCamera != null)
