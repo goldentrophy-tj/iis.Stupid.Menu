@@ -518,6 +518,119 @@ namespace iiMenu.Modules.Categories.Sound
             source.Play();
         }
 
+        /// <summary>Makes everything that reaches the ears louder. Peaks are turned down shortly before they play, so loud sounds stay clean.</summary>
+        public class AudioBoostFilter : MonoBehaviour
+        {
+            private const int Block = 64, HoldBlocks = 20;
+            private const float Ceiling = 0.95f, Release = 0.009f, Glide = 0.1f;
+
+            public static volatile float strength = 1f;
+            public static volatile bool running;
+
+            private float[] delay = new float[0];
+            private int channels, position, hold;
+            private float boost = 1f, gain = 1f, nextGain = 1f, lastNeed = 1f, peak;
+
+            private void OnAudioFilterRead(float[] data, int channelCount)
+            {
+                running = true;
+                if (channels != channelCount)
+                {
+                    channels = channelCount;
+                    delay = new float[Block * 2 * channels];
+                    position = 0;
+                    peak = 0f;
+                }
+
+                float[] buffer = delay;
+                int blockLength = Block * channelCount, at = 0;
+                while (at < data.Length)
+                {
+                    int end = Math.Min(data.Length, at + blockLength - position % blockLength);
+                    float step = (nextGain - gain) / Block;
+                    float level = gain + step * (position % blockLength / channelCount);
+                    float highest = peak;
+                    int slot = position;
+
+                    while (at < end)
+                    {
+                        for (int c = 0; c < channelCount; c++, at++, slot++)
+                        {
+                            float sample = data[at];
+                            if (!(sample < 1000f && sample > -1000f))
+                                sample = 0f;
+                            if (sample > highest)
+                                highest = sample;
+                            else if (-sample > highest)
+                                highest = -sample;
+                            data[at] = buffer[slot] * level;
+                            buffer[slot] = sample;
+                        }
+                        level += step;
+                    }
+
+                    peak = highest;
+                    position = slot % buffer.Length;
+                    if (slot % blockLength == 0)
+                        NextBlock();
+                }
+            }
+
+            private void NextBlock()
+            {
+                boost += (strength - boost) * Glide;
+                float need = peak * boost > Ceiling ? Ceiling / peak : boost;
+                float wanted = Math.Min(need, lastNeed);
+                lastNeed = need;
+                peak = 0f;
+                gain = nextGain;
+
+                // Holding between the waves of a low sound keeps the gain from wobbling with them
+                if (wanted < boost && wanted < gain * 1.02f)
+                    hold = HoldBlocks;
+
+                if (wanted < gain)
+                    nextGain = wanted;
+                else if (hold > 0)
+                    hold--;
+                else
+                    nextGain += (wanted - gain) * Release;
+            }
+        }
+
+        public static float audioBoost = 2f;
+        private static float nextBoostCheck;
+
+        public static void AudioBoost()
+        {
+            AudioBoostFilter.strength = audioBoost;
+            if (Time.realtimeSinceStartup < nextBoostCheck)
+                return;
+
+            nextBoostCheck = Time.realtimeSinceStartup + 0.25f;
+            if (!AudioBoostFilter.running)
+            {
+                // Filters of several enabled listeners stack, so only one may exist
+                RemoveBoostFilters(0f);
+                AudioListener listener = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).FirstOrDefault(found => found.enabled);
+                if (listener != null)
+                    listener.gameObject.AddComponent<AudioBoostFilter>();
+            }
+            AudioBoostFilter.running = false;
+        }
+
+        public static void DisableAudioBoost()
+        {
+            AudioBoostFilter.strength = 1f;
+            RemoveBoostFilters(0.25f);
+        }
+
+        private static void RemoveBoostFilters(float delay)
+        {
+            foreach (AudioBoostFilter filter in Object.FindObjectsByType<AudioBoostFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.Destroy(filter, delay);
+        }
+
         [RunOnLaunch(LaunchPriority.Sound)]
         public static void Initialize()
         {

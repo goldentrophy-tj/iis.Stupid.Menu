@@ -2910,6 +2910,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Fix Audio Doubling", aliases = new[] { "Fix Slow Audio", "Fix Audio Stutter", "Anti Audio Doubling" }, enableMethod = Audio.EnableAudioRepair, method = Audio.AudioRepair, disableMethod = Audio.DisableAudioRepair, toolTip = "Stops all sound from randomly repeating and playing at half speed by giving it a bigger buffer, and restarts it if it still happens. Sound plays a tiny bit later.", legal = true},
                 new Module { name = "Restart Audio", aliases = new[] { "Reload Audio", "Fix Audio" }, method = Audio.RestartAudioNow, isTogglable = false, toolTip = "Restarts all sound with a bigger buffer. Press it when your sound repeats or plays at half speed.", legal = true},
+                new Module { name = "Audio Boost", aliases = new[] { "Volume Boost", "Louder Game", "Sound Boost" }, method = Audio.AudioBoost, disableMethod = Audio.DisableAudioBoost, toolTip = "Makes all game sound louder than the game allows, only for you.", legal = true, settings = "Change Audio Boost"},
 
                 new Module { name = "MIDI Player", method =() => MidiPlayer.LoadMidiPlayer(), isTogglable = false, toolTip = "A networked MIDI player. Drop .mid files into your MIDI folder and play them for everyone." },
 
@@ -4096,6 +4097,7 @@ namespace iiMenu.Modules
 
                 ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.CreateNumeric("Change Toy Volume", 0, 10, 6, v => ToyWorld.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the weapons, monsters and the phone are.", legal: true),
+                ButtonHelper.CreateNumeric("Change Audio Boost", 4, 16, 8, v => Audio.audioBoost = v / 4f, v => v * 25 + "%", "Changes how loud Audio Boost makes the game.", legal: true),
                 new Module { name = SharedSounds.Toys, toolTip = "Also sends the sounds of your weapons, props, tank, phone and test dummies to other players through your microphone, mixed in with your voice."},
                 new Module { name = SharedSounds.Monsters, toolTip = "Also sends the sounds of your nextbots and monsters to other players through your microphone, mixed in with your voice."},
                 new Module { name = SharedSounds.Anime, toolTip = "Also sends the sounds and music of the anime mods to other players through your microphone, mixed in with your voice."},
