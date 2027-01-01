@@ -60,7 +60,7 @@ namespace iiMenu.Libraries.YtDlp
         {
             string dir = Path.GetFullPath($"{PluginInfo.BaseDirectory}/Tools");
             string ytdlp = Path.Combine(dir, "yt-dlp.exe");
-            string ffmpeg = Path.Combine(dir, "ffmpeg.exe");
+            string ffmpeg = FfmpegPath;
 
             if (File.Exists(ytdlp) && File.Exists(ffmpeg))
             {
@@ -96,6 +96,24 @@ namespace iiMenu.Libraries.YtDlp
 
             if (!File.Exists(ffmpeg))
             {
+                bool ready = false;
+                yield return DownloadFfmpeg(ok => ready = ok);
+                done(ready);
+                yield break;
+            }
+
+            done(true);
+        }
+
+        /// <summary>Where ffmpeg is once it was downloaded.</summary>
+        public static string FfmpegPath => Path.GetFullPath($"{PluginInfo.BaseDirectory}/Tools/ffmpeg.exe");
+
+        public static IEnumerator DownloadFfmpeg(Action<bool> done)
+        {
+            string ffmpeg = FfmpegPath, dir = Path.GetDirectoryName(ffmpeg);
+            if (!File.Exists(ffmpeg))
+            {
+                Directory.CreateDirectory(dir);
                 string expected = null;
                 yield return FetchText(FfmpegUrl + ".sha256", text => expected = text?.Trim().Split(' ')[0]);
 

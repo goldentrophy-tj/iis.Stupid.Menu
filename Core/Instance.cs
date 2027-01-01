@@ -189,6 +189,7 @@ namespace iiMenu.Core
             try { ExternalPhotonBots.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             try { Libraries.QuickSongWS.QuickSong.StopServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             try { Libraries.QuickVoskWS.QuickVosk.StopServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { Modules.Classes.VideoExport.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         private void OnApplicationQuit() =>

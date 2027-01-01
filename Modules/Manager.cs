@@ -754,7 +754,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
                 new Module { name = "Replays", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays.", legal = true},
-                new Module { name = "Camera Tools", aliases = new[] { "Camera Paths", "Green Screen", "Vertical Camera" }, method =() => CurrentCategoryName = "Camera Category", isTogglable = false, toolTip = "Opens camera paths, photos, the drone, the auto director, vertical video and the green screen.", legal = true},
+                new Module { name = "Camera Tools", aliases = new[] { "Camera Paths", "Green Screen", "Vertical Camera", "Video Export" }, method =() => CurrentCategoryName = "Camera Category", isTogglable = false, toolTip = "Opens camera paths, photos, video export, the drone, the auto director, vertical video and the green screen.", legal = true},
                 new Module { name = "Camera Mod", enableMethod = Important.EnableCameraMod, postMethod = Important.CameraModUpdate, disableMethod = Important.DisableCameraMod, toolTip = "Spawns a physical camera you can hold. Grab the handles with <color=green>grip</color> and press the buttons with your finger. Hold <color=green>X</color> and <color=green>Y</color> and pull your <color=green>right joystick</color> down to bring it back in front of you. The red button controls OBS, turn on its WebSocket server first.", legal = true},
                 new Module { name = "Minimap", aliases = new[] { "Mini Map", "Top Down Camera" }, method = Important.Minimap, disableMethod = Important.DisableMinimap, toolTip = "Shows a camera above you in the top corner of your computer screen.", settings = "Change Minimap Side"},
                 new Module { name = "Custom Computer", enableMethod = CustomComputer.Enable, method = CustomComputer.Update, disableMethod = CustomComputer.Disable, toolTip = "Replaces every computer with one that matches your menu. Use the <color=green>arrow keys</color> to move, <color=green>Enter</color> to open and <color=green>Back</color> to return. You can change game settings, toggle mods, type commands and turn plugins on or off.", legal = true},
@@ -3904,6 +3904,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Camera Tools", method =() => CurrentCategoryName = "Important Mods", isTogglable = false, toolTip = "Returns you back to the important mods.", legal = true},
 
                 new Module { name = "Camera Paths", method = CameraPaths.OpenPage, isTogglable = false, toolTip = "Opens the camera paths. Drop points for the casting camera and let it fly through them, also during a replay.", legal = true},
+                new Module { name = "Video Export", aliases = new[] { "Save Replay As Video", "MP4", "Render Replay", "Record Video" }, method =() => CurrentCategoryName = "Video Export Category", isTogglable = false, toolTip = "Opens the video export. Save a replay or a camera path as a video.", legal = true},
                 new Module { name = "Take Photo", aliases = new[] { "Screenshot", "Selfie Timer" }, method = CameraPhotos.Take, isTogglable = false, toolTip = "Saves a photo from the camera on your computer's screen. Press it again to stop the timer.", legal = true},
                 ButtonHelper.Create("Change Photo Timer", () => CameraPhotos.TimerNames, 0, v => CameraPhotos.timer = v, "Changes how long the camera waits before it takes a photo.", legal: true),
                 new Module { name = "Open Photos Folder", method = CameraPhotos.OpenFolder, isTogglable = false, toolTip = "Opens the folder your photos are saved in.", legal = true},
@@ -3925,6 +3926,33 @@ namespace iiMenu.Modules
                 new Module { name = "Green Screen", aliases = new[] { "Chroma Key" }, enableMethod = GreenScreen.Enable, method = GreenScreen.Update, disableMethod = GreenScreen.Disable, toolTip = "Shows only players on a flat color on your computer's screen. Your headset stays the same.", legal = true},
                 ButtonHelper.Create("Change Green Screen Players", () => GreenScreen.WhoNames, 0, v => GreenScreen.who = v, "Changes who is in front of the green screen.", legal: true),
                 ButtonHelper.Create("Change Green Screen Color", () => GreenScreen.ColorNames, 0, v => GreenScreen.color = v, "Changes the color of the green screen.", legal: true),
+            },
+
+            ["Video Export Category"] = new[]
+            {
+                new Module { name = "Exit Video Export", method =() => CurrentCategoryName = "Camera Category", isTogglable = false, toolTip = "Returns you back to the camera tools.", legal = true},
+
+                new Module { name = "Export Video", aliases = new[] { "Save Video", "MP4", "Render Replay", "Record Video" }, enableMethod = VideoExport.Begin, disableMethod = VideoExport.Cancel, excludeFromSave = true, toolTip = "Saves the replay you are playing, or your camera path, as a smooth video on your computer. Turn it off to stop.", legal = true},
+                new Module { name = "Open Videos Folder", method = VideoExport.OpenFolder, isTogglable = false, toolTip = "Opens the folder your videos are saved in.", legal = true},
+                new Module { name = "Choose Replay", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays. Play the one you want to export.", legal = true},
+
+                new Module { name = "Set Export Start", method =() => VideoExport.SetRange(false), isTogglable = false, toolTip = "Starts the video at the moment the replay is at now.", legal = true},
+                new Module { name = "Set Export End", method =() => VideoExport.SetRange(true), isTogglable = false, toolTip = "Ends the video at the moment the replay is at now.", legal = true},
+                new Module { name = "Export Whole Replay", method = VideoExport.ClearRange, isTogglable = false, toolTip = "Forgets the start and end you set.", legal = true},
+
+                ButtonHelper.Create("Change Export Camera", () => VideoExport.ViewNames, 0, v => VideoExport.view = v, "Changes where the video is filmed from. Screen Camera is the camera on your computer's screen, so keep it still.", legal: true),
+                ButtonHelper.Create("Change Export Player", VideoExport.PlayerNames, 0, VideoExport.PickPlayer, "Changes who the video follows. Play a replay first to see its players.", legal: true),
+                ButtonHelper.Create("Change Video Resolution", () => VideoExport.SizeNames, 1, v => VideoExport.size = v, "Changes how sharp the video is. 4K needs a strong graphics card.", legal: true),
+                ButtonHelper.Create("Change Video Frame Rate", () => VideoExport.RateNames, 1, v => VideoExport.rate = v, "Changes how many pictures a second the video has.", legal: true),
+                ButtonHelper.Create("Change Video Shape", () => VideoExport.ShapeNames, 0, v => VideoExport.shape = v, "Changes the shape of the video. 9:16 is for TikTok and Shorts.", legal: true),
+                ButtonHelper.Create("Change Video Quality", () => VideoExport.QualityNames, 1, v => VideoExport.quality = v, "Changes how good the video looks and how big the file gets.", legal: true),
+                ButtonHelper.Create("Change Video Motion Blur", () => VideoExport.BlurNames, 0, v => VideoExport.blur = v, "Blurs fast movement like a real camera. Light takes 4 times as long and Smooth 8 times.", legal: true),
+
+                new Module { name = "Export As Pictures", aliases = new[] { "PNG Sequence" }, enableMethod =() => VideoExport.pictures = true, disableMethod =() => VideoExport.pictures = false, toolTip = "Saves a folder with a picture for every frame instead of a video. This takes a lot of space.", legal = true},
+                new Module { name = "Hide Names In Video", enableMethod =() => VideoExport.hideNames = true, disableMethod =() => VideoExport.hideNames = false, toolTip = "Leaves the names on players out of the video.", legal = true},
+                new Module { name = "Show Menu In Video", enableMethod =() => VideoExport.showMenu = true, disableMethod =() => VideoExport.showMenu = false, toolTip = "Keeps your menu and notifications in the video.", legal = true},
+                new Module { name = "Disable Video Sound", enableMethod =() => VideoExport.noSound = true, disableMethod =() => VideoExport.noSound = false, toolTip = "Leaves the voices and hand sounds out of the video.", legal = true},
+                new Module { name = "Disable Hardware Encoding", enableMethod =() => VideoExport.software = true, disableMethod =() => VideoExport.software = false, toolTip = "Makes the video with your processor instead of your graphics card. Use this if your headset stutters while exporting.", legal = true},
             },
 
             ["Camera Path Category"] = new[]

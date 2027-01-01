@@ -638,11 +638,11 @@ namespace iiMenu.Libraries.Core
             headParts = rig.headMesh.GetComponentsInChildren<Renderer>();
         }
 
-        /// <summary>True for the cameras other people see: the computer screen, the picture on the held camera and photos.</summary>
+        /// <summary>True for the cameras other people see: the computer screen, the picture on the held camera, photos and videos.</summary>
         public static bool Records(Camera camera)
         {
             Camera held = Modules.Categories.Important.HeldCamera;
-            return camera == TPC || (held != null && camera == held) || (!ReferenceEquals(CameraPhotos.Camera, null) && camera == CameraPhotos.Camera);
+            return camera == TPC || (held != null && camera == held) || (!ReferenceEquals(CameraPhotos.Camera, null) && camera == CameraPhotos.Camera) || (!ReferenceEquals(VideoExport.Camera, null) && camera == VideoExport.Camera);
         }
 
         private static void HideHead(ScriptableRenderContext context, Camera camera)

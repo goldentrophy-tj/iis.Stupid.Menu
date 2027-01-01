@@ -239,12 +239,26 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            bool repeat = loop && !withReplay;
-            float time = ease && !repeat && !withReplay && length > 0f ? CameraCurve.Ease(clock / length) * length : clock;
-            CameraCurve.Key point = CameraCurve.Evaluate(Points, Points[0].time + time, repeat, gap);
+            CameraCurve.Key point = At(Points, clock, loop && !withReplay, ease && !withReplay, gap);
             position = point.position;
             rotation = point.rotation;
             Fov = point.fov;
+        }
+
+        /// <summary>The path as it is now, by seconds from its start. Later changes to the points do not reach it.</summary>
+        public static Func<float, CameraCurve.Key> Copy()
+        {
+            List<CameraCurve.Key> points = new List<CameraCurve.Key>(Points);
+            bool repeat = loop && !withReplay, soft = ease && !withReplay;
+            int last = gap;
+            return seconds => At(points, seconds, repeat, soft, last);
+        }
+
+        private static CameraCurve.Key At(List<CameraCurve.Key> points, float seconds, bool repeat, bool soft, int gap)
+        {
+            float length = CameraCurve.Length(points, repeat, gap);
+            float time = soft && !repeat && length > 0f ? CameraCurve.Ease(seconds / length) * length : seconds;
+            return CameraCurve.Evaluate(points, points[0].time + time, repeat, gap);
         }
 
         #endregion

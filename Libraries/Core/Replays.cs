@@ -27,6 +27,7 @@ using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
+using iiMenu.Modules.Classes;
 using Photon.Pun;
 using System;
 using System.Collections.Generic;
@@ -48,7 +49,7 @@ namespace iiMenu.Libraries.Core
     public static class Replays
     {
         private const float FrameRate = 30f;
-        private const int VoiceRate = 16000;
+        public const int VoiceRate = 16000;
         private const int Stride = 25;
 
         public class Frame
@@ -435,7 +436,8 @@ namespace iiMenu.Libraries.Core
                 new Module { name = "Change Replay Speed", method = () => ReplayPlayer.instance?.CycleSpeed(), isTogglable = false, toolTip = "Cycles the replay speed from 0.25x to 8x." },
                 new Module { name = "Reverse Replay", method = () => ReplayPlayer.instance?.Reverse(), isTogglable = false, toolTip = "Switches between playing forward and backward." },
                 new Module { name = "Loop Replay", enabled = loop, enableMethod = () => loop = true, disableMethod = () => loop = false, toolTip = "Restarts the replay when it reaches the end." },
-                new Module { name = "Stop Replay", method = StopPlayback, isTogglable = false, toolTip = "Closes the replay." }
+                new Module { name = "Stop Replay", method = StopPlayback, isTogglable = false, toolTip = "Closes the replay." },
+                new Module { name = "Save Replay As Video", method = () => Manager.CurrentCategoryName = "Video Export Category", isTogglable = false, toolTip = "Opens the video export. Play a replay first to pick which one." }
             };
 
             Directory.CreateDirectory(Folder);
@@ -471,10 +473,45 @@ namespace iiMenu.Libraries.Core
             if (replay?.frames == null || replay.frames.Count == 0)
                 return;
 
+            if (path != lastPath) VideoExport.ResetRange();
+            lastPath = path;
             new GameObject("iiMenu_Replay").AddComponent<ReplayPlayer>().Load(replay);
         }
 
         public static bool Playing => ReplayPlayer.instance != null;
+        private static string lastPath;
+        public static bool PlayedBefore => lastPath != null && File.Exists(lastPath);
+        public static void PlayLast() => Play(lastPath);
+
+        /// <summary>The replay that is playing, or null.</summary>
+        public static Replay Current => Playing ? ReplayPlayer.instance.Loaded : null;
+        /// <summary>The player showing someone of the replay, or null.</summary>
+        public static VRRig RigOf(int actor) => Playing ? ReplayPlayer.instance.RigOf(actor) : null;
+        /// <summary>Everything someone said, at VoiceRate from the start of the replay, or null.</summary>
+        public static float[] VoiceOf(int actor) => Playing ? ReplayPlayer.instance.VoiceOf(actor) : null;
+        public static Renderer[] PanelParts => Playing ? ReplayPlayer.instance.GetComponentsInChildren<Renderer>() : Array.Empty<Renderer>();
+
+        /// <summary>The last frame that is not after a time, or the first one.</summary>
+        public static int IndexAt(List<Frame> frames, float time)
+        {
+            int low = 0, high = frames.Count - 1;
+            while (low < high)
+            {
+                int middle = (low + high + 1) / 2;
+                if (frames[middle].time <= time)
+                    low = middle;
+                else
+                    high = middle - 1;
+            }
+            return low;
+        }
+
+        public static TextMeshPro CreateText(Transform parent, float size) => ReplayPlayer.CreateText(parent, size);
+
+        /// <summary>Shows one moment without sound and keeps it there until the next call or Release.</summary>
+        public static void Hold(float time) => ReplayPlayer.instance?.Hold(time);
+        public static void Release() => ReplayPlayer.instance?.Release();
+
         public static float PlaybackTime => Playing ? ReplayPlayer.instance.CurrentTime : 0f;
 
         public static void Restart() => ReplayPlayer.instance?.Restart();
@@ -524,6 +561,24 @@ namespace iiMenu.Libraries.Core
             private float speed = 1f;
             private float direction = 1f;
             private bool paused;
+            private bool held;
+
+            public Replay Loaded => replay;
+            public VRRig RigOf(int actor) => actors.TryGetValue(actor, out Actor found) ? found.rig : null;
+            public float[] VoiceOf(int actor) => actors.TryGetValue(actor, out Actor found) ? found.samples : null;
+
+            public void Hold(float at)
+            {
+                if (!held)
+                {
+                    held = paused = true;
+                    SyncVoice();
+                }
+                time = at;
+                Show();
+            }
+
+            public void Release() => held = false;
 
             public void Load(Replay loaded)
             {
@@ -551,7 +606,7 @@ namespace iiMenu.Libraries.Core
                 SyncVoice();
             }
 
-            private TextMeshPro CreateText(Transform parent, float size)
+            public static TextMeshPro CreateText(Transform parent, float size)
             {
                 TextMeshPro text = new GameObject("Text").AddComponent<TextMeshPro>();
                 text.transform.SetParent(parent, false);
@@ -660,7 +715,7 @@ namespace iiMenu.Libraries.Core
                     return;
 
                 float volume = 0f;
-                if (!paused && actor.samples != null)
+                if ((!paused || held) && actor.samples != null)
                 {
                     int start = Mathf.Clamp((int)(time * VoiceRate), 0, actor.samples.Length);
                     int count = Mathf.Min(VoiceRate / 20, actor.samples.Length - start);
@@ -717,6 +772,7 @@ namespace iiMenu.Libraries.Core
 
             public void Restart()
             {
+                if (held) return;
                 time = 0f;
                 direction = 1f;
                 paused = false;
@@ -731,6 +787,7 @@ namespace iiMenu.Libraries.Core
 
             public void TogglePause()
             {
+                if (held) return;
                 paused = !paused;
                 if (!paused && time >= replay.length && direction > 0f)
                     time = 0f;
@@ -741,6 +798,7 @@ namespace iiMenu.Libraries.Core
 
             public void Seek(float amount)
             {
+                if (held) return;
                 time = Mathf.Clamp(time + amount, 0f, replay.length);
                 SyncVoice();
             }
@@ -777,6 +835,13 @@ namespace iiMenu.Libraries.Core
 
             private void LateUpdate()
             {
+                if (held)
+                {
+                    Face(panel.transform);
+                    panel.text = VideoExport.Status;
+                    return;
+                }
+
                 float previous = time;
                 if (!paused)
                     time += Time.unscaledDeltaTime * speed * direction;
@@ -797,6 +862,23 @@ namespace iiMenu.Libraries.Core
                     SyncVoice();
                 }
 
+                State state = Show();
+
+                float from = Mathf.Min(previous, time), to = Mathf.Max(previous, time);
+                foreach (Tap tap in replay.taps)
+                {
+                    if (tap.time <= from || tap.time > to || !actors.TryGetValue(tap.actor, out Actor actor) || !actor.rig.gameObject.activeSelf)
+                        continue;
+
+                    try { actor.rig.PlayHandTapLocal(tap.clip, tap.left, tap.volume); }
+                    catch (Exception exception) { Logs.Debug(exception); }
+                }
+
+                UpdatePanel(state);
+            }
+
+            private State Show()
+            {
                 State state = replay.states.FirstOrDefault();
                 for (int i = replay.states.Count - 1; i >= 0; i--)
                     if (replay.states[i].time <= time)
@@ -814,31 +896,12 @@ namespace iiMenu.Libraries.Core
                     Speak(pair.Value);
                 }
 
-                float from = Mathf.Min(previous, time), to = Mathf.Max(previous, time);
-                foreach (Tap tap in replay.taps)
-                {
-                    if (tap.time <= from || tap.time > to || !actors.TryGetValue(tap.actor, out Actor actor) || !actor.rig.gameObject.activeSelf)
-                        continue;
-
-                    try { actor.rig.PlayHandTapLocal(tap.clip, tap.left, tap.volume); }
-                    catch (Exception exception) { Logs.Debug(exception); }
-                }
-
-                UpdatePanel(state);
+                return state;
             }
 
             private void Pose(int number, Actor actor, State state)
             {
-                int low = 0, high = actor.frames.Count - 1;
-                while (low < high)
-                {
-                    int middle = (low + high + 1) / 2;
-                    if (actor.frames[middle].time <= time)
-                        low = middle;
-                    else
-                        high = middle - 1;
-                }
-
+                int low = IndexAt(actor.frames, time);
                 Frame a = actor.frames[low];
                 Frame b = actor.frames[Mathf.Min(low + 1, actor.frames.Count - 1)];
                 bool present = Mathf.Abs(a.time - time) < 0.5f;
