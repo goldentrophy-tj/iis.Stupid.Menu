@@ -194,13 +194,18 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        public static int clickedFrame = -1;
+
         /// <summary>Presses what a mouse points at.</summary>
         public void Click(Ray ray)
         {
             if (!new Plane(root.forward, root.position).Raycast(ray, out float away))
                 return;
             Vector3 local = root.InverseTransformPoint(ray.GetPoint(away));
-            Press(new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y), false);
+            Vector2 spot = new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y);
+            if (new Rect(Vector2.zero, size).Contains(spot))
+                clickedFrame = Time.frameCount;
+            Press(spot, false);
         }
 
         private void Press(Vector2 spot, bool left)

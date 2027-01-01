@@ -539,6 +539,7 @@ exit";
         private static GameObject cameraDevice;
         private static Camera previewCamera;
         public static Camera HeldCamera => previewCamera;
+        internal static int CameraHand => grabbingHand;
         /// <summary>False while the Camera Mod's camera stands somewhere on its own.</summary>
         public static bool CameraFollowsYou => cameraConfig == null || (!cameraConfig.lockPosition && (cameraConfig.firstPerson || grabbingHand >= 0 || (cameraConfig.follow && cameraConfig.followMode != CameraTripod)));
         private static RenderTexture previewTexture;
@@ -857,13 +858,15 @@ exit";
         }
 
         // A swing while running is fast, sideways, out of view or right after touching the ground. A press is a slow push from the front while looking at it
-        private static bool MeantCameraPress(int hand, Vector3 finger, Vector3 move)
+        internal static bool MeantPress(int hand, Transform device, Vector3 finger, Vector3 move)
         {
+            if (References.Player.IsHandTouching(hand == 0))
+                handTouched[hand] = Time.time;
             if (!XRSettings.isDeviceActive)
                 return true;
 
             Transform head = References.HeadCollider.transform;
-            float speed = move.magnitude * cameraDevice.transform.localScale.x / References.Player.scale / Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+            float speed = move.magnitude * device.lossyScale.x / References.Player.scale / Mathf.Max(Time.unscaledDeltaTime, 0.001f);
             return Time.time - handTouched[hand] > 0.4f
                 && speed < 1.5f
                 && move.z > move.magnitude * 0.4f
@@ -879,9 +882,7 @@ exit";
                 bool inside = local.z < 0f && local.z > -0.012f - 0.005f * menuThickness;
                 Vector2 point = new Vector2(local.x, local.y) / CameraPixel;
 
-                if (References.Player.IsHandTouching(i == 0))
-                    handTouched[i] = Time.time;
-                bool meant = MeantCameraPress(i, finger.position, local - fingerLast[i]);
+                bool meant = MeantPress(i, cameraDevice.transform, finger.position, local - fingerLast[i]);
                 fingerLast[i] = local;
 
                 if (inside && !fingerInside[i] && meant && grabbingHand != i && Time.time > cameraPressDelay)
@@ -1920,7 +1921,7 @@ exit";
 
         public static void PCButtonClick()
         {
-            if (Mouse.current.leftButton.isPressed)
+            if (Mouse.current.leftButton.isPressed && !MouseHands.Holding)
             {
                 Ray ray = TPC.ScreenPointToRay(Mouse.current.position.ReadValue());
                 bool hit = Physics.Raycast(ray, out var Ray, 512f, NoInvisLayerMask());

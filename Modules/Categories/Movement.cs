@@ -320,12 +320,6 @@ namespace iiMenu.Modules.Categories
         public static bool isLeftGrappling;
         public static bool isRightGrappling;
 
-        private static List<Vector3> posArchive;
-
-        public static Vector3 leftPos = Vector3.zero;
-        public static Vector3 rightPos = Vector3.zero;
-        public static bool lastOnBranch;
-
         private struct RewindFrame
         {
             public Vector3 body, left, right, velocity;
@@ -1032,7 +1026,13 @@ namespace iiMenu.Modules.Categories
             wasdDragging = false;
         }
 
-        public static void WASDLook()
+        public static void DisableWASDFly()
+        {
+            MouseHands.Stop();
+            References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(0, 0, 0);
+        }
+
+        public static void WASDLook(bool mouseHands = false)
         {
             Transform parentTransform = References.Player.GetControllerTransform(false).parent;
 
@@ -1051,7 +1051,8 @@ namespace iiMenu.Modules.Categories
             yaw += gamepadLook.x * turnSpeed * Time.deltaTime;
             wasdPitch -= gamepadLook.y * turnSpeed * Time.deltaTime;
 
-            if (Mouse.current != null && Mouse.current.rightButton.isPressed)
+            mouseHands &= MouseHands.enabled;
+            if (Mouse.current != null && !(mouseHands && MouseHands.Holding) && (mouseHands ? Mouse.current.middleButton : Mouse.current.rightButton).isPressed)
             {
                 if (!wasdDragging)
                 {
@@ -1087,6 +1088,7 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableWalkSimulator()
         {
+            MouseHands.Stop();
             References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(0, 0, 0);
             SetRightHandHeld(false);
             walkWasGrounded = false;
@@ -1097,11 +1099,14 @@ namespace iiMenu.Modules.Categories
         public static void WalkSimulator()
         {
             if (menu)
+            {
+                MouseHands.Update(false);
                 return;
+            }
 
             bool source = sourceDriver != null;
             if (!source)
-                WASDLook();
+                WASDLook(true);
 
             Transform look = References.Player.GetControllerTransform(false).parent;
             Vector3 forward = Vector3.ProjectOnPlane(look.forward, Vector3.up).normalized;
@@ -1123,11 +1128,12 @@ namespace iiMenu.Modules.Categories
                 BotAddVelocity(Vector3.up * 4f);
             }
 
-            bool grabbing = (Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab;
+            bool grabbing = ((source || !MouseHands.enabled) && Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab;
             SetRightHandHeld(grabbing);
             ApplyHeldInput();
 
             AnimateWalkHands(direction != Vector3.zero, UnityInput.GetKey(Key.LeftShift) || gamepadSprint, grabbing);
+            MouseHands.Update();
         }
 
         private class WalkLimb
@@ -1759,9 +1765,13 @@ namespace iiMenu.Modules.Categories
 
         public static void WASDFly()
         {
-            if (LucyGhost.Floating) return;
+            if (LucyGhost.Floating)
+            {
+                MouseHands.Update(false);
+                return;
+            }
 
-            bool stationary = !Manager.GetIndex("Disable Stationary WASD Fly").enabled;
+            bool stationary = !Manager.GetIndex("Disable Stationary WASD Fly").enabled && !MouseHands.Pushing;
             bool keys = !menu;
 
             bool W = keys && UnityInput.GetKey(Key.W);
@@ -1785,7 +1795,7 @@ namespace iiMenu.Modules.Categories
 
             if (!menu)
             {
-                WASDLook();
+                WASDLook(true);
 
                 float speed = FlySpeed;
                 if (Shift || gamepadSprint)
@@ -1819,6 +1829,8 @@ namespace iiMenu.Modules.Categories
                 References.Rigidbody.transform.position = lastPosition;
             else
                 lastPosition = References.Rigidbody.transform.position;
+
+            MouseHands.Update(keys);
         }
         public static void ApplyDriveSpeed(int index) => driveSpeed = DriveSpeedAmounts[index];
 
@@ -2412,142 +2424,8 @@ namespace iiMenu.Modules.Categories
                 References.RightHand.position = References.HeadCollider.transform.position + References.HeadCollider.transform.right * (0.4f + MathF.Cos(time) * 0.4f) + References.HeadCollider.transform.up * (MathF.Sin(time) * 0.6f) + References.HeadCollider.transform.forward * 0.75f;
             }
         }
-        public static Vector3[] GetAllTreeBranchPositions()
-        {
-            if (posArchive != null)
-                return posArchive.ToArray();
-
-            posArchive = new List<Vector3>();
-
-            Vector3[] TreeBranchOffsets = {
-                new Vector3(-2.383f, 3.784f, 0.738f),
-                new Vector3(1.55f, 5.559f, -1.56f),
-                new Vector3(-2.225f, 7.214f, 0.063f),
-                new Vector3(1.365f, 6.62f, 0.82f),
-                new Vector3(0.405f, 8.865f, -2.759f),
-                new Vector3(-2.227f, 9.763f, 2.071f),
-                new Vector3(2.421f, 10.91f, 1.313f),
-                new Vector3(1.618f, 13.169f, -1.216f),
-                new Vector3(2.175f, 12.959f, -0.229f),
-                new Vector3(1.855f, 13.837f, 1.215f),
-                new Vector3(-0.265f, 14.953f, 2.935f),
-                new Vector3(-2.049f, 14.962f, -1.708f),
-                new Vector3(-1.249f, 18.93f, -1.62f),
-            };
-
-            string[] SmallTreeTargets = {
-                "Environment Objects/LocalObjects_Prefab/Forest/Terrain/SmallTrees/Group1",
-                "Environment Objects/LocalObjects_Prefab/Forest/Terrain/SmallTrees/Group2"
-            };
-
-            foreach (string SmallTreeTarget in SmallTreeTargets)
-            {
-                GameObject TreeGroupGO = GetObject(SmallTreeTarget);
-
-                for (int i = 0; i < TreeGroupGO.transform.childCount; i++)
-                {
-                    GameObject v = TreeGroupGO.transform.GetChild(i).gameObject;
-
-                    Vector3 oldlocalscale = v.transform.localScale;
-                    v.transform.localScale *= 5;
-
-                    foreach (Vector3 TreeBranchOffset in TreeBranchOffsets)
-                        posArchive.Add(v.transform.TransformPoint(TreeBranchOffset));
-
-                    v.transform.localScale = oldlocalscale;
-                }
-            }
-
-            return posArchive.ToArray();
-        }
-        private static bool branchHolding;
-        private static bool branchUsingRight;
-        private static float branchSwapTime;
-        private static Vector3 heldBranch;
-
-        public static void AutoBranch()
-        {
-            bool isOnBranch = false;
-            const float reachDistance = 5f, swapInterval = 0.4f;
-
-            if (rightGrab)
-            {
-                Vector3 body = References.BodyCollider.transform.position;
-                Vector3 forward = References.Player.headCollider.transform.forward;
-                forward.y = 0f;
-                forward.Normalize();
-
-                if (!branchHolding || Time.time > branchSwapTime)
-                {
-                    float best = float.MaxValue;
-                    Vector3 next = Vector3.zero;
-                    bool found = false;
-
-                    if (posArchive == null)
-                        GetAllTreeBranchPositions();
-
-                    foreach (Vector3 branch in posArchive)
-                    {
-                        Vector3 offset = branch - body;
-                        float distance = offset.magnitude;
-                        if (distance > reachDistance || Vector3.Distance(branch, heldBranch) < 0.75f || Vector3.Dot(offset.normalized, forward) < 0.2f)
-                            continue;
-
-                        if (distance < best)
-                        {
-                            best = distance;
-                            next = branch;
-                            found = true;
-                        }
-                    }
-
-                    branchHolding = found;
-                    if (found)
-                    {
-                        heldBranch = next;
-                        branchUsingRight = !branchUsingRight;
-                        branchSwapTime = Time.time + swapInterval;
-                    }
-                }
-
-                Vector3 rightTarget = References.RightHand.position, leftTarget = References.LeftHand.position;
-                if (branchHolding)
-                {
-                    isOnBranch = true;
-                    if (branchUsingRight) rightTarget = heldBranch;
-                    else leftTarget = heldBranch;
-
-                    Vector3 toHang = heldBranch + Vector3.down * 0.6f - body;
-                    Vector3 wanted = toHang.normalized * Mathf.Min(toHang.magnitude * 6f, 10f);
-                    References.Rigidbody.linearVelocity = Vector3.Lerp(References.Rigidbody.linearVelocity, wanted, 1f - Mathf.Exp(-8f * Time.deltaTime));
-                }
-
-                float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
-                rightPos = Vector3.Lerp(rightPos, rightTarget, blend);
-                leftPos = Vector3.Lerp(leftPos, leftTarget, blend);
-
-                References.RightHand.position = rightPos;
-                References.LeftHand.position = leftPos;
-            }
-            else
-            {
-                branchHolding = false;
-                leftPos = References.LeftHand.position;
-                rightPos = References.RightHand.position;
-            }
-
-            switch (isOnBranch)
-            {
-                case true when !lastOnBranch:
-                    UpdateClipColliders(false);
-                    break;
-                case false when lastOnBranch:
-                    UpdateClipColliders(true);
-                    break;
-            }
-
-            lastOnBranch = isOnBranch;
-        }
+        public static void AutoBranch() =>
+            BranchHands.Run(rightGrab);
 
         public static void ForceTagFreeze() =>
             References.Player.disableMovement = true;

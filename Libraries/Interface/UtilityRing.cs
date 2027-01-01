@@ -488,15 +488,7 @@ namespace iiMenu.Libraries.Interface
 
             Vector2 size = new Vector2(200f, 80f);
 
-            Card(new Vector2(-106f, 60f), size, "VOICE", () => Muted(player) ? "UNMUTE" : "MUTE", () =>
-            {
-                bool mute = !Muted(player);
-                foreach (GorillaPlayerScoreboardLine scoreboardLine in player.GetScoreboardLines())
-                {
-                    scoreboardLine.muteButton.isOn = mute;
-                    scoreboardLine.PressButton(mute, GorillaPlayerLineButton.ButtonType.Mute);
-                }
-            });
+            Card(new Vector2(-106f, 60f), size, "VOICE", () => Muted(player) ? "UNMUTE" : "MUTE", () => ToggleMute(player));
             Card(new Vector2(106f, 60f), size, "MOVE", () => "TELEPORT", () =>
             {
                 if (GetVRRigFromPlayer(player) != null)
@@ -511,18 +503,30 @@ namespace iiMenu.Libraries.Interface
         }
 
         private static void ReportCard(NetPlayer player, float x, string caption, GorillaPlayerLineButton.ButtonType type) =>
-            Card(new Vector2(x, -70f), new Vector2(140f, 75f), caption, () => Reported(player, type) ? "REPORTED" : "REPORT", () =>
+            Card(new Vector2(x, -70f), new Vector2(140f, 75f), caption, () => Reported(player, type) ? "REPORTED" : "REPORT", () => Report(player, type));
+
+        internal static void Report(NetPlayer player, GorillaPlayerLineButton.ButtonType type)
+        {
+            if (!Reported(player, type))
+                player.GetScoreboardLines().FirstOrDefault()?.SetReportState(false, type);
+        }
+
+        internal static void ToggleMute(NetPlayer player)
+        {
+            bool mute = !Muted(player);
+            foreach (GorillaPlayerScoreboardLine scoreboardLine in player.GetScoreboardLines())
             {
-                if (!Reported(player, type))
-                    player.GetScoreboardLines().FirstOrDefault()?.SetReportState(false, type);
-            });
+                scoreboardLine.muteButton.isOn = mute;
+                scoreboardLine.PressButton(mute, GorillaPlayerLineButton.ButtonType.Mute);
+            }
+        }
 
         private static bool Reported(NetPlayer player, GorillaPlayerLineButton.ButtonType type) =>
             player.GetScoreboardLines().Any(scoreboardLine => type == GorillaPlayerLineButton.ButtonType.HateSpeech ? scoreboardLine.reportedHateSpeech
                 : type == GorillaPlayerLineButton.ButtonType.Cheating ? scoreboardLine.reportedCheating
                 : scoreboardLine.reportedToxicity);
 
-        private static bool Muted(NetPlayer player) =>
+        internal static bool Muted(NetPlayer player) =>
             player.GetScoreboardLines().Any(scoreboardLine => scoreboardLine.muteButton.isOn);
 
         private static void BuildSpotify()
@@ -537,7 +541,7 @@ namespace iiMenu.Libraries.Interface
                 return QuickSong.Title;
             });
             Label(content, new Vector2(0f, -15f), new Vector2(480f, 35f), 26f, () => Fade(BodyText, 0.85f), () => QuickSong.Artist);
-            Label(content, new Vector2(0f, -55f), new Vector2(480f, 35f), 24f, () => BodyText, () => $"{Time(QuickSong.ElapsedTime)} / {Time(QuickSong.EndTime)}");
+            Label(content, new Vector2(0f, -55f), new Vector2(480f, 35f), 24f, () => BodyText, () => $"{SongClock(QuickSong.ElapsedTime)} / {SongClock(QuickSong.EndTime)}");
 
             Vector2 size = new Vector2(130f, 70f);
             Card(new Vector2(-145f, -125f), size, null, () => "PREV", Important.PreviousTrack);
@@ -547,7 +551,7 @@ namespace iiMenu.Libraries.Interface
             Back(-215f);
         }
 
-        private static string Time(float seconds) =>
+        internal static string SongClock(float seconds) =>
             $"{Mathf.FloorToInt(seconds / 60f)}:{Mathf.FloorToInt(seconds % 60f):00}";
 
         private static void UpdateSong()
@@ -799,7 +803,7 @@ namespace iiMenu.Libraries.Interface
                 return new Color(1f, 1f, 1f, dashes && !dash ? 0f : Mathf.Clamp01(edge));
             });
 
-        private static Sprite Icon(string name) =>
+        internal static Sprite Icon(string name) =>
             Cached("icon" + name, 128, 128, (x, y) =>
             {
                 int covered = 0;
@@ -837,6 +841,18 @@ namespace iiMenu.Libraries.Interface
                     float angle = Mathf.Atan2(p.y, p.x);
                     float outer = Mathf.Cos(angle * 8f) > 0f ? 0.44f : 0.34f;
                     return p.magnitude <= outer && p.magnitude >= 0.15f;
+                case "media":
+                    return Oval(-0.25f, -0.28f, 0.28f, 0.22f) || Oval(0.25f, -0.2f, 0.28f, 0.22f)
+                        || Mathf.Abs(p.x + 0.14f) <= 0.03f && p.y >= -0.28f && p.y <= 0.28f || Mathf.Abs(p.x - 0.36f) <= 0.03f && p.y >= -0.2f && p.y <= 0.36f
+                        || Mathf.Abs(p.x - 0.11f) <= 0.28f && Mathf.Abs(p.y - 0.27f - (p.x - 0.11f) * 0.16f) <= 0.08f;
+                case "play":
+                    return p.x >= -0.26f && Mathf.Abs(p.y) <= (0.38f - p.x) * 0.6f;
+                case "pause":
+                    return Box(-0.17f, 0f, 0.18f, 0.7f) || Box(0.17f, 0f, 0.18f, 0.7f);
+                case "next":
+                    return p.x >= -0.34f && p.x <= 0.2f && Mathf.Abs(p.y) <= (0.24f - p.x) * 0.6f || Box(0.27f, 0f, 0.12f, 0.7f);
+                case "close":
+                    return Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) <= 0.36f && Mathf.Min(Mathf.Abs(p.x - p.y), Mathf.Abs(p.x + p.y)) <= 0.12f;
                 case "fur":
                     return Oval(0f, 0.04f, 0.62f, 0.72f) || Circle(-0.32f, 0.08f, 0.13f) || Circle(0.32f, 0.08f, 0.13f)
                         || Oval(0f, -0.34f, 0.84f, 0.3f);

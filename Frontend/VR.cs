@@ -41,7 +41,7 @@ namespace iiMenu.Frontend
 {
     public static class VR
     {
-        private static bool GetLeftInput(int i) => i switch
+        internal static bool GetLeftInput(int i) => i switch
         {
             0 => leftPrimary,
             1 => leftSecondary,
@@ -51,7 +51,7 @@ namespace iiMenu.Frontend
             _ => false
         };
 
-        private static bool GetRightInput(int i) => i switch
+        internal static bool GetRightInput(int i) => i switch
         {
             0 => rightPrimary,
             1 => Libraries.Interface.ActionMenu.MenuButton,

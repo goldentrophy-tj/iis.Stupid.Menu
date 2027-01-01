@@ -38,6 +38,8 @@ namespace iiMenu.Modules.Classes
 
         public static bool Key(Key key) => !InVR && Frontend.Settings.menu == null && !Frontend.Keyboard.inTextInput && UnityInput.GetKey(key);
 
+        public static bool Held(bool left) => held[left ? 0 : 1];
+
         public static void Hold(bool left, Vector3 position, Quaternion rotation)
         {
             int side = left ? 0 : 1;

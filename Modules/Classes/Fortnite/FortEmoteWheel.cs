@@ -59,7 +59,8 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<string, Texture2D> sheets = new Dictionary<string, Texture2D>();
         private static readonly List<string> near = new List<string>();
 
-        private static bool open, wasHeld, wasEmoting, loading;
+        public static bool open { get; private set; }
+        private static bool wasHeld, wasEmoting, loading;
         private static int page, heldWay, shownPage;
         private static float heldSince, nextTurn, lastStep;
         private static EmoteLibrary.Emote selected;

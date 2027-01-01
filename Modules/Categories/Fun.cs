@@ -1263,14 +1263,20 @@ namespace iiMenu.Modules.Categories
                 yield return TPC;
         }
 
+        public static void PrioritizeVoice(VRRig target)
+        {
+            foreach (VRRig rig in Players.ActiveRigs)
+                if (rig.voiceAudio != null && !Settings.Blocked.Contains(rig))
+                    rig.voiceAudio.volume = rig != target ? 0.1f : 2f;
+        }
+
         public static void PrioritizeVoiceGun()
         {
             GunLibrary.Aim(GunData =>
             {
                 RaycastHit Ray = GunData.Ray;
 
-                foreach (VRRig rig in Players.ActiveRigs)
-                    rig.voiceAudio.volume = rig != lockTarget ? 0.1f : 2f;
+                PrioritizeVoice(lockTarget);
 
                 if (GetGunInput(true))
                 {

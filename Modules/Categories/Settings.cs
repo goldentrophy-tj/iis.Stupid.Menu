@@ -135,7 +135,8 @@ namespace iiMenu.Modules.Categories
             RightSecondaryButton,
             JoystickClick,
             LeftOverride,
-            Keyboard
+            Keyboard,
+            RotateHand
         }
         #endregion
 
@@ -929,7 +930,8 @@ namespace iiMenu.Modules.Categories
             { ControllerBinding.RightTrigger, Key.Equals },
             { ControllerBinding.JoystickClick, Key.Enter },
             { ControllerBinding.LeftOverride, Key.LeftAlt },
-            { ControllerBinding.Keyboard, Key.Q }
+            { ControllerBinding.Keyboard, Key.Q },
+            { ControllerBinding.RotateHand, Key.Z }
         };
         public static bool watchUsed;
         public static float watchTimer;
