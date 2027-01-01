@@ -41,6 +41,16 @@ namespace iiMenu.Modules.Classes
             AnimeKind.Blocky, AnimeKind.Gary, AnimeKind.Pikachu, AnimeKind.Pichu, AnimeKind.Dedenne, AnimeKind.Emolga, AnimeKind.Eevee, AnimeKind.Sylveon, AnimeKind.Vulpix, AnimeKind.Riolu,
             AnimeKind.Cubone, AnimeKind.Squirtle, AnimeKind.Cubchoo, AnimeKind.Jigglypuff, AnimeKind.Minccino, AnimeKind.Buneary, AnimeKind.Poipole, AnimeKind.Mimikyu
         };
+        // How many recordings there are of each pet: happy, pickup, fall and sleep
+        private static readonly Dictionary<AnimeKind, string> recorded = new Dictionary<AnimeKind, string>
+        {
+            [AnimeKind.Akamaru] = "4220", [AnimeKind.Appa] = "3230", [AnimeKind.Bixie] = "4001", [AnimeKind.Buneary] = "3110", [AnimeKind.Chomusuke] = "2000", [AnimeKind.Chopper] = "3220",
+            [AnimeKind.Cubchoo] = "4200", [AnimeKind.Cubone] = "4210", [AnimeKind.Dedenne] = "6210", [AnimeKind.Eevee] = "6332", [AnimeKind.Ein] = "3100", [AnimeKind.Emolga] = "5211",
+            [AnimeKind.Garfield] = "5322", [AnimeKind.Gary] = "6331", [AnimeKind.Happy] = "1000", [AnimeKind.Jake] = "6330", [AnimeKind.Jigglypuff] = "5321", [AnimeKind.Jiji] = "1100",
+            [AnimeKind.Kirara] = "3120", [AnimeKind.Luna] = "4210", [AnimeKind.Mimikyu] = "5221", [AnimeKind.Minccino] = "3100", [AnimeKind.Perry] = "3100", [AnimeKind.Pichu] = "5332",
+            [AnimeKind.Pikachu] = "6330", [AnimeKind.Pochita] = "3210", [AnimeKind.Poipole] = "6330", [AnimeKind.Ranga] = "3110", [AnimeKind.Riolu] = "4211", [AnimeKind.RyoOhki] = "2320",
+            [AnimeKind.Sprigatito] = "6310", [AnimeKind.Squirtle] = "6230", [AnimeKind.Sylveon] = "6320", [AnimeKind.Tianlu] = "4310", [AnimeKind.Totoro] = "3212", [AnimeKind.Vulpix] = "4130"
+        };
         public static bool Enabled = true;
 
         private readonly AnimeKind kind;
@@ -72,11 +82,15 @@ namespace iiMenu.Modules.Classes
             ready = true;
             string folder = $"{FolderName}/{Anime.PetName(kind)}", path = $"{PluginInfo.BaseDirectory}/{folder}";
             string[] files = Directory.Exists(path) ? Directory.GetFiles(path).Select(Path.GetFileName).Where(file => new[] { ".ogg", ".wav", ".mp3" }.Contains(Path.GetExtension(file).ToLowerInvariant())).ToArray() : new string[0];
+            recorded.TryGetValue(kind, out string counts);
             foreach (string moment in moments)
             {
                 local[moment] = files.Where(file => file.StartsWith(moment, StringComparison.OrdinalIgnoreCase)).Select(file => $"{folder}/{file}").ToArray();
+                int index = Array.IndexOf(moments, moment);
+                if (local[moment].Length == 0 && counts != null && index < counts.Length)
+                    local[moment] = Enumerable.Range(1, counts[index] - '0').Select(i => $"Audio/Mods/Pets/{kind.ToString().ToLowerInvariant()}/{moment}{i}.ogg").ToArray();
                 foreach (string file in local[moment])
-                    MenuAssets.LoadSoundFromFile(file, null);
+                    MenuAssets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, _ => { });
                 if (BuiltIn && moment != "idle" && local[moment].Length == 0)
                     for (int i = 1; i <= (moment == "happy" ? HappyTakes : 1); i++)
                         ToyKit.Warm(Sound(moment) + (i == 1 ? "" : i.ToString()));
@@ -97,7 +111,7 @@ namespace iiMenu.Modules.Classes
             volume *= AnimeFx.PetVolume;
             float pitch = Random.Range(0.96f, 1.04f);
             if (files.Length > 0)
-                MenuAssets.LoadSoundFromFile(files[take], own =>
+                MenuAssets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{files[take]}", files[take], own =>
                 {
                     if (own != null)
                         ToyWorld.PlayOn(holder, own, volume, pitch, share);
