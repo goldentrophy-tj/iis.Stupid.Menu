@@ -2,7 +2,7 @@
  * ii's Stupid Menu  Modules/Classes/Movement/MouseHands.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
- * Copyright (C) 2026  Goldentrophy Software
+ * Copyright (C) 2027  Goldentrophy Software
  * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * This program is free software: you can redistribute it and/or modify
@@ -141,7 +141,7 @@ namespace iiMenu.Modules.Classes
         private static bool Taken() =>
             menu != null || Frontend.Keyboard.inTextInput || Casting.Active || Casting.Typing ||
             GunLibrary.GunSpawned || GunLibrary.lastGunSpawned || SourceMovementPatch.enabled || MechRig.Enabled ||
-            VoxelBlocks.On || FortEmoteWheel.open || GUIUtility.hotControl != 0 ||
+            VbGame.On || FortEmoteWheel.open || GUIUtility.hotControl != 0 ||
             active != null && (ToyPanel.clickedFrame >= takenFrame || DesktopHands.Held(active.left));
 
         private static bool OverSomething(Mouse mouse)

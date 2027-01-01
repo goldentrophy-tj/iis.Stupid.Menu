@@ -1,0 +1,146 @@
+/*
+ * ii's Stupid Menu  Modules/Classes/Minecraft/VbGame.cs
+ * A mod menu for Gorilla Tag with over 2000+ mods
+ *
+ * Copyright (C) 2027  Goldentrophy Software
+ * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using UnityEngine;
+
+namespace iiMenu.Modules.Classes
+{
+    /// <summary>Turns the parts of Minecraft on and off together and runs the world while this PC hosts it.</summary>
+    public static class VbGame
+    {
+        private const string User = "Minecraft";
+        private const float Step = 0.1f;
+        private static float ticked;
+
+        public static bool On { get; private set; }
+
+        public static void Enable()
+        {
+            On = true;
+            ticked = Time.time;
+            ToyWorld.Use(User);
+            VbWorld.MapSolid = VbMesh.MapSolid;
+            VbMesh.Enable();
+            VbGround.Enable();
+            VbPlayer.Enable();
+            VbPlantTouch.Enable();
+            VbHud.Enable();
+            VbEnchantingPlay.Enable();
+            VbBrewingPlay.Enable();
+            VbVillagePlay.Enable();
+            VbRedstoneShow.Enable();
+            VbMobs.Enable();
+            VbVehiclesPlay.Enable();
+            VbSave.Enable();
+            if (!VbNet.Off)
+                VbNet.Enable();
+        }
+
+        public static void Disable()
+        {
+            VbNet.Disable();
+            VbSave.Disable();
+            On = false;
+            VbVehiclesPlay.Disable();
+            VbMobs.Disable();
+            VbRedstoneShow.Disable();
+            VbVillagePlay.Disable();
+            VbBrewingPlay.Disable();
+            VbEnchantingPlay.Disable();
+            VbHud.Disable();
+            VbPlayer.Disable();
+            VbPlantTouch.Disable();
+            VbWorld.Clear();
+            VbGround.Disable();
+            VbMesh.Disable();
+            VbWorld.MapSolid = _ => false;
+            ToyWorld.Drop(User);
+        }
+
+        public static void Update()
+        {
+            if (!ToyPlayer.Ready || !ToyWorld.Exists)
+                return;
+            // After a hitch it goes on from now instead of catching up
+            ticked = Mathf.Max(ticked, Time.time - Step * 3f);
+            while (Time.time >= ticked + Step)
+            {
+                ticked += Step;
+                if (VbWorld.Hosting)
+                    VbWorld.Tick(Step);
+                else
+                    VbWorld.Sleep();
+            }
+            VbMobs.Update();
+            VbPlayer.Update();
+            VbVehiclesPlay.Update();
+            VbGround.Update();
+            VbMesh.Update();
+            VbEnchantingPlay.Update();
+            VbBrewingPlay.Update();
+            VbVillagePlay.Update();
+            VbHud.Update();
+            VbSave.Update();
+            VbNet.Update();
+        }
+
+        private static bool Ready()
+        {
+            ToyPlayer.TurnOn(User);
+            return On && ToyPlayer.Ready;
+        }
+
+        private static bool Ahead(float far, out Vector3 point)
+        {
+            Vector3 way = Vector3.ProjectOnPlane(ToyPlayer.Forward, Vector3.up).normalized;
+            Vector3 from = ToyPlayer.Head + Vector3.up;
+            Vector3 to = from + way * far;
+            if (Physics.Linecast(from, to, out RaycastHit wall, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
+                to = wall.point - way * 0.5f;
+            bool hit = Physics.Raycast(to, Vector3.down, out RaycastHit ground, 20f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore);
+            point = ground.point;
+            return hit;
+        }
+
+        public static void SpawnMob(VbMobKind kind)
+        {
+            if (!Ready())
+                return;
+            if (Ahead(VbMobSort.All[(int)kind].side == VbMobSide.Boss ? 8f : 4f, out Vector3 point))
+                VbWorld.Do(new VbAction { kind = VbAct.SpawnMob, id = (int)kind, point = point });
+            else
+                ToyPlayer.Error("There is no ground in front of you.");
+        }
+
+        public static void ClearWorld()
+        {
+            if (!On)
+                return;
+            if (!VbWorld.Hosting)
+                ToyPlayer.Error("Only the host can clear the world.");
+            else
+            {
+                VbMobs.Clear();
+                VbWorld.Clear();
+            }
+        }
+    }
+}

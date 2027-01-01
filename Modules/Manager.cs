@@ -2,7 +2,7 @@
  * ii's Stupid Menu  Modules/Manager.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
- * Copyright (C) 2026  Goldentrophy Software
+ * Copyright (C) 2027  Goldentrophy Software
  * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * This program is free software: you can redistribute it and/or modify
@@ -1851,7 +1851,7 @@ namespace iiMenu.Modules
                 new Module { name = "Weapon Mods", method =() => CurrentCategoryName = "Weapon Mods", isTogglable = false, toolTip = "Opens the weapon mods. Only you and your friends see the weapons, and they do nothing to other players.", legal = true},
                 new Module { name = "Monster Mods", method =() => CurrentCategoryName = "Monster Mods", isTogglable = false, toolTip = "Opens the nextbots and monsters. Only you and your friends see them.", legal = true},
                 new Module { name = "Gore Mods", aliases = new[] { "Blood", "MonkeRip", "Dismember" }, method =() => CurrentCategoryName = "Gore Mods", isTogglable = false, toolTip = "Opens the gore mods. They are graphic and meant for people 16 and older. Nobody else sees them."},
-                new Module { name = "VoxelBlocks Mods", aliases = new[] { "VoxelBlocks", "Block Survival", "Mining", "Voxel" }, method =() => CurrentCategoryName = "VoxelBlocks Mods", isTogglable = false, toolTip = "Opens VoxelBlocks, a block survival game in the maps.", legal = true},
+                new Module { name = "Minecraft Mods", aliases = new[] { "Minecraft", "Block Survival", "Mining", "Voxel" }, method =() => CurrentCategoryName = "Minecraft Mods", isTogglable = false, toolTip = "Opens Minecraft, a block survival game in the maps.", legal = true},
                 new Module { name = "Anime Mods", method =() => CurrentCategoryName = "Anime Mods", isTogglable = false, toolTip = "Opens the anime mods. Only you and your friends see them.", legal = true},
                 new Module { name = "Minigame Mods", aliases = new[] { "Minigames", "Party Games" }, method =() => CurrentCategoryName = "Minigames", isTogglable = false, toolTip = "Opens the minigames to play with others in the room who have this menu, with bots, or alone." },
                 new Module { name = "Table Games", aliases = new[] { "Chess", "Checkers", "Connect Four", "Reversi", "Battleship", "Monopoly", "Uno", "Blackjack", "Poker", "Go Fish", "Deck of Cards", "Board Games", "Card Games", "Bots", "Roulette", "Craps", "Baccarat", "Sic Bo", "Three Card Poker", "Casino War", "Big Six", "Slots", "Slot Machine", "Crash", "Mines", "Plinko", "Dice", "Hi-Lo", "Keno", "Video Poker", "Limbo", "Coin Flip", "Casino", "Digital Casino", "Gambling" }, enableMethod = TableGames.Enable, method = TableGames.Update, disableMethod = TableGames.Disable, toolTip = "Puts a table in front of you to play board, card and casino games on with anyone in the room who has this mod on too. Playing alone? Press <color=green>Bots</color> before you start to add computer players. Hold <color=green>grip</color> to move it, use both hands to resize it, then lock it. Pick pieces up with <color=green>trigger</color>.", settings = "Friends Only Tables", excludeFromSave = true, legal = true},
@@ -2122,37 +2122,41 @@ namespace iiMenu.Modules
                 new Module { name = "Remove Monsters", method = ToyHunters.RemoveAll<ToyMonster>, isTogglable = false, toolTip = "Removes every monster.", legal = true}
             },
 
-            ["VoxelBlocks Mods"] = new[]
+            ["Minecraft Mods"] = new[]
             {
-                new Module { name = "Exit VoxelBlocks Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+                new Module { name = "Exit Minecraft Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
 
-                new Module { name = "VoxelBlocks", aliases = new[] { "Block Survival", "Mining", "Crafting" }, enableMethod = VoxelBlocks.Enable, method = VoxelBlocks.Update, disableMethod = VoxelBlocks.Disable, toolTip = "Dig with <color=green>right trigger</color>, place and use with <color=green>right grip</color>, and change slots with <color=green>left joystick</color>.", legal = true},
-                new Module { name = "VoxelBlocks Creative", enableMethod =() => VbPlayer.Creative = true, disableMethod =() => VbPlayer.Creative = false, toolTip = "Gives you every block, and nothing hurts you in VoxelBlocks.", legal = true},
-                new Module { name = "Grow VoxelBlocks Deposits", aliases = new[] { "Ores", "Trees" }, method =() => VoxelBlocks.Grow(), isTogglable = false, toolTip = "Grows trees and boulders with ore in front of you.", legal = true},
-                new Module { name = "Clear VoxelBlocks World", method =() => VoxelBlocks.ClearWorld(), isTogglable = false, toolTip = "Removes every block, item and creature of VoxelBlocks.", legal = true},
+                new Module { name = "Minecraft", aliases = new[] { "Block Survival", "Mining", "Crafting" }, enableMethod = VbGame.Enable, method = VbGame.Update, disableMethod = VbGame.Disable, toolTip = "Dig with <color=green>right trigger</color>, place and use with <color=green>right grip</color>, and change slots with <color=green>left joystick</color>.", legal = true},
+                new Module { name = "Minecraft Creative", enableMethod =() => VbPlayer.Creative = true, disableMethod =() => VbPlayer.Creative = false, toolTip = "Gives you every block, and nothing hurts you in Minecraft.", legal = true},
+                new Module { name = "Minecraft BGM", method = VbSounds.PlayMusic, disableMethod = VbSounds.StopMusic, toolTip = "Plays background music while Minecraft is on, with other songs in creative.", legal = true},
+                new Module { name = "Minecraft Day Cycle", aliases = new[] { "Minecraft Time", "Day And Night" }, enableMethod = VbTime.Enable, method = VbTime.Update, disableMethod = VbTime.Disable, toolTip = "Makes a day and a night last 20 minutes together, like in Minecraft. Use a Minecraft bed at night to skip to the morning.", legal = true},
+                new Module { name = "Clear Minecraft World", method =() => VbGame.ClearWorld(), isTogglable = false, toolTip = "Removes every block, item and creature of Minecraft.", legal = true},
 
-                new Module { name = "Disable VoxelBlocks Networking", enableMethod =() => VbNet.Off = true, disableMethod =() => VbNet.Off = false, toolTip = "Keeps your VoxelBlocks world to yourself. Without this, everyone on the same map who has VoxelBlocks on is in one world.", legal = true},
-                new Module { name = "Friends Only VoxelBlocks", enableMethod =() => VbNet.FriendsOnly = true, disableMethod =() => VbNet.FriendsOnly = false, toolTip = "Only shares VoxelBlocks with your friends.", legal = true},
-                ButtonHelper.Create("Change VoxelBlocks Building Permission", () => new[] { "Everyone", "Friends", "Only Me" }, 0, index => VbNet.Permission = index, "Changes who can change the VoxelBlocks world while you host it.", legal: true),
+                new Module { name = "Disable Minecraft Networking", enableMethod =() => VbNet.Off = true, disableMethod =() => VbNet.Off = false, toolTip = "Keeps your Minecraft world to yourself. Without this, everyone on the same map who has Minecraft on is in one world.", legal = true},
+                new Module { name = "Friends Only Minecraft", enableMethod =() => VbNet.FriendsOnly = true, disableMethod =() => VbNet.FriendsOnly = false, toolTip = "Only shares Minecraft with your friends.", legal = true},
+                ButtonHelper.Create("Change Minecraft Building Permission", () => new[] { "Everyone", "Friends", "Only Me" }, 0, index => VbNet.Permission = index, "Changes who can change the Minecraft world while you host it.", legal: true),
 
-                new Module { name = "Disable VoxelBlocks Saving", enableMethod =() => VbSave.Saving = false, disableMethod =() => VbSave.Saving = true, toolTip = "Stops saving your VoxelBlocks worlds on this PC on their own.", legal = true},
-                ButtonHelper.Create("Change VoxelBlocks World", () => VbSave.Names(), 0, index => VbSave.Pick(index), "Changes which of your worlds for this map is open.", legal: true),
-                new Module { name = "New VoxelBlocks World", method =() => VbSave.New(), isTogglable = false, toolTip = "Saves the open world and starts an empty one.", legal = true},
-                new Module { name = "Save VoxelBlocks World Now", method =() => VbSave.Save(), isTogglable = false, toolTip = "Saves the open world right away.", legal = true},
-                new Module { name = "Delete VoxelBlocks World", method =() => VbSave.Delete(), isTogglable = false, toolTip = "Deletes the open world from this PC. Press it twice to confirm.", legal = true},
+                new Module { name = "Disable Minecraft Saving", enableMethod =() => VbSave.Saving = false, disableMethod =() => VbSave.Saving = true, toolTip = "Stops saving your Minecraft worlds on this PC on their own.", legal = true},
+                ButtonHelper.Create("Change Minecraft World", () => VbSave.Names(), 0, index => VbSave.Pick(index), "Changes which of your worlds for this map is open.", legal: true),
+                new Module { name = "New Minecraft World", method =() => VbSave.New(), isTogglable = false, toolTip = "Saves the open world and starts an empty one.", legal = true},
+                new Module { name = "Save Minecraft World Now", method =() => VbSave.Save(), isTogglable = false, toolTip = "Saves the open world right away.", legal = true},
+                new Module { name = "Delete Minecraft World", method =() => VbSave.Delete(), isTogglable = false, toolTip = "Deletes the open world from this PC. Press it twice to confirm.", legal = true},
 
-                new Module { name = "Disable VoxelBlocks Creatures", enableMethod =() => VbMobs.NaturalSpawns = false, disableMethod =() => VbMobs.NaturalSpawns = true, toolTip = "Stops creatures from appearing on their own in VoxelBlocks.", legal = true},
-                new Module { name = "Spawn Mossback", method =() => VoxelBlocks.SpawnMob(VbMobKind.Mossback), isTogglable = false, toolTip = "Spawns a Mossback in front of you.", legal = true},
-                new Module { name = "Spawn Tuftling", method =() => VoxelBlocks.SpawnMob(VbMobKind.Tuftling), isTogglable = false, toolTip = "Spawns a Tuftling in front of you.", legal = true},
-                new Module { name = "Spawn Snout", method =() => VoxelBlocks.SpawnMob(VbMobKind.Snout), isTogglable = false, toolTip = "Spawns a Snout in front of you.", legal = true},
-                new Module { name = "Spawn Hollow", method =() => VoxelBlocks.SpawnMob(VbMobKind.Hollow), isTogglable = false, toolTip = "Spawns a Hollow in front of you.", legal = true},
-                new Module { name = "Spawn Thornspitter", method =() => VoxelBlocks.SpawnMob(VbMobKind.Thornspitter), isTogglable = false, toolTip = "Spawns a Thornspitter in front of you.", legal = true},
-                new Module { name = "Spawn Fumecap", method =() => VoxelBlocks.SpawnMob(VbMobKind.Fumecap), isTogglable = false, toolTip = "Spawns a Fumecap in front of you.", legal = true},
-                new Module { name = "Spawn Skitter", method =() => VoxelBlocks.SpawnMob(VbMobKind.Skitter), isTogglable = false, toolTip = "Spawns a Skitter in front of you.", legal = true},
-                new Module { name = "Spawn Wisp", method =() => VoxelBlocks.SpawnMob(VbMobKind.Wisp), isTogglable = false, toolTip = "Spawns a Wisp in front of you.", legal = true},
-                new Module { name = "Spawn Rootmother", aliases = new[] { "Boss Fight" }, method =() => VoxelBlocks.SpawnMob(VbMobKind.Rootmother), isTogglable = false, toolTip = "Starts the Rootmother boss fight in front of you.", legal = true},
-                new Module { name = "Spawn Gale Ray", aliases = new[] { "Boss Fight" }, method =() => VoxelBlocks.SpawnMob(VbMobKind.GaleRay), isTogglable = false, toolTip = "Starts the Gale Ray boss fight in front of you.", legal = true},
-                new Module { name = "Remove VoxelBlocks Creatures", method = VbMobs.Clear, isTogglable = false, toolTip = "Removes every creature and boss of VoxelBlocks.", legal = true}
+                new Module { name = "Disable Minecraft Creatures", enableMethod =() => VbMobs.NaturalSpawns = false, disableMethod =() => VbMobs.NaturalSpawns = true, toolTip = "Stops creatures from appearing on their own in Minecraft.", legal = true},
+                new Module { name = "Spawn Cow", method =() => VbGame.SpawnMob(VbMobKind.Cow), isTogglable = false, toolTip = "Spawns a Cow in front of you.", legal = true},
+                new Module { name = "Spawn Chicken", method =() => VbGame.SpawnMob(VbMobKind.Chicken), isTogglable = false, toolTip = "Spawns a Chicken in front of you.", legal = true},
+                new Module { name = "Spawn Sheep", method =() => VbGame.SpawnMob(VbMobKind.Sheep), isTogglable = false, toolTip = "Spawns a Sheep in front of you.", legal = true},
+                new Module { name = "Spawn Wolf", method =() => VbGame.SpawnMob(VbMobKind.Wolf), isTogglable = false, toolTip = "Spawns a Wolf in front of you.", legal = true},
+                new Module { name = "Spawn Villager", method =() => VbGame.SpawnMob(VbMobKind.Villager), isTogglable = false, toolTip = "Spawns a Villager in front of you.", legal = true},
+                new Module { name = "Spawn Pig", method =() => VbGame.SpawnMob(VbMobKind.Pig), isTogglable = false, toolTip = "Spawns a Pig in front of you.", legal = true},
+                new Module { name = "Spawn Zombie", method =() => VbGame.SpawnMob(VbMobKind.Zombie), isTogglable = false, toolTip = "Spawns a Zombie in front of you.", legal = true},
+                new Module { name = "Spawn Skeleton", method =() => VbGame.SpawnMob(VbMobKind.Skeleton), isTogglable = false, toolTip = "Spawns a Skeleton in front of you.", legal = true},
+                new Module { name = "Spawn Creeper", method =() => VbGame.SpawnMob(VbMobKind.Creeper), isTogglable = false, toolTip = "Spawns a Creeper in front of you.", legal = true},
+                new Module { name = "Spawn Spider", method =() => VbGame.SpawnMob(VbMobKind.Spider), isTogglable = false, toolTip = "Spawns a Spider in front of you.", legal = true},
+                new Module { name = "Spawn Phantom", method =() => VbGame.SpawnMob(VbMobKind.Phantom), isTogglable = false, toolTip = "Spawns a Phantom in front of you.", legal = true},
+                new Module { name = "Spawn Wither", aliases = new[] { "Boss Fight" }, method =() => VbGame.SpawnMob(VbMobKind.Wither), isTogglable = false, toolTip = "Starts the Wither boss fight in front of you.", legal = true},
+                new Module { name = "Spawn Ender Dragon", aliases = new[] { "Boss Fight" }, method =() => VbGame.SpawnMob(VbMobKind.EnderDragon), isTogglable = false, toolTip = "Starts the Ender Dragon boss fight in front of you.", legal = true},
+                new Module { name = "Remove Minecraft Creatures", method = VbMobs.Clear, isTogglable = false, toolTip = "Removes every creature and boss of Minecraft.", legal = true}
             },
 
             ["Fortnite Mods"] = new[]

@@ -2,7 +2,7 @@
  * ii's Stupid Menu  Modules/Classes/Lighting/LightingSky.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
- * Copyright (C) 2026  Goldentrophy Software
+ * Copyright (C) 2027  Goldentrophy Software
  * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * This program is free software: you can redistribute it and/or modify
@@ -78,7 +78,7 @@ namespace iiMenu.Modules.Classes
             if (clock != null && clock.dayNightLightmapNames != null && clock.dayNightLightmapNames.Length > 0)
             {
                 if (names != clock.dayNightLightmapNames)
-                    BuildKeys(clock.dayNightLightmapNames, clock.timeOfDayRange.Length);
+                    keys = Keys(names = clock.dayNightLightmapNames, clock.timeOfDayRange.Length);
 
                 index = Mathf.Clamp(clock.currentTimeIndex, 0, keys.Length - 1);
                 next = (index + 1) % keys.Length;
@@ -135,11 +135,11 @@ namespace iiMenu.Modules.Classes
             ready = true;
         }
 
-        private void BuildKeys(string[] times, int count)
+        /// <summary>The angle of the sun at the start of each time of day.</summary>
+        internal static float[] Keys(string[] times, int count)
         {
-            names = times;
             count = Mathf.Clamp(count, 1, times.Length);
-            keys = new float[count];
+            float[] keys = new float[count];
 
             string At(int i) => (times[(i + count) % count] ?? "").ToLowerInvariant();
 
@@ -158,6 +158,7 @@ namespace iiMenu.Modules.Classes
 
                 keys[i] = value;
             }
+            return keys;
         }
 
         // Eased through the neighbouring times, so the sun does not change speed at each one

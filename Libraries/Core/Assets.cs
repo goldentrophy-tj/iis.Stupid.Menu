@@ -2,7 +2,7 @@
  * ii's Stupid Menu  Libraries/Core/Assets.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
- * Copyright (C) 2026  Goldentrophy Software
+ * Copyright (C) 2027  Goldentrophy Software
  * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * This program is free software: you can redistribute it and/or modify
@@ -182,7 +182,8 @@ namespace iiMenu.Libraries.Core
 
         public static readonly Dictionary<string, AudioClip> audioFilePool = new Dictionary<string, AudioClip>();
 
-        public static void LoadSoundFromFile(string fileName, System.Action<AudioClip> onLoaded)
+        /// <summary>Streaming decodes the clip while it plays, which loads long music at once and keeps it small in memory.</summary>
+        public static void LoadSoundFromFile(string fileName, System.Action<AudioClip> onLoaded, bool stream = false)
         {
             Coroutines.instance.StartCoroutine(Load());
 
@@ -196,7 +197,7 @@ namespace iiMenu.Libraries.Core
 
                 string filePath = $"{GetGamePath()}/{PluginInfo.BaseDirectory}/{fileName}";
                 string url = $"file://{filePath}";
-                var handler = new DownloadHandlerAudioClip(url, AudioType.UNKNOWN);
+                var handler = new DownloadHandlerAudioClip(url, AudioType.UNKNOWN) { streamAudio = stream };
 
                 using UnityWebRequest request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbGET, handler, null);
 
@@ -228,7 +229,7 @@ namespace iiMenu.Libraries.Core
         }
 
         private static readonly Dictionary<string, List<System.Action<AudioClip>>> soundDownloads = new Dictionary<string, List<System.Action<AudioClip>>>();
-        public static void LoadSoundFromURL(string resourcePath, string fileName, System.Action<AudioClip> action = null)
+        public static void LoadSoundFromURL(string resourcePath, string fileName, System.Action<AudioClip> action = null, bool stream = false)
         {
             string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
 
@@ -236,7 +237,7 @@ namespace iiMenu.Libraries.Core
             if (File.Exists(filePath))
             {
                 if (action != null)
-                    LoadSoundFromFile(fileName, action);
+                    LoadSoundFromFile(fileName, action, stream);
                 return;
             }
 
@@ -257,7 +258,7 @@ namespace iiMenu.Libraries.Core
             IEnumerator Load()
             {
                 yield return DownloadToFile(resourcePath, filePath, fileName);
-                FinishSoundDownload(fileName);
+                FinishSoundDownload(fileName, stream);
             }
         }
 
@@ -324,7 +325,7 @@ namespace iiMenu.Libraries.Core
             }
         }
 
-        private static void FinishSoundDownload(string fileName)
+        private static void FinishSoundDownload(string fileName, bool stream)
         {
             List<System.Action<AudioClip>> callbacks = soundDownloads[fileName];
             soundDownloads.Remove(fileName);
@@ -333,7 +334,7 @@ namespace iiMenu.Libraries.Core
             foreach (System.Action<AudioClip> callback in callbacks)
             {
                 if (downloaded)
-                    LoadSoundFromFile(fileName, callback);
+                    LoadSoundFromFile(fileName, callback, stream);
                 else
                     callback(null);
             }
