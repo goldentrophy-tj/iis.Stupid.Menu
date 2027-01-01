@@ -83,8 +83,11 @@ namespace iiMenu.Modules.Classes
         public static Vector3 Finger(bool left) =>
             (left ? References.Tagger.leftHandTriggerCollider : References.Tagger.rightHandTriggerCollider).transform.position;
 
-        public static void Vibrate(bool left, float strength, float seconds) =>
+        public static void Vibrate(bool left, float strength, float seconds)
+        {
             References.Tagger.StartVibration(left, References.Tagger.tagHapticStrength * strength, seconds);
+            HapticSuit.Weapon(left, strength, seconds);
+        }
 
         public static void Push(Vector3 velocity) => References.Rigidbody.linearVelocity += velocity;
 

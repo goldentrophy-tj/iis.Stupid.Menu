@@ -749,6 +749,7 @@ namespace iiMenu.Modules
                 new Module { name = "Utility Ring", aliases = new[] { "Sentinel Client", "Sentinel Ring" }, method = Libraries.Interface.UtilityRing.Run, disableMethod = Libraries.Interface.UtilityRing.Disable, toolTip = "A ring of players, room, music and settings controls on your hand. Click the joystick of the menu hand to open it, and point with the other hand." },
                 new Module { name = "Action Menu", aliases = new[] { "VRChat Action Menu", "Radial Menu", "Expression Menu" }, enableMethod = Libraries.Interface.ActionMenu.Enable, method = Libraries.Interface.ActionMenu.Run, disableMethod = Libraries.Interface.ActionMenu.Disable, toolTip = "Hold your right secondary button to open a wheel on your right hand. Point the joystick at an option and let go to pick it, or pull the trigger. Press the button again to close it. If that button opens your menu, tap it to open or close the menu." },
                 new Module { name = "Media Integration", aliases = new[] { "Spotify" }, enableMethod =() => Libraries.QuickSongWS.QuickSong.EnsureInstalled("Media Integration"), method = Important.MediaIntegration, disableMethod = Important.DisableMediaIntegration, toolTip = "Shows you what media you are watching/listening to in the top left. To switch media, open the menu and use your left joystick.", legal = true},
+                new Module { name = "Haptic Suit", aliases = new[] { "bHaptics", "TactSuit", "Haptic Vest", "Haptic Feedback", "TactGlove", "Tactosy" }, enableMethod = HapticSuit.Enable, method = HapticSuit.Update, disableMethod = HapticSuit.Disable, toolTip = "Plays what happens to you in the game on your bHaptics vest, arms, hands, head and feet. Open the bHaptics Player on this PC first.", legal = true, settings = "Change Haptic Suit Strength"},
 
                 new Module { name = "Anti Hand Tap", enableMethod =() => HandTaps.enabled = true, disableMethod =() => HandTaps.enabled = false, toolTip = "Stops all hand tap sounds from being played."},
                 new Module { name = "Replays", method = Libraries.Core.Replays.OpenReplays, isTogglable = false, toolTip = "Opens your saved replays.", legal = true},
@@ -3564,6 +3565,34 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Realistic Texture Hex Tiling", aliases = new[] { "Realistic Texture Hex Tiling" }, enableMethod =() => RealisticTextures.Set(() => RealisticTextures.HexTiling = false), disableMethod =() => RealisticTextures.Set(() => RealisticTextures.HexTiling = true), toolTip = "Stops shuffling repeating textures like rock, snow, sand and grass, so you can see them repeat.", legal = true}
             },
 
+            ["Haptic Suit Settings"] = new[]
+            {
+                new Module { name = "Exit Haptic Suit Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
+
+                new Module { name = "Show Haptic Suit Status", aliases = new[] { "bHaptics Status" }, method = HapticSuit.ShowStatus, isTogglable = false, toolTip = "Tells you if the bHaptics Player is connected and what gear is turned on.", legal = true},
+
+                ButtonHelper.CreateNumeric("Change Haptic Suit Strength", 1, 20, 10, v => HapticSuit.Body.strength = v / 10f, v => (v * 10) + "%", "Changes how strong everything is on Haptic Suit.", legal: true),
+                ButtonHelper.CreateNumeric("Change Haptic Suit Vest Strength", 0, 20, 10, v => HapticSuit.Body.partStrength[0] = v / 10f, v => v == 0 ? "Off" : (v * 10) + "%", "Changes how strong your vest is.", legal: true),
+                ButtonHelper.CreateNumeric("Change Haptic Suit Arm Strength", 0, 20, 10, v => HapticSuit.Body.partStrength[1] = v / 10f, v => v == 0 ? "Off" : (v * 10) + "%", "Changes how strong your arm sleeves are.", legal: true),
+                ButtonHelper.CreateNumeric("Change Haptic Suit Hand Strength", 0, 20, 10, v => HapticSuit.Body.partStrength[2] = v / 10f, v => v == 0 ? "Off" : (v * 10) + "%", "Changes how strong your gloves and hand straps are.", legal: true),
+                ButtonHelper.CreateNumeric("Change Haptic Suit Head Strength", 0, 20, 10, v => HapticSuit.Body.partStrength[3] = v / 10f, v => v == 0 ? "Off" : (v * 10) + "%", "Changes how strong your head strap is.", legal: true),
+                ButtonHelper.CreateNumeric("Change Haptic Suit Foot Strength", 0, 20, 10, v => HapticSuit.Body.partStrength[4] = v / 10f, v => v == 0 ? "Off" : (v * 10) + "%", "Changes how strong your foot straps are.", legal: true),
+
+                new Module { name = "Test Haptic Suit Vest", method = HapticSuit.TestVest, isTogglable = false, toolTip = "Runs once around your chest, starting at the front and going right.", legal = true},
+                new Module { name = "Test Haptic Suit Arms", method = HapticSuit.TestArms, isTogglable = false, toolTip = "Shakes your left arm, then your right arm.", legal = true},
+                new Module { name = "Test Haptic Suit Hands", method = HapticSuit.TestHands, isTogglable = false, toolTip = "Shakes your left hand, then your right hand.", legal = true},
+                new Module { name = "Test Haptic Suit Head", method = HapticSuit.TestHead, isTogglable = false, toolTip = "Shakes your head strap twice.", legal = true},
+                new Module { name = "Test Haptic Suit Feet", method = HapticSuit.TestFeet, isTogglable = false, toolTip = "Shakes your left foot, then your right foot.", legal = true},
+
+                new Module { name = "Disable Haptic Suit Running", enableMethod =() => HapticSuit.noSurfaces = true, disableMethod =() => HapticSuit.noSurfaces = false, toolTip = "Stops Haptic Suit from playing running, climbing and ziplines.", legal = true},
+                new Module { name = "Disable Haptic Suit Touches", enableMethod =() => HapticSuit.noTouches = true, disableMethod =() => HapticSuit.noTouches = false, toolTip = "Stops Haptic Suit from playing touches, high fives and fist bumps.", legal = true},
+                new Module { name = "Disable Haptic Suit Falling", enableMethod =() => HapticSuit.noMotion = true, disableMethod =() => HapticSuit.noMotion = false, toolTip = "Stops Haptic Suit from playing wind, landing and being launched.", legal = true},
+                new Module { name = "Disable Haptic Suit Tagging", enableMethod =() => HapticSuit.noTagging = true, disableMethod =() => HapticSuit.noTagging = false, toolTip = "Stops Haptic Suit from playing being tagged, frozen and slowed.", legal = true},
+                new Module { name = "Disable Haptic Suit Heartbeat", enableMethod =() => HapticSuit.noHeartbeat = true, disableMethod =() => HapticSuit.noHeartbeat = false, toolTip = "Stops the heartbeat on Haptic Suit when someone who can tag you is close.", legal = true},
+                new Module { name = "Disable Haptic Suit Water", enableMethod =() => HapticSuit.noWater = true, disableMethod =() => HapticSuit.noWater = false, toolTip = "Stops Haptic Suit from playing water.", legal = true},
+                new Module { name = "Disable Haptic Suit Hits", enableMethod =() => HapticSuit.noHits = true, disableMethod =() => HapticSuit.noHits = false, toolTip = "Stops Haptic Suit from playing explosions, hits and the weapons of this menu.", legal = true},
+            },
+
             ["Phone Settings"] = new[]
             {
                 new Module { name = "Exit Phone Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
@@ -4106,6 +4135,7 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Fun Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
                 new Module { name = "Anime Pet Settings", method =() => CurrentCategoryName = "Anime Pet Settings", isTogglable = false, toolTip = "Opens the settings for Anime Pet.", legal = true},
                 new Module { name = "Phone Settings", method =() => CurrentCategoryName = "Phone Settings", isTogglable = false, toolTip = "Opens the settings for Phone.", legal = true},
+                new Module { name = "Haptic Suit Settings", aliases = new[] { "bHaptics Settings", "TactSuit Settings" }, method =() => CurrentCategoryName = "Haptic Suit Settings", isTogglable = false, toolTip = "Opens the settings for Haptic Suit.", legal = true},
 
                 ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.CreateNumeric("Change Toy Volume", 0, 10, 6, v => ToyWorld.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the weapons, monsters and the phone are.", legal: true),

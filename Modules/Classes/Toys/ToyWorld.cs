@@ -631,6 +631,7 @@ namespace iiMenu.Modules.Classes
         {
             if (!guest)
                 ToyNet.Exploded(position, radius, big);
+            HapticSuit.Blast(position, radius);
             if (!ExplosionFx.Covers(position))
                 Flames(position, radius, big, guest ? null : share);
 

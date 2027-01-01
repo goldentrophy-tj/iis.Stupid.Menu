@@ -759,6 +759,8 @@ namespace iiMenu.Modules.Classes
                 ToyNet.Moment(moment, position, rotation, size);
                 AnimeNet.Moment(moment, position, rotation, size);
             }
+            else
+                HapticSuit.Moment(moment, position, size);
             Watch();
             Vector3 way = rotation * Vector3.forward;
             switch (moment)

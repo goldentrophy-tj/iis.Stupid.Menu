@@ -189,6 +189,7 @@ namespace iiMenu.Modules.Classes
             ToyWorld.Shake(ToyPlayer.Head, 1.2f, 5f);
             ToyPlayer.Vibrate(true, 2f, 0.4f);
             ToyPlayer.Vibrate(false, 2f, 0.4f);
+            HapticSuit.Caught();
             ShowScreen(hunter);
             if (CatchRagdoll && !ToyTank.Driving)
                 ToyPlayer.Fall(3.5f);
