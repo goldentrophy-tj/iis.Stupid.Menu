@@ -135,9 +135,10 @@ namespace iiMenu.Modules.Classes
             if (car == null)
                 return;
 
-            Vector3 eye = car.Drive.kind.eyes[FortCars.Seat], at = car.transform.TransformPoint(eye + new Vector3(0.3f, 0.02f, 0.62f));
+            // Toward the middle of the car, and close enough to stay inside of the glass and the seats
+            Vector3 eye = car.Drive.kind.eyes[FortCars.Seat], at = car.transform.TransformPoint(eye + new Vector3(Mathf.Sign(eye.x) * -0.18f, -0.05f, 0.19f));
             panel.SetPositionAndRotation(at, Quaternion.LookRotation(at - car.transform.TransformPoint(eye), car.transform.up));
-            panel.localScale = Vector3.one * 0.00055f;
+            panel.localScale = Vector3.one * 0.0003f;
             float y = 0f;
             for (int i = rows.Length - 1; i >= 0; i--)
             {

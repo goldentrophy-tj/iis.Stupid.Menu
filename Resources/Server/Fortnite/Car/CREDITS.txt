@@ -1,9 +1,11 @@
+The models and pictures are the real cars of Fortnite (c) Epic Games: sedan is Sedan_Veh, sports is Sports_Car_Veh, pickup is Pickup_Truck_Veh. In the pictures the paint, the shadows and some light are mixed into the real textures.
+
 Every sound here is made from real recordings that were cut, layered, repitched and leveled for the menu.
 The freesound.org recordings come from the FSD50K dataset (Fonseca, Favory, Pons, Font, Serra, https://zenodo.org/records/4060432, CC BY 4.0).
 CC0: https://creativecommons.org/publicdomain/zero/1.0/  CC BY: https://creativecommons.org/licenses/by/3.0/ or /4.0/
 
 How to use them: 1 is Pebble, 2 is Comet, 3 is Mule. engine, horn and skid are loops without a seam, start plays once.
-They replace Engine, Horn, Start and Skid in FortCarModel.cs. Load them with FortAssets.Sound("Car/engine1.ogg", ...), and keep the volumes and pitches FortCar.cs already uses.
+Load them with FortAssets.Sound("Car/engine1.ogg", ...), and keep the volumes and pitches FortCar.cs already uses.
 
 engine1.ogg: "S010_Engine_Idle_Mono.wav" by Pol, https://freesound.org/s/385929/, CC0
 engine2.ogg: "Cars - truck idling and revving.wav" by jodybruchon, https://freesound.org/s/433866/, CC0

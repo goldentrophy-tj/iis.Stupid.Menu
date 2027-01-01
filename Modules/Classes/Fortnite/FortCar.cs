@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using GorillaLocomotion;
+using HarmonyLib;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -69,16 +71,14 @@ namespace iiMenu.Modules.Classes
         private Vector3 restPlace;
         private Quaternion restTurn;
         private bool horn, skidding, wasRunning, gone;
-        private float heardAt, restAt, flippedFor, nextTouch, nextSmoke, nextText, nextWarning;
+        private float heardAt, restAt, stillFor, flippedFor, nextTouch, nextSmoke, nextText, nextWarning;
         private GameObject climb;
-        private Transform wheelSteer;
-        private readonly Transform[] wheels = new Transform[4];
-        private MeshRenderer beam, brakeLight;
+        private FortCarModel look;
+        private MeshRenderer beam;
         private Light lamp;
         private TextMeshPro dash;
         private AudioSource engine, tires, honk;
         private FortCarDrive.Ground ground;
-        private readonly List<Collider> colliders = new List<Collider>();
         private readonly Dictionary<Object, float> touched = new Dictionary<Object, float>();
         private static readonly Collider[] found = new Collider[32];
         private static readonly RaycastHit[] floors = new RaycastHit[16];
@@ -86,8 +86,8 @@ namespace iiMenu.Modules.Classes
 
         public static FortCar Make(int owner, bool mine, ushort id, int kind, Vector3 position, Quaternion rotation)
         {
-            GameObject made = FortCarModel.Body(kind).Make("iiMenu_Car", ToyWorld.Root);
-            made.layer = ToyPlayer.PropLayer;
+            GameObject made = new GameObject("iiMenu_Car") { layer = ToyPlayer.PropLayer };
+            made.transform.SetParent(ToyWorld.Root, false);
             made.transform.SetPositionAndRotation(position, rotation);
             FortCar car = made.AddComponent<FortCar>();
             car.owner = owner;
@@ -112,9 +112,8 @@ namespace iiMenu.Modules.Classes
 
             climb = new GameObject("Climb") { layer = LayerMask.NameToLayer("BuilderProp") };
             climb.transform.SetParent(transform, false);
-            AddBox(new Vector3(0f, kind.bottom + 0.14f, 0f), new Vector3(kind.halfWidth * 1.9f, 0.28f, kind.halfLength * 1.96f));
-            if (Kind != 1)
-                AddBox(new Vector3(0f, Kind == 0 ? 1.44f : 1.64f, Kind == 0 ? -0.28f : 0.12f), new Vector3(kind.halfWidth * 1.65f, 0.08f, Kind == 0 ? 1.05f : 0.95f));
+            AddBox(kind.floor, kind.floorSize);
+            AddBox(kind.roof, kind.roofSize);
 
             Body = gameObject.AddComponent<Rigidbody>();
             Body.mass = kind.mass;
@@ -128,34 +127,27 @@ namespace iiMenu.Modules.Classes
             float x = kind.halfWidth * 2f, z = kind.halfLength * 2f, part = kind.mass / 12f;
             Body.inertiaTensor = new Vector3(part * (0.49f + z * z), part * (x * x + z * z), part * (x * x + 0.49f));
 
-            for (int i = 0; i < 4; i++)
-                wheels[i] = FortCarModel.Wheel(Kind).Make("Wheel", transform).transform;
-            FortCarModel.Glass(Kind).Make("Glass", transform).GetComponent<MeshRenderer>().sharedMaterial = FortCarModel.Pane;
-            wheelSteer = FortCarModel.SteeringWheel().Make("Steering Wheel", transform).transform;
-            wheelSteer.localPosition = new Vector3(kind.eyes[0].x, kind.bottom + 0.42f, kind.eyes[0].z + 0.33f);
+            look = new FortCarModel(Kind, transform);
 
             GameObject text = new GameObject("Dash");
             text.transform.SetParent(transform, false);
-            text.transform.localPosition = new Vector3(0.06f, kind.bottom + 0.38f, (Kind == 2 ? 0.62f : 0.5f) - 0.13f);
+            Vector3 beside = new Vector3(0.23f, -0.12f, 0.16f);
+            text.transform.localPosition = kind.eyes[0] + beside;
+            text.transform.localRotation = Quaternion.LookRotation(beside);
             dash = text.AddComponent<TextMeshPro>();
             dash.rectTransform.sizeDelta = new Vector2(0.34f, 0.16f);
             dash.alignment = TextAlignmentOptions.Center;
-            dash.fontSize = 0.42f;
+            dash.fontSize = 0.16f;
             dash.color = new Color32(255, 214, 140, 255);
 
             beam = ToyKit.Quad("Beam", transform, ToyKit.Glow);
             beam.transform.localPosition = new Vector3(0f, 0.04f, kind.halfLength + 1.8f);
             beam.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             beam.transform.localScale = new Vector3(2.4f, 4f, 1f);
-            brakeLight = ToyKit.Quad("Brake Light", transform, ToyKit.Glow);
-            brakeLight.transform.localPosition = new Vector3(0f, kind.bottom + 0.2f, -kind.halfLength - 0.05f);
-            brakeLight.transform.localScale = new Vector3(kind.halfWidth * 2.2f, 0.3f, 1f);
             MaterialPropertyBlock block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", new Color32(255, 236, 190, 120));
             beam.SetPropertyBlock(block);
-            block.SetColor("_BaseColor", new Color32(255, 30, 20, 220));
-            brakeLight.SetPropertyBlock(block);
-            beam.enabled = brakeLight.enabled = false;
+            beam.enabled = false;
 
             GameObject light = new GameObject("Lamp");
             light.SetActive(false);
@@ -190,8 +182,6 @@ namespace iiMenu.Modules.Classes
                 box.center = center;
                 box.size = size;
                 box.sharedMaterial = slick;
-                if (place == gameObject)
-                    colliders.Add(box);
             }
         }
 
@@ -211,11 +201,7 @@ namespace iiMenu.Modules.Classes
         public void SetMounted(bool mounted)
         {
             climb.SetActive(!mounted);
-            foreach (Collider box in colliders)
-            {
-                Physics.IgnoreCollision(box, References.BodyCollider, mounted);
-                Physics.IgnoreCollision(box, References.HeadCollider, mounted);
-            }
+            Body.excludeLayers = mounted ? 1 << References.BodyCollider.gameObject.layer | 1 << References.HeadCollider.gameObject.layer : 0;
         }
 
         private void FixedUpdate()
@@ -223,9 +209,21 @@ namespace iiMenu.Modules.Classes
             if (!Mine || gone || !ToyPlayer.Ready)
                 return;
 
+            // A parked car sleeps, and only looks now and then if the ground below it is still there
+            if (!Driven && Body.IsSleeping() && Time.time < restAt)
+                return;
+
             Transform at = transform;
             Vector3 up = Body.rotation * Vector3.up;
             Drive.Step(input, Driven, Body.position, Body.worldCenterOfMass, Body.rotation * Vector3.right, up, Body.rotation * Vector3.forward, Body.linearVelocity, Body.angularVelocity, Time.fixedDeltaTime, ground, out Vector3 force, out Vector3 torque);
+            stillFor = !Driven && Drive.grounded > 2 && Body.linearVelocity.sqrMagnitude < 0.0004f && Body.angularVelocity.sqrMagnitude < 0.0004f ? stillFor + Time.fixedDeltaTime : 0f;
+            if (stillFor > 0.5f)
+            {
+                restAt = Time.time + 1f;
+                skidding = false;
+                Body.Sleep();
+                return;
+            }
             Body.AddForce(force);
             Body.AddTorque(torque);
             skidding = Drive.grounded > 0 && (Drive.slide > 1.6f || input.drift && Mathf.Abs(Drive.speed) > 2f);
@@ -267,8 +265,10 @@ namespace iiMenu.Modules.Classes
                 Fort.HitCollider(found[i], hit);
             }
 
-            foreach ((VRRig rig, string _) in ToyPlayer.Others())
+            foreach (VRRig rig in Players.ActiveRigs)
             {
+                if (rig.isLocal)
+                    continue;
                 Vector3 local = transform.InverseTransformPoint(rig.transform.position);
                 if (Mathf.Abs(local.x) > Spec.halfWidth + 0.2f || local.y < -0.3f || local.y > 1.3f || local.z * way < 0f || local.z * way > Spec.halfLength + 0.4f)
                     continue;
@@ -317,6 +317,7 @@ namespace iiMenu.Modules.Classes
         {
             if (!Mine || gone)
                 return;
+            stillFor = 0f;
             Body.AddForceAtPosition(Vector3.ClampMagnitude(hit.push, 12f) * (Spec.mass * (hit.blast ? 0.35f : 0.03f)), hit.point, ForceMode.Impulse);
             Hurt(hit.structure);
         }
@@ -391,14 +392,7 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 local = Spec.Hub(i);
-                local.y += Mathf.Min(Drive.drop[i], FortCarDrive.Bump);
-                wheels[i].localPosition = local;
-                wheels[i].localRotation = Quaternion.Euler(0f, i < 2 ? Drive.steer : 0f, 0f) * Quaternion.Euler(Drive.spin[i], 0f, 0f);
-            }
-            wheelSteer.localRotation = Quaternion.Euler(25f, 0f, 0f) * Quaternion.Euler(0f, 0f, -Drive.steer * 4f);
+            look.Move(Drive);
 
             bool running = Drive.running;
             if (running != wasRunning)
@@ -415,7 +409,7 @@ namespace iiMenu.Modules.Classes
                     ToyWorld.Play("click", at.position, 0.7f, 0.4f, Shared);
                 lastGear = Drive.gear;
             }
-            brakeLight.enabled = running && Drive.braking;
+            look.Light(running ? 1f : 0f, running ? Drive.braking ? 1f : 0.35f : 0f);
             Loop(engine, running, 0.45f + Drive.rpm * 0.25f, 0.75f + Drive.rpm * 1.5f + (Drive.boosting ? 0.2f : 0f));
             Loop(tires, skidding, 0.3f, 0.9f + Mathf.Abs(Drive.speed) * 0.02f);
             Loop(honk, horn, 0.8f, 1f);
@@ -474,7 +468,7 @@ namespace iiMenu.Modules.Classes
                     ToyWorld.Puff(at.TransformPoint(new Vector3(i * 0.29f, Spec.bottom + 0.06f, -Spec.halfLength - 0.1f)), -at.forward * 2f, new Color(0.4f, 0.75f, 1f, 0.9f), 0.22f, 0.16f);
             if (skidding)
                 for (int i = 2; i < 4; i++)
-                    ToyWorld.Puff(wheels[i].position + Vector3.down * (Spec.wheel * 0.8f), Vector3.up * 0.4f, new Color(0.85f, 0.85f, 0.85f, 0.35f), 0.35f, 0.7f);
+                    ToyWorld.Puff(look.Wheel(i).position + Vector3.down * (Spec.wheel * 0.8f), Vector3.up * 0.4f, new Color(0.85f, 0.85f, 0.85f, 0.35f), 0.35f, 0.7f);
         }
 
         /// <summary>What everyone sees. Only the PC of the owner also hurts what is near.</summary>
@@ -547,7 +541,9 @@ namespace iiMenu.Modules.Classes
 
         private static bool gripHeld;
         private static float turned, placedTurn;
-        private static Vector3 offset;
+        private static Vector3 placed, placedHead;
+        private static FortSeat lean;
+        private static RigidbodyInterpolation smoothed;
 
         public static void Enable()
         {
@@ -576,6 +572,9 @@ namespace iiMenu.Modules.Classes
                 Riding.input = input;
             for (int i = All.Count - 1; i >= 0; i--)
             {
+                // One that blows up can take others with it
+                if (i >= All.Count)
+                    continue;
                 FortCar car = All[i];
                 car.Tick(delta);
                 if (i < All.Count && All[i] == car && car.Mine && car != Riding && car.transform.position.y < ToyPlayer.Head.y - 80f)
@@ -637,9 +636,16 @@ namespace iiMenu.Modules.Classes
                 Fort.Mode = FortMode.Drive;
 
             Transform player = References.Player.transform;
+            References.Player.ClearHandHolds();
+            References.LocalRig.leftHandLink.BreakLink();
+            References.LocalRig.rightHandLink.BreakLink();
+            smoothed = References.Rigidbody.interpolation;
+            References.Rigidbody.interpolation = RigidbodyInterpolation.None;
             turned = Mathf.DeltaAngle(References.HeadCollider.transform.eulerAngles.y, player.eulerAngles.y);
-            offset = -(Quaternion.Euler(0f, turned, 0f) * HeadInRig());
+            lean = FortSeat.At(HeadInRig());
             placedTurn = player.eulerAngles.y;
+            placed = player.position;
+            placedHead = References.HeadCollider.transform.position;
             ToyWorld.Play("clang", car.transform.position, 0.4f, 0.5f, Fort.Shared);
             ToyPlayer.Vibrate(true, 1f, 0.1f);
             Seated?.Invoke(car, seat, true);
@@ -651,17 +657,17 @@ namespace iiMenu.Modules.Classes
             if (Riding == null)
                 return;
             FortCar car = Riding;
-            int seat = Seat;
-            Vector3 velocity = car.Body.isKinematic ? Vector3.zero : car.Body.linearVelocity;
-            Vector3 spot = Outside(car, seat);
-            Unseat(car, seat);
-            ToyPlayer.Carry(spot, velocity);
+            Vector3 spot = Outside(car, Seat);
+            Unseat();
+            ToyPlayer.Carry(spot, Vector3.zero);
             ToyWorld.Play("clang", car.transform.position, 0.4f, 0.45f, Fort.Shared);
-            Seated?.Invoke(car, seat, false);
         }
 
-        private static void Unseat(FortCar car, int seat)
+        // Gives the player back everything that sitting took away, also when the car is already gone
+        private static void Unseat()
         {
+            FortCar car = Riding;
+            int seat = Seat;
             Riding = null;
             Seat = -1;
             if (seat == 0)
@@ -670,21 +676,31 @@ namespace iiMenu.Modules.Classes
                 if (Fort.Mode == FortMode.Drive)
                     Fort.Mode = FortMode.Combat;
             }
-            car.SetMounted(false);
+            if (car != null)
+                car.SetMounted(false);
+            if (References.Rigidbody != null)
+            {
+                References.Rigidbody.isKinematic = false;
+                References.Rigidbody.interpolation = smoothed;
+                References.Rigidbody.linearVelocity = Vector3.zero;
+            }
+            Seated?.Invoke(car, seat, false);
         }
 
         private static Vector3 Outside(FortCar car, int seat)
         {
             Quaternion facing = Facing(car);
-            Vector3 middle = car.transform.position;
-            float side = Mathf.Sign(car.Drive.kind.doors[seat].x), wide = car.Drive.kind.halfWidth + 0.5f;
-            foreach (float way in new[] { side, -side })
+            FortCarKind kind = car.Drive.kind;
+            Vector3 middle = car.transform.position + Vector3.up * 0.8f, door = kind.doors[seat];
+            float side = Mathf.Sign(door.x) * (kind.halfWidth + 0.5f), end = kind.halfLength + 0.5f;
+            foreach (Vector3 place in new[] { new Vector3(side, 0f, door.z), new Vector3(-side, 0f, door.z), new Vector3(0f, 0f, -end), new Vector3(0f, 0f, end), new Vector3(0f, 1.5f, 0f) })
             {
-                Vector3 spot = middle + facing * new Vector3(way * wide, 0.8f, car.Drive.kind.doors[seat].z);
-                if (!Physics.CheckSphere(spot, 0.3f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) && !Physics.Linecast(middle + Vector3.up * 0.8f, spot, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
+                Vector3 spot = middle + facing * place;
+                if (!Physics.CheckSphere(spot, 0.3f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) && !Physics.Linecast(middle, spot, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
                     return spot;
             }
-            return middle + Vector3.up * 2.3f;
+            // Walls all around, so only the seat itself is sure to be free
+            return References.BodyCollider.transform.position;
         }
 
         private static Quaternion Facing(FortCar car)
@@ -702,36 +718,81 @@ namespace iiMenu.Modules.Classes
             return Quaternion.Inverse(player.rotation) * (References.HeadCollider.transform.position - player.position);
         }
 
-        // The play space sticks to the seat, not the head, so you can still lean and look around
+        // Your head sticks to the seat and the play space moves under it, so walking around for real gets you nowhere.
+        // The body is kinematic meanwhile, and the game then skips everything that hands, gravity and velocity do to it
         private static void Ride()
         {
             FortCar car = Riding;
-            float extra = Mathf.DeltaAngle(placedTurn, References.Player.transform.eulerAngles.y);
-            if (Mathf.Abs(extra) > 0.05f)
+            GTPlayer player = References.Player;
+            Transform root = player.transform;
+            if ((root.position - placed).sqrMagnitude > 9f && (References.HeadCollider.transform.position - placedHead).sqrMagnitude > 9f)
             {
-                // Snap turning goes around the head
-                Vector3 head = HeadInRig(), kept = offset + Quaternion.Euler(0f, turned, 0f) * head;
-                turned += extra;
-                offset = kept - Quaternion.Euler(0f, turned, 0f) * head;
+                // Something else took you away, like a map change. A recentered headset moves only one of the two
+                Unseat();
+                return;
             }
+            if (player.isClimbing)
+                player.EndClimbing(player.currentClimber, false);
+            if (player.leftHand.isHolding || player.rightHand.isHolding)
+                player.ClearHandHolds();
+            References.Rigidbody.isKinematic = true;
+            player.turnParent.transform.localScale = References.LocalRig.transform.localScale;
 
-            Quaternion facing = Facing(car);
+            Vector3 head = HeadInRig();
+            turned += Mathf.DeltaAngle(placedTurn, root.eulerAngles.y);
+            Quaternion facing = Facing(car), turn = Quaternion.Euler(0f, turned, 0f);
             Vector3 eye = car.transform.TransformPoint(car.Drive.kind.eyes[Seat]);
             eye.y = Mathf.Max(eye.y, car.transform.position.y + 0.5f);
-            Quaternion turn = facing * Quaternion.Euler(0f, turned, 0f);
+            eye += facing * lean.Lean(head, turn, Time.deltaTime);
+
+            turn = facing * turn;
             placedTurn = turn.eulerAngles.y;
-            VRRig rig = References.LocalRig;
-            Vector3 stood = rig.transform.position;
-            Quaternion turning = turn * Quaternion.Inverse(References.Player.transform.rotation);
-            References.Player.TeleportTo(eye + facing * offset, turn);
-            // TeleportTo drops the rig to the floor of the play space, and Photon can send it before the game puts it back
-            if (rig.enabled)
+            placed = eye - turn * head;
+            root.SetPositionAndRotation(placed, turn);
+            References.Rigidbody.position = placed;
+            References.Rigidbody.rotation = turn;
+
+            // What the game does at the end of a frame in which the body can move
+            placedHead = player.lastHeadPosition = player.lastOpenHeadPosition = References.HeadCollider.transform.position;
+            player.lastPosition = placed;
+            Transform body = References.BodyCollider.transform;
+            body.position = player.PositionWithOffset(References.HeadCollider.transform, player.bodyOffset) + player.bodyOffsetVector * player.scale;
+            body.eulerAngles = new Vector3(0f, References.HeadCollider.transform.eulerAngles.y, 0f);
+            Hold(ref player.leftHand);
+            Hold(ref player.rightHand);
+        }
+
+        private static void Hold(ref GTPlayer.HandState hand)
+        {
+            hand.OnTeleport();
+            hand.lastPosition = hand.finalPositionThisFrame = hand.GetCurrentHandPosition();
+            hand.lastRotation = hand.controllerTransform.rotation * hand.handRotOffset;
+            hand.handFollower.SetPositionAndRotation(hand.lastPosition, hand.lastRotation);
+        }
+
+        /// <summary>Cars and players of others arrive at different times, so here a player who sits in a car is put in its seat.</summary>
+        [HarmonyPatch(typeof(VRRig), nameof(VRRig.PostTick))]
+        public static class OthersPatch
+        {
+            private static void Postfix(VRRig __instance)
             {
-                rig.transform.rotation = turning * rig.transform.rotation;
-                rig.transform.position = ToyPlayer.Camera.position + (rig.headConstraint.rotation * rig.head.trackingPositionOffset + rig.transform.rotation * rig.headBodyOffset) * rig.lastScaleFactor;
+                if (All.Count == 0 || __instance.isLocal)
+                    return;
+                int actor = Players.GetPlayerFromVRRig(__instance)?.ActorNumber ?? -1;
+                if (actor < 0)
+                    return;
+                foreach (FortCar car in All)
+                {
+                    int seat = Array.IndexOf(car.Others, actor);
+                    if (seat < 0)
+                        continue;
+                    Transform rig = __instance.transform;
+                    Vector3 place = car.transform.TransformPoint(car.Drive.kind.eyes[seat]) + (__instance.headConstraint.rotation * __instance.head.trackingPositionOffset + rig.rotation * __instance.headBodyOffset) * __instance.lastScaleFactor;
+                    if ((place - rig.position).sqrMagnitude < 9f)
+                        rig.position = place;
+                    return;
+                }
             }
-            else
-                rig.transform.position = stood;
         }
         #endregion
 
@@ -812,13 +873,8 @@ namespace iiMenu.Modules.Classes
         public static void Forget(FortCar car)
         {
             All.Remove(car);
-            if (ReferenceEquals(Riding, car))
-            {
-                Riding = null;
-                Seat = -1;
-                if (Fort.Mode == FortMode.Drive)
-                    Fort.Mode = FortMode.Combat;
-            }
+            if (!ReferenceEquals(car, null) && ReferenceEquals(Riding, car))
+                Unseat();
         }
         #endregion
 

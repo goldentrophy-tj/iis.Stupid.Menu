@@ -25,6 +25,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace iiMenu.Modules.Classes
@@ -79,13 +80,16 @@ namespace iiMenu.Modules.Classes
             string path = iiMenu.Libraries.Core.Assets.ServerFile(Server(file));
             if (!File.Exists(path))
                 yield return iiMenu.Libraries.Core.Assets.DownloadServerFile(Server(file));
-            else
+
+            Task<Func<FortModel>> reading = Task.Run(() => Read(File.ReadAllBytes(path), file.Contains("/") ? file[..(file.LastIndexOf('/') + 1)] : ""));
+            do
                 yield return null;
+            while (!reading.IsCompleted);
 
             FortModel model = null;
             try
             {
-                model = Read(File.ReadAllBytes(path), file.Contains("/") ? file[..(file.LastIndexOf('/') + 1)] : "");
+                model = reading.GetAwaiter().GetResult()();
                 models[file] = model;
             }
             catch (Exception e) { iiMenu.Core.Logs.LogError($"Could not read {file}: {e.Message}"); }
@@ -97,7 +101,8 @@ namespace iiMenu.Modules.Classes
                     ready(model);
         }
 
-        private static FortModel Read(byte[] data, string folder)
+        /// <summary>Runs on any thread. What it gives back makes the model, and only the main thread can do that.</summary>
+        private static Func<FortModel> Read(byte[] data, string folder)
         {
             using BinaryReader reader = new BinaryReader(new MemoryStream(data), Encoding.UTF8);
             if (reader.ReadUInt32() != 0x314D4E46)
@@ -114,21 +119,16 @@ namespace iiMenu.Modules.Classes
                 uvs[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             }
 
-            Mesh mesh = new Mesh { name = "Fortnite", indexFormat = count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            mesh.vertices = vertices;
-            mesh.normals = normals;
-            mesh.uv = uvs;
-            FortModel model = new FortModel { mesh = mesh, materials = new Material[reader.ReadInt32()] };
-            mesh.subMeshCount = model.materials.Length;
-            for (int part = 0; part < model.materials.Length; part++)
+            FortModel model = new FortModel();
+            (string picture, Color tint, int[] indices)[] parts = new (string, Color, int[])[reader.ReadInt32()];
+            for (int part = 0; part < parts.Length; part++)
             {
                 string picture = reader.ReadString();
                 Color tint = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-                model.materials[part] = Look(picture == "" ? "" : folder + picture, tint);
                 int[] indices = new int[reader.ReadInt32()];
                 for (int i = 0; i < indices.Length; i++)
                     indices[i] = reader.ReadInt32();
-                mesh.SetTriangles(indices, part);
+                parts[part] = (picture == "" ? "" : folder + picture, tint, indices);
             }
 
             model.bones = new FortModel.Bone[reader.ReadInt32()];
@@ -141,8 +141,23 @@ namespace iiMenu.Modules.Classes
                     model.boneOf[i] = reader.ReadUInt16();
             }
 
-            mesh.RecalculateBounds();
-            return model;
+            return () =>
+            {
+                Mesh mesh = new Mesh { name = "Fortnite", indexFormat = count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                mesh.vertices = vertices;
+                mesh.normals = normals;
+                mesh.uv = uvs;
+                mesh.subMeshCount = parts.Length;
+                model.mesh = mesh;
+                model.materials = new Material[parts.Length];
+                for (int part = 0; part < parts.Length; part++)
+                {
+                    model.materials[part] = Look(parts[part].picture, parts[part].tint);
+                    mesh.SetTriangles(parts[part].indices, part);
+                }
+                mesh.RecalculateBounds();
+                return model;
+            };
         }
 
         private static Material Look(string picture, Color tint)

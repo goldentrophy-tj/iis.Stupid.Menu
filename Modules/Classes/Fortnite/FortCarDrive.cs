@@ -26,11 +26,15 @@ namespace iiMenu.Modules.Classes
     /// <summary>Numbers of one kind of car. Speeds are real size km/h and get scaled down when they are used.</summary>
     public sealed class FortCarKind
     {
-        public string name;
+        public string name, file;
         public float[] gears, push, ramp, steer;
         public float reverse, health, mass, grip = 1.35f;
         public bool boost;
+        /// <summary>How big the real model is shown.</summary>
+        public float size = 0.6f;
         public float halfWidth, halfLength, wheel, wheelX, frontZ, backZ, bottom;
+        /// <summary>The two boxes that collide.</summary>
+        public Vector3 floor, floorSize, roof, roofSize;
         /// <summary>Where the eyes of everyone in it are, and where the hand goes to get in and out. The first seat drives.</summary>
         public Vector3[] eyes, doors;
 
@@ -41,27 +45,30 @@ namespace iiMenu.Modules.Classes
         {
             new FortCarKind
             {
-                name = "Pebble", gears = new[] { 20f, 35f, 50f, 65f }, push = new[] { 1500f, 1200f, 900f, 400f }, ramp = new[] { 1f, 2f, 2f, 3f }, steer = new[] { 1f, 0.8f, 0.6f, 0.4f },
+                name = "Pebble", file = "sedan", gears = new[] { 20f, 35f, 50f, 65f }, push = new[] { 1500f, 1200f, 900f, 400f }, ramp = new[] { 1f, 2f, 2f, 3f }, steer = new[] { 1f, 0.8f, 0.6f, 0.4f },
                 reverse = 32f, health = 800f, mass = 700f,
-                halfWidth = 0.62f, halfLength = 1.2f, wheel = 0.22f, wheelX = 0.56f, frontZ = 0.78f, backZ = -0.78f, bottom = 0.36f,
-                eyes = new[] { new Vector3(-0.3f, 1f, 0.02f), new Vector3(0.3f, 1f, 0.02f), new Vector3(-0.3f, 1f, -0.58f), new Vector3(0.3f, 1f, -0.58f) },
-                doors = new[] { new Vector3(-0.64f, 0.7f, 0.2f), new Vector3(0.64f, 0.7f, 0.2f), new Vector3(-0.64f, 0.7f, -0.5f), new Vector3(0.64f, 0.7f, -0.5f) }
+                halfWidth = 0.68f, halfLength = 1.36f, wheel = 0.21f, wheelX = 0.52f, frontZ = 0.79f, backZ = -0.79f, bottom = 0.26f,
+                floor = new Vector3(0f, 0.41f, -0.07f), floorSize = new Vector3(1.28f, 0.3f, 2.66f), roof = new Vector3(0f, 0.93f, -0.38f), roofSize = new Vector3(0.9f, 0.06f, 0.76f),
+                eyes = new[] { new Vector3(-0.23f, 0.68f, 0f), new Vector3(0.23f, 0.68f, 0f), new Vector3(-0.23f, 0.7f, -0.43f), new Vector3(0.23f, 0.7f, -0.43f) },
+                doors = new[] { new Vector3(-0.68f, 0.6f, 0.12f), new Vector3(0.68f, 0.6f, 0.12f), new Vector3(-0.68f, 0.6f, -0.4f), new Vector3(0.68f, 0.6f, -0.4f) }
             },
             new FortCarKind
             {
-                name = "Comet", gears = new[] { 15f, 24f, 44f, 60f }, push = new[] { 4000f, 1700f, 1200f, 600f }, ramp = new[] { 0.1f, 0.4f, 0.5f, 0.6f }, steer = new[] { 1f, 1f, 0.75f, 0.65f },
+                name = "Comet", file = "sports", gears = new[] { 15f, 24f, 44f, 60f }, push = new[] { 4000f, 1700f, 1200f, 600f }, ramp = new[] { 0.1f, 0.4f, 0.5f, 0.6f }, steer = new[] { 1f, 1f, 0.75f, 0.65f },
                 reverse = 20.8f, health = 650f, mass = 600f, grip = 1.5f, boost = true,
-                halfWidth = 0.64f, halfLength = 1.35f, wheel = 0.21f, wheelX = 0.6f, frontZ = 0.9f, backZ = -0.85f, bottom = 0.3f,
-                eyes = new[] { new Vector3(-0.29f, 0.92f, -0.12f), new Vector3(0.29f, 0.92f, -0.12f) },
-                doors = new[] { new Vector3(-0.66f, 0.6f, 0.08f), new Vector3(0.66f, 0.6f, 0.08f) }
+                size = 0.65f, halfWidth = 0.84f, halfLength = 1.66f, wheel = 0.25f, wheelX = 0.69f, frontZ = 0.85f, backZ = -0.85f, bottom = 0.22f,
+                floor = new Vector3(0f, 0.38f, -0.07f), floorSize = new Vector3(1.6f, 0.3f, 3.2f), roof = new Vector3(0f, 0.89f, -0.45f), roofSize = new Vector3(0.95f, 0.05f, 0.8f),
+                eyes = new[] { new Vector3(-0.25f, 0.69f, -0.12f), new Vector3(0.25f, 0.69f, -0.12f) },
+                doors = new[] { new Vector3(-0.74f, 0.55f, 0.05f), new Vector3(0.74f, 0.55f, 0.05f) }
             },
             new FortCarKind
             {
-                name = "Mule", gears = new[] { 20f, 32f, 50f, 60f }, push = new[] { 1500f, 1000f, 700f, 300f }, ramp = new[] { 4f, 6f, 6f, 6f }, steer = new[] { 1f, 0.5f, 0.35f, 0.3f },
+                name = "Mule", file = "pickup", gears = new[] { 20f, 32f, 50f, 60f }, push = new[] { 1500f, 1000f, 700f, 300f }, ramp = new[] { 4f, 6f, 6f, 6f }, steer = new[] { 1f, 0.5f, 0.35f, 0.3f },
                 reverse = 32f, health = 1000f, mass = 1100f,
-                halfWidth = 0.72f, halfLength = 1.5f, wheel = 0.3f, wheelX = 0.66f, frontZ = 0.95f, backZ = -0.95f, bottom = 0.48f,
-                eyes = new[] { new Vector3(-0.33f, 1.18f, 0.12f), new Vector3(0.33f, 1.18f, 0.12f), new Vector3(-0.35f, 1.2f, -0.95f), new Vector3(0.35f, 1.2f, -0.95f) },
-                doors = new[] { new Vector3(-0.74f, 0.85f, 0.25f), new Vector3(0.74f, 0.85f, 0.25f), new Vector3(-0.74f, 0.85f, -0.95f), new Vector3(0.74f, 0.85f, -0.95f) }
+                halfWidth = 0.72f, halfLength = 1.41f, wheel = 0.215f, wheelX = 0.56f, frontZ = 0.79f, backZ = -0.79f, bottom = 0.3f,
+                floor = new Vector3(0f, 0.43f, -0.12f), floorSize = new Vector3(1.36f, 0.26f, 2.76f), roof = new Vector3(0f, 1.11f, 0.17f), roofSize = new Vector3(1f, 0.05f, 0.5f),
+                eyes = new[] { new Vector3(-0.26f, 0.92f, 0.22f), new Vector3(0.26f, 0.92f, 0.22f), new Vector3(-0.3f, 1.06f, -0.95f), new Vector3(0.3f, 1.06f, -0.95f) },
+                doors = new[] { new Vector3(-0.72f, 0.72f, 0.25f), new Vector3(0.72f, 0.72f, 0.25f), new Vector3(-0.72f, 0.75f, -0.95f), new Vector3(0.72f, 0.75f, -0.95f) }
             }
         };
     }
@@ -71,6 +78,28 @@ namespace iiMenu.Modules.Classes
         /// <summary>gas is 1 forward and -1 for the brake, which turns into reverse.</summary>
         public float steer, gas;
         public bool drift, boost, horn;
+    }
+
+    /// <summary>Keeps a head at its seat while the player walks around for real. Plain math, so it runs without the game.</summary>
+    public struct FortSeat
+    {
+        private const float Side = 0.15f, Up = 0.03f, Down = 0.2f, Back = 0.05f, Jump = 0.25f;
+        private Vector3 lean, last;
+
+        public static FortSeat At(Vector3 head) => new FortSeat { last = head };
+
+        /// <summary>head is where it is in the play space, turned is the play space next to the car. Gives the lean away from the seat.</summary>
+        public Vector3 Lean(Vector3 head, Quaternion turned, float delta)
+        {
+            Vector3 step = head - last;
+            last = head;
+            // That far in one frame is the headset being recentered, not a head moving
+            if (step.sqrMagnitude < Jump * Jump)
+                lean += turned * step;
+            lean = Vector3.MoveTowards(lean, Vector3.zero, Back * delta);
+            Vector3 flat = Vector3.ClampMagnitude(new Vector3(lean.x, 0f, lean.z), Side);
+            return lean = new Vector3(flat.x, Mathf.Clamp(lean.y, -Down, Up), flat.z);
+        }
     }
 
     /// <summary>The engine, the springs and the tires. Plain math, so it runs without the game.</summary>
