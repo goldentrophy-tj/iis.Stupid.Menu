@@ -242,7 +242,7 @@ namespace iiMenu.Frontend
                 }
 
                 if (watermarkImage != null)
-                    watermarkImage.GetComponent<RectTransform>().localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f - (rockWatermark ? (Mathf.Sin(Time.time * 2f) * 10f) : 0f)));
+                    watermarkImage.rectTransform.localRotation = Quaternion.Euler(new Vector3(0f, 90f, 90f - (rockWatermark ? (Mathf.Sin(Time.time * 2f) * 10f) : 0f)));
 
                 // A custom name with {tokens} (fps, time...) has to be refreshed while the menu is open.
                 if (doCustomName && !animatedTitle && !annoyingMode && title != null && customMenuName.IndexOf('{') >= 0 && Time.time > nextCustomTitleUpdate)
@@ -490,9 +490,16 @@ namespace iiMenu.Frontend
                     }
                     else if (VoiceRecorder.enabled)
                     {
-                        bool enabled = (Voices.Get().AudioClips.Any(clip => !clip.PlaysLocally && !clip.BotsOnly) && !Soundboard.disableLocalSoundboard)
-                         || Voices.Get().PostProcessors.Keys.Any(key => key != Modules.Categories.Sound.Microphone.VoiceJammerProcessor)
-                         || Voices.Get().Pitch != 1f;
+                        Voices voices = Voices.Get();
+                        bool enabled = voices.Pitch != 1f;
+                        foreach (string key in voices.PostProcessors.Keys)
+                            enabled |= key != Modules.Categories.Sound.Microphone.VoiceJammerProcessor;
+                        if (!Soundboard.disableLocalSoundboard)
+                        {
+                            var clips = voices.AudioClips;
+                            for (int i = 0; i < clips.Count; i++)
+                                enabled |= !clips[i].PlaysLocally && !clips[i].BotsOnly;
+                        }
 
                         // Checked against the recorder, since other mods turn echo off behind our back
                         var primaryRecorder = ManagerRegistry.NetworkSystem.VoiceConnection?.PrimaryRecorder;
@@ -720,7 +727,7 @@ namespace iiMenu.Frontend
                     }
                     else
                     {
-                        if (GhostRig != null)
+                        if (GhostRig != null && GhostRig.gameObject.activeSelf)
                         {
                             GhostRig.gameObject.SetActive(false);
                             GhostRig.transform.position = Vector3.one * float.MaxValue;
@@ -830,34 +837,36 @@ namespace iiMenu.Frontend
                             GunLine.gameObject.SetActive(false);
                     }
 
-                    List<(long, float, PrimitiveType)> toRemoveVisualize = new List<(long, float, PrimitiveType)>();
+                    List<(long, float, PrimitiveType)> toRemoveVisualize = null;
                     foreach (KeyValuePair<(long, float, PrimitiveType), GameObject> key in Visual.visualizePool)
                     {
                         if (!key.Value.activeSelf)
                         {
-                            toRemoveVisualize.Add(key.Key);
+                            (toRemoveVisualize ??= new List<(long, float, PrimitiveType)>()).Add(key.Key);
                             Destroy(key.Value);
                         }
                         else
                             key.Value.SetActive(false);
                     }
-                    foreach (var item in toRemoveVisualize)
-                        Visual.visualizePool.Remove(item);
+                    if (toRemoveVisualize != null)
+                        foreach (var item in toRemoveVisualize)
+                            Visual.visualizePool.Remove(item);
 
-                    List<string> toRemoveLabel = new List<string>();
+                    List<string> toRemoveLabel = null;
                     foreach (KeyValuePair<string, GameObject> label in Visual.labelDictionary)
                     {
                         if (!label.Value.activeSelf)
                         {
-                            toRemoveLabel.Add(label.Key);
+                            (toRemoveLabel ??= new List<string>()).Add(label.Key);
                             Destroy(label.Value);
                         }
                         else
                             label.Value.SetActive(false);
                     }
 
-                    foreach (string item in toRemoveLabel)
-                        Visual.labelDictionary.Remove(item);
+                    if (toRemoveLabel != null)
+                        foreach (string item in toRemoveLabel)
+                            Visual.labelDictionary.Remove(item);
                 }
                 catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
@@ -2076,10 +2085,16 @@ result = result.Where(b => b.legal || b.label);
                 float outlineWidth = 0.2f * textOutlineAmount;
 
                 if (!Mathf.Approximately(tmp.outlineWidth, outlineWidth))
+                {
                     tmp.outlineWidth = outlineWidth;
+                    OwnedAssets.Track(tmp.gameObject, tmp.fontMaterial);
+                }
 
                 if (tmp.outlineColor != outlineColor)
+                {
                     tmp.outlineColor = outlineColor;
+                    OwnedAssets.Track(tmp.gameObject, tmp.fontMaterial);
+                }
             }
             else if (canOutline && !Mathf.Approximately(tmp.outlineWidth, 0f))
                 tmp.outlineWidth = 0f;

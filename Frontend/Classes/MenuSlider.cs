@@ -164,13 +164,20 @@ namespace iiMenu.Frontend.Classes
 
         private bool held;
         private int shownPage = -1;
+        private int last;
+        private float nextCount;
 
         protected override void Update()
         {
             if (menu == null || joystickMenu || handle == null || label == null)
                 return;
 
-            int last = Manager.LastPage;
+            if (Time.unscaledTime >= nextCount)
+            {
+                nextCount = Time.unscaledTime + 0.5f;
+                last = Manager.LastPage;
+            }
+
             Vector3? point = last > 0 ? Sample() : null;
 
             if (point.HasValue)

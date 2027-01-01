@@ -23,6 +23,7 @@ using iiMenu.Extensions;
 using iiMenu.Frontend.Colors;
 using iiMenu.Modules;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Modules.Categories.Settings;
@@ -45,6 +46,7 @@ namespace iiMenu.Frontend.Classes
 
         private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<Texture2D, Material> materials = new Dictionary<Texture2D, Material>();
+        private static Shader skinShader;
 
         private static bool mapped;
         private static float uy, uz, vy, vz, u0, v0;
@@ -110,7 +112,20 @@ namespace iiMenu.Frontend.Classes
             texture.Apply(false, hueSrc == null);
 
             if (hueSrc != null && rx.Count > 0)
-                rainbows[texture] = new RainbowData { px = rx.ToArray(), py = ry.ToArray(), hue = rh.ToArray() };
+            {
+                float[] hues = rh.Distinct().ToArray();
+                Dictionary<float, int> columns = new Dictionary<float, int>();
+                for (int i = 0; i < hues.Length; i++)
+                    columns[hues[i]] = i;
+
+                int left = rx.Min(), bottom = ry.Min(), width = rx.Max() - left + 1, height = ry.Max() - bottom + 1;
+                Texture2D strip = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                Color32[] stripData = new Color32[width * height];
+                for (int i = 0; i < stripData.Length; i++)
+                    stripData[i] = data[(bottom + i / width) * tw + left + i % width];
+
+                rainbows[texture] = new RainbowData { strip = strip, data = stripData, x = left, y = bottom, pixels = rx.Select((x, i) => (ry[i] - bottom) * width + x - left).ToArray(), column = rh.Select(h => columns[h]).ToArray(), hue = hues, colors = new Color32[hues.Length] };
+            }
 
             return texture;
         }
@@ -198,7 +213,8 @@ namespace iiMenu.Frontend.Classes
 
             if (!materials.TryGetValue(texture, out Material material) || material == null)
             {
-                material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit")) { color = Color.white, mainTexture = texture };
+                skinShader = GameObj.FindShader("Universal Render Pipeline/Unlit");
+                material = new Material(skinShader) { color = Color.white, mainTexture = texture };
                 materials[texture] = material;
             }
 
@@ -212,7 +228,7 @@ namespace iiMenu.Frontend.Classes
                 return false;
 
             Material material = renderer.sharedMaterial;
-            return material != null && material.shader.name == "Universal Render Pipeline/Unlit"
+            return material != null && material.shader == skinShader
                 && material.mainTexture is Texture2D texture && textures.ContainsValue(texture);
         }
 
@@ -259,18 +275,32 @@ namespace iiMenu.Frontend.Classes
 
         internal class RainbowData
         {
-            public int[] px;
-            public int[] py;
+            public Texture2D strip;
+            public Color32[] data;
+            public int x, y;
+            public int[] pixels;
+            public int[] column;
             public float[] hue;
+            public Color32[] colors;
         }
 
         internal static readonly Dictionary<Texture2D, RainbowData> rainbows = new Dictionary<Texture2D, RainbowData>();
 
         internal class GameSenseRainbow : MonoBehaviour
         {
+            private static Color32[] wheel;
+
             private void Update()
             {
-                float off = Time.time * 0.25f;
+                // Far finer than the 8 bit colors, so no step can be seen
+                if (wheel == null)
+                {
+                    wheel = new Color32[4096];
+                    for (int i = 0; i < wheel.Length; i++)
+                        wheel[i] = Color.HSVToRGB((i + 0.5f) / wheel.Length, 0.35f, 1f);
+                }
+
+                float off = Time.time * 0.25f % 1f;
                 foreach (KeyValuePair<Texture2D, RainbowData> kv in rainbows)
                 {
                     Texture2D t = kv.Key;
@@ -278,10 +308,15 @@ namespace iiMenu.Frontend.Classes
                         continue;
 
                     RainbowData d = kv.Value;
-                    for (int i = 0; i < d.px.Length; i++)
-                        t.SetPixel(d.px[i], d.py[i], Color.HSVToRGB(Mathf.Repeat(d.hue[i] + off, 1f), 0.35f, 1f));
+                    for (int i = 0; i < d.hue.Length; i++)
+                        d.colors[i] = wheel[(int)((d.hue[i] + off) * 4096f) & 4095];
 
-                    t.Apply(false);
+                    for (int i = 0; i < d.pixels.Length; i++)
+                        d.data[d.pixels[i]] = d.colors[d.column[i]];
+
+                    d.strip.SetPixels32(d.data);
+                    d.strip.Apply(false);
+                    Graphics.CopyTexture(d.strip, 0, 0, 0, 0, d.strip.width, d.strip.height, t, 0, 0, d.x, d.y);
                 }
             }
         }

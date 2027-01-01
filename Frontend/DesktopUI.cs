@@ -23,6 +23,7 @@ using Photon.Pun;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Frontend.Classes;
+using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Networking;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
@@ -70,6 +71,10 @@ namespace iiMenu.Frontend
         private bool lastInRoom;
         private string lastRoomName;
         private bool focusedOnDebug;
+        private float lookDelay, versionDelay;
+        private (TMP_FontAsset, int, int, bool, bool, float, Color) seenLook;
+        private bool backdropsShown, panelsOutlined, listShown;
+        private readonly SortedLines listLines = new SortedLines();
 
         public static DesktopUI Attach(Transform parent)
         {
@@ -226,6 +231,13 @@ namespace iiMenu.Frontend
                 text.outlineColor = outlineColor;
         }
 
+        private static void ApplyLook(TMP_Text text)
+        {
+            text.SafeSetFont(activeFont);
+            text.SafeSetFontStyle(activeFontStyle);
+            ApplyTextOutline(text);
+        }
+
         private static void ApplyPanelOutline(Graphic graphic, Color color)
         {
             if (graphic == null) return;
@@ -245,7 +257,8 @@ namespace iiMenu.Frontend
             }
 
             outline.enabled = true;
-            outline.effectColor = color;
+            if (outline.effectColor != color)
+                outline.effectColor = color;
         }
 
         public void ToggleDebug()
@@ -289,10 +302,6 @@ namespace iiMenu.Frontend
                     ? textColors[1].GetCurrentColor()
                     : backgroundColor.GetCurrentColor();
 
-            if (versionLabel != null) versionLabel.color = guiColor;
-            if (roomStatus != null) roomStatus.color = guiColor;
-            if (arraylist != null) arraylist.color = guiColor;
-
             if (watermark != null)
             {
                 watermark.color = guiColor;
@@ -318,48 +327,72 @@ namespace iiMenu.Frontend
             if (arraylist != null) arraylist.gameObject.SetActive(!hidePCArraylist);
             if (controlBackground != null) controlBackground.gameObject.SetActive(!hidePCControls);
 
-            versionLabel.SafeSetFont(activeFont);
-            roomStatus.SafeSetFont(activeFont);
-            arraylist.SafeSetFont(activeFont);
-
-            versionLabel.SafeSetFontStyle(activeFontStyle);
-            roomStatus.SafeSetFontStyle(activeFontStyle);
-            arraylist.SafeSetFontStyle(activeFontStyle);
-
-            if (controlBackground != null) controlBackground.color = menuBackgroundColor.GetCurrentColor();
-
-            foreach (var textObject in textObjects)
+            if (listShown == hidePCArraylist)
             {
-                if (textObject == null) continue;
-                textObject.color = textColors[1].GetCurrentColor();
-                textObject.SafeSetFont(activeFont);
-                textObject.SafeSetFontStyle(activeFontStyle);
-                ApplyTextOutline(textObject);
+                listShown = !hidePCArraylist;
+                uiUpdateDelay = 0f;
             }
 
-            ApplyTextOutline(versionLabel);
-            ApplyTextOutline(roomStatus);
-            ApplyTextOutline(arraylist);
+            var look = (activeFont, (int)activeFontStyle, characterDistance, redactText, outlineText, textOutlineAmount, outlineColor);
+            if (Time.time > lookDelay || !look.Equals(seenLook))
+            {
+                lookDelay = Time.time + 0.5f;
+                seenLook = look;
 
-            Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
-            backdropColor.a = 0.85f;
-            Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
-            arraylist.SetBackdrop(arraylistBackground, backdropColor, borderColor);
-            roomStatus.SetBackdrop(infoBackground, backdropColor, borderColor);
-            versionLabel.SetBackdrop(infoBackground, backdropColor, borderColor);
+                ApplyLook(versionLabel);
+                ApplyLook(roomStatus);
+                ApplyLook(arraylist);
+                foreach (var textObject in textObjects)
+                    ApplyLook(textObject);
+            }
 
+            versionLabel.FadeColor(guiColor);
+            roomStatus.FadeColor(guiColor);
+            arraylist.FadeColor(guiColor);
+
+            if (controlBackground != null && !hidePCControls) controlBackground.color = menuBackgroundColor.GetCurrentColor();
+
+            Color textColor = textColors[1].GetCurrentColor();
+            foreach (var textObject in textObjects)
+                if (textObject != null && textObject.isActiveAndEnabled)
+                    textObject.FadeColor(textColors[1].epileptic ? textColors[1].GetCurrentColor() : textColor);
+
+            if (arraylistBackground || infoBackground || backdropsShown)
+            {
+                backdropsShown = arraylistBackground || infoBackground;
+
+                Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
+                backdropColor.a = 0.85f;
+                Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
+                arraylist.SetBackdrop(arraylistBackground, backdropColor, borderColor);
+                roomStatus.SetBackdrop(infoBackground, backdropColor, borderColor);
+                versionLabel.SetBackdrop(infoBackground, backdropColor, borderColor);
+            }
+
+            Color imageColor = buttonColors[0].GetCurrentColor();
             foreach (var imageObject in imageObjects)
-                if (imageObject != null) imageObject.color = buttonColors[0].GetCurrentColor();
+                if (imageObject != null && imageObject.isActiveAndEnabled)
+                    imageObject.color = buttonColors[0].epileptic ? buttonColors[0].GetCurrentColor() : imageColor;
 
-            Color panelOutline = outlineMenuGradient?.GetCurrentColor() ?? buttonColors[1].GetCurrentColor();
-            ApplyPanelOutline(controlBackground, panelOutline);
-            foreach (var imageObject in imageObjects)
-                ApplyPanelOutline(imageObject, panelOutline);
+            if (outlineMenu || panelsOutlined)
+            {
+                panelsOutlined = outlineMenu;
+
+                Color panelOutline = outlineMenuGradient?.GetCurrentColor() ?? buttonColors[1].GetCurrentColor();
+                ApplyPanelOutline(controlBackground, panelOutline);
+                foreach (var imageObject in imageObjects)
+                    ApplyPanelOutline(imageObject, panelOutline);
+            }
 
             if (watermark != null)
                 watermark.transform.rotation = Quaternion.Euler(0f, 0f, rockWatermark ? Mathf.Sin(Time.time * 2f) * 10f : 0f);
 
-            versionLabel?.SafeSetText(FollowMenuSettings("Build") + " " + PluginInfo.Version + "\n" + PluginInfo.DiscordInvite.Replace("https://", ""));
+            if (Time.time > versionDelay)
+            {
+                versionDelay = Time.time + 0.1f;
+                versionLabel?.SafeSetText(FollowMenuSettings("Build") + " " + PluginInfo.Version + "\n" + PluginInfo.DiscordInvite.Replace("https://", ""));
+                versionLabel.FadeColor(guiColor);
+            }
 
             bool inRoom = Networking.InRoom;
             string roomName = inRoom ? PhotonNetwork.CurrentRoom.Name : "";
@@ -368,6 +401,7 @@ namespace iiMenu.Frontend
                 lastInRoom = inRoom;
                 lastRoomName = roomName;
                 roomStatus.SafeSetText(FollowMenuSettings(!inRoom ? "Not connected to room" : "Connected to room ") + Libraries.Networking.Rooms.DisplayRoomName(roomName));
+                roomStatus.FadeColor(guiColor);
             }
 
             if (debugUI != null && debugUI.activeSelf)
@@ -439,7 +473,9 @@ namespace iiMenu.Frontend
             uiUpdateDelay = Time.time + (advancedArraylist ? 0.1f : 0.5f);
             seenArraylistVersion = iiMenu.Libraries.Interface.Notifications.arraylistVersion;
 
-            List<string> enabledMods = new List<string>();
+            if (arraylist == null || hidePCArraylist) return;
+
+            listLines.Lines.Clear();
             foreach (KeyValuePair<string, Module[]> category in Manager.modules)
             {
                 if (category.Key == "Temporary Category" || HideCategoryFromArraylist(category.Key)
@@ -457,28 +493,25 @@ namespace iiMenu.Frontend
 
                         buttonText = FixTMProTags(buttonText);
                         buttonText = FollowMenuSettings(buttonText);
-                        enabledMods.Add(buttonText);
+                        listLines.Lines.Add(buttonText);
                     }
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
             }
 
-            string[] sortedMods = enabledMods
-                .Select(s => (text: s, width: arraylist != null ? arraylist.GetPreferredValues(NoRichtextTags(s)).x : s.Length))
-                .OrderByDescending(t => t.width)
-                .Select(t => t.text)
-                .ToArray();
+            string[] sortedMods = listLines.Sort(arraylist);
 
-            string modListText = "";
+            var modListText = new System.Text.StringBuilder();
             for (int i = 0; i < sortedMods.Length; i++)
             {
                 if (advancedArraylist)
-                    modListText += Libraries.Interface.Notifications.AdvancedArraylistLine(sortedMods[i], i, flipArraylist) + "\n";
+                    modListText.Append(Libraries.Interface.Notifications.AdvancedArraylistLine(sortedMods[i], i, flipArraylist)).Append('\n');
                 else
-                    modListText += sortedMods[i] + "\n";
+                    modListText.Append(sortedMods[i]).Append('\n');
             }
 
-            arraylist.SafeSetText(modListText);
+            arraylist.SafeSetText(modListText.ToString());
+            arraylist.FadeColor(guiColor);
         }
     }
 }

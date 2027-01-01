@@ -50,6 +50,7 @@ namespace iiMenu.Frontend
         private bool isOpen = true;
         private GameObject uiPrefab;
         private DesktopUI desktopOverlay;
+        private PluginGUI pluginGUI;
 
         private void Awake()
         {
@@ -58,6 +59,8 @@ namespace iiMenu.Frontend
             uiPrefab = new GameObject("iiMenu_UI");
             AttachOverlay();
             uiPrefab.SetActive(isOpen);
+            pluginGUI = gameObject.AddComponent<PluginGUI>();
+            pluginGUI.enabled = false;
         }
 
         private void AttachOverlay()
@@ -69,6 +72,7 @@ namespace iiMenu.Frontend
 
         private void Update()
         {
+            pluginGUI.enabled = isOpen && Plugins.PluginList.Count > 0;
             if (uiPrefab == null) return;
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard?.backslashKey.wasPressedThisFrame == true)
@@ -184,11 +188,13 @@ namespace iiMenu.Frontend
             }
         }
 
-        private void OnGUI()
+        // Unity runs OnGUI several times per frame, so it only exists while a plugin could use it
+        private class PluginGUI : MonoBehaviour
         {
-            if (isOpen)
+            private void OnGUI() =>
                 Plugins.ExecuteOnGUI();
         }
+
         public static void SyncMenuModes(bool onPC)
         {
             joystickMenu = Controllers.GamepadActive || (!onPC && Manager.GetIndex("Joystick Menu")?.enabled == true);
@@ -268,7 +274,8 @@ namespace iiMenu.Frontend
                             pcBackground.transform.localScale = new Vector3(10f, 10f, 0.01f);
                             pcBackground.transform.transform.position = TPC.transform.position + TPC.transform.forward;
 
-                            OnMenuClosed += () => Destroy(pcBackground);
+                            OnMenuClosed -= DestroyPcBackground;
+                            OnMenuClosed += DestroyPcBackground;
                         }
 
                         Color realcolor = menuBackgroundColor.GetCurrentColor();
@@ -316,5 +323,7 @@ namespace iiMenu.Frontend
             Mouse.current != null && Mouse.current.leftButton.isPressed;
         public static bool isMouseDown;
         public static GameObject pcBackground;
+
+        private static void DestroyPcBackground() => Destroy(pcBackground);
     }
 }

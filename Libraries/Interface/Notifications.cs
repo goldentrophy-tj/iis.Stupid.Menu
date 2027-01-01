@@ -21,6 +21,7 @@
 
 using iiMenu.Core;
 using iiMenu.Extensions;
+using iiMenu.Frontend.Classes;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Language;
 using iiMenu.Modules;
@@ -171,6 +172,14 @@ namespace iiMenu.Libraries.Interface
         private int seenArraylistVersion;
         private float updateArraylistTimer;
         private float updateArraylistColorTimer;
+        private float updateInformationTimer;
+        private float updateLookTimer;
+        private int seenInformation;
+        private bool seenLowercase, seenUppercase;
+        private bool backdropsShown;
+        private readonly SortedLines arraylistLines = new SortedLines();
+        private readonly SortedLines informationLines = new SortedLines();
+        private (TMP_FontAsset, int, (int, int, int), int, (int, bool, bool, float, Color), (bool, bool, bool), (bool, bool, bool, int)) seenLook;
         private void FixedUpdate()
         {
             try
@@ -181,64 +190,46 @@ namespace iiMenu.Libraries.Interface
                     hasInitialized = true;
                 }
 
-                canvas.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
+                if (canvas == null) return;
 
                 UpdateNotificationExpiry();
 
-                try
+                var look = (activeFont, (int)activeFontStyle, (arraylistScale, notificationScale, overlayScale), (int)MenuRetroTheme.Active,
+                    (characterDistance, redactText, outlineText, textOutlineAmount, outlineColor), (underlineText, smallCapsText, strikethroughText),
+                    (disableNotifications, flipNotifications, flipArraylist, arraylistVersion));
+                if (Time.time > updateLookTimer || !look.Equals(seenLook))
                 {
-                    arraylistText.SafeSetFont(activeFont);
-                    arraylistText.SafeSetFontStyle(activeFontStyle);
-                    arraylistText.SafeSetFontSize(arraylistScale);
-                    arraylistText.Chams();
-
-                    notificationText.SafeSetFont(activeFont);
-                    notificationText.SafeSetFontStyle(activeFontStyle);
-                    notificationText.SafeSetFontSize(notificationScale);
-                    notificationText.rectTransform.localPosition = new Vector3(-1f, disableNotifications ? -100f : -1f, flipNotifications ? 0.5f : -0.5f);
-                    notificationText.alignment = flipNotifications ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
-                    notificationText.Chams();
-
-                    informationText.SafeSetFont(activeFont);
-                    informationText.SafeSetFontStyle(activeFontStyle);
-                    informationText.SafeSetFontSize(overlayScale);
-                    informationText.Chams();
-
-                    FollowMenuSettings(arraylistText);
-                    FollowMenuSettings(notificationText);
-                    FollowMenuSettings(informationText);
-
-                    Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
-                    backdropColor.a = 0.85f;
-                    Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
-                    arraylistText.SetBackdrop(arraylistBackground, backdropColor, borderColor);
-                    notificationText.SetBackdrop(notificationBackground, backdropColor, borderColor);
-                    informationText.SetBackdrop(infoBackground, backdropColor, borderColor);
+                    updateLookTimer = Time.time + 0.5f;
+                    seenLook = look;
+                    ApplyLook();
                 }
-                catch (Exception swallowed) { Logs.Debug(swallowed); }
 
-                arraylistText.rectTransform.localPosition = new Vector3(-1f, -1f, flipArraylist ? 0.5f : -0.5f);
-                arraylistText.alignment = flipArraylist ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-
-                informationText.rectTransform.localPosition = new Vector3(-1f, -1f, flipArraylist ? -0.5f : 0.5f);
-                informationText.alignment = flipArraylist ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
+                UpdateBackdrops();
 
                 if (information.Count > 0)
                 {
-                    Color targetColor = Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
+                    if (Time.time > updateInformationTimer || information.Count != seenInformation)
+                    {
+                        updateInformationTimer = Time.time + 0.1f;
+                        seenInformation = information.Count;
 
-                    List<string> statsLines = information
-                        .Select(item => $"<color=#{ColorToHex(targetColor)}>{item.Key}</color> <color=#{ColorToHex(textColors[1].GetColor(0))}>{item.Value}</color>")
-                        .Select(line => (text: line, width: informationText.GetPreferredValues(NoRichtextTags(line)).x))
-                        .OrderByDescending(t => t.width)
-                        .Select(t => t.text)
-                        .ToList();
+                        Color targetColor = Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
+                        string keyColor = ColorToHex(targetColor);
+                        string valueColor = ColorToHex(textColors[1].GetColor(0));
 
-                    informationText.SafeSetText(string.Join("\n", statsLines));
-                    informationText.color = Color.white;
+                        informationLines.Lines.Clear();
+                        foreach (KeyValuePair<string, string> item in information)
+                            informationLines.Lines.Add($"<color=#{keyColor}>{item.Key}</color> <color=#{valueColor}>{item.Value}</color>");
+
+                        informationText.SafeSetText(InCase(string.Join("\n", informationLines.Sort(informationText))));
+                        informationText.color = Color.white;
+                    }
                 }
-                else if (!informationText.text.IsNullOrEmpty())
+                else if (seenInformation != 0 || !informationText.text.IsNullOrEmpty())
+                {
+                    seenInformation = 0;
                     informationText.SafeSetText("");
+                }
 
                 if (showEnabledModsVR)
                 {
@@ -246,7 +237,8 @@ namespace iiMenu.Libraries.Interface
                     {
                         seenArraylistVersion = arraylistVersion;
                         updateArraylistTimer = Time.time + (advancedArraylist ? 0.1f : 0.5f);
-                        List<string> enabledMods = new List<string>();
+                        arraylistLines.Lines.Clear();
+                        Module[] temporary = Manager.modules["Temporary Category"];
                         foreach (KeyValuePair<string, Module[]> categoryEntry in Manager.modules)
                         {
                             if (HideCategoryFromArraylist(categoryEntry.Key))
@@ -256,10 +248,9 @@ namespace iiMenu.Libraries.Interface
                             {
                                 try
                                 {
-                                    if (Manager.modules["Temporary Category"].Contains(button) || button.hideFromArraylist)
+                                    if (button == null || !button.enabled || button.hideFromArraylist || temporary.Contains(button))
                                         continue;
 
-                                    if (!button.enabled) continue;
                                     string buttonText = button.RenderName;
 
                                     if (inputTextColor != "green")
@@ -267,17 +258,13 @@ namespace iiMenu.Libraries.Interface
 
                                     buttonText = FixTMProTags(buttonText);
                                     buttonText = FollowMenuSettings(buttonText);
-                                    enabledMods.Add(buttonText);
+                                    arraylistLines.Lines.Add(buttonText);
                                 }
                                 catch (Exception swallowed) { Logs.Debug(swallowed); }
                             }
                         }
 
-                        string[] sortedMods = enabledMods
-                            .Select(s => (text: s, width: arraylistText.GetPreferredValues(NoRichtextTags(s)).x))
-                            .OrderByDescending(t => t.width)
-                            .Select(t => t.text)
-                            .ToArray();
+                        string[] sortedMods = arraylistLines.Sort(arraylistText);
 
                         var sb = new System.Text.StringBuilder();
                         for (int i = 0; i < sortedMods.Length; i++)
@@ -287,48 +274,106 @@ namespace iiMenu.Libraries.Interface
                             else
                                 sb.Append(sortedMods[i]).Append('\n');
                         }
-                        arraylistText.SafeSetText(sb.ToString());
+                        arraylistText.SafeSetText(InCase(sb.ToString()));
                     }
 
                     // The gradient on the arraylist followed the (slower) list-rebuild cadence above;
                     // give it its own ~0.1s timer so the color itself always looks smooth.
-                    if (Time.time > updateArraylistColorTimer)
+                    if (Time.time > updateArraylistColorTimer || arraylistText.havePropertiesChanged)
                     {
                         updateArraylistColorTimer = Time.time + 0.1f;
                         // The advanced rows color themselves, and a tint on the text would also tint their bars and backings
-                        arraylistText.color = advancedArraylist ? Color.white : Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor();
+                        arraylistText.FadeColor(advancedArraylist ? Color.white : Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? textColors[1].GetColor(0) : backgroundColor.GetCurrentColor());
                     }
                 }
                 else if (!arraylistText.text.IsNullOrEmpty())
                     arraylistText.SafeSetText("");
 
-                if (lowercaseMode)
+                if (seenLowercase != lowercaseMode || seenUppercase != uppercaseMode)
                 {
-                    if (!arraylistText.text.IsNullOrEmpty())
-                        arraylistText.SafeSetText(arraylistText.text.ToLower());
+                    seenLowercase = lowercaseMode;
+                    seenUppercase = uppercaseMode;
 
-                    if (!notificationText.text.IsNullOrEmpty())
-                        notificationText.SafeSetText(notificationText.text.ToLower());
-
-                    if (!informationText.text.IsNullOrEmpty())
-                        informationText.SafeSetText(informationText.text.ToLower());
+                    foreach (TextMeshProUGUI text in new[] { arraylistText, notificationText, informationText })
+                        if (!text.text.IsNullOrEmpty())
+                            text.SafeSetText(InCase(text.text));
                 }
-
-                if (uppercaseMode)
-                {
-                    if (!arraylistText.text.IsNullOrEmpty())
-                        arraylistText.SafeSetText(arraylistText.text.ToUpper());
-
-                    if (!notificationText.text.IsNullOrEmpty())
-                        notificationText.SafeSetText(notificationText.text.ToUpper());
-
-                    if (!informationText.text.IsNullOrEmpty())
-                        informationText.SafeSetText(informationText.text.ToUpper());
-                }
-
-                canvas.layer = Manager.GetIndex("Hide Notifications on Camera").enabled ? 19 : 0;
             }
             catch (Exception e) { Logs.Log(e); }
+        }
+
+        private void ApplyLook()
+        {
+            canvas.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
+
+            try
+            {
+                arraylistText.SafeSetFont(activeFont);
+                arraylistText.SafeSetFontStyle(LookStyle());
+                arraylistText.SafeSetFontSize(arraylistScale);
+                arraylistText.Chams();
+
+                notificationText.SafeSetFont(activeFont);
+                notificationText.SafeSetFontStyle(LookStyle());
+                notificationText.SafeSetFontSize(notificationScale);
+                notificationText.rectTransform.localPosition = new Vector3(-1f, disableNotifications ? -100f : -1f, flipNotifications ? 0.5f : -0.5f);
+                notificationText.alignment = flipNotifications ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.BottomLeft;
+                notificationText.Chams();
+
+                informationText.SafeSetFont(activeFont);
+                informationText.SafeSetFontStyle(LookStyle());
+                informationText.SafeSetFontSize(overlayScale);
+                informationText.Chams();
+
+                FollowMenuSettings(arraylistText);
+                FollowMenuSettings(notificationText);
+                FollowMenuSettings(informationText);
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            arraylistText.rectTransform.localPosition = new Vector3(-1f, -1f, flipArraylist ? 0.5f : -0.5f);
+            arraylistText.alignment = flipArraylist ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
+
+            informationText.rectTransform.localPosition = new Vector3(-1f, -1f, flipArraylist ? -0.5f : 0.5f);
+            informationText.alignment = flipArraylist ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
+
+            canvas.layer = Manager.GetIndex("Hide Notifications on Camera").enabled ? 19 : 0;
+        }
+
+        // The style FollowMenuSettings ends up with, so the text is not laid out again for a style that is replaced right after
+        private static FontStyles LookStyle()
+        {
+            FontStyles style = activeFontStyle & ~(FontStyles.Underline | FontStyles.SmallCaps | FontStyles.Strikethrough);
+            if (MenuRetroTheme.IsPixelStyle(MenuRetroTheme.Active)) style &= ~FontStyles.Italic;
+            if (underlineText) style |= FontStyles.Underline;
+            if (smallCapsText) style |= FontStyles.SmallCaps;
+            if (strikethroughText) style |= FontStyles.Strikethrough;
+            return style;
+        }
+
+        private void UpdateBackdrops()
+        {
+            bool any = arraylistBackground || notificationBackground || infoBackground;
+            if (!any && !backdropsShown) return;
+            backdropsShown = any;
+
+            try
+            {
+                Color backdropColor = Color.Lerp(Color.black, backgroundColor.GetCurrentColor(), 0.18f);
+                backdropColor.a = 0.85f;
+                Color borderColor = Color.Lerp(backgroundColor.GetCurrentColor(), Color.white, 0.3f);
+                arraylistText.SetBackdrop(arraylistBackground, backdropColor, borderColor);
+                notificationText.SetBackdrop(notificationBackground, backdropColor, borderColor);
+                informationText.SetBackdrop(infoBackground, backdropColor, borderColor);
+            }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+        }
+
+        private static string InCase(string text)
+        {
+            if (lowercaseMode) text = text.ToLower();
+            if (uppercaseMode) text = text.ToUpper();
+            return text;
         }
 
         public static string AdvancedArraylistLine(string text, int index, bool flip)
@@ -409,12 +454,6 @@ namespace iiMenu.Libraries.Interface
                 }
 
                 RebuildNotificationText();
-
-                if (lowercaseMode)
-                    Notifications.notificationText.SafeSetText(Notifications.notificationText.text.ToLower());
-
-                if (uppercaseMode)
-                    Notifications.notificationText.SafeSetText(Notifications.notificationText.text.ToUpper());
 
                 if (narrateNotifications)
                     NarrateText(NoRichtextTags(noPrefix ? RemovePrefix(notificationText) : notificationText));
@@ -533,7 +572,7 @@ namespace iiMenu.Libraries.Interface
             if (noRichText)
                 combined = NoRichtextTags(combined);
 
-            notificationText.SafeSetText(combined);
+            notificationText.SafeSetText(InCase(combined));
             notificationText.richText = !noRichText;
         }
 
@@ -585,6 +624,112 @@ namespace iiMenu.Libraries.Interface
         {
             if (player != iiMenu.Core.Networking.LocalPlayer && !Frontend.Settings.disablePlayerNotifications)
                 SendFormat("red", "LEAVE", $"Name: {Extensions.Players.CleanPlayerName(player.NickName)}");
+        }
+    }
+
+    public static class TextFade
+    {
+        // Setting TMP's color lays the whole text out again, so a fade only rewrites the vertex colors of the characters that use it
+        public static void FadeColor(this TMP_Text tmp, Color color)
+        {
+            if (tmp == null) return;
+            if (!TryFade(tmp, color))
+                tmp.color = color;
+        }
+
+        public static void FadeColor(this Graphic graphic, Color color)
+        {
+            if (graphic is TMP_Text tmp)
+                tmp.FadeColor(color);
+            else
+                graphic.color = color;
+        }
+
+        private static bool TryFade(TMP_Text tmp, Color32 color)
+        {
+            if (tmp.havePropertiesChanged || tmp.enableVertexGradient || tmp.overrideColorTags || !tmp.isActiveAndEnabled) return false;
+
+            Color32 laidOut = tmp.color;
+            if (laidOut.a != color.a) return false;
+
+            TMP_TextInfo info = tmp.textInfo;
+            if (info == null) return false;
+
+            TMP_CharacterInfo[] characters = info.characterInfo;
+            int count = Mathf.Min(info.characterCount, characters.Length);
+            string text = null;
+            int read = 0, tagged = 0;
+            bool painted = false;
+            for (int i = 0; i < count; i++)
+            {
+                ref TMP_CharacterInfo character = ref characters[i];
+                if ((character.style & (FontStyles.Underline | FontStyles.Strikethrough)) != 0 || character.elementType != TMP_TextElementType.Character) return false;
+                if (!character.isVisible || !Same(character.color, laidOut)) continue;
+
+                Color32[] colors = info.meshInfo[character.materialReferenceIndex].colors32;
+                int vertex = character.vertexIndex;
+                if (!painted && Same(colors[vertex], color)) return true;
+
+                // A tag with exactly this color can not be told apart, unless it is read from the text
+                text ??= tmp.richText ? tmp.text : "";
+                for (; read < character.index && read < text.Length; read++)
+                {
+                    if (text[read] != '<') continue;
+                    if (string.CompareOrdinal(text, read, "<color=", 0, 7) == 0 || string.CompareOrdinal(text, read, "<#", 0, 2) == 0) tagged++;
+                    else if (tagged > 0 && string.CompareOrdinal(text, read, "</color>", 0, 8) == 0) tagged--;
+                }
+                if (tagged > 0) return false;
+
+                colors[vertex] = colors[vertex + 1] = colors[vertex + 2] = colors[vertex + 3] = color;
+                painted = true;
+            }
+
+            if (painted)
+                tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+            return true;
+        }
+
+        private static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    }
+
+    // Lines sorted from wide to narrow. They are only measured and sorted again when they or the font changed
+    internal sealed class SortedLines
+    {
+        public readonly List<string> Lines = new List<string>();
+        private readonly List<string> seen = new List<string>();
+        private readonly Dictionary<string, float> widths = new Dictionary<string, float>();
+        private string[] sorted = new string[0];
+        private (TMP_FontAsset, int, float, float) font;
+
+        public string[] Sort(TMP_Text text)
+        {
+            var current = (text.font, (int)text.fontStyle, text.fontSize, text.characterSpacing);
+            bool sameFont = current.Equals(font);
+            if (sameFont && Lines.SequenceEqual(seen))
+                return sorted;
+
+            if (!sameFont || widths.Count > 500)
+                widths.Clear();
+            font = current;
+            seen.Clear();
+            seen.AddRange(Lines);
+
+            return sorted = Lines
+                .Select(line => (text: line, width: Width(text, NoRichtextTags(line))))
+                .OrderByDescending(t => t.width)
+                .Select(t => t.text)
+                .ToArray();
+        }
+
+        private float Width(TMP_Text text, string line)
+        {
+            if (!widths.TryGetValue(line, out float width))
+            {
+                widths[line] = width = text.GetPreferredValues(line).x;
+                // Measuring overwrites the character info of the text
+                text.havePropertiesChanged = true;
+            }
+            return width;
         }
     }
 }

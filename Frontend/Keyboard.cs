@@ -232,6 +232,10 @@ namespace iiMenu.Frontend
             if (!inTextInput || !isKeyboardPc)
             {
                 lastPressedKeys.Clear();
+                keyPressedTimes.Clear();
+                if (UnityEngine.InputSystem.Keyboard.current?.anyKey.isPressed != true)
+                    return;
+
                 foreach (Key key in detectedKeys)
                 {
                     if (UnityInput.GetKey(key))
@@ -239,7 +243,6 @@ namespace iiMenu.Frontend
                         lastPressedKeys.Add(key);
                     }
                 }
-                keyPressedTimes.Clear();
                 return;
             }
 

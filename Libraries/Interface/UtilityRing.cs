@@ -93,6 +93,7 @@ namespace iiMenu.Libraries.Interface
         private static bool clickLatched = true;
         private static bool micMuted;
         private static float songDelay;
+        private static float nextTexts;
 
         private static bool Saved(string key, bool fallback) => PlayerPrefs.GetInt("iiMenu_Ring" + key, fallback ? 1 : 0) == 1;
         private static int Saved(string key, int fallback) => PlayerPrefs.GetInt("iiMenu_Ring" + key, fallback);
@@ -111,15 +112,20 @@ namespace iiMenu.Libraries.Interface
             Ensure();
             Place(false);
 
-            string signature = Signature();
-            if (signature != built)
+            if (built == null || UnityEngine.Time.unscaledTime >= nextTexts)
             {
-                built = signature;
-                Rebuild();
-            }
+                nextTexts = UnityEngine.Time.unscaledTime + 0.1f;
 
-            foreach ((TextMeshProUGUI label, Func<string> text) in texts)
-                label.text = text();
+                string signature = Signature();
+                if (signature != built)
+                {
+                    built = signature;
+                    Rebuild();
+                }
+                else
+                    foreach ((TextMeshProUGUI label, Func<string> text) in texts)
+                        label.text = text();
+            }
 
             foreach (var (player, picture, fur, face) in faces)
             {
@@ -150,6 +156,12 @@ namespace iiMenu.Libraries.Interface
             bool left = (bothHands || !rightHand) && Controllers.leftJoystickClick;
             bool right = (bothHands || rightHand) && Controllers.rightJoystickClick;
             bool down = left || right;
+            if (!down && !open)
+            {
+                openWasDown = false;
+                return;
+            }
+
             bool hold = Saved("Hold", false);
             bool was = open;
 
@@ -674,6 +686,7 @@ namespace iiMenu.Libraries.Interface
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.raycastTarget = false;
             label.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
 
             texts.Add((label, text));
             tints.Add((label, color));
@@ -736,7 +749,7 @@ namespace iiMenu.Libraries.Interface
         {
             ReadTheme();
             foreach ((Graphic graphic, Func<Color> color) in tints)
-                graphic.color = color();
+                graphic.FadeColor(color());
 
             orbImage.color = PressedText;
             line.startColor = line.endColor = Rim;

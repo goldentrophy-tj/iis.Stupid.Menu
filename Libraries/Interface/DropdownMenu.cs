@@ -91,6 +91,7 @@ namespace iiMenu.Libraries.Interface
         private static Vector2 pan;
         private static Sprite triangle;
         private static Texture2D headerTexture;
+        private static readonly Color32[] headerPixels = new Color32[32];
 
         private readonly List<Window> windows = new List<Window>();
         private RectTransform root;
@@ -177,9 +178,16 @@ namespace iiMenu.Libraries.Interface
 
         private static void UpdateHeaderTexture()
         {
+            bool changed = headerTexture == null;
             for (int i = 0; i < 32; i++)
-                HeaderTexture.SetPixel(i, 0, backgroundColor.GetCurrentColor(i / 31f));
+            {
+                Color32 color = backgroundColor.GetCurrentColor(i / 31f);
+                changed |= color.r != headerPixels[i].r || color.g != headerPixels[i].g || color.b != headerPixels[i].b || color.a != headerPixels[i].a;
+                headerPixels[i] = color;
+            }
+            if (!changed) return;
 
+            HeaderTexture.SetPixels32(headerPixels);
             HeaderTexture.Apply();
         }
 

@@ -72,7 +72,7 @@ namespace iiMenu.Libraries.Interface
         private readonly List<RectTransform> pages = new List<RectTransform>();
         private readonly List<(Graphic graphic, Func<Color> color)> tints = new List<(Graphic, Func<Color>)>();
         private readonly List<Label> labels = new List<Label>();
-        private readonly List<(Image outer, RectTransform fill)> boxes = new List<(Image, RectTransform)>();
+        private readonly List<(Image outer, RectTransform fill, Image inside)> boxes = new List<(Image, RectTransform, Image)>();
         private readonly List<(string name, RectTransform rect, Func<bool> visible)> widgets = new List<(string, RectTransform, Func<bool>)>();
         private float nextText, nextStyle, nextSlow;
 
@@ -151,7 +151,7 @@ namespace iiMenu.Libraries.Interface
             fill.rectTransform.SetParent(rect, false);
             Stretch(fill.rectTransform);
             tints.Add((fill, color));
-            boxes.Add((outlined ? outer : null, fill.rectTransform));
+            boxes.Add((outlined ? outer : null, fill.rectTransform, fill));
             return rect;
         }
 
@@ -928,7 +928,7 @@ namespace iiMenu.Libraries.Interface
 
             // Written every frame, so it does not go through the slower text refresh
             TextMeshProUGUI timer = Text(board, 240f, 12f, 160f, 44f, 36f, null, () => Casting.TimerRunning && Casting.Timer < 0f ? Tagged : TitleColor(), TextAlignmentOptions.Center, false);
-            timer.gameObject.AddComponent<Follow>().Move = () => timer.SetText(Strings.FollowMenuSettings(Casting.Timer.ToString("0.00", CultureInfo.InvariantCulture), false));
+            timer.gameObject.AddComponent<Follow>().Move = () => timer.SafeSetText(Strings.FollowMenuSettings(Casting.Timer.ToString("0.00", CultureInfo.InvariantCulture), false));
             Text(board, 240f, 56f, 160f, 24f, 16f, () => "Last " + Casting.LastTime.ToString("0.00", CultureInfo.InvariantCulture), FaintColor, TextAlignmentOptions.Center);
         }
 
@@ -1020,10 +1020,14 @@ namespace iiMenu.Libraries.Interface
                 mapCamera.Render();
             }
 
-            foreach (VRRig gone in dots.Keys.Where(rig => !Casting.Roster.Contains(rig)).ToList())
+            gone.Clear();
+            foreach (VRRig rig in dots.Keys)
+                if (!Casting.Roster.Contains(rig))
+                    gone.Add(rig);
+            foreach (VRRig rig in gone)
             {
-                Forget(dots[gone]);
-                dots.Remove(gone);
+                Forget(dots[rig]);
+                dots.Remove(rig);
             }
 
             Vector3 from = mapCamera.transform.position;
@@ -1055,15 +1059,20 @@ namespace iiMenu.Libraries.Interface
             public bool Blocked;
         }
 
+        private readonly List<VRRig> gone = new List<VRRig>();
         private readonly Dictionary<VRRig, Tag> tags = new Dictionary<VRRig, Tag>();
         private float nextSight;
 
         private void UpdateNametags()
         {
-            foreach (VRRig gone in tags.Keys.Where(rig => !Config.nametags || !Casting.Roster.Contains(rig)).ToList())
+            gone.Clear();
+            foreach (VRRig rig in tags.Keys)
+                if (!Config.nametags || !Casting.Roster.Contains(rig))
+                    gone.Add(rig);
+            foreach (VRRig rig in gone)
             {
-                Forget(tags[gone].Rect);
-                tags.Remove(gone);
+                Forget(tags[rig].Rect);
+                tags.Remove(rig);
             }
             if (!Config.nametags) return;
 
@@ -1202,9 +1211,8 @@ namespace iiMenu.Libraries.Interface
 
             float rounding = roundMenu ? roundingAmount : 0f;
             float outline = outlineMenu ? 2f * menuOutlineAmount : 0f;
-            foreach ((Image outer, RectTransform fill) in boxes)
+            foreach ((Image outer, RectTransform fill, Image inside) in boxes)
             {
-                Image inside = fill.GetComponent<Image>();
                 Shape(inside, rounding);
                 if (outer == null) continue;
                 Shape(outer, rounding);
@@ -1220,7 +1228,7 @@ namespace iiMenu.Libraries.Interface
             foreach ((Graphic graphic, Func<Color> color) in tints)
             {
                 if (graphic.isActiveAndEnabled)
-                    graphic.color = color();
+                    graphic.FadeColor(color());
             }
         }
 

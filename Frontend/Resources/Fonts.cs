@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Linq;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine;
@@ -51,29 +52,29 @@ namespace iiMenu.Frontend.Resources
         public static TMP_FontAsset activeFont = LiberationSans;
         public static FontStyles activeFontStyle = FontStyles.Italic;
 
-        public static TMP_FontAsset AgencyFB;
-        public static TMP_FontAsset FreeSans;
-        public static TMP_FontAsset Candara;
-        public static TMP_FontAsset Comfortaa;
-        public static TMP_FontAsset TF2Build;
-        public static TMP_FontAsset ComicSans;
-        public static TMP_FontAsset CascadiaMono;
-        public static TMP_FontAsset Anton;
-        public static TMP_FontAsset Minecraft;
-        public static TMP_FontAsset MSGothic;
-        public static TMP_FontAsset OpenDyslexic;
-        public static TMP_FontAsset SimSun;
-        public static TMP_FontAsset Taiko;
-        public static TMP_FontAsset JetBrainsMonoMedium;
-        public static TMP_FontAsset JetBrainsMonoExtraBold;
-        public static TMP_FontAsset JetBrainsMonoLight;
-        public static TMP_FontAsset OrientalChicken;
-        public static TMP_FontAsset DiloWorld;
-        public static TMP_FontAsset BartKey;
-        public static TMP_FontAsset Terminal;
-        public static TMP_FontAsset Utopium;
-        public static TMP_FontAsset DejaVuSans;
-        public static TMP_FontAsset ProggyClean;
+        public static TMP_FontAsset AgencyFB => LoadFont("Agency");
+        public static TMP_FontAsset FreeSans => LoadFont("FreeSans");
+        public static TMP_FontAsset Candara => LoadFont("Candara");
+        public static TMP_FontAsset Comfortaa => LoadFont("Comfortaa");
+        public static TMP_FontAsset TF2Build => LoadFont("TF2Build");
+        public static TMP_FontAsset ComicSans => LoadFont("ComicSans");
+        public static TMP_FontAsset CascadiaMono => LoadFont("CascadiaMono");
+        public static TMP_FontAsset Anton => LoadFont("Anton");
+        public static TMP_FontAsset Minecraft => LoadFont("Minecraft");
+        public static TMP_FontAsset MSGothic => LoadFont("MSGothic");
+        public static TMP_FontAsset OpenDyslexic => LoadFont("OpenDyslexic");
+        public static TMP_FontAsset SimSun => LoadFont("SimSun");
+        public static TMP_FontAsset Taiko => LoadFont("Taiko");
+        public static TMP_FontAsset JetBrainsMonoMedium => LoadFont("JetBrainsMono-Medium SDF");
+        public static TMP_FontAsset JetBrainsMonoExtraBold => LoadFont("JetBrainsMono-ExtraBold SDF");
+        public static TMP_FontAsset JetBrainsMonoLight => LoadFont("JetBrainsMono-Light SDF");
+        public static TMP_FontAsset OrientalChicken => LoadFont("Oriental Chicken SDF");
+        public static TMP_FontAsset DiloWorld => LoadFont("DiloWorld SDF");
+        public static TMP_FontAsset BartKey => LoadFont("bartkey-8m0ya SDF");
+        public static TMP_FontAsset Terminal => LoadFont("Terminal");
+        public static TMP_FontAsset Utopium => LoadFont("Utopium");
+        public static TMP_FontAsset DejaVuSans => LoadFont("DejaVuSans");
+        public static TMP_FontAsset ProggyClean => LoadFont("ProggyClean SDF");
         public static TMP_FontAsset LiberationSans = UnityEngine.Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
 
         public static int fontCycle;
@@ -196,16 +197,18 @@ namespace iiMenu.Frontend.Resources
             if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
                 return;
 
-            foreach (string path in Directory.GetFiles(directory))
+            string[] paths = Directory.GetFiles(directory).Where(path =>
             {
                 string extension = Path.GetExtension(path).ToLowerInvariant();
-                if (extension != ".ttf" && extension != ".otf" && extension != ".ttc")
-                    continue;
+                return extension == ".ttf" || extension == ".otf" || extension == ".ttc";
+            }).ToArray();
 
-                string name = ReadFontName(path);
-                if (!found.ContainsKey(name))
-                    found.Add(name, path);
-            }
+            string[] names = new string[paths.Length];
+            Parallel.For(0, paths.Length, i => names[i] = ReadFontName(paths[i]));
+
+            for (int i = 0; i < paths.Length; i++)
+                if (!found.ContainsKey(names[i]))
+                    found.Add(names[i], paths[i]);
         }
 
         public static List<(string name, string path)> SystemFonts
@@ -342,40 +345,19 @@ namespace iiMenu.Frontend.Resources
         [RunOnLaunch(LaunchPriority.Fonts)]
         public static void Initialize()
         {
-            InitializeFonts();
             ApplyFontType(0);
         }
 
-        public static void InitializeFonts()
-        {
-            AgencyFB ??= LoadAsset<TMP_FontAsset>("Agency");
-            FreeSans ??= LoadAsset<TMP_FontAsset>("FreeSans");
-            Candara ??= LoadAsset<TMP_FontAsset>("Candara");
-            ComicSans ??= LoadAsset<TMP_FontAsset>("ComicSans");
-            CascadiaMono ??= LoadAsset<TMP_FontAsset>("CascadiaMono");
-            Anton ??= LoadAsset<TMP_FontAsset>("Anton");
-            Minecraft ??= LoadAsset<TMP_FontAsset>("Minecraft");
-            MSGothic ??= LoadAsset<TMP_FontAsset>("MSGothic");
-            OpenDyslexic ??= LoadAsset<TMP_FontAsset>("OpenDyslexic");
-            SimSun ??= LoadAsset<TMP_FontAsset>("SimSun");
-            Taiko ??= LoadAsset<TMP_FontAsset>("Taiko");
-            JetBrainsMonoMedium ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-Medium SDF");
-            JetBrainsMonoExtraBold ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-ExtraBold SDF");
-            JetBrainsMonoLight ??= LoadAsset<TMP_FontAsset>("JetBrainsMono-Light SDF");
-            OrientalChicken ??= LoadAsset<TMP_FontAsset>("Oriental Chicken SDF");
-            DiloWorld ??= LoadAsset<TMP_FontAsset>("DiloWorld SDF");
-            BartKey ??= LoadAsset<TMP_FontAsset>("bartkey-8m0ya SDF");
-            Comfortaa ??= LoadAsset<TMP_FontAsset>("Comfortaa");
-            TF2Build ??= LoadAsset<TMP_FontAsset>("TF2Build");
-            Terminal ??= LoadAsset<TMP_FontAsset>("Terminal");
-            Utopium ??= LoadAsset<TMP_FontAsset>("Utopium");
-            DejaVuSans ??= LoadAsset<TMP_FontAsset>("DejaVuSans");
-            ProggyClean ??= LoadAsset<TMP_FontAsset>("ProggyClean SDF");
+        private static readonly Dictionary<string, TMP_FontAsset> loadedFonts = new Dictionary<string, TMP_FontAsset>();
 
-            foreach (TMP_FontAsset font in new[] { AgencyFB, FreeSans, Candara, ComicSans,
-                CascadiaMono, Anton, Minecraft, MSGothic, OpenDyslexic, SimSun, Taiko,
-                Terminal, Utopium, DejaVuSans, JetBrainsMonoMedium, JetBrainsMonoExtraBold, JetBrainsMonoLight, OrientalChicken, DiloWorld, BartKey, Comfortaa, TF2Build, ProggyClean })
-                font?.fallbackFontAssetTable.Add(LiberationSans);
+        private static TMP_FontAsset LoadFont(string assetName)
+        {
+            if (loadedFonts.TryGetValue(assetName, out TMP_FontAsset font) && font is object)
+                return font;
+
+            font = LoadAsset<TMP_FontAsset>(assetName);
+            font?.fallbackFontAssetTable.Add(LiberationSans);
+            return loadedFonts[assetName] = font;
         }
     }
 }

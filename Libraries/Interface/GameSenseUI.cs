@@ -630,6 +630,7 @@ namespace iiMenu.Libraries.Interface
             Frontend.Core.FollowMenuSettings(label);
 
             Material outline = label.fontMaterial;
+            iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
             outline.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
 
             return label;

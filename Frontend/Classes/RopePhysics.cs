@@ -126,32 +126,31 @@ namespace iiMenu.Frontend.Classes
 
         void ApplyConstraints()
         {
-            for (int i = 0; i < pointCount - 1; i++)
+            Vector3[] rope = points;
+            int last = pointCount - 2;
+            float length = segmentLength;
+
+            for (int i = 0; i <= last; i++)
             {
-                Vector3 delta = points[i + 1] - points[i];
-                float currentDist = delta.magnitude;
+                ref Vector3 a = ref rope[i];
+                ref Vector3 b = ref rope[i + 1];
+                float x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
+                float currentDist = (float)System.Math.Sqrt(x * x + y * y + z * z);
 
                 if (currentDist == 0) continue;
 
-                float diff = (currentDist - segmentLength) / currentDist;
-                Vector3 offset = delta * (diff * 0.5f * stiffness);
+                float diff = (currentDist - length) / currentDist;
+                float pull = diff * 0.5f * stiffness;
 
                 bool startPinned = (i == 0 && pinStart);
-                bool endPinned = (i == pointCount - 2 && pinEnd);
+                bool endPinned = (i == last && pinEnd);
 
-                switch (startPinned)
-                {
-                    case false when !endPinned:
-                        points[i] += offset;
-                        points[i + 1] -= offset;
-                        break;
-                    case true when !endPinned:
-                        points[i + 1] -= offset * 2f;
-                        break;
-                    case false:
-                        points[i] += offset * 2f;
-                        break;
-                }
+                if (startPinned && endPinned) continue;
+                if (startPinned || endPinned) pull *= 2f;
+
+                x *= pull; y *= pull; z *= pull;
+                if (!startPinned) { a.x += x; a.y += y; a.z += z; }
+                if (!endPinned) { b.x -= x; b.y -= y; b.z -= z; }
             }
         }
 

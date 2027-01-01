@@ -373,31 +373,42 @@ namespace iiMenu.Frontend
             {
                 if (watchMenu && Watches[0] != null)
                 {
-                    Module[] toSortOf = Manager.modules[Manager.CurrentCategoryName];
+                    Vector2 js = rightHand ? rightJoystick : leftJoystick;
+                    Module[] toSortOf = watchRows;
 
-                    if (Manager.CurrentCategoryName == "Favorite Mods")
-                        toSortOf = StringsToInfos(favorites.ToArray());
+                    if (toSortOf == null || Time.unscaledTime >= nextWatchRefresh || js.sqrMagnitude > 0.25f || (rightHand ? rightJoystickClick : leftJoystickClick) || watchCategory != Manager.CurrentCategoryName)
+                    {
+                        nextWatchRefresh = Time.unscaledTime + 0.1f;
+                        watchCategory = Manager.CurrentCategoryName;
+                        toSortOf = Manager.modules[Manager.CurrentCategoryName];
 
-                    if (Manager.IsEnabledCategory(Manager.CurrentCategoryName))
-                        toSortOf = Manager.GetEnabledRows(Manager.CurrentCategoryName).ToArray();
+                        if (Manager.CurrentCategoryName == "Favorite Mods")
+                            toSortOf = StringsToInfos(favorites.ToArray());
 
-                    if (Manager.CurrentCategoryName != "Main" && toSortOf.All(module => module.label))
-                        toSortOf = toSortOf.Append(Manager.GetIndex("Global Home")).ToArray();
+                        if (Manager.IsEnabledCategory(Manager.CurrentCategoryName))
+                            toSortOf = Manager.GetEnabledRows(Manager.CurrentCategoryName).ToArray();
+
+                        if (Manager.CurrentCategoryName != "Main" && toSortOf.All(module => module.label))
+                            toSortOf = toSortOf.Append(Manager.GetIndex("Global Home")).ToArray();
+
+                        watchRows = toSortOf;
+                        watchMenuIndex = Mathf.Clamp(watchMenuIndex, 0, toSortOf.Length - 1);
+
+                        TMP_Text watchText = Watches[0].text;
+
+                        string text = toSortOf[watchMenuIndex].name;
+
+                        if (toSortOf[watchMenuIndex].displayName != null)
+                            text = toSortOf[watchMenuIndex].displayName;
+
+                        text += $"\n<color=grey>[{watchMenuIndex + 1}/{toSortOf.Length}]\n{DateTime.Now:hh:mm tt}</color>";
+
+                        text = FollowMenuSettings(text, false);
+
+                        watchText.SafeSetText(text);
+                    }
 
                     watchMenuIndex = Mathf.Clamp(watchMenuIndex, 0, toSortOf.Length - 1);
-
-                    TMP_Text watchText = Watches[0].text;
-
-                    string text = toSortOf[watchMenuIndex].name;
-
-                    if (toSortOf[watchMenuIndex].displayName != null)
-                        text = toSortOf[watchMenuIndex].displayName;
-
-                    text += $"\n<color=grey>[{watchMenuIndex + 1}/{toSortOf.Length}]\n{DateTime.Now:hh:mm tt}</color>";
-
-                    text = FollowMenuSettings(text, false);
-
-                    watchText.SafeSetText(text);
 
                     if (watchIndicatorMat == null)
                         watchIndicatorMat = new Material(GameObj.FindShader("GorillaTag/UberShader"));
@@ -405,9 +416,9 @@ namespace iiMenu.Frontend
                     watchIndicatorMat.color = toSortOf[watchMenuIndex].enabled ? buttonColors[1].GetCurrentColor() : buttonColors[0].GetCurrentColor();
                     Watches[0].indicator.material = watchIndicatorMat;
 
-                    Vector2 js = rightHand ? rightJoystick : leftJoystick;
                     if (Time.time > wristMenuDelay)
                     {
+                        int shownIndex = watchMenuIndex;
                         if (js.x > 0.5f || (rightHand ? js.y < -0.5f : js.y > 0.5f))
                         {
                             watchMenuIndex++;
@@ -432,7 +443,10 @@ namespace iiMenu.Frontend
                                 watchMenuIndex = 0;
 
                             wristMenuDelay = Time.time + 0.2f;
+                            nextWatchRefresh = 0f;
                         }
+                        if (watchMenuIndex != shownIndex)
+                            nextWatchRefresh = 0f;
                     }
                 }
             }
@@ -499,24 +513,14 @@ namespace iiMenu.Frontend
                     }
                     else
                     {
-                        if (VR.UsesRightHand())
-                        {
-                            menu.transform.position = References.RightHand.position;
-                            Vector3 rotation = References.RightHand.rotation.eulerAngles;
-                            rotation += new Vector3(0f, 0f, 180f);
-                            menu.transform.rotation = Quaternion.Euler(rotation);
-                        }
-                        else
-                        {
-                            menu.transform.position = References.LeftHand.position;
-                            menu.transform.rotation = References.LeftHand.rotation;
-                        }
+                        bool rightSide = VR.UsesRightHand();
+                        Transform hand = rightSide ? References.RightHand : References.LeftHand;
+                        Quaternion handRotation = hand.rotation;
+                        if (rightSide)
+                            handRotation = Quaternion.Euler(handRotation.eulerAngles + new Vector3(0f, 0f, 180f));
                         if (flipMenu)
-                        {
-                            Vector3 rotation = menu.transform.rotation.eulerAngles;
-                            rotation += new Vector3(0f, 0f, 180f);
-                            menu.transform.rotation = Quaternion.Euler(rotation);
-                        }
+                            handRotation = Quaternion.Euler(handRotation.eulerAngles + new Vector3(0f, 0f, 180f));
+                        menu.transform.SetPositionAndRotation(hand.position, handRotation);
                     }
                 }
                 else
@@ -584,5 +588,8 @@ namespace iiMenu.Frontend
 
         public static Material watchIndicatorMat;
         public static int watchMenuIndex;
+        private static Module[] watchRows;
+        private static string watchCategory;
+        private static float nextWatchRefresh;
     }
 }

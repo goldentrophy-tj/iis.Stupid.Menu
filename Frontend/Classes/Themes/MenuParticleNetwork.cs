@@ -41,7 +41,7 @@ namespace iiMenu.Frontend.Classes
             public const int Grid = 32;
             public readonly float[] depth = new float[Grid * Grid];
             public readonly Vector3[] normal = new Vector3[Grid * Grid];
-            public bool flat;
+            public bool flat, uniform;
             public float coverage;
 
             private static readonly Dictionary<(Mesh, Vector3), Surface[]> cache = new Dictionary<(Mesh, Vector3), Surface[]>();
@@ -129,27 +129,34 @@ namespace iiMenu.Frontend.Classes
 
                 surface.coverage = hits / (float)surface.depth.Length;
                 surface.flat = hits == 0 || high - low < 0.02f;
+                surface.uniform = hits > 0 && high == low;
                 return surface;
             }
 
             public bool Sample(float u, float v, out float outDepth, out Vector3 outNormal)
             {
                 float gx = (u + 0.5f) * Grid - 0.5f, gy = (v + 0.5f) * Grid - 0.5f;
-                int nearest = Mathf.Clamp(Mathf.RoundToInt(gy), 0, Grid - 1) * Grid + Mathf.Clamp(Mathf.RoundToInt(gx), 0, Grid - 1);
+                gx = gx < 0f ? 0f : gx > Grid - 1 ? Grid - 1 : gx;
+                gy = gy < 0f ? 0f : gy > Grid - 1 ? Grid - 1 : gy;
+                int nearest = (int)(gy + 0.5f) * Grid + (int)(gx + 0.5f);
 
                 outDepth = depth[nearest];
                 outNormal = normal[nearest];
                 if (float.IsNaN(outDepth))
                     return false;
+                if (uniform)
+                    return true;
 
-                int x0 = Mathf.Clamp(Mathf.FloorToInt(gx), 0, Grid - 2), y0 = Mathf.Clamp(Mathf.FloorToInt(gy), 0, Grid - 2);
+                int x0 = (int)gx, y0 = (int)gy;
+                if (x0 > Grid - 2) x0 = Grid - 2;
+                if (y0 > Grid - 2) y0 = Grid - 2;
                 float d00 = depth[y0 * Grid + x0], d10 = depth[y0 * Grid + x0 + 1];
                 float d01 = depth[(y0 + 1) * Grid + x0], d11 = depth[(y0 + 1) * Grid + x0 + 1];
 
                 if (!float.IsNaN(d00) && !float.IsNaN(d10) && !float.IsNaN(d01) && !float.IsNaN(d11))
                 {
-                    float fx = Mathf.Clamp01(gx - x0), fy = Mathf.Clamp01(gy - y0);
-                    outDepth = Mathf.Lerp(Mathf.Lerp(d00, d10, fx), Mathf.Lerp(d01, d11, fx), fy);
+                    float near = d00 + (d10 - d00) * (gx - x0);
+                    outDepth = near + (d01 + (d11 - d01) * (gx - x0) - near) * (gy - y0);
                 }
 
                 return true;
@@ -163,15 +170,23 @@ namespace iiMenu.Frontend.Classes
             public Surface surface;
             public Vector2[] position, velocity;
             public Vector2 size;
+
+            public Vector3 scale, shownNormal, lift;
+            public float scaleA, scaleB;
+            public int[] neighbors;
         }
 
         private readonly Face[] faces = new Face[Sides];
-        private readonly List<Vector3> vertices = new List<Vector3>();
+        private Vector3[] vertices = new Vector3[2048];
+        private int vertexCount;
+        private (int a, int b, float distance)[] links = new (int, int, float)[512];
         private const int Levels = 5;
-        private readonly List<int>[] triangles = new List<int>[Levels];
+        private readonly int[][] triangles = new int[Levels][];
+        private readonly int[] triangleCounts = new int[Levels];
         private int level = Levels - 1;
         private Material[] materials;
-        private readonly List<Vector3> strip = new List<Vector3>();
+        private Color shownColor = new Color(-1f, -1f, -1f);
+        private static readonly Vector2[] dotEdges = new Vector2[DotSides];
 
         private Transform background;
         private Mesh mesh;
@@ -193,15 +208,22 @@ namespace iiMenu.Frontend.Classes
 
             Shader shader = GameObj.FindShader("Universal Render Pipeline/Unlit");
             materials = new Material[Levels];
+            for (int i = 0; i < DotSides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / DotSides;
+                dotEdges[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            }
+
             for (int i = 0; i < Levels; i++)
             {
-                triangles[i] = new List<int>();
+                triangles[i] = new int[1024];
                 Material fade = new Material(shader) { color = Color.white };
                 fade.SetFloat("_Surface", 1);
                 fade.SetFloat("_Blend", 0);
                 fade.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 fade.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                 fade.SetFloat("_ZWrite", 0);
+                fade.SetFloat("_Cull", 0);
                 fade.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 fade.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                 materials[i] = fade;
@@ -292,6 +314,7 @@ namespace iiMenu.Frontend.Classes
             if (!regenerate)
                 return;
 
+            face.neighbors = new int[count];
             face.position = new Vector2[count];
             face.velocity = new Vector2[count];
             float speed = Mathf.Max(size.x, size.y) * 0.05f;
@@ -337,87 +360,105 @@ namespace iiMenu.Frontend.Classes
             }
         }
 
-        private bool Project(Face face, Vector3 scale, Vector2 point, out Vector3 local)
+        private bool Project(Face face, float x, float y, out Vector3 local)
         {
-            float u = point.x / Component(scale, face.axisA), v = point.y / Component(scale, face.axisB);
+            float u = x / face.scaleA, v = y / face.scaleB;
             float depth = face.sign * 0.5f;
-            Vector3 normal = Vector3.zero;
-            SetComponent(ref normal, face.normal, face.sign);
 
-            if (face.surface != null && !face.surface.Sample(u, v, out depth, out normal))
+            if (face.surface != null)
             {
-                local = Vector3.zero;
-                return false;
+                if (!face.surface.Sample(u, v, out depth, out Vector3 normal))
+                {
+                    local = Vector3.zero;
+                    return false;
+                }
+
+                if (normal.x != face.shownNormal.x || normal.y != face.shownNormal.y || normal.z != face.shownNormal.z)
+                    SetLift(face, normal);
             }
 
-            local = Vector3.zero;
-            SetComponent(ref local, face.axisA, u);
-            SetComponent(ref local, face.axisB, v);
-            SetComponent(ref local, face.normal, depth);
-
-            Vector3 world = new Vector3(normal.x / scale.x, normal.y / scale.y, normal.z / scale.z).normalized * SurfaceOffset;
-            local += new Vector3(world.x / scale.x, world.y / scale.y, world.z / scale.z);
+            local = face.normal == 0 ? new Vector3(depth + face.lift.x, u + face.lift.y, v + face.lift.z)
+                : face.normal == 1 ? new Vector3(u + face.lift.x, depth + face.lift.y, v + face.lift.z)
+                : new Vector3(u + face.lift.x, v + face.lift.y, depth + face.lift.z);
             return true;
+        }
+
+        private static void SetLift(Face face, Vector3 normal)
+        {
+            Vector3 scale = face.scale;
+            Vector3 world = new Vector3(normal.x / scale.x, normal.y / scale.y, normal.z / scale.z).normalized * SurfaceOffset;
+            face.shownNormal = normal;
+            face.lift = new Vector3(world.x / scale.x, world.y / scale.y, world.z / scale.z);
         }
 
         private void AddTriangle(int a, int b, int c)
         {
-            List<int> list = triangles[level];
-            list.Add(a); list.Add(b); list.Add(c);
-            list.Add(a); list.Add(c); list.Add(b);
+            int[] list = triangles[level];
+            int at = triangleCounts[level];
+            if (at + 3 > list.Length)
+            {
+                System.Array.Resize(ref list, list.Length * 2);
+                triangles[level] = list;
+            }
+
+            list[at] = a; list[at + 1] = b; list[at + 2] = c;
+            triangleCounts[level] = at + 3;
         }
 
-        private void AddLine(Face face, Vector3 scale, Vector2 from, Vector2 to, float width)
+        private void AddLine(Face face, Vector2 from, Vector2 to, float width)
         {
-            Vector2 along = to - from;
-            if (along.sqrMagnitude < 1e-10f)
+            float x = to.x - from.x, y = to.y - from.y;
+            float length = Mathf.Sqrt(x * x + y * y);
+            if (length < 1e-5f)
                 return;
 
-            Vector2 side = new Vector2(-along.y, along.x).normalized * (width * 0.5f);
+            float half = width * 0.5f / length;
+            float sideX = -y * half, sideY = x * half;
             int segments = face.surface == null || face.surface.flat ? 1 : CurvedSegments;
 
-            strip.Clear();
+            if (vertexCount + segments * 4 > vertices.Length)
+                System.Array.Resize(ref vertices, vertices.Length * 2);
+
+            bool lastHit = false;
+            Vector3 lastLeft = Vector3.zero, lastRight = Vector3.zero;
             for (int i = 0; i <= segments; i++)
             {
-                Vector2 middle = from + along * (i / (float)segments);
-                if (!Project(face, scale, middle + side, out Vector3 left) || !Project(face, scale, middle - side, out Vector3 right))
+                float t = i / (float)segments;
+                float middleX = from.x + x * t, middleY = from.y + y * t;
+                Vector3 right = Vector3.zero;
+                bool hit = Project(face, middleX + sideX, middleY + sideY, out Vector3 left) && Project(face, middleX - sideX, middleY - sideY, out right);
+
+                if (hit && lastHit)
                 {
-                    strip.Add(Vector3.positiveInfinity);
-                    strip.Add(Vector3.positiveInfinity);
-                    continue;
+                    int start = vertexCount;
+                    vertices[start] = lastLeft;
+                    vertices[start + 1] = lastRight;
+                    vertices[start + 2] = right;
+                    vertices[start + 3] = left;
+                    vertexCount += 4;
+                    AddTriangle(start, start + 1, start + 2);
+                    AddTriangle(start, start + 2, start + 3);
                 }
 
-                strip.Add(left);
-                strip.Add(right);
-            }
-
-            for (int i = 0; i < segments; i++)
-            {
-                Vector3 a = strip[i * 2], b = strip[i * 2 + 1], c = strip[i * 2 + 2], d = strip[i * 2 + 3];
-                if (float.IsInfinity(a.x) || float.IsInfinity(c.x))
-                    continue;
-
-                int start = vertices.Count;
-                vertices.Add(a); vertices.Add(b); vertices.Add(d); vertices.Add(c);
-                AddTriangle(start, start + 1, start + 2);
-                AddTriangle(start, start + 2, start + 3);
+                lastHit = hit;
+                lastLeft = left;
+                lastRight = right;
             }
         }
 
-        private void AddDot(Face face, Vector3 scale, Vector2 center, float radius)
+        private void AddDot(Face face, Vector2 center, float radius)
         {
-            if (!Project(face, scale, center, out Vector3 middle))
+            if (!Project(face, center.x, center.y, out Vector3 middle))
                 return;
 
-            int start = vertices.Count;
-            vertices.Add(middle);
+            if (vertexCount + DotSides + 1 > vertices.Length)
+                System.Array.Resize(ref vertices, vertices.Length * 2);
+
+            int start = vertexCount;
+            vertices[vertexCount++] = middle;
 
             for (int i = 0; i < DotSides; i++)
-            {
-                float angle = i * Mathf.PI * 2f / DotSides;
-                Vector2 edge = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-                vertices.Add(Project(face, scale, edge, out Vector3 rim) ? rim : middle);
-            }
+                vertices[vertexCount++] = Project(face, center.x + dotEdges[i].x * radius, center.y + dotEdges[i].y * radius, out Vector3 rim) ? rim : middle;
 
             for (int i = 0; i < DotSides; i++)
                 AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % DotSides);
@@ -438,54 +479,74 @@ namespace iiMenu.Frontend.Classes
                 PrepareSurfaces();
 
             float delta = Mathf.Min(Time.deltaTime, 0.05f);
-            vertices.Clear();
-            foreach (List<int> list in triangles)
-                list.Clear();
+            vertexCount = 0;
+            System.Array.Clear(triangleCounts, 0, Levels);
 
             foreach (Face face in faces)
             {
                 Resize(face, scale);
                 Step(face, scale, delta);
 
+                face.scale = scale;
+                face.scaleA = Component(scale, face.axisA);
+                face.scaleB = Component(scale, face.axisB);
+                Vector3 outward = Vector3.zero;
+                SetComponent(ref outward, face.normal, face.sign);
+                SetLift(face, outward);
+
                 float linkDistance = Mathf.Max(face.size.x, face.size.y) * 0.2f;
                 float width = LineWidth(face), radius = DotRadius(face);
 
-                int count = face.position.Length;
-                int[] neighbors = new int[count];
-                for (int i = 0; i < count; i++)
-                    for (int j = i + 1; j < count; j++)
-                        if ((face.position[i] - face.position[j]).sqrMagnitude < linkDistance * linkDistance)
-                        {
-                            neighbors[i]++;
-                            neighbors[j]++;
-                        }
-
+                Vector2[] position = face.position;
+                int[] neighbors = face.neighbors;
+                int count = position.Length, linkCount = 0;
+                float linkSquared = linkDistance * linkDistance;
+                System.Array.Clear(neighbors, 0, count);
                 for (int i = 0; i < count; i++)
                 {
-                    level = ToLevel(1f / (1f + 0.3f * neighbors[i]));
-                    AddDot(face, scale, face.position[i], radius);
-
+                    float x = position[i].x, y = position[i].y;
                     for (int j = i + 1; j < count; j++)
                     {
-                        float distance = (face.position[i] - face.position[j]).magnitude;
-                        if (distance >= linkDistance)
+                        float dx = x - position[j].x, dy = y - position[j].y;
+                        float squared = dx * dx + dy * dy;
+                        if (squared >= linkSquared)
                             continue;
 
+                        neighbors[i]++;
+                        neighbors[j]++;
+                        if (linkCount == links.Length)
+                            System.Array.Resize(ref links, linkCount * 2);
+                        links[linkCount++] = (i, j, Mathf.Sqrt(squared));
+                    }
+                }
+
+                for (int i = 0, link = 0; i < count; i++)
+                {
+                    level = ToLevel(1f / (1f + 0.3f * neighbors[i]));
+                    AddDot(face, position[i], radius);
+
+                    for (; link < linkCount && links[link].a == i; link++)
+                    {
+                        int j = links[link].b;
                         float crowd = 1f / (1f + 0.15f * (neighbors[i] + neighbors[j]));
-                        level = ToLevel((1f - distance / linkDistance) * 0.8f * crowd * 2f);
-                        AddLine(face, scale, face.position[i], face.position[j], width);
+                        level = ToLevel((1f - links[link].distance / linkDistance) * 0.8f * crowd * 2f);
+                        AddLine(face, position[i], position[j], width);
                     }
                 }
             }
 
             mesh.Clear();
-            mesh.SetVertices(vertices);
+            mesh.SetVertices(vertices, 0, vertexCount);
             mesh.subMeshCount = Levels;
             for (int i = 0; i < Levels; i++)
-                mesh.SetTriangles(triangles[i], i);
+                mesh.SetTriangles(triangles[i], 0, triangleCounts[i], i, false);
             mesh.RecalculateBounds();
 
             Color color = (outlineMenuGradient ?? buttonColors[1]).GetCurrentColor();
+            if (color == shownColor)
+                return;
+
+            shownColor = color;
             for (int i = 0; i < Levels; i++)
                 materials[i].color = new Color(color.r, color.g, color.b, (i + 1) / (float)Levels);
         }

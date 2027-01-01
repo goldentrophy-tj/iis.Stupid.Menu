@@ -71,6 +71,7 @@ namespace iiMenu.Libraries.Interface
         private float activeTop;
         private float smoothDelta = 0.0111f;
         private float nextModuleScan;
+        private float nextTelemetry;
         private string moduleSignature = "";
         private readonly List<GameObject> moduleRows = new List<GameObject>();
         private readonly List<Image> accentBoxes = new List<Image>();
@@ -170,19 +171,23 @@ namespace iiMenu.Libraries.Interface
             }
 
             smoothDelta = Mathf.Lerp(smoothDelta, Time.unscaledDeltaTime, 0.1f);
-            fpsValue.text = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, smoothDelta)).ToString();
-
-            bool inRoom = iiMenu.Core.Networking.InRoom;
-            pingValue.text = inRoom ? iiMenu.Core.Networking.Ping + "ms" : "-";
-            playersValue.text = inRoom ? iiMenu.Core.Networking.PlayerCount.ToString() : "-";
-
-            float speed = 0f;
-            if (References.Rigidbody != null)
+            if (Time.unscaledTime >= nextTelemetry)
             {
-                Vector3 v = References.Rigidbody.linearVelocity;
-                speed = new Vector2(v.x, v.z).magnitude;
+                nextTelemetry = Time.unscaledTime + 0.1f;
+                fpsValue.text = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, smoothDelta)).ToString();
+
+                bool inRoom = iiMenu.Core.Networking.InRoom;
+                pingValue.text = inRoom ? iiMenu.Core.Networking.Ping + "ms" : "-";
+                playersValue.text = inRoom ? iiMenu.Core.Networking.PlayerCount.ToString() : "-";
+
+                float speed = 0f;
+                if (References.Rigidbody != null)
+                {
+                    Vector3 v = References.Rigidbody.linearVelocity;
+                    speed = new Vector2(v.x, v.z).magnitude;
+                }
+                speedValue.text = speed.ToString("0.0");
             }
-            speedValue.text = speed.ToString("0.0");
 
             float hue = Time.unscaledTime * 0.15f;
             for (int i = 0; i < rainbow.Length; i++)
@@ -192,7 +197,7 @@ namespace iiMenu.Libraries.Interface
             for (int i = 0; i < accentBoxes.Count; i++)
                 if (accentBoxes[i] != null) accentBoxes[i].color = accent;
             for (int i = 0; i < accentLabels.Count; i++)
-                if (accentLabels[i] != null) accentLabels[i].color = accent;
+                if (accentLabels[i] != null) accentLabels[i].FadeColor(accent);
 
             if (Time.unscaledTime >= nextModuleScan)
             {
@@ -322,6 +327,7 @@ namespace iiMenu.Libraries.Interface
             label.raycastTarget = false;
 
             Material outline = label.fontMaterial;
+            iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
             outline.EnableKeyword(TMPro.ShaderUtilities.Keyword_Outline);
             outline.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, 0.1f);
             outline.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);

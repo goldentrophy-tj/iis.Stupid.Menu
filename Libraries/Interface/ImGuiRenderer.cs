@@ -64,11 +64,21 @@ namespace iiMenu.Libraries.Interface
         // The game renders in linear color and nothing converts vertex colors. Floats, since 8 bits are too coarse for dark colors.
         private static readonly float[] linear = Enumerable.Range(0, 256).Select(value => Mathf.GammaToLinearSpace(value / 255f)).ToArray();
 
+        private static readonly VertexAttributeDescriptor[] layout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2)
+        };
+
         private static bool contextCreated;
         private static IntPtr ownContext;
         private static Texture2D fontTexture;
         private static string selectedCategory = "Enabled Mods";
         private static readonly Dictionary<string, string> cleanNames = new Dictionary<string, string>();
+        private static List<Module> foundModules;
+        private static (string, string, int, int) foundFor;
+        private static float nextFind;
         private static readonly Regex tags = new Regex("<.*?>", RegexOptions.Compiled);
 
         private RenderTexture target;
@@ -90,6 +100,7 @@ namespace iiMenu.Libraries.Interface
 
         private void Awake()
         {
+            useGUILayout = false;
             EnsureContext();
 
             target = new RenderTexture(TextureWidth, TextureHeight, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
@@ -418,14 +429,27 @@ namespace iiMenu.Libraries.Interface
         {
             string search = iiMenu.Frontend.Keyboard.isSearching ? iiMenu.Frontend.Keyboard.keyboardInput.Replace(" ", "") : "";
 
+            if (search.Length == 0 && !Manager.IsEnabledCategory(selectedCategory))
+                return Manager.modules.TryGetValue(selectedCategory, out Module[] modules) ? modules.Where(module => module != null) : Enumerable.Empty<Module>();
+
+            var wanted = (search, selectedCategory, Module.StateVersion, Notifications.arraylistVersion);
+            if (foundModules == null || Time.unscaledTime >= nextFind || !wanted.Equals(foundFor))
+            {
+                foundFor = wanted;
+                nextFind = Time.unscaledTime + 0.2f;
+                foundModules = FindModules(search).ToList();
+            }
+
+            return foundModules;
+        }
+
+        private static IEnumerable<Module> FindModules(string search)
+        {
             if (search.Length > 0)
                 return Manager.modules.Values.SelectMany(list => list).Where(module => module != null && !module.label &&
                     Clean(module.RenderName).Replace(" ", "").IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
 
-            if (Manager.IsEnabledCategory(selectedCategory))
-                return Manager.GetEnabledRows(selectedCategory, includeBack: selectedCategory == "Enabled Settings");
-
-            return Manager.modules.TryGetValue(selectedCategory, out Module[] modules) ? modules.Where(module => module != null) : Enumerable.Empty<Module>();
+            return Manager.GetEnabledRows(selectedCategory, includeBack: selectedCategory == "Enabled Settings");
         }
 
         private static void DrawModules()
@@ -550,10 +574,7 @@ namespace iiMenu.Libraries.Interface
                 indices[i] = indexSource[i];
 
             mesh.Clear();
-            mesh.SetVertexBufferParams(vertexCount,
-                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
-                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
-                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2));
+            mesh.SetVertexBufferParams(vertexCount, layout);
             mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds);
 
             mesh.SetIndexBufferParams(indexCount, IndexFormat.UInt16);

@@ -20,7 +20,6 @@
  */
 
 using iiMenu.Extensions;
-using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -36,8 +35,7 @@ namespace iiMenu.Frontend.Classes
         }
 
         private readonly Flake[] flakes = new Flake[Flakes];
-        private readonly List<Vector3> vertices = new List<Vector3>();
-        private readonly List<int> triangles = new List<int>();
+        private readonly Vector3[] vertices = new Vector3[Flakes * 4];
 
         private Transform background;
         private Mesh mesh;
@@ -54,6 +52,19 @@ namespace iiMenu.Frontend.Classes
         {
             mesh = new Mesh { name = "MenuSnow" };
             mesh.MarkDynamic();
+
+            int[] triangles = new int[Flakes * 12];
+            for (int i = 0; i < Flakes; i++)
+            {
+                int start = i * 4, at = i * 12;
+                triangles[at] = start; triangles[at + 1] = start + 1; triangles[at + 2] = start + 2;
+                triangles[at + 3] = start; triangles[at + 4] = start + 2; triangles[at + 5] = start + 3;
+                triangles[at + 6] = start; triangles[at + 7] = start + 2; triangles[at + 8] = start + 1;
+                triangles[at + 9] = start; triangles[at + 10] = start + 3; triangles[at + 11] = start + 2;
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
 
             material = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit")) { color = Color.white };
 
@@ -99,8 +110,8 @@ namespace iiMenu.Frontend.Classes
             float radius = Mathf.Min(scale.y, scale.z) * 0.011f;
             float delta = Mathf.Min(Time.deltaTime, 0.05f);
 
-            vertices.Clear();
-            triangles.Clear();
+            float depth = 0.5f + height / scale.x;
+            float time = Time.time * 1.3f;
 
             for (int i = 0; i < Flakes; i++)
             {
@@ -111,20 +122,17 @@ namespace iiMenu.Frontend.Classes
 
                 flakes[i] = flake;
 
-                float x = flake.x + Mathf.Sin(Time.time * 1.3f + flake.phase) * flake.sway;
+                float x = flake.x + Mathf.Sin(time + flake.phase) * flake.sway;
                 float u = (0.5f - x) * scale.y, v = (0.5f - flake.y) * scale.z, r = radius * flake.size;
 
-                int start = vertices.Count;
-                Vector3[] corners = { new Vector3(u + r, v, 0f), new Vector3(u, v + r, 0f), new Vector3(u - r, v, 0f), new Vector3(u, v - r, 0f) };
-                foreach (Vector3 corner in corners)
-                    vertices.Add(new Vector3(0.5f + height / scale.x, corner.x / scale.y, corner.y / scale.z));
-
-                triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3, start, start + 2, start + 1, start, start + 3, start + 2 });
+                int start = i * 4;
+                vertices[start] = new Vector3(depth, (u + r) / scale.y, v / scale.z);
+                vertices[start + 1] = new Vector3(depth, u / scale.y, (v + r) / scale.z);
+                vertices[start + 2] = new Vector3(depth, (u - r) / scale.y, v / scale.z);
+                vertices[start + 3] = new Vector3(depth, u / scale.y, (v - r) / scale.z);
             }
 
-            mesh.Clear();
             mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
         }
     }

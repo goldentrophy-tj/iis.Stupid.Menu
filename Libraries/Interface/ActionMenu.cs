@@ -507,7 +507,7 @@ namespace iiMenu.Libraries.Interface
         {
             ReadTheme();
             foreach ((Graphic graphic, Func<Color> color) in tints)
-                graphic.color = color();
+                graphic.FadeColor(color());
 
             Color lit = Read(textColors[2], Color.white);
             for (int i = 0; i < items.Count; i++)
@@ -518,10 +518,14 @@ namespace iiMenu.Libraries.Interface
                 {
                     Color On(Vector2 spot) => Apart(lit, Color.Lerp(Slice.linear, Pressed.linear, Highlight(spot.magnitude / Radius)).gamma, 3f);
                     slot.icon.color = On(slot.rect.anchoredPosition);
-                    slot.label.color = On(slot.rect.anchoredPosition + slot.label.rectTransform.anchoredPosition * slot.rect.localScale.x);
+                    slot.label.FadeColor(On(slot.rect.anchoredPosition + slot.label.rectTransform.anchoredPosition * slot.rect.localScale.x));
                 }
                 else
-                    slot.icon.color = slot.label.color = module != null && module.isTogglable && module.enabled ? Apart(lit, Slice, 3f) : SliceText;
+                {
+                    Color plain = module != null && module.isTogglable && module.enabled ? Apart(lit, Slice, 3f) : SliceText;
+                    slot.icon.color = plain;
+                    slot.label.FadeColor(plain);
+                }
             }
         }
 
@@ -687,6 +691,7 @@ namespace iiMenu.Libraries.Interface
             label.SafeSetFontStyle(Frontend.Resources.Fonts.activeFontStyle);
             Frontend.Core.FollowMenuSettings(label);
             label.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
             label.SafeSetText(Strings.FollowMenuSettings(text));
         }
 

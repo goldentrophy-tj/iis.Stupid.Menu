@@ -418,14 +418,13 @@ namespace iiMenu.Libraries.Interface
 
         private void Update()
         {
-            clock.text = DateTime.Now.ToString("h:mm tt");
-
             SyncTab();
             ReadInput();
 
             if (Time.unscaledTime > nextSignature)
             {
                 nextSignature = Time.unscaledTime + 0.2f;
+                clock.text = DateTime.Now.ToString("h:mm tt");
                 rows = CurrentRows();
                 if (Signature() != builtSignature)
                     Rebuild();

@@ -85,6 +85,7 @@ namespace iiMenu.Libraries.Interface
 
         private string builtSignature;
         private float nextSignature;
+        private string shownTip;
         private List<Module> rows = new List<Module>();
 
         private Vector3 pointer;
@@ -236,6 +237,7 @@ namespace iiMenu.Libraries.Interface
             label.raycastTarget = false;
 
             Material outline = label.fontMaterial;
+            iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
             outline.EnableKeyword(TMPro.ShaderUtilities.Keyword_Outline);
             outline.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, 0.15f);
             outline.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);
@@ -454,7 +456,8 @@ namespace iiMenu.Libraries.Interface
         {
             ReadInput();
 
-            if (Time.unscaledTime > nextSignature)
+            bool countRows = Time.unscaledTime > nextSignature;
+            if (countRows)
             {
                 nextSignature = Time.unscaledTime + 0.2f;
                 if (Manager.CurrentCategoryName == "Players")
@@ -483,7 +486,7 @@ namespace iiMenu.Libraries.Interface
                 {
                     case Role.Category:
                         if (hit.label != null)
-                            hit.label.color = hit.selected ? accent : plain;
+                            hit.label.FadeColor(hit.selected ? accent : plain);
                         if (hit.accentLine != null)
                         {
                             hit.accentLine.enabled = over;
@@ -492,16 +495,17 @@ namespace iiMenu.Libraries.Interface
                         break;
                     case Role.Config:
                         if (hit.label != null)
-                            hit.label.color = accent;
+                            hit.label.FadeColor(accent);
                         break;
                     case Role.Mod:
                         Color modColor = hit.togglable ? (hit.module.enabled ? onColor : offColor) : offColor;
                         if (hit.label != null)
-                            hit.label.color = modColor;
+                            hit.label.FadeColor(modColor);
                         if (hit.value != null)
                         {
-                            hit.value.color = modColor;
-                            hit.value.text = RowValue(hit.module);
+                            if (hit.togglable || countRows)
+                                hit.value.text = RowValue(hit.module);
+                            hit.value.FadeColor(modColor);
                         }
                         if (hit.highlight != null)
                         {
@@ -512,8 +516,13 @@ namespace iiMenu.Libraries.Interface
                 }
             }
 
-            tooltip.color = accent;
-            tooltip.text = hovered >= 0 && hits[hovered].module != null ? Clean(hits[hovered].module.toolTip).ToUpperInvariant() : "";
+            string tip = hovered >= 0 ? hits[hovered].module?.toolTip : null;
+            if (!ReferenceEquals(tip, shownTip))
+            {
+                shownTip = tip;
+                tooltip.text = Clean(tip).ToUpperInvariant();
+            }
+            tooltip.FadeColor(accent);
 
             if (!inputDown)
                 clickLatched = false;
