@@ -82,38 +82,40 @@ namespace iiMenu.Libraries.Entities
 
             CosmeticsController.CosmeticSet Set = new CosmeticsController.CosmeticSet(unpackedCosmetics, ManagerRegistry.CosmeticsController);
             int[] packedIDs = Set.ToPackedIDArray();
+            if (cachePacked.Count >= 256)
+                cachePacked.Clear();
             cachePacked.Add(unpackedCosmetics, packedIDs);
             return packedIDs;
         }
-        private static string[] GetOwnedCosmetics()
+        private static List<string> GetOwnedCosmetics()
         {
-            if (ownedArchive != null) return ownedArchive.ToArray();
+            if (ownedArchive != null) return ownedArchive;
             ownedArchive = new List<string>();
             foreach (var cosmeticItem in ManagerRegistry.CosmeticsController.allCosmetics.Where(cosmeticItem => References.LocalRig._playerOwnedCosmetics.Contains(cosmeticItem.itemName)))
                 ownedArchive.Add(cosmeticItem.itemName);
 
-            return ownedArchive.ToArray();
+            return ownedArchive;
         }
-        private static string[] GetTryOnCosmetics()
+        private static List<string> GetTryOnCosmetics()
         {
-            if (tryOnCosmetics != null) return tryOnCosmetics.ToArray();
+            if (tryOnCosmetics != null) return tryOnCosmetics;
             tryOnCosmetics = new List<string>();
             foreach (var cosmeticItem in ManagerRegistry.CosmeticsController.allCosmetics.Where(cosmeticItem => cosmeticItem.canTryOn))
                 tryOnCosmetics.Add(cosmeticItem.itemName);
-            return tryOnCosmetics.ToArray();
+            return tryOnCosmetics;
         }
 
-        private static string[] GetTryOnBalloons()
+        private static List<string> GetTryOnBalloons()
         {
-            if (tryOnCosmetics != null) return tryOnCosmetics.ToArray();
+            if (tryOnCosmetics != null) return tryOnCosmetics;
             tryOnCosmetics = new List<string>();
             foreach (var cosmeticItem in ManagerRegistry.CosmeticsController.allCosmetics.Where(cosmeticItem => cosmeticItem.canTryOn && cosmeticItem.overrideDisplayName.ToLower().Contains("balloon")))
                 tryOnCosmetics.Add(cosmeticItem.itemName);
 
-            return tryOnCosmetics.ToArray();
+            return tryOnCosmetics;
         }
 
-        private static string[] GetOwnedBalloons()
+        private static List<string> GetOwnedBalloons()
         {
             if (ownedArchive == null)
             {
@@ -121,34 +123,41 @@ namespace iiMenu.Libraries.Entities
                 foreach (var cosmeticItem in ManagerRegistry.CosmeticsController.allCosmetics.Where(cosmeticItem => References.LocalRig._playerOwnedCosmetics.Contains(cosmeticItem.itemName) && cosmeticItem.overrideDisplayName.ToLower().Contains("balloon")))
                     ownedArchive.Add(cosmeticItem.itemName);
             }
-            return ownedArchive.ToArray();
+            return ownedArchive;
         }
+        private static void Spaz(List<string> owned)
+        {
+            int amnt = Math.Clamp(owned.Count, 0, 15);
+            if (amnt <= 0)
+                return;
+
+            string[] randomCosmetics = new string[amnt + 1];
+            for (int i = 0; i <= amnt; i++)
+                randomCosmetics[i] = owned[Random.Range(0, owned.Count)];
+
+            CosmeticsController.CosmeticSet worn = new CosmeticsController.CosmeticSet(randomCosmetics, ManagerRegistry.CosmeticsController);
+            if (References.LocalRig.inTryOnRoom)
+            {
+                ManagerRegistry.CosmeticsController.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics, ManagerRegistry.CosmeticsController);
+                References.LocalRig.tryOnSet = worn;
+            }
+            else
+            {
+                ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics, ManagerRegistry.CosmeticsController);
+                References.LocalRig.cosmeticSet = worn;
+            }
+
+            int[] packed = worn.ToPackedIDArray();
+            References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, packed, packed, false);
+            Security.RPCProtection();
+        }
+
         public static void SpazAccessories()
         {
             if (rightTrigger > 0.5f && Time.time > delay)
             {
                 delay = Time.time + 0.05f;
-                string[] owned = References.LocalRig.inTryOnRoom ? GetTryOnCosmetics() : GetOwnedCosmetics();
-                int amnt = Math.Clamp(owned.Length, 0, 15);
-                if (amnt > 0)
-                {
-                    List<string> randomCosmetics = new List<string>();
-                    for (int i = 0; i <= amnt; i++)
-                        randomCosmetics.Add(owned[Random.Range(0, owned.Length)]);
-
-                    if (References.LocalRig.inTryOnRoom)
-                    {
-                        ManagerRegistry.CosmeticsController.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    else
-                    {
-                        ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
-                    Security.RPCProtection();
-                }
+                Spaz(References.LocalRig.inTryOnRoom ? GetTryOnCosmetics() : GetOwnedCosmetics());
             }
         }
 
@@ -157,57 +166,13 @@ namespace iiMenu.Libraries.Entities
             if (rightTrigger > 0.5f && Time.time > delay)
             {
                 delay = Time.time + 0.05f;
-                string[] owned = References.LocalRig.inTryOnRoom ? GetTryOnBalloons() : GetOwnedBalloons();
-                int amnt = Math.Clamp(owned.Length, 0, 15);
-                if (amnt > 0)
-                {
-                    List<string> randomCosmetics = new List<string>();
-                    for (int i = 0; i <= amnt; i++)
-                        randomCosmetics.Add(owned[Random.Range(0, owned.Length)]);
-
-                    if (References.LocalRig.inTryOnRoom)
-                    {
-                        ManagerRegistry.CosmeticsController.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    else
-                    {
-                        ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
-                    Security.RPCProtection();
-                }
+                Spaz(References.LocalRig.inTryOnRoom ? GetTryOnBalloons() : GetOwnedBalloons());
             }
         }
 
-        public static void SpazAccessoriesOthers()
-        {
-            if (rightTrigger > 0.5f && Time.time > delay)
-            {
-                delay = Time.time + 0.05f;
-                string[] owned = References.LocalRig.inTryOnRoom ? GetTryOnCosmetics() : GetOwnedCosmetics();
-                int amnt = Math.Clamp(owned.Length, 0, 15);
-                if (amnt > 0)
-                {
-                    List<string> randomCosmetics = new List<string>();
-                    for (int i = 0; i <= amnt; i++)
-                        randomCosmetics.Add(owned[Random.Range(0, owned.Length)]);
-                    if (References.LocalRig.inTryOnRoom)
-                    {
-                        ManagerRegistry.CosmeticsController.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.tryOnSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    else
-                    {
-                        ManagerRegistry.CosmeticsController.currentWornSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                        References.LocalRig.cosmeticSet = new CosmeticsController.CosmeticSet(randomCosmetics.ToArray(), ManagerRegistry.CosmeticsController);
-                    }
-                    References.MyRigView?.SendRPC("RPC_UpdateCosmeticsWithTryonPacked", RpcTarget.All, PackCosmetics(randomCosmetics.ToArray()), PackCosmetics(randomCosmetics.ToArray()), false);
-                    Security.RPCProtection();
-                }
-            }
-        }
+        public static void SpazAccessoriesOthers() =>
+            SpazAccessories();
+
         public static void EquipAllHats()
         {
             string[] hats = ManagerRegistry.CosmeticsController.allCosmetics

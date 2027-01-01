@@ -26,6 +26,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using Valve.Newtonsoft.Json.Linq;
@@ -43,11 +44,20 @@ namespace iiMenu.Libraries.Core
         private static string Cache => $"{PluginInfo.BaseDirectory}/domains.txt";
         private static int serial = -1;
 
+        private static Task<JObject> cached;
+
+        // The first signature check is slow, so it is done while the game loads
+        public static void Prepare() =>
+            cached = Task.Run(() => File.Exists(Cache) && DateTime.UtcNow - File.GetLastWriteTimeUtc(Cache) < MaxAge ? Read(File.ReadAllText(Cache)) : null);
+
         public static void Start(MonoBehaviour host)
         {
             try
             {
-                if (File.Exists(Cache) && DateTime.UtcNow - File.GetLastWriteTimeUtc(Cache) < MaxAge && Apply(File.ReadAllText(Cache)))
+                if (cached == null)
+                    Prepare();
+
+                if (Apply(cached.Result))
                     return;
 
                 host.StartCoroutine(Refresh());
@@ -55,19 +65,34 @@ namespace iiMenu.Libraries.Core
             catch (Exception e) { Logs.LogError("Domain list could not start: " + e.Message); }
         }
 
-        private static bool Apply(string record)
+        private static JObject Read(string record)
         {
             try
             {
                 string[] parts = record.Trim().Split('.');
                 if (parts.Length != 2)
-                    return false;
+                    return null;
 
                 byte[] json = Convert.FromBase64String(parts[0]);
                 if (!Verify(json, Convert.FromBase64String(parts[1])))
-                    return false;
+                    return null;
 
-                JObject data = JObject.Parse(System.Text.Encoding.UTF8.GetString(json));
+                return JObject.Parse(System.Text.Encoding.UTF8.GetString(json));
+            }
+            catch (Exception e)
+            {
+                Logs.LogWarning("Bad domain record: " + e.Message);
+                return null;
+            }
+        }
+
+        private static bool Apply(JObject data)
+        {
+            if (data == null)
+                return false;
+
+            try
+            {
                 int newSerial = (int)data["serial"];
                 if (newSerial <= serial)
                     return false;
@@ -101,7 +126,7 @@ namespace iiMenu.Libraries.Core
             try
             {
                 string record = (string)JObject.Parse(request.downloadHandler.text)["record"];
-                if (Apply(record))
+                if (Apply(Read(record)))
                 {
                     Directory.CreateDirectory(PluginInfo.BaseDirectory);
                     File.WriteAllText(Cache, record);

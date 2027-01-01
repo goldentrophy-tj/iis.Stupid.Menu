@@ -344,6 +344,7 @@ namespace iiMenu.Libraries.Networking
 
         private static readonly HashSet<VRRig> menuUsers = new HashSet<VRRig>();
         private static readonly Dictionary<VRRig, GameObject> icons = new Dictionary<VRRig, GameObject>();
+        private static readonly Dictionary<VRRig, Color> iconTints = new Dictionary<VRRig, Color>();
         private static Material iconMaterial;
         private static MaterialPropertyBlock iconBlock;
         public static bool IndicatorsEnabled = true;
@@ -359,6 +360,7 @@ namespace iiMenu.Libraries.Networking
             {
                 if (icons[rig] != null) UnityEngine.Object.Destroy(icons[rig]);
                 icons.Remove(rig);
+                iconTints.Remove(rig);
             }
 
             if (!IndicatorsEnabled) return;
@@ -402,6 +404,9 @@ namespace iiMenu.Libraries.Networking
                 iconBlock ??= new MaterialPropertyBlock();
                 Color tint = rig.playerColor;
                 tint.a = 1f;
+                if (iconTints.TryGetValue(rig, out Color shown) && shown.Equals(tint)) continue;
+
+                iconTints[rig] = tint;
                 Renderer iconRenderer = icon.GetComponent<Renderer>();
                 iconRenderer.GetPropertyBlock(iconBlock);
                 iconBlock.SetColor("_BaseColor", tint);
@@ -745,6 +750,7 @@ namespace iiMenu.Libraries.Networking
                 {
                     label.outlineWidth = 0.2f * remote.textOutlineAmount;
                     label.outlineColor = remote.textOutlineColor;
+                    iiMenu.Modules.Classes.OwnedAssets.Track(label.gameObject, label.fontMaterial);
                 }
             }
 

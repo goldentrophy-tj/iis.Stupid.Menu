@@ -95,9 +95,6 @@ namespace iiMenu.Patches.Safety.Worm
 
             count += RunMemoryScan();
 
-            try { count += ScanSavedCreatorCode(); }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
-
             return count;
         }
 
@@ -154,11 +151,8 @@ namespace iiMenu.Patches.Safety.Worm
 
             byte first = pattern[0];
             int last = data.Length - pattern.Length;
-            for (int i = 0; i <= last; i++)
+            for (int i = Array.IndexOf(data, first); i >= 0 && i <= last; i = Array.IndexOf(data, first, i + 1))
             {
-                if (data[i] != first)
-                    continue;
-
                 int j = 1;
                 while (j < pattern.Length && data[i + j] == pattern[j])
                     j++;
@@ -261,10 +255,9 @@ namespace iiMenu.Patches.Safety.Worm
                     catch (Exception) { continue; }
 
                     Type payload = types.FirstOrDefault(t =>
-                        t != null &&
-                        (t.FullName == WormNamespace + ".PatchProcessor" ||
-                         t.FullName == WormNamespace + "." + WormPatchClass ||
-                         (t.Name != null && t.Name.Contains(WormPatchClass))));
+                        t?.Name != null &&
+                        (t.Name.Contains(WormPatchClass) ||
+                         (t.Name.EndsWith("PatchProcessor", StringComparison.Ordinal) && t.FullName == WormNamespace + ".PatchProcessor")));
 
                     if (payload != null)
                     {
@@ -361,18 +354,18 @@ namespace iiMenu.Patches.Safety.Worm
         private System.Collections.IEnumerator Start()
         {
             yield return new WaitForSeconds(10f);
-            HarmonyWormDetector.RunScan();
-            HarmonyWormDetector.Flush();
+            Task scan = Task.Run(HarmonyWormDetector.RunScan);
 
             var wait = new WaitForSeconds(30f);
             while (true)
             {
-                yield return wait;
-                Task scan = Task.Run(HarmonyWormDetector.RunMemoryScan);
                 yield return new WaitUntil(() => scan.IsCompleted);
 
                 HarmonyWormDetector.ScanSavedCreatorCode();
                 HarmonyWormDetector.Flush();
+
+                yield return wait;
+                scan = Task.Run(HarmonyWormDetector.RunMemoryScan);
             }
         }
     }

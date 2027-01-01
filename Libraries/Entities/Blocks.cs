@@ -154,8 +154,13 @@ namespace iiMenu.Libraries.Entities
             return blocks;
         }
 
-        public static int[] GetAllBlockTypes() =>
-            GetAllBlockData().Keys.ToArray();
+        private static int[] blockTypes;
+
+        public static int[] GetAllBlockTypes()
+        {
+            Dictionary<int, string> data = GetAllBlockData();
+            return blockTypes?.Length == data.Count ? blockTypes : blockTypes = data.Keys.ToArray();
+        }
 
         public static int GetRandomBlockType()
         {
@@ -300,6 +305,28 @@ namespace iiMenu.Libraries.Entities
             blockDebounce = index / 20f;
         }
 
+        private static BuilderPiece NearestGrabbable(int? pieceType = null, bool skipHeld = false)
+        {
+            int actor = PhotonNetwork.LocalPlayer.ActorNumber;
+            BuilderPiece nearest = null;
+            float nearestDistance = 2.5f;
+            foreach (BuilderPiece piece in GetAllType<BuilderPiece>())
+            {
+                if (piece.isBuiltIntoTable || (pieceType != null && piece.pieceType != pieceType) || (skipHeld && piece.heldByPlayerActorNumber == actor) || piece == null)
+                    continue;
+
+                Vector3 position = piece.transform.position;
+                float distance = Vector3.Distance(position, ServerLeftHandPos);
+                if (distance >= nearestDistance || !piece.gameObject.activeInHierarchy || !piece.CanPlayerGrabPiece(actor, position))
+                    continue;
+
+                nearest = piece;
+                nearestDistance = distance;
+            }
+
+            return nearest;
+        }
+
         public static void CreatePiece(int pieceType, Vector3 position, Quaternion rotation, int materialType, object target = null, bool overrideFreeze = false, bool forceGravity = false, Vector3? velocity = null, Vector3? angVelocity = null)
         {
             if (Manager.GetIndex("Random Block Type").enabled)
@@ -394,22 +421,7 @@ namespace iiMenu.Libraries.Entities
                 if (Time.time > blockDelay)
                 {
                     blockDelay = Time.time + blockDebounce;
-                    BuilderPiece piece = (GetAllType<BuilderPiece>()
-                        .Where(piece => piece.gameObject.activeInHierarchy)
-                        .Where(piece => piece.pieceType == pieceType)
-                        .Where(piece => !piece.isBuiltIntoTable)
-                        .Where(piece => piece.CanPlayerGrabPiece(PhotonNetwork.LocalPlayer.ActorNumber, piece.transform.position))
-                        .Where(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos) < 2.5f)
-                        .OrderBy(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos))
-                        .FirstOrDefault()
-                        ?? null) ?? GetAllType<BuilderPiece>()
-                            .Where(piece => piece.gameObject.activeInHierarchy)
-                            .Where(piece => !piece.isBuiltIntoTable)
-                            .Where(piece => piece.CanPlayerGrabPiece(PhotonNetwork.LocalPlayer.ActorNumber, piece.transform.position))
-                            .Where(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos) < 2.5f)
-                            .OrderBy(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos))
-                            .FirstOrDefault()
-                            ?? null;
+                    BuilderPiece piece = NearestGrabbable(pieceType) ?? NearestGrabbable();
 
                     if (piece == null)
                         return;
@@ -1023,14 +1035,7 @@ namespace iiMenu.Libraries.Entities
             if (rightGrab && Time.time > blockDelay)
             {
                 blockDelay = Time.time + blockDebounce;
-                BuilderPiece piece = GetAllType<BuilderPiece>()
-                    .Where(piece => piece.gameObject.activeInHierarchy)
-                    .Where(piece => !piece.isBuiltIntoTable)
-                    .Where(piece => piece.heldByPlayerActorNumber != PhotonNetwork.LocalPlayer.ActorNumber)
-                    .Where(piece => piece.CanPlayerGrabPiece(PhotonNetwork.LocalPlayer.ActorNumber, piece.transform.position))
-                    .Where(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos) < 2.5f)
-                    .OrderBy(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos))
-                    .FirstOrDefault();
+                BuilderPiece piece = NearestGrabbable(skipHeld: true);
 
                 if (piece == null)
                     return;
@@ -1065,15 +1070,7 @@ namespace iiMenu.Libraries.Entities
             if (rightGrab && Time.time > blockDelay)
             {
                 blockDelay = Time.time + blockDebounce;
-                BuilderPiece piece = GetAllType<BuilderPiece>()
-                    .Where(piece => piece.gameObject.activeInHierarchy)
-                    .Where(piece => piece.pieceType == pieceIdSet)
-                    .Where(piece => !piece.isBuiltIntoTable)
-                    .Where(piece => piece.heldByPlayerActorNumber != PhotonNetwork.LocalPlayer.ActorNumber)
-                    .Where(piece => piece.CanPlayerGrabPiece(PhotonNetwork.LocalPlayer.ActorNumber, piece.transform.position))
-                    .Where(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos) < 2.5f)
-                    .OrderBy(piece => Vector3.Distance(piece.transform.position, ServerLeftHandPos))
-                    .FirstOrDefault();
+                BuilderPiece piece = NearestGrabbable(pieceIdSet, true);
 
                 if (piece == null)
                     return;

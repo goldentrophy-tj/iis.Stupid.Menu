@@ -294,8 +294,23 @@ namespace iiMenu.Libraries.Entities
             return entry?.Throwable is GrowingSnowballThrowable ? entry : FindProjectile("Growing Snowball");
         }
 
-        public static ProjectileEntry FindProjectile(string name) =>
-            GetAll().FirstOrDefault(e => e.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        private static readonly Dictionary<string, ProjectileEntry> found = new Dictionary<string, ProjectileEntry>();
+        private static IReadOnlyList<ProjectileEntry> foundIn;
+
+        public static ProjectileEntry FindProjectile(string name)
+        {
+            IReadOnlyList<ProjectileEntry> all = GetAll();
+            if (foundIn != all)
+            {
+                found.Clear();
+                foundIn = all;
+            }
+
+            if (!found.TryGetValue(name, out ProjectileEntry entry))
+                found[name] = entry = all.FirstOrDefault(e => e.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+            return entry;
+        }
 
         public static string CleanProjectileName(string name)
         {

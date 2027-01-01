@@ -40,6 +40,44 @@ namespace iiMenu.Libraries.Entities
 {
     public static class Critters
     {
+        private static CrittersGrabber LocalGrabber()
+        {
+            int actor = PhotonNetwork.LocalPlayer.ActorNumber;
+            foreach (CrittersGrabber grabber in GetAllType<CrittersGrabber>())
+                if (grabber.rigPlayerId == actor && grabber.isLeft)
+                    return grabber;
+
+            return null;
+        }
+
+        /// <summary>A random critter between 3 and 25 meters away, or one within 25 meters, or any at all.</summary>
+        private static T Pick<T>(IReadOnlyList<T> critters, CrittersActor.CrittersActorType? type = null) where T : CrittersActor
+        {
+            Vector3 body = References.BodyCollider.transform.position;
+            T away = null, near = null, any = null;
+            int awayCount = 0, nearCount = 0, anyCount = 0;
+            for (int i = 0; i < critters.Count; i++)
+            {
+                T critter = critters[i];
+                if (critter == null || (type != null && critter.crittersActorType != type))
+                    continue;
+
+                if (Random.Range(0, ++anyCount) == 0)
+                    any = critter;
+
+                float distance = Vector3.Distance(critter.transform.position, body);
+                if (distance >= 25f)
+                    continue;
+
+                if (Random.Range(0, ++nearCount) == 0)
+                    near = critter;
+                if (distance > 3f && Random.Range(0, ++awayCount) == 0)
+                    away = critter;
+            }
+
+            return away ?? near ?? any;
+        }
+
         public static void EffectSpam(CrittersManager.CritterEvent critterEvent)
         {
             if (rightGrab)
@@ -73,16 +111,10 @@ namespace iiMenu.Libraries.Entities
                             break;
                     }
 
-                    CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                    List<CrittersActor> critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    CrittersActor critter = critters[Random.Range(0, critters.Count)];
+                    CrittersGrabber localGrabber = LocalGrabber();
+                    CrittersActor critter = Pick(GetAllType<CrittersActor>(), type);
+                    if (critter == null)
+                        return;
 
                     if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                     {
@@ -153,16 +185,10 @@ namespace iiMenu.Libraries.Entities
                                 break;
                         }
 
-                        CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                        List<CrittersActor> critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        if (critters.Count <= 0)
-                            critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        if (critters.Count <= 0)
-                            critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        CrittersActor critter = critters[Random.Range(0, critters.Count)];
+                        CrittersGrabber localGrabber = LocalGrabber();
+                        CrittersActor critter = Pick(GetAllType<CrittersActor>(), type);
+                        if (critter == null)
+                            return;
 
                         if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                         {
@@ -210,19 +236,10 @@ namespace iiMenu.Libraries.Entities
                 }
                 else
                 {
-                    CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                    List<CrittersPawn> critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null).ToList();
-
-                    if (critters.Count <= 0)
+                    CrittersGrabber localGrabber = LocalGrabber();
+                    CrittersPawn critter = Pick(ManagerRegistry.CrittersManager.crittersPawns);
+                    if (critter == null)
                         return;
-
-                    CrittersPawn critter = critters[Random.Range(0, critters.Count)];
 
                     if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                     {
@@ -269,16 +286,10 @@ namespace iiMenu.Libraries.Entities
                 }
                 else
                 {
-                    CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                    List<CrittersPawn> critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    CrittersPawn critter = critters[Random.Range(0, critters.Count)];
+                    CrittersGrabber localGrabber = LocalGrabber();
+                    CrittersPawn critter = Pick(ManagerRegistry.CrittersManager.crittersPawns);
+                    if (critter == null)
+                        return;
 
                     if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                     {
@@ -321,16 +332,10 @@ namespace iiMenu.Libraries.Entities
                 }
                 else
                 {
-                    CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                    List<CrittersPawn> critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = ManagerRegistry.CrittersManager.crittersPawns.Where(critter => critter != null).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    CrittersPawn critter = critters[Random.Range(0, critters.Count)];
+                    CrittersGrabber localGrabber = LocalGrabber();
+                    CrittersPawn critter = Pick(ManagerRegistry.CrittersManager.crittersPawns);
+                    if (critter == null)
+                        return;
 
                     if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                     {
@@ -387,16 +392,10 @@ namespace iiMenu.Libraries.Entities
                             break;
                     }
 
-                    CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                    List<CrittersActor> critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    if (critters.Count <= 0)
-                        critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                    CrittersActor critter = critters[Random.Range(0, critters.Count)];
+                    CrittersGrabber localGrabber = LocalGrabber();
+                    CrittersActor critter = Pick(GetAllType<CrittersActor>(), type);
+                    if (critter == null)
+                        return;
 
                     if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                     {
@@ -462,16 +461,10 @@ namespace iiMenu.Libraries.Entities
                                 break;
                         }
 
-                        CrittersGrabber localGrabber = GetAllType<CrittersGrabber>().Where(grabber => grabber.rigPlayerId == PhotonNetwork.LocalPlayer.ActorNumber && grabber.isLeft).FirstOrDefault();
-                        List<CrittersActor> critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 3f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        if (critters.Count <= 0)
-                            critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type && Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) < 25f).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        if (critters.Count <= 0)
-                            critters = GetAllType<CrittersActor>().Where(critter => critter != null && critter.crittersActorType == type).OrderByDescending(critter => Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position)).ToList();
-
-                        CrittersActor critter = critters[Random.Range(0, critters.Count)];
+                        CrittersGrabber localGrabber = LocalGrabber();
+                        CrittersActor critter = Pick(GetAllType<CrittersActor>(), type);
+                        if (critter == null)
+                            return;
 
                         if (Vector3.Distance(critter.transform.position, References.BodyCollider.transform.position) > 25f)
                         {

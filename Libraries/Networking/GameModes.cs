@@ -59,7 +59,7 @@ namespace iiMenu.Libraries.Networking
                         }
                         else if (tagManager.currentInfected != null)
                         {
-                            infected.AddRange(tagManager.currentInfected.Where(element => element != null));
+                            AddPresent(infected, tagManager.currentInfected);
                         }
                     }
                     break;
@@ -75,7 +75,7 @@ namespace iiMenu.Libraries.Networking
                         }
                         else if (ghostManager.currentInfected != null)
                         {
-                            infected.AddRange(ghostManager.currentInfected.Where(element => element != null));
+                            AddPresent(infected, ghostManager.currentInfected);
                         }
                     }
                     break;
@@ -98,6 +98,13 @@ namespace iiMenu.Libraries.Networking
             }
 
             return infected;
+        }
+
+        private static void AddPresent(List<NetPlayer> infected, List<NetPlayer> current)
+        {
+            foreach (NetPlayer player in current)
+                if (player != null)
+                    infected.Add(player);
         }
 
         public static void AddInfected(NetPlayer plr)

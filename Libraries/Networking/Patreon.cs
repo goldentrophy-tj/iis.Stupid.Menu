@@ -56,6 +56,7 @@ namespace iiMenu.Libraries.Networking
         public void Awake()
         {
             instance = this;
+            MembersChanged();
 
             if (!ServerData.ServerDataEnabled)
             {
@@ -87,37 +88,66 @@ namespace iiMenu.Libraries.Networking
 
         private Material iconMaterial;
         private readonly Dictionary<VRRig, GameObject> iconPool = new Dictionary<VRRig, GameObject>();
+        private readonly List<VRRig> staleRigs = new List<VRRig>();
         private static readonly List<Player> excludedIndicators = new List<Player>();
 
         public static KeyValuePair<NetPlayer, PatreonMembership>[] GetAllMembersInRoom()
         {
-            return !iiMenu.Core.Networking.InRoom
-                ? Array.Empty<KeyValuePair<NetPlayer, PatreonMembership>>()
-                : ManagerRegistry.NetworkSystem.PlayerListOthers
-                .Select(player => new { player, membership = instance.PatreonMembers.FirstOrDefault(m => m.UserId == player.UserId) })
-                .Where(x => x.membership.UserId != null)
-                .Select(x => new KeyValuePair<NetPlayer, PatreonMembership>(x.player, x.membership))
-                .ToArray();
+            if (!iiMenu.Core.Networking.InRoom || instance.PatreonMembers.Count == 0)
+                return Array.Empty<KeyValuePair<NetPlayer, PatreonMembership>>();
+
+            List<KeyValuePair<NetPlayer, PatreonMembership>> found = null;
+            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+            {
+                int index = MemberIndex(player.UserId);
+                if (index >= 0)
+                    (found ??= new List<KeyValuePair<NetPlayer, PatreonMembership>>()).Add(new KeyValuePair<NetPlayer, PatreonMembership>(player, instance.PatreonMembers[index]));
+            }
+
+            return found == null ? Array.Empty<KeyValuePair<NetPlayer, PatreonMembership>>() : found.ToArray();
         }
 
+        private static int MemberIndex(string userId)
+        {
+            if (userId == null)
+                return -1;
+
+            if (memberIndexes == null)
+            {
+                memberIndexes = new Dictionary<string, int>();
+                for (int i = 0; i < instance.PatreonMembers.Count; i++)
+                    memberIndexes.TryAdd(instance.PatreonMembers[i].UserId, i);
+            }
+
+            return memberIndexes.TryGetValue(userId, out int index) ? index : -1;
+        }
+
+        private static Dictionary<string, int> memberIndexes;
+        internal static void MembersChanged() => memberIndexes = null;
+
         public static bool IsPlayerPatreonMember(NetPlayer player) =>
-            instance.PatreonMembers.Any(m => m.UserId == player.UserId);
+            MemberIndex(player.UserId) >= 0;
 
         public static bool PatreonModsEnabled = true;
         public void Update()
         {
             UpdateSigns();
 
-            List<VRRig> toRemoveRigs = new List<VRRig>();
-
-            foreach (var indicator in iconPool.Where(indicator => !PatreonModsEnabled || !indicator.Key.Active() || !IsPlayerPatreonMember(GetPlayerFromVRRig(indicator.Key)) || excludedIndicators.Contains(indicator.Key.GetPhotonPlayer())))
+            if (iconPool.Count > 0)
             {
-                toRemoveRigs.Add(indicator.Key);
-                Destroy(indicator.Value);
-            }
+                staleRigs.Clear();
+                foreach (KeyValuePair<VRRig, GameObject> indicator in iconPool)
+                {
+                    if (PatreonModsEnabled && indicator.Key.Active() && IsPlayerPatreonMember(GetPlayerFromVRRig(indicator.Key)) && !excludedIndicators.Contains(indicator.Key.GetPhotonPlayer()))
+                        continue;
 
-            foreach (VRRig rig in toRemoveRigs)
-                iconPool.Remove(rig);
+                    staleRigs.Add(indicator.Key);
+                    Destroy(indicator.Value);
+                }
+
+                foreach (VRRig rig in staleRigs)
+                    iconPool.Remove(rig);
+            }
 
             if (!PatreonModsEnabled) return;
 
@@ -169,13 +199,16 @@ namespace iiMenu.Libraries.Networking
 
                 float distance = Visual.GetIndicatorDistance(playerRig);
                 playerIndicator.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * (playerRig.scaleFactor * Visual.indicatorScale);
-                playerIndicator.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (distance * playerRig.scaleFactor);
+                Transform anchor = Visual.GetNameTagTransform(playerRig);
+                Vector3 anchorPosition = anchor.position;
+                Vector3 anchorUp = anchor.up;
+                playerIndicator.transform.position = anchorPosition + anchorUp * (distance * playerRig.scaleFactor);
                 playerIndicator.transform.LookAt(References.HeadCollider.transform.position);
 
-                GameObject nameTag = playerIndicator.transform.Find("iiMenu_Nametag").gameObject;
-                nameTag.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * ((distance + 0.25f * Visual.indicatorScale) * playerRig.scaleFactor);
-                nameTag.transform.LookAt(References.MainCamera.transform.position);
-                nameTag.transform.Rotate(0f, 180f, 0f);
+                Transform nameTag = playerIndicator.transform.GetChild(0);
+                nameTag.position = anchorPosition + anchorUp * ((distance + 0.25f * Visual.indicatorScale) * playerRig.scaleFactor);
+                nameTag.LookAt(References.MainCamera.transform.position);
+                nameTag.Rotate(0f, 180f, 0f);
             }
         }
 

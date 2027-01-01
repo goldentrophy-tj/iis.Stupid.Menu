@@ -43,8 +43,12 @@ namespace iiMenu.Libraries.Entities
     /// </summary>
     public static class Gadgets
     {
+        private static Dictionary<string, int> gadgetByName;
+
         public static Dictionary<string, int> GadgetByName =>
-            GameEntityManager.itemPrefabFactory.ToDictionary(prefab => prefab.Value.name, prefab => prefab.Key);
+            gadgetByName?.Count == GameEntityManager.itemPrefabFactory.Count
+                ? gadgetByName
+                : gadgetByName = GameEntityManager.itemPrefabFactory.ToDictionary(prefab => prefab.Value.name, prefab => prefab.Key);
 
         public static int? spawnedNetId;
         public static int spawnedFrame;

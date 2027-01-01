@@ -31,6 +31,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using Valve.Newtonsoft.Json;
 using static iiMenu.Core.Security;
@@ -125,6 +126,12 @@ namespace iiMenu.Backend
         private static long _lastWriteMs = long.MinValue / 2;
         private static bool _writePending;
 
+        private static readonly object _writerGate = new object();
+        private static Task _writer = Task.CompletedTask;
+        private static PreferencesData _queued;
+        private static KeyValuePair<string, SavedButtonState>[] _queuedButtons;
+        private static bool _writing;
+
         public static bool IsApplyingPreferences { get; private set; }
 
         public static void RunWithoutSaving(Action action)
@@ -133,8 +140,16 @@ namespace iiMenu.Backend
 
             bool previous = IsApplyingPreferences;
             IsApplyingPreferences = true;
-            try { action(); }
-            finally { IsApplyingPreferences = previous; }
+            try { ReloadOnce(action); }
+            finally
+            {
+                if (!previous)
+                {
+                    try { Modules.Categories.Presets.FinishShaderSettings(); }
+                    catch (Exception e) { Logs.Log("Error applying shader settings: " + e.Message); }
+                }
+                IsApplyingPreferences = previous;
+            }
         }
 
         private static PreferencesData BuildFullSnapshot()
@@ -191,21 +206,98 @@ namespace iiMenu.Backend
                 };
         }
 
+        // Everything but the buttons, which the worker rebuilds from an array: filling a dictionary costs too much on the main thread
+        private static PreferencesData CopyForWriter(PreferencesData data) => new PreferencesData
+        {
+            buttons = data.buttons,
+            favorites = data.favorites,
+            customCategories = data.customCategories,
+            quickActions = data.quickActions,
+            skipButtons = data.skipButtons,
+            warnedButtons = data.warnedButtons,
+            shaderExtras = data.shaderExtras,
+            modBindings = data.modBindings.ToDictionary(kv => kv.Key, kv => kv.Value?.ToList()),
+            sounds = data.sounds,
+            disableLocalSoundboard = data.disableLocalSoundboard,
+            oldId = data.oldId,
+            customTheme = data.customTheme,
+            misc = data.misc
+        };
+
         private static void WriteToDisk(PreferencesData data)
         {
-            string json = JsonConvert.SerializeObject(data, Formatting.Indented);
-            File.WriteAllText(JsonPath, json);
+            string temp = JsonPath + ".tmp";
+            using (var stream = new FileStream(temp, FileMode.Create))
+            using (var text = new StreamWriter(stream))
+            {
+                JsonSerializer.CreateDefault(new JsonSerializerSettings { Formatting = Formatting.Indented }).Serialize(text, data);
+                text.Flush();
+                stream.Flush(true);
+            }
 
-            _lastWriteMs = _writeClock.ElapsedMilliseconds;
-            _writePending = false;
+            if (!File.Exists(JsonPath))
+            {
+                File.Move(temp, JsonPath);
+                return;
+            }
+
+            try { File.Replace(temp, JsonPath, null); }
+            catch (Exception) { File.Copy(temp, JsonPath, true); }
+        }
+
+        private static void WriteQueued()
+        {
+            while (true)
+            {
+                PreferencesData data;
+                KeyValuePair<string, SavedButtonState>[] buttons;
+                lock (_writerGate)
+                {
+                    data = _queued;
+                    buttons = _queuedButtons;
+                    _queued = null;
+                    _queuedButtons = null;
+                    if (data == null)
+                    {
+                        _writing = false;
+                        return;
+                    }
+                }
+
+                try
+                {
+                    data.buttons = new Dictionary<string, SavedButtonState>(buttons);
+                    WriteToDisk(data);
+                }
+                catch (Exception e) { Logs.Log("Error writing preferences: " + e.Message); }
+            }
         }
 
         private static void FlushNow()
         {
             if (_cache == null) return;
 
-            try { WriteToDisk(_cache); }
-            catch (Exception e) { Logs.Log("Error writing preferences: " + e.Message); }
+            PreferencesData data = CopyForWriter(_cache);
+            KeyValuePair<string, SavedButtonState>[] buttons = _cache.buttons.ToArray();
+            lock (_writerGate)
+            {
+                _queued = data;
+                _queuedButtons = buttons;
+                if (!_writing)
+                {
+                    _writing = true;
+                    _writer = Task.Run(WriteQueued);
+                }
+            }
+
+            _lastWriteMs = _writeClock.ElapsedMilliseconds;
+            _writePending = false;
+        }
+
+        private static void FinishWrites()
+        {
+            FlushPendingWrites();
+            _writer.Wait();
         }
 
         private static void RequestWrite()
@@ -300,13 +392,25 @@ namespace iiMenu.Backend
             catch (Exception e) { Logs.Log("Error importing preferences from text: " + e.Message); }
         }
 
+        private static PreferencesData savedData;
+        private static DateTime savedDataTime;
+
         public static bool IsSavedEnabled(string buttonText)
         {
             try
             {
                 if (File.Exists(JsonPath))
-                    return ParseJson(File.ReadAllText(JsonPath))
+                {
+                    DateTime written = File.GetLastWriteTimeUtc(JsonPath);
+                    if (written != savedDataTime)
+                    {
+                        savedData = ParseJson(File.ReadAllText(JsonPath));
+                        savedDataTime = written;
+                    }
+
+                    return savedData
                         ?.buttons?.TryGetValue(buttonText, out SavedButtonState state) == true && state.enabled == true;
+                }
 
                 if (File.Exists(LegacyPath))
                     return File.ReadLines(LegacyPath).First().Split(";;").Contains(buttonText);
@@ -477,6 +581,8 @@ namespace iiMenu.Backend
         {
             try
             {
+                FinishWrites();
+
                 if (!File.Exists(JsonPath))
                 {
                     if (File.Exists(LegacyPath))
@@ -490,17 +596,22 @@ namespace iiMenu.Backend
                     return;
                 }
 
-                string json = File.ReadAllText(JsonPath);
-                PreferencesData data;
-                try { data = ParseJson(json); }
-                catch
+                PreferencesData data = savedData != null && savedDataTime == File.GetLastWriteTimeUtc(JsonPath) ? savedData : null;
+                savedData = null;
+                savedDataTime = default;
+                if (data == null)
                 {
-                    BackupCorruptPreferences();
-                    throw;
-                }
+                    string json = File.ReadAllText(JsonPath);
+                    try { data = ParseJson(json); }
+                    catch
+                    {
+                        BackupCorruptPreferences();
+                        throw;
+                    }
 
-                if (data == null && !string.IsNullOrWhiteSpace(json))
-                    BackupCorruptPreferences();
+                    if (data == null && !string.IsNullOrWhiteSpace(json))
+                        BackupCorruptPreferences();
+                }
 
                 Apply(data);
             }
@@ -518,6 +629,8 @@ namespace iiMenu.Backend
             }
 
             var stale = new List<string>();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var times = new List<(double time, string name)>();
             RunWithoutSaving(() =>
             {
                 try { Modules.Categories.Settings.Panic(); }
@@ -537,6 +650,7 @@ namespace iiMenu.Backend
                     }
 
                     object previousValue = b.value;
+                    double started = timer.Elapsed.TotalMilliseconds;
                     try
                     {
                         if (!string.IsNullOrEmpty(kv.Value.rebindKey))
@@ -556,6 +670,8 @@ namespace iiMenu.Backend
                         b.value = previousValue;
                         Logs.Log($"Failed to restore button '{kv.Key}' (value type: {kv.Value?.value?.GetType().Name}, value: {kv.Value?.value}): {e.Message}");
                     }
+
+                    times.Add((timer.Elapsed.TotalMilliseconds - started, b.name));
                 }
 
                 foreach (var key in stale)
@@ -628,6 +744,8 @@ namespace iiMenu.Backend
                 catch (Exception e) { Logs.Log("Error applying custom theme: " + e.Message); }
             });
 
+            Logs.Log($"Preferences applied in {timer.ElapsedMilliseconds} ms, slowest: " + string.Join(", ", times.OrderByDescending(entry => entry.time).Take(8).Select(entry => $"{entry.name} {entry.time:0} ms")));
+
             try
             {
                 var liveSnapshot = BuildFullSnapshot();
@@ -684,6 +802,7 @@ namespace iiMenu.Backend
 
                 _cache = BuildFullSnapshot();
                 FlushNow();
+                FinishWrites();
 
                 File.Move(LegacyPath, LegacyPath + ".migrated");
             }
@@ -705,6 +824,8 @@ namespace iiMenu.Backend
         public static void LoadWithRetry()
         {
             loadPreferencesTime = Time.time;
+            Application.quitting -= FinishWrites;
+            Application.quitting += FinishWrites;
             try
             {
                 Modules.Categories.Settings.LoadPreferences();
@@ -744,6 +865,9 @@ namespace iiMenu.Backend
         {
             try
             {
+                if (_writePending && _writeClock.ElapsedMilliseconds - _lastWriteMs >= MinWriteIntervalMs)
+                    FlushNow();
+
                 if (Time.time > autoSaveDelay && !Lockdown)
                 {
                     autoSaveDelay = Time.time + 60f;
@@ -751,7 +875,13 @@ namespace iiMenu.Backend
                     {
                         if (preferenceBackupCount >= 5)
                         {
-                            File.WriteAllText($"{PluginInfo.BaseDirectory}/Backups/{CurrentTimestamp().Replace(":", ".")}.json", Preferences.ExportToText());
+                            string path = $"{PluginInfo.BaseDirectory}/Backups/{CurrentTimestamp().Replace(":", ".")}.json";
+                            PreferencesData data = CopyForWriter(BuildFullSnapshot());
+                            Task.Run(() =>
+                            {
+                                try { File.WriteAllText(path, JsonConvert.SerializeObject(data, Formatting.None)); }
+                                catch (Exception swallowed) { Logs.Debug(swallowed); }
+                            });
                             preferenceBackupCount = 0;
                         }
 

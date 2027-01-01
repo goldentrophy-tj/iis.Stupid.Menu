@@ -32,6 +32,7 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace iiMenu.Libraries.Core
@@ -75,6 +76,14 @@ namespace iiMenu.Libraries.Core
 
         private static IEnumerator Inject()
         {
+            Task search = Task.Run(() =>
+            {
+                FindType("ComputerInterface.Behaviors.Main");
+                FindType("BananaOS.MonkeWatch");
+            });
+            while (!search.IsCompleted)
+                yield return null;
+
             // Never inject before preferences are loaded: a saved "Disable Bridge Menus"
             // must be applied to BridgesEnabled first, or a bridge could load against
             // the user's choice.
@@ -123,9 +132,15 @@ namespace iiMenu.Libraries.Core
             }
         }
 
+        private static readonly Dictionary<string, int> missing = new Dictionary<string, int>();
+
         private static Type FindType(string name)
         {
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            if (missing.TryGetValue(name, out int searched) && searched == assemblies.Length)
+                return null;
+
+            foreach (Assembly assembly in assemblies)
             {
                 if (assembly.IsDynamic)
                     continue;
@@ -135,6 +150,7 @@ namespace iiMenu.Libraries.Core
                     return type;
             }
 
+            missing[name] = assemblies.Length;
             return null;
         }
 

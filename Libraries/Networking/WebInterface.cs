@@ -347,7 +347,7 @@ namespace iiMenu.Libraries.Networking
                 if (Time.unscaledTime >= nextMenu && files.Count > 0)
                 {
                     nextMenu = Time.unscaledTime + 5f;
-                    menuJson = BuildMenu();
+                    BuildMenu();
                 }
 
                 if (Time.unscaledTime >= nextState)
@@ -362,9 +362,9 @@ namespace iiMenu.Libraries.Networking
 
         private static readonly HashSet<string> Hidden = new HashSet<string> { "Main", "Temporary Category" };
 
-        private static string BuildMenu()
+        private static void BuildMenu()
         {
-            var categories = new List<object>();
+            var categories = new List<(string name, List<(string n, string d, string t, bool g, bool l, bool i, bool w, bool x)> mods)>();
 
             foreach (KeyValuePair<string, Module[]> category in Manager.modules)
             {
@@ -372,24 +372,38 @@ namespace iiMenu.Libraries.Networking
 
                 var mods = category.Value
                     .Where(m => m != null && !m.master)
-                    .Select(m => new
-                    {
-                        n = m.name,
-                        d = Strings.NoRichtextTags(m.RenderName),
-                        t = Strings.NoRichtextTags(m.toolTip ?? ""),
-                        g = m.isTogglable,
-                        l = m.label,
-                        i = m.incremental,
-                        w = m.warning,
-                        x = m.detected
-                    })
+                    .Select(m => (m.name, m.RenderName, m.toolTip ?? "", m.isTogglable, m.label, m.incremental, m.warning, m.detected))
                     .ToList();
 
                 if (mods.Count > 0)
-                    categories.Add(new { name = category.Key, mods });
+                    categories.Add((category.Key, mods));
             }
 
-            return JsonConvert.SerializeObject(new { categories });
+            Task.Run(() =>
+            {
+                try
+                {
+                    menuJson = JsonConvert.SerializeObject(new
+                    {
+                        categories = categories.Select(category => new
+                        {
+                            category.name,
+                            mods = category.mods.Select(m => new
+                            {
+                                m.n,
+                                d = Strings.NoRichtextTags(m.d),
+                                t = Strings.NoRichtextTags(m.t),
+                                m.g,
+                                m.l,
+                                m.i,
+                                m.w,
+                                m.x
+                            })
+                        })
+                    });
+                }
+                catch (Exception exception) { Logs.Debug(exception); }
+            });
         }
 
         private static string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);

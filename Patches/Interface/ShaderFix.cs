@@ -22,6 +22,7 @@
 using iiMenu.Extensions;
 using iiMenu.Modules.Classes;
 using HarmonyLib;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static iiMenu.Frontend.Settings;
@@ -31,27 +32,36 @@ namespace iiMenu.Patches.Interface
     [HarmonyPatch(typeof(GameObject), nameof(GameObject.CreatePrimitive))]
     public class ShaderFix
     {
+        private static readonly Dictionary<(Shader, bool), Material> templates = new Dictionary<(Shader, bool), Material>();
+
         private static void Postfix(GameObject __result)
         {
+            Renderer renderer = __result.GetComponent<Renderer>();
             if (crystallizeMenu && CrystalMaterial != null)
-                __result.GetComponent<Renderer>().material = CrystalMaterial;
-            else if (transparentMenu)
-            {
-                Material material = __result.GetComponent<Renderer>().material;
-                material.shader = GameObj.FindShader(shinyMenu ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit");
-
-                material.SetFloat("_Surface", 1);
-                material.SetFloat("_Blend", 0);
-                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                material.SetFloat("_ZWrite", 0);
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                material.renderQueue = (int)RenderQueue.Transparent;
-            }
+                renderer.material = CrystalMaterial;
             else
-                __result.GetComponent<Renderer>().material.shader = GameObj.FindShader(shinyMenu ? "Universal Render Pipeline/Lit" : "GorillaTag/UberShader");
+            {
+                Shader shader = GameObj.FindShader(shinyMenu ? "Universal Render Pipeline/Lit" : transparentMenu ? "Universal Render Pipeline/Unlit" : "GorillaTag/UberShader");
+                if (!templates.TryGetValue((shader, transparentMenu), out Material template) || template == null)
+                {
+                    template = new Material(renderer.sharedMaterial) { shader = shader };
+                    if (transparentMenu)
+                    {
+                        template.SetFloat("_Surface", 1);
+                        template.SetFloat("_Blend", 0);
+                        template.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                        template.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                        template.SetFloat("_ZWrite", 0);
+                        template.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                        template.renderQueue = (int)RenderQueue.Transparent;
+                    }
+                    templates[(shader, transparentMenu)] = template;
+                }
 
-            __result.GetComponent<Renderer>().material.color = backgroundColor.GetColor(0);
+                renderer.sharedMaterial = template;
+            }
+
+            renderer.material.color = backgroundColor.GetColor(0);
             OwnedAssets.TrackPrimitive(__result);
         }
     }

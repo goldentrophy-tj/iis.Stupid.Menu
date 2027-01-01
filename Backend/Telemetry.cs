@@ -75,12 +75,39 @@ namespace iiMenu.Backend
         #endregion
 
         #region Recording (callable from anywhere)
+        [JsonConverter(typeof(EventRecordWriter))]
         private class EventRecord
         {
             public float t;
             public string kind, name, actor, args;
+            public object[] parts;
             public bool local, master;
             public int argc, maxStr;
+        }
+
+        private class EventRecordWriter : JsonConverter
+        {
+            public override bool CanConvert(Type type) => type == typeof(EventRecord);
+            public override bool CanRead => false;
+            public override object ReadJson(JsonReader reader, Type type, object existing, JsonSerializer serializer) => throw new NotSupportedException();
+
+            public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+            {
+                var e = (EventRecord)value;
+                if (e.args == null && e.parts != null) e.args = FormatArgs(e.parts);
+
+                writer.WriteStartObject();
+                writer.WritePropertyName("t"); writer.WriteValue(Math.Round(e.t, 2));
+                writer.WritePropertyName("kind"); writer.WriteValue(e.kind);
+                writer.WritePropertyName("name"); writer.WriteValue(e.name);
+                writer.WritePropertyName("actor"); writer.WriteValue(e.actor);
+                writer.WritePropertyName("local"); writer.WriteValue(e.local);
+                writer.WritePropertyName("master"); writer.WriteValue(e.master);
+                writer.WritePropertyName("argc"); writer.WriteValue(e.argc);
+                writer.WritePropertyName("maxStr"); writer.WriteValue(e.maxStr);
+                writer.WritePropertyName("args"); writer.WriteValue(e.args);
+                writer.WriteEndObject();
+            }
         }
 
         private static readonly object Gate = new object();
@@ -105,11 +132,36 @@ namespace iiMenu.Backend
 
         private static bool Disabled => ServerData.DisableTelemetry;
         private static readonly Regex DigitRuns = new Regex(@"\d+", RegexOptions.Compiled);
-        private static readonly Regex UnsafeChars = new Regex(@"[^A-Za-z0-9_ .:+()/\-\[\]]+", RegexOptions.Compiled);
         private static readonly Regex RichTags = new Regex(@"<[^>]*>", RegexOptions.Compiled);
 
+        private static readonly Dictionary<string, string> ModuleNames = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> RpcNames = new Dictionary<string, string>();
+
         private static string ModuleName(string name) =>
-            Normalize(RichTags.Replace(name, ""), 64);
+            Cached(ModuleNames, name, raw => Normalize(RichTags.Replace(raw, ""), 64));
+
+        private static string RpcName(string name) =>
+            string.IsNullOrEmpty(name) ? "rpc:unknown" : Cached(RpcNames, name, raw => "rpc:" + NormalizeUncached(raw, 56, false));
+
+        private static string Cached(Dictionary<string, string> cache, string key, Func<string, string> make)
+        {
+            lock (cache)
+                if (cache.TryGetValue(key, out string cached))
+                    return cached;
+
+            string result = make(key);
+            if (key.Length <= 200)
+                lock (cache)
+                {
+                    if (cache.Count > 3000) cache.Clear();
+                    cache[key] = result;
+                }
+
+            return result;
+        }
+
+        private static readonly string[] CodeNames = new string[256];
+        private static string CodeName(byte code) => CodeNames[code] ?? (CodeNames[code] = $"code:{code}");
 
         private static readonly Dictionary<string, string> NormalizeCache = new Dictionary<string, string>();
 
@@ -139,9 +191,32 @@ namespace iiMenu.Backend
             int newline = text.IndexOfAny(new[] { '\r', '\n' });
             if (newline >= 0) text = text.Substring(0, newline);
             if (stripDigits) text = DigitRuns.Replace(text, "0"); // groups errors that only differ by a number
-            text = UnsafeChars.Replace(text, "_").Trim();
+            text = ReplaceUnsafe(text).Trim();
             if (text.Length > max) text = text.Substring(0, max);
             return text.Length == 0 ? "unknown" : text;
+        }
+
+        private static bool IsSafe(char c) =>
+            (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == ' ' || c == '.' || c == ':' ||
+            c == '+' || c == '(' || c == ')' || c == '/' || c == '-' || c == '[' || c == ']';
+
+        // Each run of other characters becomes one underscore
+        private static string ReplaceUnsafe(string text)
+        {
+            int i = 0;
+            while (i < text.Length && IsSafe(text[i])) i++;
+            if (i == text.Length) return text;
+
+            var result = new StringBuilder(text, 0, i, text.Length);
+            bool inRun = false;
+            for (; i < text.Length; i++)
+            {
+                bool safe = IsSafe(text[i]);
+                if (safe) result.Append(text[i]);
+                else if (!inRun) result.Append('_');
+                inRun = !safe;
+            }
+            return result.ToString();
         }
 
         private static void Bump(Dictionary<string, int> map, string key, int cap)
@@ -244,15 +319,15 @@ namespace iiMenu.Backend
             if (Disabled || code == 201 || code == 206 || code == 205 || code == 208) return;
             try
             {
-                string name = $"code:{code}";
+                string name = CodeName(code);
                 int argc = 0, maxStr = 0;
-                string args = null;
+                object[] parts = null;
                 if (code == 200 && content is Hashtable table)
                 {
-                    if (table.TryGetValue((byte)0, out object rpc) && rpc is string rpcName) name = "rpc:" + Normalize(rpcName, 56);
-                    if (table.TryGetValue((byte)4, out object payload) && payload is object[] array) Summarize(array, out argc, out maxStr, out args);
+                    if (table.TryGetValue((byte)0, out object rpc) && rpc is string rpcName) name = RpcName(rpcName);
+                    if (table.TryGetValue((byte)4, out object payload) && payload is object[] array) parts = Summarize(array, out argc, out maxStr);
                 }
-                lock (Gate) Push(new EventRecord { t = Clock, kind = "sent", name = name, local = true, argc = argc, maxStr = maxStr, args = args });
+                lock (Gate) Push(new EventRecord { t = Clock, kind = "sent", name = name, local = true, argc = argc, maxStr = maxStr, parts = parts });
             }
             catch { /* never let telemetry affect networking */ }
         }
@@ -265,26 +340,43 @@ namespace iiMenu.Backend
         }
 
         // Types and sizes of RPC arguments. Strings are only reported by length so no text leaves the machine.
-        private static void Summarize(object[] array, out int argc, out int maxStr, out string args)
+        // Numbers stay boxed here and are turned into text by FormatArgs on the worker that writes the report.
+        private static object[] Summarize(object[] array, out int argc, out int maxStr)
         {
-            argc = array?.Length ?? 0;
+            argc = array.Length;
             maxStr = 0;
-            var parts = new List<string>();
-            if (array != null)
-                for (int i = 0; i < array.Length; i++)
-                {
-                    object a = array[i];
-                    string part;
-                    if (a == null) part = "null";
-                    else if (a is string str) { part = "s" + str.Length; if (str.Length > maxStr) maxStr = str.Length; }
-                    else if (a is bool flag) part = flag ? "true" : "false";
-                    else if (a is IConvertible && !(a is char) && !(a is DateTime)) part = Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture);
-                    else if (a is Vector3) part = "V3";
-                    else if (a is Quaternion) part = "Q";
-                    else part = a.GetType().Name;
-                    if (i < 5) parts.Add(part.Length > 16 ? part.Substring(0, 16) : part);
-                }
-            args = Normalize(string.Join(",", parts), 120);
+            object[] parts = argc == 0 ? Array.Empty<object>() : new object[Math.Min(argc, 5)];
+            for (int i = 0; i < array.Length; i++)
+            {
+                object a = array[i];
+                if (a is string str && str.Length > maxStr) maxStr = str.Length;
+                if (i >= parts.Length) continue;
+
+                if (a == null) parts[i] = "null";
+                else if (a is string text) parts[i] = LengthName(text.Length);
+                else if (a is bool flag) parts[i] = flag ? "true" : "false";
+                else if (a is IConvertible && !(a is char) && !(a is DateTime)) parts[i] = a is ValueType ? a : Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture);
+                else if (a is Vector3) parts[i] = "V3";
+                else if (a is Quaternion) parts[i] = "Q";
+                else parts[i] = a.GetType();
+            }
+            return parts;
+        }
+
+        private static readonly string[] LengthNames = new string[256];
+        private static string LengthName(int length) =>
+            length >= LengthNames.Length ? "s" + length : LengthNames[length] ?? (LengthNames[length] = "s" + length);
+
+        private static string FormatArgs(object[] parts)
+        {
+            var joined = new StringBuilder();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i] as string ?? (parts[i] is Type type ? type.Name : Convert.ToString(parts[i], System.Globalization.CultureInfo.InvariantCulture));
+                if (i > 0) joined.Append(',');
+                joined.Append(part, 0, Math.Min(part.Length, 16));
+            }
+            return joined.Length == 0 ? "unknown" : NormalizeUncached(joined.ToString(), 120, false);
         }
         #endregion
 
@@ -480,6 +572,13 @@ namespace iiMenu.Backend
             return label;
         }
 
+        private static bool TryIndex(object index, out int i)
+        {
+            if (!(index is byte value)) return int.TryParse(index?.ToString(), out i);
+            i = value;
+            return true;
+        }
+
         private static void OnEvent(EventData data)
         {
             if (Disabled) return;
@@ -488,16 +587,16 @@ namespace iiMenu.Backend
                 byte code = data.Code;
                 if (code == 201 || code == 205 || code == 206 || code == 208) return; // serialization and housekeeping
 
-                string name = $"code:{code}";
+                string name = CodeName(code);
                 int argc = 0, maxStr = 0;
-                string args = null;
+                object[] parts = null;
 
                 if (code == 200 && data.CustomData is Hashtable table)
                 {
-                    if (table.TryGetValue((byte)0, out object rpc) && rpc is string rpcName) name = "rpc:" + Normalize(rpcName, 56);
-                    else if (table.TryGetValue((byte)5, out object index) && int.TryParse(index?.ToString(), out int i) && PhotonNetwork.PhotonServerSettings != null && i >= 0 && i < PhotonNetwork.PhotonServerSettings.RpcList.Count)
-                        name = "rpc:" + Normalize(PhotonNetwork.PhotonServerSettings.RpcList[i], 56);
-                    if (table.TryGetValue((byte)4, out object payload) && payload is object[] array) Summarize(array, out argc, out maxStr, out args);
+                    if (table.TryGetValue((byte)0, out object rpc) && rpc is string rpcName) name = RpcName(rpcName);
+                    else if (table.TryGetValue((byte)5, out object index) && TryIndex(index, out int i) && PhotonNetwork.PhotonServerSettings != null && i >= 0 && i < PhotonNetwork.PhotonServerSettings.RpcList.Count)
+                        name = RpcName(PhotonNetwork.PhotonServerSettings.RpcList[i]);
+                    if (table.TryGetValue((byte)4, out object payload) && payload is object[] array) parts = Summarize(array, out argc, out maxStr);
                 }
 
                 int sender = data.Sender;
@@ -509,7 +608,7 @@ namespace iiMenu.Backend
                     Push(new EventRecord
                     {
                         t = Clock, kind = code == 200 ? "rpc" : "event", name = name,
-                        actor = sender > 0 ? ActorLabel(sender) : "srv", local = local, master = master, argc = argc, maxStr = maxStr, args = args
+                        actor = sender > 0 ? ActorLabel(sender) : "srv", local = local, master = master, argc = argc, maxStr = maxStr, parts = parts
                     });
                     if (!local) Bump(EventTally, name, 80);
                 }
@@ -740,11 +839,7 @@ namespace iiMenu.Backend
                 ["patchErrors"] = s.patchErrors, ["errorRate"] = s.errorRate,
                 ["hw"] = s.hardware, ["mem"] = Memory(s), ["room"] = s.room, ["modules"] = s.active,
                 ["toggles"] = s.toggles.Select(t => new Dictionary<string, object> { ["t"] = Math.Round(t.Key, 2), ["name"] = t.Value }).ToList(),
-                ["events"] = s.eventLog.Select(e => new Dictionary<string, object>
-                {
-                    ["t"] = Math.Round(e.t, 2), ["kind"] = e.kind, ["name"] = e.name, ["actor"] = e.actor, ["local"] = e.local, ["master"] = e.master,
-                    ["argc"] = e.argc, ["maxStr"] = e.maxStr, ["args"] = e.args
-                }).ToList(),
+                ["events"] = s.eventLog,
                 ["log"] = log ?? ""
             };
 
@@ -760,14 +855,14 @@ namespace iiMenu.Backend
                 try
                 {
                     var snapshot = new Dictionary<string, object> { ["crash"] = BuildCrashReport(state, "unclean", ""), ["tally"] = BuildReport(state) };
-                    string json = JsonConvert.SerializeObject(snapshot);
 
                     lock (FileGate)
                     {
                         if (quitting || Disabled) return;
 
                         string temp = SessionFile + ".tmp";
-                        File.WriteAllText(temp, json);
+                        using (var text = new StreamWriter(temp))
+                            JsonSerializer.CreateDefault().Serialize(text, snapshot);
                         if (File.Exists(SessionFile)) File.Delete(SessionFile);
                         File.Move(temp, SessionFile);
                     }

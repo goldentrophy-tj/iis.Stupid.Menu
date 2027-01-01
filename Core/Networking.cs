@@ -73,7 +73,7 @@ namespace iiMenu.Core
 
         public static int PlayerCount
         {
-            get => PhotonNetwork.PlayerList.Length;
+            get => PhotonNetwork.CurrentRoom?.Players.Count ?? 0;
         }
 
         public static Room Room

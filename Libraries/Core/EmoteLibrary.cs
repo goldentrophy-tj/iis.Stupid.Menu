@@ -25,6 +25,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using Logs = iiMenu.Core.Logs;
@@ -115,11 +116,16 @@ namespace iiMenu.Libraries.Core
             {
                 yield return Download("versions.json");
                 yield return Download("rig.json");
-                ReadDisk();
+                ReadRig();
                 if (Versions.Length > 0)
                     yield return Download(IndexFile);
 
-                ReadDisk();
+                string file = IndexFile;
+                Task<Index> read = Task.Run(() => Read<Index>(file));
+                while (!read.IsCompleted)
+                    yield return null;
+
+                Emotes = read.Result?.emotes ?? Array.Empty<Emote>();
                 done?.Invoke(Rig != null && Emotes.Length > 0);
             }
         }
@@ -187,12 +193,17 @@ namespace iiMenu.Libraries.Core
                 EmoteMotion motion = null;
                 if (File.Exists(PathFor(motionFile)))
                 {
-                    try { motion = new EmoteMotion(File.ReadAllBytes(PathFor(motionFile))); }
-                    catch (Exception e)
+                    Task<EmoteMotion> read = Task.Run(() => new EmoteMotion(File.ReadAllBytes(PathFor(motionFile))));
+                    while (!read.IsCompleted)
+                        yield return null;
+
+                    if (read.IsFaulted)
                     {
-                        Logs.LogError($"Could not read the emote {emote.name}: {e.Message}");
+                        Logs.LogError($"Could not read the emote {emote.name}: {read.Exception.InnerException.Message}");
                         File.Delete(PathFor(motionFile));
                     }
+                    else
+                        motion = read.Result;
                 }
 
                 AudioClip sound = null;

@@ -217,9 +217,28 @@ namespace iiMenu.Libraries.Core
 
         #region Players
 
+        private static readonly List<VRRig> listed = new List<VRRig>();
+
+        private static bool RosterCurrent(List<VRRig> active)
+        {
+            if (Roster.Count == 0 || !ReferenceEquals(Roster[0], References.LocalRig) || active.Count != listed.Count)
+                return false;
+
+            for (int i = 0; i < active.Count; i++)
+                if (!ReferenceEquals(active[i], listed[i]))
+                    return false;
+
+            return true;
+        }
+
         private static void UpdateRoster()
         {
             List<VRRig> active = Players.ActiveRigs;
+            if (RosterCurrent(active))
+                return;
+
+            listed.Clear();
+            listed.AddRange(active);
             Roster.RemoveAll(rig => rig == null || rig == References.LocalRig || !active.Contains(rig));
             foreach (VRRig rig in active)
             {

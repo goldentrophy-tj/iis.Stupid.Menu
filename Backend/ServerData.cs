@@ -351,6 +351,7 @@ namespace iiMenu.Backend
                 if (Patreon.instance != null)
                 {
                     Patreon.instance.PatreonMembers.Clear();
+                    Patreon.MembersChanged();
                     JArray members = data["patreon"] as JArray;
                     foreach (var member in members ?? new JArray())
                     {
@@ -513,7 +514,7 @@ namespace iiMenu.Backend
                 yield break;
             reportedBanHash = banHash; // set now so a second message in the same frame cannot slip through
 
-            UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/reportban", "POST");
+            using UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/reportban", "POST");
 
             string json = JsonConvert.SerializeObject(new
             {
@@ -554,7 +555,7 @@ namespace iiMenu.Backend
         public static IEnumerator SendVote(string category)
         {
             Telemetry.RecordFeature("poll_answered");
-            UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/vote", "POST");
+            using UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/vote", "POST");
 
             string json = JsonConvert.SerializeObject(new { option = category });
 
@@ -597,7 +598,7 @@ namespace iiMenu.Backend
         public static int onlineUsers = 0;
         private IEnumerator GetiiMenuCCU()
         {
-            UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/usercount", "GET")
+            using UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/usercount", "GET")
             {
                 downloadHandler = new DownloadHandlerBuffer()
             };

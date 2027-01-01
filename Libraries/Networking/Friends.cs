@@ -155,18 +155,23 @@ namespace iiMenu.Libraries.Networking
             ToyNet.Update();
             AnimeNet.Update();
 
-            List<VRRig> toRemoveRigs = new List<VRRig>();
-
-            foreach (var star in starPool.Where(star => !Players.ActiveRigs.Contains(star.Key) || !IsPlayerFriend(GetPlayerFromVRRig(star.Key))))
+            if (starPool.Count > 0)
             {
-                toRemoveRigs.Add(star.Key);
-                Destroy(star.Value);
+                staleRigs.Clear();
+                foreach (KeyValuePair<VRRig, GameObject> star in starPool)
+                {
+                    if (Players.ActiveRigs.Contains(star.Key) && IsPlayerFriend(GetPlayerFromVRRig(star.Key)))
+                        continue;
+
+                    staleRigs.Add(star.Key);
+                    Destroy(star.Value);
+                }
+
+                foreach (VRRig rig in staleRigs)
+                    starPool.Remove(rig);
             }
 
-            foreach (VRRig rig in toRemoveRigs)
-                starPool.Remove(rig);
-
-            Dictionary<VRRig, (float, GameObjectData[], GameObject)> toRemoveGhostRigs = new Dictionary<VRRig, (float, GameObjectData[], GameObject)>();
+            staleRigs.Clear();
 
             foreach ((VRRig rig, (float lastRigUpdate, GameObjectData[] gameObjectDatas, GameObject nametag)) in rigDatas)
             {
@@ -174,8 +179,7 @@ namespace iiMenu.Libraries.Networking
 
                 if (timeSinceLastRigUpdate > RigDespawnTime)
                 {
-                    toRemoveGhostRigs.Add(rig, rigDatas[rig]);
-
+                    staleRigs.Add(rig);
                     continue;
                 }
 
@@ -188,13 +192,14 @@ namespace iiMenu.Libraries.Networking
                 nametag.transform.Rotate(0f, 180f, 0f);
             }
 
-            foreach (KeyValuePair<VRRig, (float, GameObjectData[], GameObject)> pair in toRemoveGhostRigs)
+            foreach (VRRig rig in staleRigs)
             {
-                rigDatas.Remove(pair.Key);
-                foreach (GameObjectData gameObjectData in pair.Value.Item2)
+                (_, GameObjectData[] gameObjectDatas, GameObject nametag) = rigDatas[rig];
+                rigDatas.Remove(rig);
+                foreach (GameObjectData gameObjectData in gameObjectDatas)
                     Destroy(gameObjectData.AssociatedGameObject);
 
-                Destroy(pair.Value.Item3);
+                Destroy(nametag);
             }
 
             if (ManagerRegistry.NetworkSystem.InRoom)
@@ -235,16 +240,19 @@ namespace iiMenu.Libraries.Networking
                     playerStar.GetComponent<Renderer>().material.color = playerRig.playerColor;
 
                     playerStar.transform.localScale = new Vector3(0.4f, 0.4f, 0.01f) * (playerRig.scaleFactor * Visual.indicatorScale);
-                    playerStar.transform.position = Visual.GetNameTagTransform(playerRig).position + Visual.GetNameTagTransform(playerRig).up * (Visual.GetIndicatorDistance(playerRig) * playerRig.scaleFactor);
+                    playerStar.transform.position = Visual.GetIndicatorPosition(playerRig);
                     playerStar.transform.LookAt(References.Tagger.headCollider.transform.position);
                 }
 
-                int[] NetworkedActors = GetAllNetworkActorNumbers();
-                int[] RigTargets = RigNetworking && !References.LocalRig.enabled ? GetRigTargetActorNumbers() : NetworkedActors;
-                if (RigTargets.Length > 0 && RigNetworking && !References.LocalRig.enabled && Time.time > updateRigDelay)
+                int[] RigTargets = Array.Empty<int>();
+                if (RigNetworking && Time.time > updateRigDelay && !References.LocalRig.enabled)
                 {
                     updateRigDelay = Time.time + 0.2f;
+                    RigTargets = GetRigTargetActorNumbers();
+                }
 
+                if (RigTargets.Length > 0)
+                {
                     ExecuteCommand("rig", RigTargets,
                         new object[] {
                             References.Tagger.headCollider.transform.position,
@@ -261,7 +269,7 @@ namespace iiMenu.Libraries.Networking
                     );
                 }
 
-                if (NetworkedActors.Length > 0 && Pinging)
+                if (allFriends.Length > 0 && Pinging)
                 {
                     if (menu != null)
                     {
@@ -274,7 +282,9 @@ namespace iiMenu.Libraries.Networking
                             targetColor.a = 0.15f;
 
                             LineRenderer pingLine = pingObject.GetOrAddComponent<LineRenderer>();
-                            pingLine.material.shader = GameObj.FindShader("GUI/Text Shader");
+                            Shader pingShader = GameObj.FindShader("GUI/Text Shader");
+                            if (pingLine.sharedMaterial == null || pingLine.sharedMaterial.shader != pingShader)
+                                pingLine.material.shader = pingShader;
                             pingLine.startColor = targetColor;
                             pingLine.endColor = targetColor;
                             pingLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -300,7 +310,7 @@ namespace iiMenu.Libraries.Networking
                         {
                             if (pingingState)
                             {
-                                List<int> PingActors = NetworkedActors.ToList();
+                                List<int> PingActors = GetAllNetworkActorNumbers().ToList();
                                 PingActors.Add(ManagerRegistry.NetworkSystem.LocalPlayer.ActorNumber);
 
                                 ExecuteCommand("ping", PingActors.ToArray(), pingObject.GetComponent<LineRenderer>().GetPosition(1));
@@ -327,36 +337,35 @@ namespace iiMenu.Libraries.Networking
                     }
                 }
 
-                foreach (Dictionary<VRRig, GameObject> PlatformDictionary in new[] { leftPlatform, rightPlatform })
-                {
-                    List<VRRig> toRemove = new List<VRRig>();
-
-                    foreach (var platform in PlatformDictionary.Where(Platform => !Players.ActiveRigs.Contains(Platform.Key)))
-                    {
-                        toRemove.Add(platform.Key);
-                        Destroy(platform.Value);
-                    }
-
-                    foreach (VRRig rig in toRemove)
-                        PlatformDictionary.Remove(rig);
-                }
+                RemoveStalePlatforms(leftPlatform, true);
+                RemoveStalePlatforms(rightPlatform, true);
             }
             else
             {
-                foreach (Dictionary<VRRig, GameObject> PlatformDictionary in new[] { leftPlatform, rightPlatform })
-                {
-                    List<VRRig> toRemove = new List<VRRig>();
-
-                    foreach (var Platform in PlatformDictionary)
-                    {
-                        toRemove.Add(Platform.Key);
-                        Destroy(Platform.Value);
-                    }
-
-                    foreach (VRRig rig in toRemove)
-                        PlatformDictionary.Remove(rig);
-                }
+                RemoveStalePlatforms(leftPlatform, false);
+                RemoveStalePlatforms(rightPlatform, false);
             }
+        }
+
+        private static readonly List<VRRig> staleRigs = new List<VRRig>();
+
+        private static void RemoveStalePlatforms(Dictionary<VRRig, GameObject> platforms, bool inRoom)
+        {
+            if (platforms.Count == 0)
+                return;
+
+            staleRigs.Clear();
+            foreach (KeyValuePair<VRRig, GameObject> platform in platforms)
+            {
+                if (inRoom && Players.ActiveRigs.Contains(platform.Key))
+                    continue;
+
+                staleRigs.Add(platform.Key);
+                Destroy(platform.Value);
+            }
+
+            foreach (VRRig rig in staleRigs)
+                platforms.Remove(rig);
         }
 
         public static void CheckAllPlayersFriends()
@@ -376,30 +385,47 @@ namespace iiMenu.Libraries.Networking
 
         public static NetPlayer[] GetAllFriendsInRoom()
         {
-            return !ManagerRegistry.NetworkSystem.InRoom || instance?.List?.friends == null
-                ? Array.Empty<NetPlayer>()
-                : ManagerRegistry.NetworkSystem.PlayerListOthers
-                .Where(player => player != null && player.UserId != null &&
-                    instance.List.friends.Values
-                        .Any(friend => friend != null && player.UserId == friend.currentUserID))
-                .ToArray();
+            if (!ManagerRegistry.NetworkSystem.InRoom || instance?.List?.friends == null || instance.List.friends.Count == 0)
+                return Array.Empty<NetPlayer>();
+
+            List<NetPlayer> found = null;
+            foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+                if (player != null && player.UserId != null && IsFriendId(player.UserId))
+                    (found ??= new List<NetPlayer>()).Add(player);
+
+            return found == null ? Array.Empty<NetPlayer>() : found.ToArray();
+        }
+
+        private static Dictionary<string, FriendData.Friend> friendIdsSource;
+        private static HashSet<string> friendIds;
+
+        private static bool IsFriendId(string userId)
+        {
+            Dictionary<string, FriendData.Friend> friends = instance.List.friends;
+            if (friendIdsSource != friends)
+            {
+                friendIds = new HashSet<string>(friends.Values.Where(friend => friend != null).Select(friend => friend.currentUserID));
+                friendIdsSource = friends;
+            }
+
+            return friendIds.Contains(userId);
         }
 
         public static int[] GetAllNetworkActorNumbers()
         {
-            List<int> actorNumbers = new List<int>();
+            NetPlayer[] friends = GetAllFriendsInRoom();
+            if (friends.Length == 0)
+                return Array.Empty<int>();
 
-            if (!ManagerRegistry.NetworkSystem.InRoom || instance == null)
-                return actorNumbers.ToArray();
+            int[] actorNumbers = new int[friends.Length];
+            for (int i = 0; i < friends.Length; i++)
+                actorNumbers[i] = friends[i].ActorNumber;
 
-            actorNumbers.AddRange(GetAllFriendsInRoom().Select(Player => Player.ActorNumber));
-
-            return actorNumbers.ToArray();
+            return actorNumbers;
         }
 
         public static bool IsPlayerFriend(NetPlayer Player) =>
-            Player != null && instance?.List?.friends != null &&
-            instance.List.friends.Values.Any(friend => friend != null && friend.currentUserID == Player.UserId);
+            Player != null && instance?.List?.friends != null && IsFriendId(Player.UserId);
 
         // Console admins in the room see ghost rigs and platforms as if they were your friend. Only those events go to them.
         public static int[] GetAdminActorNumbers()
@@ -699,12 +725,11 @@ namespace iiMenu.Libraries.Networking
 
         public static void EventReceived(EventData data)
         {
-            if (ManagerRegistry.NetworkSystem.InRoom)
+            if (data.Code == FriendByte && ManagerRegistry.NetworkSystem.InRoom)
             {
                 try
                 {
                     NetPlayer sender = ManagerRegistry.NetworkingClient.CurrentRoom.GetPlayer(data.Sender);
-                    if (data.Code != FriendByte) return;
                     object[] args = data.CustomData == null ? new object[] { } : (object[])data.CustomData;
                     string command = args.Length > 0 ? (string)args[0] : "";
 
@@ -1312,7 +1337,7 @@ namespace iiMenu.Libraries.Networking
 
         public static IEnumerator ExecuteAction(string uid, string action, Action success, Action<string> failure)
         {
-            UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/{action}", "POST");
+            using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/{action}", "POST");
 
             string json = JsonConvert.SerializeObject(new { uid });
 

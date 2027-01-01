@@ -63,16 +63,22 @@ namespace iiMenu.Patches
                 types = e.Types.Where(t => t != null).ToArray();
             }
 
-            foreach (var type in types
-                         .Where(t => t != null && t.IsClass && t.GetCustomAttribute<HarmonyPatch>() != null && (t.GetCustomAttribute<PatchOnAwake>() != null) == awake))
+            List<Type> patchTypes = types
+                .Where(t => t != null && t.IsClass && t.IsDefined(typeof(HarmonyPatch), true) && t.IsDefined(typeof(PatchOnAwake), true) == awake)
+                .ToList();
+
+            FindSecurityTargets(patchTypes);
+
+            foreach (var type in patchTypes)
             {
                 try
                 {
                     PatchClass(instance, type);
-                    var originals = FindOriginals(type);
 
-                    if (type.GetCustomAttribute<SecurityPatch>() != null && originals != null)
+                    if (type.GetCustomAttribute<SecurityPatch>() != null)
                     {
+                        var originals = FindOriginals(type);
+
                         lock (protectedLock)
                         {
                             if (!PatchClassOriginals.TryGetValue(type, out var set))
@@ -113,6 +119,43 @@ namespace iiMenu.Patches
         private static bool IsSafetyPatch(Type type) =>
             type.IsDefined(typeof(SecurityPatch), false) || (type.Namespace ?? "").StartsWith("iiMenu.Patches.Safety", StringComparison.Ordinal);
 
+        private static readonly HashSet<MethodBase> securityTargets = new HashSet<MethodBase>();
+        private static readonly MethodInfo getOriginalMethod = typeof(PatchClassProcessor).Assembly.GetType("HarmonyLib.PatchTools")?.GetMethod("GetOriginalMethod", BindingFlags.Static | BindingFlags.NonPublic);
+
+        private static IEnumerable<(HarmonyMethod info, HarmonyPatchType? kind)> PatchMethods(PatchClassProcessor processor)
+        {
+            foreach (object patch in (System.Collections.IEnumerable)AccessTools.Field(typeof(PatchClassProcessor), "patchMethods").GetValue(processor))
+                yield return ((HarmonyMethod)AccessTools.Field(patch.GetType(), "info").GetValue(patch), (HarmonyPatchType?)AccessTools.Field(patch.GetType(), "type").GetValue(patch));
+        }
+
+        private static MethodBase OriginalOf(HarmonyMethod info) =>
+            (MethodBase)getOriginalMethod?.Invoke(null, new object[] { info });
+
+        private static void FindSecurityTargets(List<Type> patchTypes)
+        {
+            foreach (Type type in patchTypes.Where(t => t.IsDefined(typeof(SecurityPatch), true)))
+            {
+                try
+                {
+                    foreach (var (info, _) in PatchMethods(instance.CreateClassProcessor(type)))
+                        securityTargets.Add(OriginalOf(info));
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
+            }
+        }
+
+        // Adding the finalizer before the class is patched saves building every patched method twice
+        private static void AddFinalizer(HarmonyMethod info)
+        {
+            MethodBase original = OriginalOf(info);
+            if (original == null || securityTargets.Contains(original))
+                return;
+
+            PatchInfo patchInfo = HarmonyLib.Public.Patching.PatchManager.ToPatchInfo(original);
+            if (!ContainsOwner(patchInfo.finalizers, instance.Id))
+                patchInfo.finalizers = patchInfo.finalizers.Append(new Patch(patchFinalizer, patchInfo.finalizers.Length, instance.Id, -1, null, null, false)).ToArray();
+        }
+
         /// <summary>
         /// Patches a class, putting safety patches ahead of every other mod's. Blocks run before anything else.
         /// Patches that change a value run after everything else, because the last one to write it wins.
@@ -120,12 +163,17 @@ namespace iiMenu.Patches
         private static void PatchClass(HarmonyLib.Harmony harmony, Type type)
         {
             PatchClassProcessor processor = harmony.CreateClassProcessor(type);
+            if (!type.IsDefined(typeof(SecurityPatch), true))
+            {
+                foreach (var (info, kind) in PatchMethods(processor))
+                    if (kind == HarmonyPatchType.Prefix || kind == HarmonyPatchType.Postfix)
+                        AddFinalizer(info);
+            }
+
             if (IsSafetyPatch(type))
             {
-                foreach (object patch in (System.Collections.IEnumerable)AccessTools.Field(typeof(PatchClassProcessor), "patchMethods").GetValue(processor))
+                foreach (var (info, kind) in PatchMethods(processor))
                 {
-                    HarmonyMethod info = (HarmonyMethod)AccessTools.Field(patch.GetType(), "info").GetValue(patch);
-                    HarmonyPatchType? kind = (HarmonyPatchType?)AccessTools.Field(patch.GetType(), "type").GetValue(patch);
                     bool changesValue = kind == HarmonyPatchType.Postfix || info.method.GetParameters().Any(parameter => parameter.ParameterType.IsByRef);
                     info.priority = changesValue ? int.MinValue : int.MaxValue;
                 }
@@ -135,33 +183,46 @@ namespace iiMenu.Patches
         }
 
         private static readonly Assembly MenuAssembly = typeof(PatchHandler).Assembly;
+        private static readonly MethodInfo patchFinalizer = AccessTools.Method(typeof(PatchHandler), nameof(PatchFinalizer));
 
         /// <summary>
         /// Shared Harmony finalizer. If the exception came out of one of the menu's patches (or code they called),
         /// it is logged and swallowed so it cannot break the game method it patched. Exceptions from the game's own
         /// code pass through unchanged.
+        /// This runs on every call of every patched method, and asking for __originalMethod makes each one 40 times slower.
         /// </summary>
-        public static Exception PatchFinalizer(Exception __exception, MethodBase __originalMethod)
+        public static Exception PatchFinalizer(Exception __exception)
         {
             if (__exception == null)
                 return null;
 
             StackFrame[] frames = new StackTrace(__exception, false).GetFrames();
-            if (frames == null || !frames.Any(frame => frame.GetMethod()?.DeclaringType?.Assembly == MenuAssembly))
+            MethodBase patch = frames?.Select(frame => frame.GetMethod()).LastOrDefault(method => method?.DeclaringType?.Assembly == MenuAssembly);
+            if (patch == null)
                 return __exception;
 
-            if (Logs.ShouldLogRepeated(__originalMethod, out int count))
-                Logs.LogError($"Patch on {__originalMethod?.DeclaringType?.Name}.{__originalMethod?.Name} threw (x{count}), continuing: {__exception}");
+            if (Logs.ShouldLogRepeated(patch, out int count))
+            {
+                MethodBase original = FindOriginal(patch) ?? patch;
+                Logs.LogError($"Patch on {original.DeclaringType?.Name}.{original.Name} threw (x{count}), continuing: {__exception}");
+            }
 
             return null;
         }
+
+        private static MethodBase FindOriginal(MethodBase patchMethod) =>
+            HarmonyLib.Harmony.GetAllPatchedMethods().FirstOrDefault(method =>
+            {
+                var info = HarmonyLib.Harmony.GetPatchInfo(method);
+                return info != null && info.Prefixes.Concat(info.Postfixes).Any(patch => patch.PatchMethod == patchMethod);
+            });
 
         // Security patches are left alone: swallowing there could hide a failed block.
         private static void AddFinalizers()
         {
             if (instance == null) return;
 
-            var finalizer = new HarmonyMethod(typeof(PatchHandler), nameof(PatchFinalizer));
+            var finalizer = new HarmonyMethod(patchFinalizer);
 
             foreach (MethodBase method in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
             {
@@ -329,7 +390,10 @@ namespace iiMenu.Patches
                     CriticalPatchFailed = true;
             }
 
-            var securityTypes = GetTypes().Where(t => t?.GetCustomAttribute<SecurityPatch>() != null);
+            List<Type> securityTypes;
+            lock (protectedLock)
+                securityTypes = PatchClassOriginals.Keys.ToList();
+
             foreach (var type in securityTypes)
             {
                 bool stillMissing = protectedSnapshot

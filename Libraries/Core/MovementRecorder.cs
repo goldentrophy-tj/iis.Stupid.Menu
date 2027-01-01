@@ -120,6 +120,7 @@ namespace iiMenu.Libraries.Core
                     using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Write);
                     stream.Position = position;
                     stream.WriteByte(0);
+                    counted.Remove(Path.GetFileName(path));
                 }
                 catch (Exception e) { Logs.LogError($"Could not remove movement data: {e.Message}"); }
             }
@@ -205,11 +206,26 @@ namespace iiMenu.Libraries.Core
             Write(writer, left - head);
             Write(writer, right - head);
 
-            byte[] rays = new byte[Rays];
-            Sense(head, left, right, rays);
-            writer.Write(rays);
+            Sense(head, left, right, sensed);
+            writer.Write(sensed);
 
             track.samples++;
+        }
+
+        private static readonly byte[] sensed = new byte[Rays];
+        private static readonly Vector3[] HeadDirections = Directions(Azimuths, 45f, 0f, -35f);
+        private static readonly Vector3[] HandDirections = Directions(HandAzimuths, 0f);
+
+        private static Vector3[] Directions(int count, params float[] pitches)
+        {
+            List<Vector3> directions = new List<Vector3>();
+            foreach (float pitch in pitches)
+                for (int i = 0; i < count; i++)
+                    directions.Add(Quaternion.Euler(pitch, i * 360f / count, 0f) * Vector3.forward);
+
+            directions.Add(Vector3.up);
+            directions.Add(Vector3.down);
+            return directions.ToArray();
         }
 
         // What the hands can push off, seen from the head and from each hand, in fixed world directions so they can be turned later.
@@ -232,21 +248,12 @@ namespace iiMenu.Libraries.Core
                 rays[index++] = found ? Slip(player, hit) : (byte)0;
             }
 
-            foreach (float pitch in new[] { 45f, 0f, -35f })
-                for (int i = 0; i < Azimuths; i++)
-                    Cast(head, Quaternion.Euler(pitch, i * 360f / Azimuths, 0f) * Vector3.forward, RayLength);
-
-            Cast(head, Vector3.up, RayLength);
-            Cast(head, Vector3.down, RayLength);
-
-            foreach (Vector3 hand in new[] { leftHand, rightHand })
-            {
-                for (int i = 0; i < HandAzimuths; i++)
-                    Cast(hand, Quaternion.Euler(0f, i * 360f / HandAzimuths, 0f) * Vector3.forward, HandRayLength);
-
-                Cast(hand, Vector3.up, HandRayLength);
-                Cast(hand, Vector3.down, HandRayLength);
-            }
+            foreach (Vector3 direction in HeadDirections)
+                Cast(head, direction, RayLength);
+            foreach (Vector3 direction in HandDirections)
+                Cast(leftHand, direction, HandRayLength);
+            foreach (Vector3 direction in HandDirections)
+                Cast(rightHand, direction, HandRayLength);
         }
 
         private static readonly Dictionary<(Collider, int), byte> slips = new Dictionary<(Collider, int), byte>();
@@ -282,6 +289,8 @@ namespace iiMenu.Libraries.Core
             writer.Write(value.z);
         }
 
+        private static readonly Dictionary<string, long> counted = new Dictionary<string, long>();
+
         // Everything on disk plus what has not been saved yet, leaving out removed cheaters
         private static string Total()
         {
@@ -290,6 +299,14 @@ namespace iiMenu.Libraries.Core
             {
                 foreach (string path in Directory.GetFiles(Folder, "*.mv2"))
                 {
+                    string name = Path.GetFileName(path);
+                    if (counted.TryGetValue(name, out long known))
+                    {
+                        samples += known;
+                        continue;
+                    }
+
+                    long kept = 0;
                     using BinaryReader reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
                     while (reader.BaseStream.Position + 5 <= reader.BaseStream.Length)
                     {
@@ -297,8 +314,10 @@ namespace iiMenu.Libraries.Core
                         int count = reader.ReadInt32();
                         reader.BaseStream.Seek((long)count * SampleBytes, SeekOrigin.Current);
                         if (keep)
-                            samples += count;
+                            kept += count;
                     }
+                    counted[name] = kept;
+                    samples += kept;
                 }
             }
             catch (Exception e) { Logs.LogError($"Could not count movement data: {e.Message}"); }
@@ -315,6 +334,7 @@ namespace iiMenu.Libraries.Core
             if (file == null || tracks.Count == 0)
                 return;
 
+            counted.Remove(Path.GetFileName(file));
             try
             {
                 using BinaryWriter writer = new BinaryWriter(new FileStream(file, FileMode.Append));
@@ -326,7 +346,7 @@ namespace iiMenu.Libraries.Core
 
                     writer.Write(true);
                     writer.Write(pair.Value.samples);
-                    writer.Write(pair.Value.data.ToArray());
+                    pair.Value.data.WriteTo(writer.BaseStream);
                 }
 
                 tracks.Clear();

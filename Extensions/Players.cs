@@ -263,10 +263,32 @@ namespace iiMenu.Extensions
         {
             if (rig == null) return false;
             if (TestDummy.Of(rig) is TestDummy dummy) return dummy.Tagged;
-            List<NetPlayer> infectedPlayers = InfectedList();
-            NetPlayer targetPlayer = rig.GetPlayer();
 
-            return infectedPlayers.Contains(targetPlayer);
+            return IsInfected(rig.GetPlayer());
+        }
+
+        private static bool IsInfected(NetPlayer player)
+        {
+            GorillaGameManager manager = ManagerRegistry.GorillaGameManager;
+            if (player == null || manager == null || !iiMenu.Core.Networking.InRoom)
+                return false;
+
+            if (manager is GorillaTagManager tagManager)
+                switch (manager.GameType())
+                {
+                    case GameModeType.Infection:
+                    case GameModeType.InfectionCompetitive:
+                    case GameModeType.SuperInfect:
+                    case GameModeType.FreezeTag:
+                    case GameModeType.PropHunt:
+                    case GameModeType.Ghost:
+                    case GameModeType.Ambush:
+                        return tagManager.isCurrentlyTag
+                            ? player == tagManager.currentIt
+                            : tagManager.currentInfected != null && tagManager.currentInfected.Contains(player);
+                }
+
+            return InfectedList().Contains(player);
         }
 
         public enum PlatformType
@@ -295,12 +317,12 @@ namespace iiMenu.Extensions
             int suspiciouslySteam = 0;
             int suspiciouslyPC = 0;
             int suspiciouslyQuest = 0;
-            string concatStringOfCosmeticsAllowed = rig.Cosmetics();
+            OwnedCosmetics owned = rig.Owned();
 
-            if (concatStringOfCosmeticsAllowed.Contains("S. FIRST LOGIN"))
+            if (owned.steamLogin)
                 suspiciouslySteam++;
 
-            if (concatStringOfCosmeticsAllowed.Contains("FIRST LOGIN") || rig.GetPhotonPlayer().CustomProperties.Count >= 3)
+            if (owned.firstLogin || rig.GetPhotonPlayer().CustomProperties.Count >= 3)
                 suspiciouslyPC++;
 
             /*
@@ -334,42 +356,39 @@ namespace iiMenu.Extensions
             return value;
         }
 
-        private static long GetSmallestLegacyCosmeticCodeValue()
+        private static int legacyCodeCount = -1;
+        private static long smallestLegacyCode, largestLegacyCode;
+
+        private static void FindLegacyCosmeticCodeRange()
         {
-            long min = long.MaxValue;
+            int count = ManagerRegistry.CosmeticsController.allCosmetics.Count;
+            if (count == legacyCodeCount)
+                return;
+
+            smallestLegacyCode = long.MaxValue;
+            largestLegacyCode = long.MinValue;
             foreach (var item in ManagerRegistry.CosmeticsController.allCosmetics)
             {
                 var match = LegacyCosmeticCodeExactRegex.Match(item.itemName);
                 if (!match.Success) continue;
 
                 long value = CosmeticCodeToBase26(match.Groups[1].Value);
-                if (value < min) min = value;
+                if (value < smallestLegacyCode) smallestLegacyCode = value;
+                if (value > largestLegacyCode) largestLegacyCode = value;
             }
-            return min;
-        }
 
-        private static long GetLargestLegacyCosmeticCodeValue()
-        {
-            long max = long.MinValue;
-            foreach (var item in ManagerRegistry.CosmeticsController.allCosmetics)
-            {
-                var match = LegacyCosmeticCodeExactRegex.Match(item.itemName);
-                if (!match.Success) continue;
-
-                long value = CosmeticCodeToBase26(match.Groups[1].Value);
-                if (value > max) max = value;
-            }
-            return max;
+            legacyCodeCount = count;
         }
 
         public static string GetCosmeticBasedCreationDate(this VRRig rig, string format = "MMMM dd, yyyy")
         {
-            var match = LegacyCosmeticCodeRegex.Match(rig.Cosmetics());
-            if (!match.Success) return "Error";
+            OwnedCosmetics owned = rig.Owned();
+            if (owned.legacyCode < 0) return "Error";
 
-            long minValue = GetSmallestLegacyCosmeticCodeValue();
-            long maxValue = GetLargestLegacyCosmeticCodeValue();
-            long value = CosmeticCodeToBase26(match.Groups[1].Value);
+            FindLegacyCosmeticCodeRange();
+            long minValue = smallestLegacyCode;
+            long maxValue = largestLegacyCode;
+            long value = owned.legacyCode;
 
             DateTime now = DateTime.Now;
             DateTime maxDate = new DateTime(now.Year, now.Month, 1);
@@ -539,7 +558,42 @@ namespace iiMenu.Extensions
             rig.GetSpeed()[1];
 
         public static string Cosmetics(this VRRig rig) =>
-            rig._playerOwnedCosmetics.Concat();
+            rig.Owned().all;
+
+        private class OwnedCosmetics
+        {
+            public int version = -1;
+            public int count;
+            public string all;
+            public bool steamLogin;
+            public bool firstLogin;
+            public long legacyCode;
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VRRig, OwnedCosmetics> ownedCosmetics =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<VRRig, OwnedCosmetics>();
+
+        private static readonly HarmonyLib.AccessTools.FieldRef<HashSet<string>, int> setVersion = HarmonyLib.AccessTools.FieldRefAccess<HashSet<string>, int>("_version");
+
+        private static OwnedCosmetics Owned(this VRRig rig)
+        {
+            HashSet<string> set = rig._playerOwnedCosmetics;
+            OwnedCosmetics owned = ownedCosmetics.GetOrCreateValue(rig);
+            int version = setVersion(set);
+            if (owned.version == version && owned.count == set.Count)
+                return owned;
+
+            owned.all = set.Concat();
+            owned.steamLogin = owned.all.Contains("S. FIRST LOGIN");
+            owned.firstLogin = owned.all.Contains("FIRST LOGIN");
+
+            var match = LegacyCosmeticCodeRegex.Match(owned.all);
+            owned.legacyCode = match.Success ? CosmeticCodeToBase26(match.Groups[1].Value) : -1;
+
+            owned.version = version;
+            owned.count = set.Count;
+            return owned;
+        }
 
         private struct CosmeticPrice
         {
@@ -553,7 +607,7 @@ namespace iiMenu.Extensions
 
         private class ShinyRockEntry
         {
-            public int ownedCount = -1;
+            public int ownedVersion = -1;
             public int version = -1;
             public int rocks;
         }
@@ -593,7 +647,7 @@ namespace iiMenu.Extensions
 
             var owned = rig._playerOwnedCosmetics;
             ShinyRockEntry entry = shinyRockCache.GetOrCreateValue(rig);
-            if (entry.ownedCount == owned.Count && entry.version == cosmeticPriceVersion)
+            if (entry.ownedVersion == setVersion(owned) && entry.version == cosmeticPriceVersion)
                 return entry.rocks;
 
             HashSet<string> covered = null;
@@ -612,7 +666,7 @@ namespace iiMenu.Extensions
                     total += price.cost;
             }
 
-            entry.ownedCount = owned.Count;
+            entry.ownedVersion = setVersion(owned);
             entry.version = cosmeticPriceVersion;
             entry.rocks = (int)Math.Min(total, int.MaxValue);
             return entry.rocks;
@@ -645,8 +699,10 @@ namespace iiMenu.Extensions
                     _rigs.Clear();
                     _rigSet.Clear();
 
-                    foreach (var rig in VRRigCache.ActiveRigs)
+                    IReadOnlyList<VRRig> active = VRRigCache.ActiveRigs;
+                    for (int i = 0; i < active.Count; i++)
                     {
+                        VRRig rig = active[i];
                         if (rig != null && !Modules.Categories.Settings.Blocked.Contains(rig) && _rigSet.Add(rig))
                             _rigs.Add(rig);
                     }

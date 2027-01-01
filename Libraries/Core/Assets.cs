@@ -34,8 +34,26 @@ namespace iiMenu.Libraries.Core
     public class Assets
     {
         private static AssetBundle assetBundle;
+        private static AssetBundleCreateRequest bundleRequest;
+
+        public static void PreloadAssetBundle()
+        {
+            Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"{PluginInfo.ClientResourcePath}.iimenu");
+            if (stream != null)
+                bundleRequest = AssetBundle.LoadFromStreamAsync(stream);
+        }
+
         private static void LoadAssetBundle()
         {
+            if (bundleRequest != null)
+            {
+                // Reading this before the load is done waits for it
+                assetBundle = bundleRequest.assetBundle;
+                bundleRequest = null;
+                if (assetBundle != null)
+                    return;
+            }
+
             Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"{PluginInfo.ClientResourcePath}.iimenu");
             if (stream != null)
                 assetBundle = AssetBundle.LoadFromStream(stream);
@@ -300,11 +318,14 @@ namespace iiMenu.Libraries.Core
 
         public static Texture2D LoadTextureFromURL(string resourcePath, string fileName)
         {
+            if (textureUrlDictionary.TryGetValue(resourcePath, out Texture2D existingTexture) && textureReady.Contains(resourcePath))
+                return existingTexture;
+
             string filePath = $"{PluginInfo.BaseDirectory}/{fileName}";
 
-            if (textureUrlDictionary.TryGetValue(resourcePath, out Texture2D existingTexture))
+            if (textureUrlDictionary.TryGetValue(resourcePath, out existingTexture))
             {
-                if (!textureReady.Contains(resourcePath) && !textureDownloads.Contains(resourcePath)
+                if (!textureDownloads.Contains(resourcePath)
                     && (!textureRetryAt.TryGetValue(resourcePath, out float retryAt) || Time.time >= retryAt))
                 {
                     if (File.Exists(filePath))

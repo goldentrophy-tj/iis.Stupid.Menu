@@ -166,8 +166,8 @@ namespace iiMenu.Libraries.Core
             current = script;
             try
             {
-                script.Compiled[hook] ??= ScriptEngine.Compile(script.Code[hook]);
-                script.Compiled[hook]?.Invoke();
+                script.Compiled[hook] ??= ScriptEngine.Compile(script.Code[hook]) ?? (() => { });
+                script.Compiled[hook]();
             }
             catch (Exception e)
             {

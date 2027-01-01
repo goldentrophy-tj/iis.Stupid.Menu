@@ -30,6 +30,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using UnityEngine;
 using static iiMenu.Backend.Preferences;
 using static iiMenu.Frontend.Keyboard;
@@ -92,6 +93,13 @@ namespace iiMenu.Core
             DontDestroyOnLoad(gameObject);
             Safe("directories", CreateDirectories);
             Safe("awake patches", () => PatchHandler.PatchAll(true));
+            Safe("background loading", () =>
+            {
+                AddOnStartAttribute.Scan();
+                launchMethods = Task.Run(FindLaunchMethods);
+                Domains.Prepare();
+                iiMenu.Libraries.Core.Assets.PreloadAssetBundle();
+            });
             Safe("terms of service", () => TermsOfService.enabled = Preferences.IsSavedEnabled(TermsOfService.ButtonName));
             Safe("mothership socket", () => iiMenu.Patches.Safety.DisableMothershipSocket.enabled = Preferences.IsSavedEnabled(iiMenu.Patches.Safety.DisableMothershipSocket.ButtonName));
             Safe("crash handler", () =>
@@ -299,7 +307,9 @@ namespace iiMenu.Core
             RunLaunchMethods();
         }
 
-        private static void RunLaunchMethods()
+        private static Task<MethodInfo[]> launchMethods;
+
+        private static MethodInfo[] FindLaunchMethods()
         {
             Type[] types;
             try
@@ -311,13 +321,16 @@ namespace iiMenu.Core
                 types = exception.Types.Where(type => type != null).ToArray();
             }
 
-            var launchMethods = types
+            return types
                 .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-                .Select(method => (method, attribute: method.GetCustomAttribute<RunOnLaunchAttribute>()))
-                .Where(entry => entry.attribute != null)
-                .OrderBy(entry => (int?)entry.attribute.Priority ?? int.MaxValue);
+                .Where(method => method.IsDefined(typeof(RunOnLaunchAttribute), false))
+                .OrderBy(method => (int?)method.GetCustomAttribute<RunOnLaunchAttribute>().Priority ?? int.MaxValue)
+                .ToArray();
+        }
 
-            foreach (var (method, _) in launchMethods)
+        private static void RunLaunchMethods()
+        {
+            foreach (MethodInfo method in launchMethods?.Result ?? FindLaunchMethods())
             {
                 if (method.GetParameters().Length > 0)
                 {

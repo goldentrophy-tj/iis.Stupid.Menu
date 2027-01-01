@@ -176,7 +176,7 @@ namespace iiMenu.Libraries.Core
                 return;
 
             if (Voices.Instance != null)
-                Voices.Instance.PostProcessors["Replay"] = LocalVoice;
+                Voices.Instance.PostProcessors["Replay"] = localVoice;
 
             bool click = rightJoystickClick;
             if (click && !clickHeld && ManagerRegistry.NetworkSystem.InRoom)
@@ -195,10 +195,10 @@ namespace iiMenu.Libraries.Core
                     continue;
 
                 float[] pose = new float[Stride];
-                Put(pose, 0, rig.transform.position, rig.transform.rotation);
+                Put(pose, 0, rig.transform);
                 Put(pose, 7, rig.head.rigTarget.rotation);
-                Put(pose, 11, rig.leftHand.rigTarget.position, rig.leftHand.rigTarget.rotation);
-                Put(pose, 18, rig.rightHand.rigTarget.position, rig.rightHand.rigTarget.rotation);
+                Put(pose, 11, rig.leftHand.rigTarget);
+                Put(pose, 18, rig.rightHand.rigTarget);
                 buffer.frames.Add(new Frame { time = Now, actor = player.ActorNumber, material = rig.setMatIndex, pose = pose });
             }
 
@@ -206,13 +206,21 @@ namespace iiMenu.Libraries.Core
             {
                 nextState = Now + 1f;
                 buffer.states.Add(CaptureState());
+                Trim();
             }
-
-            Trim();
         }
 
-        private static IEnumerable<VRRig> Rigs() =>
-            Players.ActiveRigs.Append(References.LocalRig).Distinct();
+        private static readonly List<VRRig> rigs = new List<VRRig>();
+
+        private static List<VRRig> Rigs()
+        {
+            rigs.Clear();
+            rigs.AddRange(Players.ActiveRigs);
+            if (!rigs.Contains(References.LocalRig))
+                rigs.Add(References.LocalRig);
+
+            return rigs;
+        }
 
         private static NetPlayer PlayerOf(VRRig rig)
         {
@@ -300,6 +308,8 @@ namespace iiMenu.Libraries.Core
                 AddVoice(player.ActorNumber, samples, 1, rate);
         }
 
+        private static readonly Action<float[]> localVoice = LocalVoice;
+
         private static void LocalVoice(float[] samples)
         {
             if (NetworkSystem.Instance.InRoom)
@@ -349,6 +359,7 @@ namespace iiMenu.Libraries.Core
 
         private static void Save()
         {
+            Trim();
             if (buffer.frames.Count == 0)
                 return;
 
@@ -390,8 +401,9 @@ namespace iiMenu.Libraries.Core
             Notifications.SendFormat("green", "REPLAY", $"Saved the last {Mathf.RoundToInt(clip.length)} seconds.");
         }
 
-        private static void Put(float[] pose, int at, Vector3 position, Quaternion rotation)
+        private static void Put(float[] pose, int at, Transform part)
         {
+            part.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
             pose[at] = position.x;
             pose[at + 1] = position.y;
             pose[at + 2] = position.z;
@@ -500,11 +512,14 @@ namespace iiMenu.Libraries.Core
                 public List<Frame> frames;
                 public int material = -1;
                 public string cosmetics;
+                public PlayerState dressed;
             }
 
             private readonly Dictionary<int, Actor> actors = new Dictionary<int, Actor>();
             private Replay replay;
             private TextMeshPro panel;
+            private float nextPanel;
+            private (bool, float, bool) shownControls;
             private float time;
             private float speed = 1f;
             private float direction = 1f;
@@ -782,7 +797,13 @@ namespace iiMenu.Libraries.Core
                     SyncVoice();
                 }
 
-                State state = replay.states.LastOrDefault(entry => entry.time <= time) ?? replay.states.FirstOrDefault();
+                State state = replay.states.FirstOrDefault();
+                for (int i = replay.states.Count - 1; i >= 0; i--)
+                    if (replay.states[i].time <= time)
+                    {
+                        state = replay.states[i];
+                        break;
+                    }
 
                 foreach (KeyValuePair<int, Actor> pair in actors)
                 {
@@ -793,9 +814,10 @@ namespace iiMenu.Libraries.Core
                     Speak(pair.Value);
                 }
 
+                float from = Mathf.Min(previous, time), to = Mathf.Max(previous, time);
                 foreach (Tap tap in replay.taps)
                 {
-                    if (tap.time <= Mathf.Min(previous, time) || tap.time > Mathf.Max(previous, time) || !actors.TryGetValue(tap.actor, out Actor actor) || !actor.rig.gameObject.activeSelf)
+                    if (tap.time <= from || tap.time > to || !actors.TryGetValue(tap.actor, out Actor actor) || !actor.rig.gameObject.activeSelf)
                         continue;
 
                     try { actor.rig.PlayHandTapLocal(tap.clip, tap.left, tap.volume); }
@@ -833,7 +855,15 @@ namespace iiMenu.Libraries.Core
                 rig.leftHand.rigTarget.SetPositionAndRotation(Position(a, b, 11, blend), Rotation(a, b, 14, blend));
                 rig.rightHand.rigTarget.SetPositionAndRotation(Position(a, b, 18, blend), Rotation(a, b, 21, blend));
 
-                PlayerState info = state?.players.FirstOrDefault(player => player.actor == number);
+                PlayerState info = null;
+                if (state != null)
+                    foreach (PlayerState player in state.players)
+                        if (player.actor == number)
+                        {
+                            info = player;
+                            break;
+                        }
+
                 if (info != null)
                     Dress(actor, info);
 
@@ -856,8 +886,10 @@ namespace iiMenu.Libraries.Core
 
             private static void Dress(Actor actor, PlayerState info)
             {
-                if (info.cosmetics == null)
+                if (info.cosmetics == null || actor.dressed == info)
                     return;
+
+                actor.dressed = info;
 
                 string worn = string.Join(",", info.cosmetics);
                 if (actor.cosmetics == worn)
@@ -875,6 +907,13 @@ namespace iiMenu.Libraries.Core
             private void UpdatePanel(State state)
             {
                 Face(panel.transform);
+
+                (bool, float, bool) controls = (paused, speed * direction, loop);
+                if (Time.unscaledTime < nextPanel && controls.Equals(shownControls))
+                    return;
+
+                nextPanel = Time.unscaledTime + 0.1f;
+                shownControls = controls;
 
                 string infected = state == null ? "" : string.Join(", ", state.players
                     .Where(player => state.infected.Contains(player.actor) || player.actor == state.it)

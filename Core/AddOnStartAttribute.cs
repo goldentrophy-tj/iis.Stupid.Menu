@@ -22,6 +22,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace iiMenu.Core
@@ -35,7 +36,12 @@ namespace iiMenu.Core
         public AddOnStartAttribute(bool condition = true) =>
             Condition = condition;
 
-        public static void Apply(GameObject host, bool attached)
+        private static Task<Type[]> marked;
+
+        public static void Scan() =>
+            marked ??= Task.Run(FindMarked);
+
+        private static Type[] FindMarked()
         {
             Type[] types;
             try
@@ -47,7 +53,27 @@ namespace iiMenu.Core
                 types = exception.Types.Where(type => type != null).ToArray();
             }
 
-            foreach (Type type in types)
+            return types.Where(IsMarked).ToArray();
+        }
+
+        private static bool IsMarked(Type type)
+        {
+            try
+            {
+                return type.IsDefined(typeof(AddOnStartAttribute), false);
+            }
+            catch (Exception ex)
+            {
+                iiMenu.Core.Logs.LogError($"Failed to add {type.FullName}: {ex}");
+                return false;
+            }
+        }
+
+        public static void Apply(GameObject host, bool attached)
+        {
+            Scan();
+
+            foreach (Type type in marked.Result)
             {
                 try
                 {

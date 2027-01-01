@@ -59,8 +59,8 @@ namespace iiMenu.Libraries.Core
         {
             public MethodInfo OnEnable;
             public MethodInfo OnDisable;
-            public MethodInfo[] OnGUI;
-            public MethodInfo[] Update;
+            public Action[] OnGUI;
+            public Action[] Update;
         }
 
         public static readonly List<Plugin> PluginList = new List<Plugin>();
@@ -258,15 +258,19 @@ namespace iiMenu.Libraries.Core
 
         public static void ExecuteUpdate()
         {
-            foreach (Plugin plugin in PluginList.Where(plugin => plugin.Enabled))
+            for (int i = 0; i < PluginList.Count; i++)
             {
+                Plugin plugin = PluginList[i];
+                if (!plugin.Enabled)
+                    continue;
+
                 try
                 {
                     if (plugin.Instance != null)
                         plugin.Instance.Update();
                     else
-                        foreach (MethodInfo method in ResolveHooks(plugin.Assembly).Update)
-                            method.Invoke(null, null);
+                        foreach (Action update in ResolveHooks(plugin.Assembly).Update)
+                            update();
                 }
                 catch (Exception e) { Logs.Log("Error with Update() with plugin " + plugin.Name + ": " + e); }
             }
@@ -274,15 +278,19 @@ namespace iiMenu.Libraries.Core
 
         public static void ExecuteOnGUI()
         {
-            foreach (Plugin plugin in PluginList.Where(plugin => plugin.Enabled))
+            for (int i = 0; i < PluginList.Count; i++)
             {
+                Plugin plugin = PluginList[i];
+                if (!plugin.Enabled)
+                    continue;
+
                 try
                 {
                     if (plugin.Instance != null)
                         plugin.Instance.OnGUI();
                     else
-                        foreach (MethodInfo method in ResolveHooks(plugin.Assembly).OnGUI)
-                            method.Invoke(null, null);
+                        foreach (Action draw in ResolveHooks(plugin.Assembly).OnGUI)
+                            draw();
                 }
                 catch (Exception e) { Logs.Log("Error with OnGUI() with plugin " + plugin.Name + ": " + e); }
             }
@@ -313,6 +321,11 @@ namespace iiMenu.Libraries.Core
         }
 
         private static readonly Dictionary<Assembly, PluginHooks> cacheHooks = new Dictionary<Assembly, PluginHooks>();
+        private static Action Bind(MethodInfo method) =>
+            method.ReturnType == typeof(void) && method.GetParameters().Length == 0 && !method.ContainsGenericParameters
+                ? (Action)Delegate.CreateDelegate(typeof(Action), method)
+                : () => method.Invoke(null, null);
+
         private static PluginHooks ResolveHooks(Assembly assembly)
         {
             if (cacheHooks.TryGetValue(assembly, out var cached))
@@ -331,10 +344,12 @@ namespace iiMenu.Libraries.Core
                 OnGUI = types
                     .Select(type => type.GetMethod("OnGUI", BindingFlags.Public | BindingFlags.Static))
                     .Where(method => method != null)
+                    .Select(Bind)
                     .ToArray(),
                 Update = types
                     .Select(type => type.GetMethod("Update", BindingFlags.Public | BindingFlags.Static))
                     .Where(method => method != null)
+                    .Select(Bind)
                     .ToArray()
             };
 
