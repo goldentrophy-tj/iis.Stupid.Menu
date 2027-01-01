@@ -30,6 +30,7 @@ namespace iiMenu.Modules.Categories.Sound
     public static class MicrophoneToggle
     {
         private static bool wasPressed;
+        private static bool armed;
         private static bool wasKeyboardPressed;
         private static GameObject indicator;
         private static Canvas canvas;
@@ -39,6 +40,7 @@ namespace iiMenu.Modules.Categories.Sound
 
         public static void Enable()
         {
+            armed = false;
             wasPressed = ControllerInputPoller.instance != null &&
                 ControllerInputPoller.instance.rightControllerSecondaryButton;
             wasKeyboardPressed = Keyboard.current != null && Keyboard.current.f2Key.isPressed;
@@ -50,7 +52,9 @@ namespace iiMenu.Modules.Categories.Sound
             bool pressed = poller != null && poller.rightControllerSecondaryButton;
             bool keyboardPressed = Keyboard.current != null && Keyboard.current.f2Key.isPressed;
             var mute = Manager.GetIndex("Mute Microphone");
-            if ((pressed && !wasPressed) || (keyboardPressed && !wasKeyboardPressed))
+            armed |= pressed && !wasPressed;
+            bool letGo = !pressed && wasPressed && armed && !Libraries.Interface.ActionMenu.UsedPress;
+            if (letGo || (keyboardPressed && !wasKeyboardPressed))
             {
                 mute.SetEnabled(!mute.enabled);
                 Microphone.MuteMicrophone(mute.enabled);
