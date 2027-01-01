@@ -71,8 +71,6 @@ namespace iiMenu.Libraries.Interface
         private const float IconRadius = 0.69f * Radius;
         private const float DeadZone = 0.4f;
         private const float QuickPush = 0.6f;
-        private const float FullPush = 0.85f;
-        private const float QuickTime = 0.25f;
         private const float LetGoTime = 0.4f;
 
         private static readonly string[] Dials = { "Change Button Volume", "Change Soundboard Volume", "Change Toy Volume", "Emote Volume", "Change Menu Scale", "Change Fly Speed", "Change Speed Boost Amount" };
@@ -97,6 +95,7 @@ namespace iiMenu.Libraries.Interface
         private static TextMeshProUGUI dialValue;
 
         public static float holdTime = 0.5f;
+        public static bool triggerOnly;
 
         private static bool active;
         private static bool open;
@@ -183,7 +182,7 @@ namespace iiMenu.Libraries.Interface
             if (open)
             {
                 bool pulled = trigger && !wasTrigger;
-                picked = flick.Read(stick, pulled, turning == null && Controllers.GetRightControllerType() != Controllers.ControllerType.VIVE, Time.unscaledTime, out aim);
+                picked = flick.Read(stick, pulled, turning == null && !triggerOnly && Controllers.GetRightControllerType() != Controllers.ControllerType.VIVE, out aim);
                 flicked = picked && !pulled;
             }
             taking = open || (taking && (down || trigger || stick.magnitude >= DeadZone));
@@ -395,44 +394,31 @@ namespace iiMenu.Libraries.Interface
             return to - from > 0.5f ? 0f : from - to > 0.5f ? 1f : to;
         }
 
-        /// <summary>Picks once per push: at the edge, or when a push too quick to be seen there is back in the middle.</summary>
+        /// <summary>Picks what the stick pointed at once it is let go back to the middle.</summary>
         public struct Flick
         {
             public bool ready;
-            private bool spent;
-            private float left;
-            private Vector2 peak;
+            private Vector2 pointed;
 
-            public bool Read(Vector2 stick, bool pulled, bool wheel, float time, out Vector2 aim)
+            public bool Read(Vector2 stick, bool pulled, bool wheel, out Vector2 aim)
             {
                 aim = stick;
                 if (stick.magnitude < DeadZone)
                 {
-                    bool quick = wheel && ready && peak.magnitude >= QuickPush && time - left <= QuickTime;
-                    if (quick)
-                        aim = peak;
+                    bool letGo = wheel && ready && pointed != Vector2.zero;
+                    if (letGo)
+                        aim = pointed;
 
                     ready = true;
-                    spent = false;
-                    left = time;
-                    peak = Vector2.zero;
-                    return quick || pulled;
+                    pointed = Vector2.zero;
+                    return letGo || pulled;
                 }
 
-                if (stick.magnitude > peak.magnitude)
-                    peak = stick;
+                if (stick.magnitude >= QuickPush)
+                    pointed = stick;
 
-                if (pulled && !spent)
-                {
-                    ready = false;
-                    return true;
-                }
-
-                if (!wheel || !ready || stick.magnitude < FullPush)
-                    return false;
-
-                ready = false;
-                return spent = true;
+                ready &= !pulled;
+                return pulled;
             }
         }
 
