@@ -3256,8 +3256,24 @@ namespace iiMenu.Modules.Categories
             lineRenderer.SetPositions(points);
         }
 
-        public static void SetFOV(float fov) => References.MainCamera.fieldOfView = fov;
-        public static void ResetFOV() => References.MainCamera.fieldOfView = 90f;
+        public static float viewFOV = 90f;
+
+        public static void SetFOV(float fov)
+        {
+            viewFOV = fov;
+            References.MainCamera.fieldOfView = fov;
+        }
+
+        public static void ResetFOV() => SetFOV(90f);
+
+        // Camera mods only count while no mod changes your own view
+        private static float WantedFOV =>
+            viewFOV != 90f ? viewFOV :
+            Manager.GetIndex("Camera FOV")?.enabled == true ? Fun.targetFOV :
+            Manager.GetIndex("First Person Camera")?.enabled == true ? Important.FirstPersonFOV :
+            Manager.GetIndex("Camera Mod")?.enabled == true ? Important.CameraModFOV : 90f;
+
+        public static void HeadsetFOV() => HeadsetFov.Show(WantedFOV + SpeedFov.Extra);
 
         public static void VisualizeNetworkTriggers()
         {

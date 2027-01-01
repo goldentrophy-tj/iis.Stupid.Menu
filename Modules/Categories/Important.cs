@@ -220,6 +220,9 @@ namespace iiMenu.Modules.Categories
         public static bool disableCameraZoom;
         public static bool removeCameraRoll;
         public static float cameraFOV = 90f;
+        private static bool CameraZooming => !disableCameraZoom && UnityEngine.InputSystem.Keyboard.current?.cKey.isPressed == true;
+        public static float FirstPersonFOV => CameraZooming ? zoomFOV : cameraFOV;
+        public static float CameraModFOV => cameraConfig?.fov ?? 90f;
         public static int cameraSmoothing = 6;
         public static readonly float[] CameraSmoothingSteps = { 1f, 0.5f, 0.3f, 0.2f, 0.15f, 0.1f, 0.075f, 0.05f, 0.035f, 0.02f, 0.01f };
 
@@ -1720,7 +1723,7 @@ exit";
                 }
 
                 CameraFrame.Apply();
-                bool zooming = !disableCameraZoom && UnityEngine.InputSystem.Keyboard.current.cKey.isPressed;
+                bool zooming = CameraZooming;
                 if (zooming)
                 {
                     Vector2 scroll = Mouse.current.scroll.ReadValue();
