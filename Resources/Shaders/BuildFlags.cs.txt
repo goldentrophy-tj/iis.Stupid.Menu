@@ -1,0 +1,43 @@
+// Editor script that builds the flags-v1 bundle. Needs Flag.shader, sheet.png (16 across, 256x192 each) and FlagList.txt in Assets/Flags.
+// Unity.exe -batchmode -quit -projectPath <project> -buildTarget Win64 -executeMethod BuildFlags.Run
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+public static class BuildFlags
+{
+    private const int Wide = 256, High = 192, Columns = 16;
+    private const string Folder = "Assets/Flags";
+
+    public static void Run()
+    {
+        int count = File.ReadAllLines(Folder + "/FlagList.txt").Length;
+        Texture2D sheet = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        sheet.LoadImage(File.ReadAllBytes(Folder + "/sheet.png"));
+
+        Texture2DArray flags = null;
+        for (int i = 0; i < count; i++)
+        {
+            Texture2D one = new Texture2D(Wide, High, TextureFormat.RGBA32, true);
+            one.SetPixels(sheet.GetPixels(i % Columns * Wide, sheet.height - (i / Columns + 1) * High, Wide, High));
+            one.Apply(true);
+            EditorUtility.CompressTexture(one, TextureFormat.BC7, TextureCompressionQuality.Normal);
+            if (flags == null)
+                flags = new Texture2DArray(Wide, High, count, TextureFormat.BC7, one.mipmapCount, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            for (int mip = 0; mip < one.mipmapCount; mip++)
+                Graphics.CopyTexture(one, 0, mip, flags, i, mip);
+            Object.DestroyImmediate(one);
+        }
+        SerializedObject settings = new SerializedObject(flags);
+        settings.FindProperty("m_IsReadable").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.CreateAsset(flags, Folder + "/Flags.asset");
+
+        Directory.CreateDirectory("Out");
+        BuildPipeline.BuildAssetBundles("Out", new[]
+        {
+            new AssetBundleBuild { assetBundleName = "flags-v1", assetNames = new[] { Folder + "/Flag.shader", Folder + "/Flags.asset", Folder + "/FlagList.txt" } }
+        }, BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+        Debug.Log("BFL built " + count + " flags, " + new FileInfo("Out/flags-v1").Length + " bytes");
+    }
+}
