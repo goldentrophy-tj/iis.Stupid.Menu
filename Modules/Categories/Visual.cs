@@ -8479,6 +8479,274 @@ namespace iiMenu.Modules.Categories
             goompsHidden.Clear();
         }
         #endregion
+
+        public static class SpeedLines
+        {
+            private const int Most = 200, Corners = 8;
+            private const float Near = 1.2f, Wide = 4.5f, Far = 9f, TopSpeed = 45f;
+
+            public static readonly string[] ColorNames = new[] { "Menu Theme" }.Concat(Settings.InputColorNames).ToArray();
+            public static int ColorIndex = Array.IndexOf(ColorNames, "White");
+            public static int Amount = 120;
+            public static float StartSpeed = 7f, Thickness = 1f, Length = 1f, Opacity = 0.8f;
+            public static bool Wind;
+
+            private static readonly Stream[] streams = new Stream[3];
+            private static readonly Vector3[] points = new Vector3[Most * Corners];
+            private static readonly Color32[] colors = new Color32[Most * Corners];
+            private static Material material;
+            private static AudioSource windSource;
+            private static Module hiddenOnCamera;
+
+            // One for each camera, as every camera moves in its own way
+            private sealed class Stream
+            {
+                public Camera camera;
+                public Mesh mesh;
+                public float strength;
+                private readonly Vector3[] places = new Vector3[Most];
+                private readonly float[] looks = new float[Most];
+                private Vector3 cameraAt, subjectAt, cameraVelocity, subjectVelocity;
+                private float cameraStep, subjectStep, time;
+
+                private static void Track(Vector3 now, ref Vector3 last, ref Vector3 velocity, ref float lastStep, float delta, float scale)
+                {
+                    Vector3 step = (now - last) / (delta * scale);
+                    last = now;
+                    float size = step.magnitude, before = lastStep;
+                    lastStep = size;
+                    // A single big step is a teleport, only real speed lasts longer than a frame
+                    if (size > TopSpeed && size > before * 2f)
+                        return;
+                    velocity = Vector3.Lerp(velocity, Vector3.ClampMagnitude(step, TopSpeed), 1f - Mathf.Exp(-delta / 0.12f));
+                }
+
+                public void Draw(Vector3 position, Vector3 forward, Vector3 subject, float scale, float now)
+                {
+                    float delta = now - time;
+                    if (delta <= 0f)
+                        return;
+                    time = now;
+                    if (delta > 0.25f)
+                    {
+                        cameraAt = position;
+                        subjectAt = subject;
+                        return;
+                    }
+
+                    Track(position, ref cameraAt, ref cameraVelocity, ref cameraStep, delta, scale);
+                    Track(subject, ref subjectAt, ref subjectVelocity, ref subjectStep, delta, scale);
+                    // Someone standing still can still swing the camera around them
+                    Vector3 velocity = Vector3.ClampMagnitude(cameraVelocity, subjectVelocity.magnitude);
+                    float speed = velocity.magnitude;
+                    float target = Mathf.InverseLerp(StartSpeed, StartSpeed + 6f, speed);
+                    if (strength <= 0f && target <= 0f)
+                        return;
+
+                    Vector3 axis = speed > 0.01f ? velocity / speed : Vector3.up;
+                    if (strength <= 0f)
+                        for (int i = 0; i < Most; i++)
+                            Place(i, axis, UnityEngine.Random.Range(-1f, 1f));
+                    strength = Mathf.Lerp(strength, target, 1f - Mathf.Exp(-delta / (target > strength ? 0.18f : 0.35f)));
+                    if (target <= 0f && strength < 0.01f)
+                        strength = 0f;
+
+                    int shown = Build(axis, speed, forward, delta);
+                    if (shown == 0)
+                        return;
+                    if (mesh == null)
+                        mesh = NewMesh();
+                    // The toys free their textures when they are turned off
+                    if (material.mainTexture == null)
+                        material.mainTexture = ToyKit.Dot;
+                    mesh.SetVertices(points, 0, points.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+                    mesh.SetColors(colors, 0, colors.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+                    mesh.SetSubMesh(0, new SubMeshDescriptor(0, shown * 18), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+                    Graphics.RenderMesh(new RenderParams(material) { camera = camera, worldBounds = new Bounds(position, Vector3.one * (Far * 3f * scale)) },
+                        mesh, 0, Matrix4x4.TRS(position, Quaternion.identity, Vector3.one * scale));
+                }
+
+                private void Place(int i, Vector3 axis, float along)
+                {
+                    float away = Mathf.Lerp(Near, Wide, UnityEngine.Random.value);
+                    Vector3 side = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+                    places[i] = Quaternion.AngleAxis(UnityEngine.Random.value * 360f, axis) * side * away + axis * (along * Mathf.Sqrt(Far * Far - away * away));
+                    looks[i] = UnityEngine.Random.value;
+                }
+
+                private int Build(Vector3 axis, float speed, Vector3 forward, float delta)
+                {
+                    int shown = 0;
+                    Color color = LineColor;
+                    float filled = Amount * Mathf.Lerp(0.3f, 1f, strength), view = Mathf.Clamp(camera.fieldOfView, 30f, 110f) * 0.5f;
+                    for (int i = 0; i < Amount; i++)
+                    {
+                        float look = looks[i];
+                        Vector3 place = places[i] -= axis * (speed * (1.6f + look) * delta);
+                        float along = Vector3.Dot(place, axis), size = place.magnitude;
+                        if (size > Far && (along < 0f || size > Far + 0.5f))
+                        {
+                            Place(i, axis, 1f);
+                            continue;
+                        }
+
+                        float length = Length * (0.5f + 0.7f * look) * Mathf.Min(speed, 30f) * 0.11f;
+                        if (Vector3.Dot(place, forward) < -length)
+                            continue;
+
+                        Vector3 side = place - axis * along;
+                        float away = side.magnitude;
+                        float alpha = strength * (2f - strength) * Opacity * (0.5f + 0.5f * look) * Mathf.Clamp01(filled - i) * Smooth(Near * 0.75f, Near, away) * Smooth(Far, Far * 0.75f, size);
+                        if (alpha < 0.004f)
+                            continue;
+
+                        Vector3 reach = axis * length;
+                        Vector3 across = Vector3.Cross(axis, side / away) * (Thickness * (0.5f + 0.5f * look) * 0.01f);
+                        for (int cut = 0; cut < 4; cut++)
+                        {
+                            float t = cut / 1.5f - 1f;
+                            Vector3 point = place + reach * t;
+                            float far = point.magnitude;
+                            float clear = cut == 0 || cut == 3 ? 0f : Smooth(view * 0.35f, view * 0.85f, Vector3.Angle(point, forward)) * Smooth(0.17f, 0.42f, away / far);
+                            // Thin lines far away would shimmer
+                            Vector3 half = across * Mathf.Max(1f, far * 0.45f);
+                            int corner = shown * Corners + cut * 2;
+                            points[corner] = point - half;
+                            points[corner + 1] = point + half;
+                            color.a = alpha * clear;
+                            colors[corner] = colors[corner + 1] = color;
+                        }
+                        shown++;
+                    }
+                    return shown;
+                }
+            }
+
+            private static float Smooth(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
+
+            private static Color LineColor => (ColorIndex == 0 || !ColorUtility.TryParseHtmlString(Settings.RealInputColors[ColorIndex - 1], out Color chosen)
+                ? backgroundColor.GetCurrentColor() : chosen).linear;
+
+            private static Mesh NewMesh()
+            {
+                Mesh mesh = new Mesh { name = "iiMenu_SpeedLines" };
+                mesh.MarkDynamic();
+                Vector2[] uvs = new Vector2[Most * Corners];
+                int[] triangles = new int[Most * 18];
+                for (int i = 0; i < uvs.Length; i++)
+                    uvs[i] = new Vector2(0.5f, i % 2);
+                for (int i = 0; i < Most * 3; i++)
+                {
+                    int first = i / 3 * Corners + i % 3 * 2, at = i * 6;
+                    triangles[at] = first;
+                    triangles[at + 1] = triangles[at + 4] = first + 1;
+                    triangles[at + 2] = triangles[at + 3] = first + 2;
+                    triangles[at + 5] = first + 3;
+                }
+                mesh.vertices = points;
+                mesh.uv = uvs;
+                mesh.triangles = triangles;
+                return mesh;
+            }
+
+            public static void Enable()
+            {
+                // Before other see-through things, so the menu and its text stay on top
+                material = new Material(ToyPlayer.SpriteShader) { mainTexture = ToyKit.Dot, renderQueue = (int)RenderQueue.Transparent - 50 };
+                RenderPipelineManager.beginCameraRendering += OnCamera;
+            }
+
+            public static void Disable()
+            {
+                RenderPipelineManager.beginCameraRendering -= OnCamera;
+                for (int i = 0; i < streams.Length; i++)
+                {
+                    if (streams[i]?.mesh != null)
+                        Object.Destroy(streams[i].mesh);
+                    streams[i] = null;
+                }
+                Object.Destroy(material);
+                material = null;
+                StopWind();
+            }
+
+            private static void OnCamera(ScriptableRenderContext context, Camera camera)
+            {
+                int index = ReferenceEquals(camera, References.MainCamera) ? 0 : ReferenceEquals(camera, TPC) ? 1 : ReferenceEquals(camera, Important.HeldCamera) ? 2 : -1;
+                if (index < 0 || GorillaTagger.Instance == null)
+                    return;
+                if (index > 0 && (hiddenOnCamera ??= Manager.GetIndex("Hidden on Camera")).enabled)
+                    return;
+
+                Vector3 position = camera.transform.position, subject = References.HeadCollider.transform.position;
+                if (index > 0 && Casting.Active)
+                    subject = Casting.config.view == Casting.View.FreeCam || Casting.config.view == Casting.View.Drone || Casting.config.view == Casting.View.Path
+                        ? position : Casting.HeadOf(Casting.Target);
+
+                if (streams[index]?.camera != camera)
+                {
+                    if (streams[index]?.mesh != null)
+                        Object.Destroy(streams[index].mesh);
+                    streams[index] = new Stream { camera = camera };
+                }
+                streams[index].Draw(position, camera.transform.forward, subject, References.Player.scale, Time.unscaledTime);
+                if (index == 0)
+                    Blow(streams[0].strength);
+            }
+
+            private static void Blow(float strength)
+            {
+                if (!Wind || strength <= 0f)
+                {
+                    if (windSource != null && windSource.isPlaying)
+                        windSource.Pause();
+                    return;
+                }
+
+                if (windSource == null)
+                {
+                    windSource = new GameObject("iiMenu_SpeedLineWind").AddComponent<AudioSource>();
+                    Object.DontDestroyOnLoad(windSource.gameObject);
+                    windSource.clip = WindClip();
+                    windSource.loop = true;
+                }
+                if (!windSource.isPlaying)
+                    windSource.Play();
+                windSource.volume = strength * 0.3f;
+                windSource.pitch = 0.8f + strength * 0.4f;
+            }
+
+            public static void StopWind()
+            {
+                if (windSource == null)
+                    return;
+                Object.Destroy(windSource.clip);
+                Object.Destroy(windSource.gameObject);
+                windSource = null;
+            }
+
+            private static AudioClip WindClip()
+            {
+                const int Rate = 24000, Size = Rate * 4, Blend = Rate / 2;
+                float[] samples = new float[Size + Blend];
+                System.Random random = new System.Random(7);
+                float low = 0f, lower = 0f, rumble = 0f;
+                for (int i = 0; i < samples.Length; i++)
+                {
+                    low += ((float)random.NextDouble() * 2f - 1f - low) * 0.12f;
+                    lower += (low - lower) * 0.12f;
+                    rumble += (lower - rumble) * 0.01f;
+                    samples[i] = (lower - rumble) * (1.8f + 0.4f * Mathf.Sin(i * 2f * Mathf.PI / Size) + 0.3f * Mathf.Sin(i * 6f * Mathf.PI / Size));
+                }
+                // The end runs into the start, so the loop has no click
+                for (int i = 0; i < Blend; i++)
+                    samples[i] = samples[i] * Mathf.Sqrt(i / (float)Blend) + samples[Size + i] * Mathf.Sqrt(1f - i / (float)Blend);
+                AudioClip clip = AudioClip.Create("iiMenu_Wind", Size, 1, Rate, false);
+                Array.Resize(ref samples, Size);
+                clip.SetData(samples, 0);
+                return clip;
+            }
+        }
     }
 
     // Reduced port of GorillaLegs by PurpleMoonieee-Real (GPL-3.0): https://github.com/PurpleMoonieee-Real/GorillaLegs
