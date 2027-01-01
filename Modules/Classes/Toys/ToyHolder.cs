@@ -36,7 +36,10 @@ namespace iiMenu.Modules.Classes
 
         public static int RightWeapon = 1, LeftWeapon;
         public static bool EndlessAmmo;
+        /// <summary>A minigame decides what you hold.</summary>
+        public static bool Locked;
         private static bool running;
+        public static bool Running => running;
 
         private readonly bool isLeft;
         private int built = -1;
@@ -89,6 +92,11 @@ namespace iiMenu.Modules.Classes
         {
             if (!ToyPlayer.Ready)
                 return;
+            if (Locked)
+            {
+                ToyPlayer.Error("You can not do that during a minigame.");
+                return;
+            }
             if (!running)
                 ToyPlayer.TurnOn(User);
             if (ToyWorld.Exists)
@@ -268,7 +276,7 @@ namespace iiMenu.Modules.Classes
                 return;
             }
 
-            if (secondaryPressed)
+            if (secondaryPressed && !Locked)
             {
                 index = (index + 1) % ToyArsenal.All.Length;
                 choose(index);

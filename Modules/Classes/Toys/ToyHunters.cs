@@ -167,7 +167,7 @@ namespace iiMenu.Modules.Classes
         {
             foreach (ToyHunter hunter in hunters)
             {
-                if (!hunter.Catches())
+                if (hunter.Owner == ToyNet.RoundOwner || !hunter.Catches())
                     continue;
                 if (ToyHolder.ShieldBlocks(hunter.Center))
                 {

@@ -560,6 +560,17 @@ namespace iiMenu.Modules.Classes
                 mark = instance.marks[slot] = ToyKit.Quad("Mark", instance.transform, instance.markMaterial).transform;
             mark.SetPositionAndRotation(point + normal * 0.004f, Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
             mark.localScale = Vector3.one * size;
+            mark.gameObject.SetActive(true);
+        }
+
+        /// <summary>Hides the marks around a place that goes away.</summary>
+        public static void ClearMarks(Vector3 middle, float reach)
+        {
+            if (instance == null)
+                return;
+            foreach (Transform mark in instance.marks)
+                if (mark != null && (mark.position - middle).sqrMagnitude < reach * reach)
+                    mark.gameObject.SetActive(false);
         }
 
         /// <summary>A pool of light on a surface. The maps have baked lighting, so a real light does not show up on them.</summary>

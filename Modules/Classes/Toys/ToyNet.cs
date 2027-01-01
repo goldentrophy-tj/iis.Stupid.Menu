@@ -113,7 +113,13 @@ namespace iiMenu.Modules.Classes
         private static int propTurn;
         private static bool worldUsed;
 
-        private static bool Sharing => targets.Length > 0;
+        /// <summary>Set while you are in a round of a minigame. Everyone in the round sees what you shoot, so friends outside of it do not.</summary>
+        public static Action<ToyWeapon, Vector3, Vector3> Round;
+        /// <summary>The owner of the monsters of a minigame, and who hears about hits on them.</summary>
+        public const int RoundOwner = -1000000;
+        public static Action<ushort, float> RoundHit;
+
+        private static bool Sharing => targets.Length > 0 && Round == null;
 
         public static ushort NextId() => ++lastId == 0 ? ++lastId : lastId;
 
@@ -164,6 +170,7 @@ namespace iiMenu.Modules.Classes
 
         public static void Launched(ushort id, ToyWeapon weapon, Vector3 position, Quaternion rotation, Vector3 velocity, float scale)
         {
+            Round?.Invoke(weapon, position, position + velocity);
             if (!Sharing)
                 return;
             int index = Array.IndexOf(ToyArsenal.All, weapon);
@@ -189,6 +196,8 @@ namespace iiMenu.Modules.Classes
         // A tracer that gets lost is not missed, so these are sent without waiting for an answer
         public static void Fired(byte weapon, bool first, bool marks, Vector3 from, Vector3 to)
         {
+            if (first && weapon < ToyArsenal.All.Length)
+                Round?.Invoke(ToyArsenal.All[weapon], from, to);
             if (!Sharing || loose.Length > 1500)
                 return;
             states.Write((byte)Part.Fired);
@@ -220,6 +229,11 @@ namespace iiMenu.Modules.Classes
         /// <summary>Hits on a friend's things, added up until the next packet.</summary>
         public static void Hit(int owner, bool prop, ushort id, ToyHit hit)
         {
+            if (owner == RoundOwner)
+            {
+                RoundHit?.Invoke(id, hit.damage);
+                return;
+            }
             if (!Sharing)
                 return;
             if (hits.TryGetValue((owner, prop, id), out ToyHit before))
@@ -683,6 +697,13 @@ namespace iiMenu.Modules.Classes
                 return;
 
             World();
+            ShowFired(weapon, first, (flags & 2) != 0, from, to);
+        }
+
+        /// <summary>The look and sound of someone else's shot. No weapon is the gun of a tank.</summary>
+        public static void ShowFired(ToyWeapon weapon, bool first, bool marks, Vector3 from, Vector3 to)
+        {
+            bool tank = weapon == null;
             ToyFire fire = tank ? ToyFire.Bullet : weapon.fire;
             Color color = tank ? new Color(1f, 0.8f, 0.4f) : weapon.color;
             if (first && fire != ToyFire.Beam)
@@ -710,7 +731,7 @@ namespace iiMenu.Modules.Classes
             }
 
             Vector3 way = (to - from).normalized;
-            if ((flags & 2) == 0 || !Physics.Raycast(to - way * 0.15f, way, out RaycastHit hit, 0.3f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
+            if (!marks || !Physics.Raycast(to - way * 0.15f, way, out RaycastHit hit, 0.3f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
                 return;
             ToyWorld.Mark(hit.point, hit.normal, fire == ToyFire.Rail ? 0.2f : 0.07f);
             ToyWorld.Sparks(hit.point, hit.normal, new Color(1f, 0.8f, 0.45f), 4, 2.5f, 0.014f, 0.3f);

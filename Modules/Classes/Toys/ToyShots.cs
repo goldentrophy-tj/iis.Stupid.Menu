@@ -198,6 +198,12 @@ namespace iiMenu.Modules.Classes
                 }
 
                 shot.age += delta;
+                // Nobody says where a shot of a minigame ended, so it ends by itself
+                if (shot.owner < 0 && shot.age >= shot.spec.fuse)
+                {
+                    EndRoundShot(i, shot);
+                    continue;
+                }
                 // A friend's shot waits here for the friend to say where it ended
                 if (shot.owner != 0 && shot.age > shot.spec.fuse + 1.5f)
                 {
@@ -218,6 +224,8 @@ namespace iiMenu.Modules.Classes
                     {
                         if (shot.owner == 0)
                             Finish(i, shot);
+                        else if (shot.owner < 0)
+                            EndRoundShot(i, shot);
                         else
                         {
                             shot.waiting = true;
@@ -377,6 +385,15 @@ namespace iiMenu.Modules.Classes
             ToyWorld.Play("thud", shot.position, 0.5f, 1.6f, share: Share(shot));
             ToyWorld.Puff(shot.position, Vector3.zero, shot.weapon.color, 0.6f, 0.15f);
             ToyWorld.Sparks(shot.position, Vector3.zero, shot.weapon.color, 10, 3f);
+        }
+
+        private static void EndRoundShot(int index, Shot shot)
+        {
+            Remove(index);
+            if (shot.spec.blast >= 1f)
+                ToyWorld.Explode(shot.position, shot.spec.blast, 0f, guest: true);
+            else
+                Splash(shot);
         }
 
         private static void End(int index, Shot shot)

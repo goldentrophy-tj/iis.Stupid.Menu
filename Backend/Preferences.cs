@@ -200,7 +200,7 @@ namespace iiMenu.Backend
                 ? null
                 : new SavedButtonState
                 {
-                    enabled = b.enabled && !b.borrowed,
+                    enabled = (b.enabled || Modules.Classes.MiniPause.IsPaused(b)) && !b.borrowed,
                     value = b.value,
                     rebindKey = b.rebindKey
                 };
