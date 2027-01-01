@@ -116,20 +116,26 @@ namespace iiMenu.Libraries.Controls
             rightJoystickClick = SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
         }
 
+        private static bool keysDown;
+
         private static bool PcKey(Modules.Categories.Settings.ControllerBinding binding) =>
-            !(Frontend.Keyboard.inTextInput && Frontend.Keyboard.isKeyboardPc) && UnityInput.GetKey(Modules.Categories.Settings.pcBindings[binding]);
+            keysDown && UnityInput.GetKey(Modules.Categories.Settings.pcBindings[binding]);
 
         public static void Poll()
         {
-            if (References.InputPoller == null)
+            ControllerInputPoller poller = References.InputPoller;
+            if (poller == null)
                 return;
 
-            rightPrimary = References.InputPoller.rightControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightPrimaryButton);
-            rightSecondary = References.InputPoller.rightControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightSecondaryButton);
-            leftPrimary = References.InputPoller.leftControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton);
-            leftSecondary = References.InputPoller.leftControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftSecondaryButton);
-            leftGrab = References.InputPoller.leftGrab || PcKey(Modules.Categories.Settings.ControllerBinding.LeftGrip);
-            rightGrab = References.InputPoller.rightGrab || PcKey(Modules.Categories.Settings.ControllerBinding.RightGrip);
+            // Most frames nobody touches the keyboard, and then no single key has to be read
+            keysDown = UnityEngine.InputSystem.Keyboard.current?.anyKey.isPressed == true && !(Frontend.Keyboard.inTextInput && Frontend.Keyboard.isKeyboardPc);
+
+            rightPrimary = poller.rightControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightPrimaryButton);
+            rightSecondary = poller.rightControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.RightSecondaryButton);
+            leftPrimary = poller.leftControllerPrimaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftPrimaryButton);
+            leftSecondary = poller.leftControllerSecondaryButton || PcKey(Modules.Categories.Settings.ControllerBinding.LeftSecondaryButton);
+            leftGrab = poller.leftGrab || PcKey(Modules.Categories.Settings.ControllerBinding.LeftGrip);
+            rightGrab = poller.rightGrab || PcKey(Modules.Categories.Settings.ControllerBinding.RightGrip);
             leftTrigger = ControllerInputPoller.TriggerFloat(XRNode.LeftHand);
             rightTrigger = ControllerInputPoller.TriggerFloat(XRNode.RightHand);
             leftTriggerPressed = leftTrigger >= 0.5f;
@@ -151,14 +157,14 @@ namespace iiMenu.Libraries.Controls
             }
             else
             {
-                References.InputPoller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out leftJoystick);
-                References.InputPoller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out rightJoystick);
+                poller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out leftJoystick);
+                poller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxis, out rightJoystick);
 
-                References.InputPoller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out leftJoystickClick);
-                References.InputPoller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out rightJoystickClick);
+                poller.leftControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out leftJoystickClick);
+                poller.rightControllerDevice.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out rightJoystickClick);
             }
 
-            bool arrowKeysPressed = !(Frontend.Keyboard.inTextInput && Frontend.Keyboard.isKeyboardPc) && (UnityInput.GetKey(Key.UpArrow) || UnityInput.GetKey(Key.DownArrow) || UnityInput.GetKey(Key.LeftArrow) || UnityInput.GetKey(Key.RightArrow));
+            bool arrowKeysPressed = keysDown && (UnityInput.GetKey(Key.UpArrow) || UnityInput.GetKey(Key.DownArrow) || UnityInput.GetKey(Key.LeftArrow) || UnityInput.GetKey(Key.RightArrow));
             bool leftOverride = PcKey(Modules.Categories.Settings.ControllerBinding.LeftOverride);
 
             if (arrowKeysPressed)

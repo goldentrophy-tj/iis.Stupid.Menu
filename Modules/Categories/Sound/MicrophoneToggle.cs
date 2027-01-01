@@ -32,6 +32,7 @@ namespace iiMenu.Modules.Categories.Sound
         private static bool wasPressed;
         private static bool wasKeyboardPressed;
         private static GameObject indicator;
+        private static Canvas canvas;
         private static RawImage icon;
         internal static AudioClip onSound;
         internal static AudioClip offSound;
@@ -65,8 +66,9 @@ namespace iiMenu.Modules.Categories.Sound
             if (indicator == null)
             {
                 indicator = new GameObject("Microphone Toggle HUD", typeof(RectTransform), typeof(Canvas));
-                indicator.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
-                indicator.GetComponent<Canvas>().sortingOrder = 100;
+                canvas = indicator.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.sortingOrder = 100;
                 indicator.GetComponent<RectTransform>().sizeDelta = new Vector2(65f, 65f);
                 var imageObject = new GameObject("Microphone Icon", typeof(RectTransform), typeof(RawImage));
                 imageObject.transform.SetParent(indicator.transform, false);
@@ -78,14 +80,14 @@ namespace iiMenu.Modules.Categories.Sound
                     $"{PluginInfo.ServerResourcePath}/Images/Mods/Sound/microphone-toggle.png", "Images/Mods/Sound/microphone-toggle.png");
             }
 
-            if (indicator.transform.parent != camera.transform)
+            if (canvas.worldCamera != camera || indicator.transform.parent != camera.transform)
             {
                 indicator.transform.SetParent(camera.transform, false);
                 indicator.transform.localPosition = new Vector3(0.5f, -1f, 2.6f);
                 indicator.transform.localRotation = Quaternion.identity;
                 indicator.transform.localScale = Vector3.one * 0.00333333333f;
+                canvas.worldCamera = camera;
             }
-            indicator.GetComponent<Canvas>().worldCamera = camera;
             icon.uvRect = new Rect(mute.enabled ? 0.5f : 0f, 0f, 0.5f, 1f);
         }
 
@@ -93,6 +95,7 @@ namespace iiMenu.Modules.Categories.Sound
         {
             Object.Destroy(indicator);
             indicator = null;
+            canvas = null;
             icon = null;
             Object.Destroy(onSound);
             Object.Destroy(offSound);

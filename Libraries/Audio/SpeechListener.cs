@@ -58,6 +58,7 @@ namespace iiMenu.Libraries.Audio
         private static string[] activePhrases;
         private static Coroutine loop;
         private static bool restart;
+        private static bool hooksChanged;
         private static int playedUndos;
 
         // Windows dictation instead of QuickVosk for free speech
@@ -73,6 +74,7 @@ namespace iiMenu.Libraries.Audio
             }
 
             hooks[key] = hook;
+            hooksChanged = true;
             waiting.Add(hook);
 
             if (loop == null)
@@ -80,7 +82,7 @@ namespace iiMenu.Libraries.Audio
         }
 
         public static void Stop(string key) =>
-            hooks.Remove(key);
+            hooksChanged |= hooks.Remove(key);
 
         public static void Restart() =>
             restart = true;
@@ -88,20 +90,28 @@ namespace iiMenu.Libraries.Audio
         // Recognizers are only created and disposed here, never from inside one of their own events.
         private static IEnumerator Run()
         {
+            bool free = false, legacy = false;
+            string[] phrases = null;
+            hooksChanged = true;
+
             while (hooks.Count > 0)
             {
-                bool free = hooks.Values.Any(hook => hook.Phrases == null);
-                bool legacy = free && legacyDictation;
-                string[] phrases = legacy ? null : hooks.Values
-                    .Where(hook => hook.Phrases != null)
-                    .SelectMany(hook => hook.Phrases)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(phrase => phrase, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                if (hooksChanged || legacy != (free && legacyDictation))
+                {
+                    hooksChanged = false;
+                    free = hooks.Values.Any(hook => hook.Phrases == null);
+                    legacy = free && legacyDictation;
+                    phrases = legacy ? null : hooks.Values
+                        .Where(hook => hook.Phrases != null)
+                        .SelectMany(hook => hook.Phrases)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(phrase => phrase, StringComparer.OrdinalIgnoreCase)
+                        .ToArray();
+                }
 
                 bool current = legacy
                     ? dictation != null
-                    : dictation == null && activePhrases != null && activePhrases.SequenceEqual(phrases) && localSpeech != null == free;
+                    : dictation == null && activePhrases != null && (activePhrases == phrases || activePhrases.SequenceEqual(phrases)) && localSpeech != null == free;
 
                 if (!current || restart && Application.isFocused)
                 {
@@ -124,10 +134,13 @@ namespace iiMenu.Libraries.Audio
                 }
                 else
                 {
-                    foreach (Hook hook in waiting.ToArray())
-                        if (hooks.ContainsValue(hook))
-                            hook.Ready?.Invoke();
-                    waiting.Clear();
+                    if (waiting.Count > 0)
+                    {
+                        foreach (Hook hook in waiting.ToArray())
+                            if (hooks.ContainsValue(hook))
+                                hook.Ready?.Invoke();
+                        waiting.Clear();
+                    }
                     localSpeech?.Poll(Partial, Result);
                 }
 
@@ -289,6 +302,7 @@ namespace iiMenu.Libraries.Audio
                     continue;
 
                 hooks.Remove(pair.Key);
+                hooksChanged = true;
                 pair.Value.Failed?.Invoke();
             }
         }

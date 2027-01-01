@@ -76,6 +76,14 @@ namespace iiMenu.Libraries.Audio
             public int SampleRate = TargetSampleRate;
             public float LastFrameTime;
             public float Peak;
+
+            public float[] Latest()
+            {
+                int count = Mathf.Min(Samples.Count, Mathf.RoundToInt(MaxBufferSeconds * SampleRate));
+                float[] latest = new float[count];
+                Samples.CopyTo(Samples.Count - count, latest, 0, count);
+                return latest;
+            }
         }
 
         #region Capture
@@ -130,8 +138,9 @@ namespace iiMenu.Libraries.Audio
                         }
                         buffer.Peak = peak;
 
+                        // Trimmed a second at a time, since every trim moves the whole buffer
                         int maxSamples = Mathf.RoundToInt(MaxBufferSeconds * sampleRate);
-                        if (buffer.Samples.Count > maxSamples)
+                        if (buffer.Samples.Count > maxSamples + sampleRate)
                             buffer.Samples.RemoveRange(0, buffer.Samples.Count - maxSamples);
                     }
                 }
@@ -155,7 +164,7 @@ namespace iiMenu.Libraries.Audio
                 if (!buffers.TryGetValue(rig, out VoiceBuffer buffer) || buffer.Samples.Count == 0)
                     return false;
 
-                samples = buffer.Samples.ToArray();
+                samples = buffer.Latest();
                 sampleRate = buffer.SampleRate;
                 return true;
             }
@@ -174,7 +183,7 @@ namespace iiMenu.Libraries.Audio
                 if (!buffers.TryGetValue(rig, out VoiceBuffer buffer) || buffer.Samples.Count == 0)
                     return false;
 
-                samples = buffer.Samples.ToArray();
+                samples = buffer.Latest();
                 sampleRate = buffer.SampleRate;
                 buffer.Samples.Clear();
                 buffer.Peak = 0f;
@@ -302,11 +311,11 @@ namespace iiMenu.Libraries.Audio
 
         private static void FlushBuffers()
         {
-            List<(VRRig Rig, string UserId, string Name, string Color, float[] Samples, int SampleRate)> ready = new List<(VRRig, string, string, string, float[], int)>();
+            List<(VRRig Rig, string UserId, string Name, string Color, float[] Samples, int SampleRate)> ready = null;
 
             lock (bufferLock)
             {
-                List<VRRig> stale = new List<VRRig>();
+                List<VRRig> stale = null;
 
                 foreach (KeyValuePair<VRRig, VoiceBuffer> entry in buffers)
                 {
@@ -315,7 +324,7 @@ namespace iiMenu.Libraries.Audio
 
                     if (rig == null)
                     {
-                        stale.Add(rig);
+                        (stale ??= new List<VRRig>()).Add(rig);
                         continue;
                     }
 
@@ -328,7 +337,7 @@ namespace iiMenu.Libraries.Audio
                         if (player != null)
                         {
                             string name = string.IsNullOrEmpty(player.NickName) ? "Player" : player.NickName.ClearTags();
-                            ready.Add((rig, player.UserId, name, ColorToHex(rig.GetColor()), buffer.Samples.ToArray(), buffer.SampleRate));
+                            (ready ??= new List<(VRRig, string, string, string, float[], int)>()).Add((rig, player.UserId, name, ColorToHex(rig.GetColor()), buffer.Latest(), buffer.SampleRate));
                         }
                     }
 
@@ -336,9 +345,13 @@ namespace iiMenu.Libraries.Audio
                     buffer.Peak = 0f;
                 }
 
-                foreach (VRRig rig in stale)
-                    buffers.Remove(rig);
+                if (stale != null)
+                    foreach (VRRig rig in stale)
+                        buffers.Remove(rig);
             }
+
+            if (ready == null)
+                return;
 
             foreach ((VRRig Rig, string UserId, string Name, string Color, float[] Samples, int SampleRate) entry in ready)
             {

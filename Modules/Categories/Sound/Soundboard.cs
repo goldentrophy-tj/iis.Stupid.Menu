@@ -136,7 +136,8 @@ namespace iiMenu.Modules.Categories.Sound
                 string soundName = RemoveFileExtension(fileName).Replace("_", " ");
                 string soundPath = Path.GetRelativePath(PluginInfo.BaseDirectory, file).Replace("\\", "/");
 
-                string soundKey = "SoundboardSound" + soundName.Hash();
+                string soundHash = soundName.Hash();
+                string soundKey = "SoundboardSound" + soundHash;
 
                 if (!VoiceRecorder.enabled || Soundboard.LegacySoundboard)
                 {
@@ -184,8 +185,8 @@ namespace iiMenu.Modules.Categories.Sound
                     {
                         name = soundKey,
                         displayName = soundName,
-                        method = () => PrepareModernBindAudio(soundPath, soundName.Hash()),
-                        disableMethod = () => StopSoundboardSound(soundName.Hash()),
+                        method = () => PrepareModernBindAudio(soundPath, soundHash),
+                        disableMethod = () => StopSoundboardSound(soundHash),
                         toolTip = $"Arms {soundName}. Press your sound binding to play it, even with the menu closed."
                     });
                 }
@@ -197,7 +198,7 @@ namespace iiMenu.Modules.Categories.Sound
                         name = soundKey,
                         displayName = soundName,
                         toolTip = $"Allows you to view {soundName}'s properties.",
-                        method = () => LoadSoundProperties(soundName, soundPath, soundName.Hash()),
+                        method = () => LoadSoundProperties(soundName, soundPath, soundHash),
                         isTogglable = false
                     };
 
@@ -446,6 +447,7 @@ namespace iiMenu.Modules.Categories.Sound
                 enabled = isActive
             };
 
+            int shownSeconds = -1;
             durationButton = new Module
             {
                 label = true,
@@ -455,9 +457,18 @@ namespace iiMenu.Modules.Categories.Sound
                 {
                     try
                     {
-                        durationButton.displayName = Audio.activeSounds.TryGetValue(hash, out var s) && s.Clip != null
-                            ? $"Duration: {FormatDuration(s.Clip.CurrentTime)}"
-                            : "Duration: N/A";
+                        if (!Audio.activeSounds.TryGetValue(hash, out var s) || s.Clip == null)
+                        {
+                            durationButton.displayName = "Duration: N/A";
+                            shownSeconds = -1;
+                            return;
+                        }
+
+                        int seconds = (int)s.Clip.CurrentTime;
+                        if (seconds == shownSeconds)
+                            return;
+                        shownSeconds = seconds;
+                        durationButton.displayName = $"Duration: {FormatDuration(seconds)}";
                     }
                     catch (Exception swallowed) { Logs.Debug(swallowed); }
                 }
@@ -665,23 +676,10 @@ namespace iiMenu.Modules.Categories.Sound
         #endregion
         public static void PlaySoundboardSound(object file, string hash, bool loopAudio, bool bind)
         {
-            bool[] bindings = {
-                rightPrimary,
-                rightSecondary,
-                leftPrimary,
-                leftSecondary,
-                leftGrab,
-                rightGrab,
-                leftTrigger > 0.5f,
-                rightTrigger > 0.5f,
-                leftJoystickClick,
-                rightJoystickClick
-            };
-
             bool shouldPlay = true;
             if (bind && BindMode > 0)
             {
-                bool bindPressed = bindings[BindMode - 1];
+                bool bindPressed = BindPressed();
                 shouldPlay = bindPressed && !lastBindPressed;
                 lastBindPressed = bindPressed;
             }
@@ -703,9 +701,6 @@ namespace iiMenu.Modules.Categories.Sound
                         Audio.activeSounds[hash] = new Audio.SoundData { Clip = id, AudioClip = clip };
                     }
                 }
-
-                var clips = Voices.Get().AudioClips;
-                var keys = Audio.activeSounds.Keys.ToList();
             }
 
             if (file is string filePath)
@@ -727,10 +722,20 @@ namespace iiMenu.Modules.Categories.Sound
         }
         private static readonly Dictionary<string, bool> bindHeld = new Dictionary<string, bool>();
 
-        private static bool BindPressed() => BindMode > 0 && (new[] {
-            rightPrimary, rightSecondary, leftPrimary, leftSecondary, leftGrab, rightGrab,
-            leftTrigger > 0.5f, rightTrigger > 0.5f, leftJoystickClick, rightJoystickClick
-        })[BindMode - 1];
+        private static bool BindPressed() => BindMode switch
+        {
+            1 => rightPrimary,
+            2 => rightSecondary,
+            3 => leftPrimary,
+            4 => leftSecondary,
+            5 => leftGrab,
+            6 => rightGrab,
+            7 => leftTrigger > 0.5f,
+            8 => rightTrigger > 0.5f,
+            9 => leftJoystickClick,
+            10 => rightJoystickClick,
+            _ => false
+        };
 
         // Runs every frame while the sound is armed. Each sound tracks its own press so several can share one binding.
         public static void PrepareModernBindAudio(string file, string hash)
@@ -756,20 +761,7 @@ namespace iiMenu.Modules.Categories.Sound
 
         public static void PrepareBindAudio(string file)
         {
-            bool[] bindings = {
-                rightPrimary,
-                rightSecondary,
-                leftPrimary,
-                leftSecondary,
-                leftGrab,
-                rightGrab,
-                leftTrigger > 0.5f,
-                rightTrigger > 0.5f,
-                leftJoystickClick,
-                rightJoystickClick
-            };
-
-            bool bindPressed = bindings[BindMode - 1];
+            bool bindPressed = BindPressed();
             if (bindPressed && !lastBindPressed)
             {
                 if (ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder.SourceType == Recorder.InputSourceType.AudioClip)

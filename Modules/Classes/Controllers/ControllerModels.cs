@@ -78,6 +78,8 @@ namespace iiMenu.Modules.Classes
         private static readonly StringBuilder text = new StringBuilder(256);
         private static TrackedDevicePose_t[] renderPoses, gamePoses;
         private static bool enabled;
+        private static float preparedPull;
+        private static bool prepared, preparedInstancing, preparedMultiview;
 
         public static bool HideBehindHands;
 
@@ -347,6 +349,7 @@ namespace iiMenu.Modules.Classes
             if (painted.Count == 0)
                 RenderPipelineManager.beginCameraRendering += Prepare;
             painted.Add(material);
+            prepared = false;
             return material;
         }
 
@@ -362,11 +365,20 @@ namespace iiMenu.Modules.Classes
             Camera head = References.MainCamera;
             float pull = HideBehindHands || head == null ? 0f : HandDepth * head.transform.lossyScale.x;
             XRSettings.StereoRenderingMode mode = XRSettings.stereoRenderingMode;
+            bool stereo = camera.stereoEnabled;
+            bool instancing = stereo && mode == XRSettings.StereoRenderingMode.SinglePassInstanced;
+            bool multiview = stereo && mode == XRSettings.StereoRenderingMode.SinglePassMultiview;
+            if (prepared && pull == preparedPull && instancing == preparedInstancing && multiview == preparedMultiview) return;
+
+            prepared = true;
+            preparedPull = pull;
+            preparedInstancing = instancing;
+            preparedMultiview = multiview;
             foreach (Material material in painted)
             {
                 material.SetFloat("_Pull", pull);
-                CoreUtils.SetKeyword(material, "IIMENU_STEREO_INSTANCING", camera.stereoEnabled && mode == XRSettings.StereoRenderingMode.SinglePassInstanced);
-                CoreUtils.SetKeyword(material, "IIMENU_STEREO_MULTIVIEW", camera.stereoEnabled && mode == XRSettings.StereoRenderingMode.SinglePassMultiview);
+                CoreUtils.SetKeyword(material, "IIMENU_STEREO_INSTANCING", instancing);
+                CoreUtils.SetKeyword(material, "IIMENU_STEREO_MULTIVIEW", multiview);
             }
         }
 

@@ -98,6 +98,7 @@ namespace iiMenu.Libraries.Audio
         }
 
         private readonly List<Clip> audioClips = new List<Clip>();
+        private Clip[] clipSnapshot;
 
         private static bool muteMicrophone;
 
@@ -114,7 +115,7 @@ namespace iiMenu.Libraries.Audio
             {
                 lock (audioClipsLock)
                 {
-                    return audioClips.ToArray();
+                    return clipSnapshot ??= audioClips.ToArray();
                 }
             }
         }
@@ -249,6 +250,9 @@ namespace iiMenu.Libraries.Audio
             if (!string.IsNullOrEmpty(currentDevice) && Microphone.IsRecording(currentDevice))
                 Microphone.End(currentDevice);
 
+            if (microphoneClip != null)
+                UnityEngine.Object.Destroy(microphoneClip);
+
             microphoneClip = null;
             lastSamplePosition = 0;
             resamplePointer = 0f;
@@ -290,7 +294,10 @@ namespace iiMenu.Libraries.Audio
                 };
 
                 lock (audioClipsLock)
+                {
                     audioClips.Add(clipState);
+                    clipSnapshot = null;
+                }
 
                 return clipState;
             }
@@ -305,8 +312,10 @@ namespace iiMenu.Libraries.Audio
         {
             lock (audioClipsLock)
             {
-                int index = audioClips.FindIndex(c => c.Id == id);
-                return index == -1 ? null : audioClips[index];
+                foreach (Clip clip in audioClips)
+                    if (clip.Id == id)
+                        return clip;
+                return null;
             }
         }
 
@@ -330,19 +339,17 @@ namespace iiMenu.Libraries.Audio
             {
                 double ratio = (sourceSamples - 1d) / (targetSamples - 1d);
 
-                for (int i = 0; i < targetSamples; i++)
+                for (int i = 0, o = 0; i < targetSamples; i++)
                 {
                     double p = i * ratio;
-                    int a = Mathf.Clamp((int)p, 0, sourceSamples - 1);
-                    int b = Mathf.Clamp(a + 1, 0, sourceSamples - 1);
+                    int a = Math.Min((int)p, sourceSamples - 1);
+                    int b = Math.Min(a + 1, sourceSamples - 1);
                     float t = (float)(p - a);
 
-                    for (int c = 0; c < channels; c++)
+                    for (int c = 0, ia = a * channels, ib = b * channels; c < channels; c++)
                     {
-                        int o = i * channels + c;
-                        int ia = Mathf.Clamp(a * channels + c, 0, source.Length - 1);
-                        int ib = Mathf.Clamp(b * channels + c, 0, source.Length - 1);
-                        target[o] = Mathf.Lerp(source[ia], source[ib], t);
+                        float from = source[ia++];
+                        target[o++] = from + (source[ib++] - from) * t;
                     }
                 }
             }
@@ -354,13 +361,19 @@ namespace iiMenu.Libraries.Audio
         {
             if (clip == null) return false;
             lock (audioClipsLock)
+            {
+                clipSnapshot = null;
                 return audioClips.Remove(clip);
+            }
         }
 
         public void StopAudioClips()
         {
             lock (audioClipsLock)
+            {
+                clipSnapshot = null;
                 audioClips.Clear();
+            }
         }
 
         public bool Read(float[] buffer)
@@ -373,10 +386,6 @@ namespace iiMenu.Libraries.Audio
                 int outFrames = buffer.Length / Channels;
                 int micChannels = Mathf.Max(1, microphoneClip.channels);
                 int micFrames = microphoneClip.samples;
-                int micSampleCount = micFrames * micChannels;
-
-                if (rawMicrophoneData == null || rawMicrophoneData.Length != micSampleCount)
-                    rawMicrophoneData = new float[micSampleCount];
 
                 if (microphoneBuffer == null || microphoneBuffer.Length != buffer.Length)
                     microphoneBuffer = new float[buffer.Length];
@@ -395,7 +404,12 @@ namespace iiMenu.Libraries.Audio
                 if (available < needed)
                     return false;
 
-                microphoneClip.GetData(rawMicrophoneData, 0);
+                // Only what this buffer uses, with room for how far the float position can drift. GetData wraps around the end
+                int window = Math.Min((needed + outFrames / 64 + 1040) / 1024 * 1024, micFrames);
+                if (rawMicrophoneData == null || rawMicrophoneData.Length != window * micChannels)
+                    rawMicrophoneData = new float[window * micChannels];
+
+                microphoneClip.GetData(rawMicrophoneData, lastFrame);
 
                 bool muteMicForClip = false;
                 lock (audioClipsLock)
@@ -412,43 +426,39 @@ namespace iiMenu.Libraries.Audio
 
                 float sourcePosition = lastFrame + resamplePointer;
 
-                for (int i = 0; i < buffer.Length; i += Channels)
+                if (muteMicrophone || muteMicForClip)
                 {
-                    float left = 0f;
-                    float right = 0f;
-
-                    int aFrame = ((int)sourcePosition) % micFrames;
-                    int bFrame = (aFrame + 1) % micFrames;
-                    float frac = sourcePosition - Mathf.Floor(sourcePosition);
-
-                    if (!muteMicrophone && !muteMicForClip)
+                    Array.Clear(microphoneBuffer, 0, microphoneBuffer.Length);
+                    for (int i = 0; i < buffer.Length; i += Channels)
+                        sourcePosition += sourceStep;
+                }
+                else if (micChannels == 1 && sourceStep == 1f && resamplePointer == 0f)
+                {
+                    float volume = gain;
+                    for (int i = 0, frame = 0; i + 1 < microphoneBuffer.Length; i += 2, frame++)
+                        microphoneBuffer[i] = microphoneBuffer[i + 1] = rawMicrophoneData[frame] * volume;
+                    sourcePosition += outFrames;
+                }
+                else
+                {
+                    float volume = gain;
+                    int right = micChannels == 1 ? 0 : 1;
+                    for (int i = 0; i + 1 < microphoneBuffer.Length; i += 2)
                     {
-                        if (micChannels == 1)
-                        {
-                            float a = rawMicrophoneData[aFrame];
-                            float b = rawMicrophoneData[bFrame];
-                            left = right = Mathf.Lerp(a, b, frac) * gain;
-                        }
-                        else
-                        {
-                            int a = aFrame * micChannels;
-                            int b = bFrame * micChannels;
+                        int whole = (int)sourcePosition;
+                        float frac = sourcePosition - whole;
 
-                            float aL = rawMicrophoneData[Mathf.Clamp(a + 0, 0, rawMicrophoneData.Length - 1)];
-                            float aR = rawMicrophoneData[Mathf.Clamp(a + 1, 0, rawMicrophoneData.Length - 1)];
-                            float bL = rawMicrophoneData[Mathf.Clamp(b + 0, 0, rawMicrophoneData.Length - 1)];
-                            float bR = rawMicrophoneData[Mathf.Clamp(b + 1, 0, rawMicrophoneData.Length - 1)];
+                        int frame = (whole - lastFrame) % micFrames;
+                        int a = frame * micChannels;
+                        int b = (frame + 1 == micFrames ? 0 : frame + 1) * micChannels;
 
-                            left = Mathf.Lerp(aL, bL, frac) * gain;
-                            right = Mathf.Lerp(aR, bR, frac) * gain;
-                        }
+                        float from = rawMicrophoneData[a];
+                        microphoneBuffer[i] = (from + (rawMicrophoneData[b] - from) * frac) * volume;
+                        from = rawMicrophoneData[a + right];
+                        microphoneBuffer[i + 1] = (from + (rawMicrophoneData[b + right] - from) * frac) * volume;
+
+                        sourcePosition += sourceStep;
                     }
-
-                    microphoneBuffer[i] = left;
-                    if (Channels > 1 && i + 1 < buffer.Length)
-                        microphoneBuffer[i + 1] = right;
-
-                    sourcePosition += sourceStep;
                 }
                 int usedFrames = Mathf.FloorToInt(sourcePosition) - lastFrame;
                 lastSamplePosition = (lastFrame + usedFrames) % micFrames;
@@ -461,8 +471,7 @@ namespace iiMenu.Libraries.Audio
                     postProcess?.Invoke(microphoneBuffer);
             }
 
-            for (int i = 0; i < buffer.Length; i++)
-                buffer[i] = microphoneBuffer[i];
+            Array.Copy(microphoneBuffer, buffer, buffer.Length);
 
             if (botBuffer == null || botBuffer.Length != buffer.Length)
                 botBuffer = new float[buffer.Length];
@@ -479,98 +488,54 @@ namespace iiMenu.Libraries.Audio
                     float[] target = clip.BotsOnly ? botBuffer : buffer;
                     bool clipFinished = false;
 
-                    for (int i = 0; i < buffer.Length; i += Channels)
-                    {
-                        int index = (int)clip.InternalPosition;
-                        int maxFrames = clip.Samples.Length / clip.Channels;
+                    float[] samples = clip.Samples;
+                    int clipChannels = clip.Channels;
+                    int maxFrames = samples.Length / clipChannels;
+                    float volume = clip.Volume;
+                    float speed = Math.Max(0.0001f, clip.Step * clip.Speed);
+                    double position = clip.InternalPosition;
+                    int rightSample = clipChannels == 1 ? 0 : 1;
 
-                        if (index >= maxFrames)
+                    for (int i = 0; i + 1 < target.Length; i += 2)
+                    {
+                        int index = (int)position;
+                        if (index + 1 >= maxFrames)
                         {
                             if (clip.Looping)
                             {
-                                clip.InternalPosition = Mathf.Clamp((int)(clip.LoopStart * OutputRate), 0, maxFrames - 1);
+                                position = Mathf.Clamp((int)(clip.LoopStart * OutputRate), 0, maxFrames - 1);
                                 continue;
+                            }
+
+                            if (index < maxFrames)
+                            {
+                                target[i] += samples[index * clipChannels] * volume;
+                                target[i + 1] += samples[index * clipChannels + rightSample] * volume;
                             }
 
                             clipFinished = true;
                             break;
                         }
 
-                        int nextIndex = index + 1;
-                        float left = 0f;
-                        float right = 0f;
+                        float frac = (float)(position - index);
+                        int a = index * clipChannels;
+                        int b = a + clipChannels;
 
-                        if (nextIndex >= maxFrames)
-                        {
-                            if (clip.Looping)
-                            {
-                                clip.InternalPosition = Mathf.Clamp((int)(clip.LoopStart * OutputRate), 0, maxFrames - 1);
+                        float from = samples[a];
+                        target[i] += (from + (samples[b] - from) * frac) * volume;
+                        from = samples[a + rightSample];
+                        target[i + 1] += (from + (samples[b + rightSample] - from) * frac) * volume;
 
-                                if (clip.Channels == 1)
-                                {
-                                    left = right = clip.Samples[index] * clip.Volume;
-                                }
-                                else
-                                {
-                                    int baseIdx = index * clip.Channels;
-                                    left = clip.Samples[baseIdx] * clip.Volume;
-                                    right = clip.Samples[baseIdx + 1] * clip.Volume;
-                                }
-
-                                continue;
-                            }
-
-                            if (clip.Channels == 1)
-                            {
-                                left = right = clip.Samples[index] * clip.Volume;
-                            }
-                            else
-                            {
-                                int baseIdx = index * clip.Channels;
-                                left = clip.Samples[baseIdx] * clip.Volume;
-                                right = clip.Samples[baseIdx + 1] * clip.Volume;
-                            }
-
-                            clipFinished = true;
-                        }
-                        else
-                        {
-                            float frac = (float)(clip.InternalPosition - index);
-
-                            if (clip.Channels == 1)
-                            {
-                                left = right = Mathf.Lerp(
-                                    clip.Samples[index],
-                                    clip.Samples[nextIndex],
-                                    frac
-                                ) * clip.Volume;
-                            }
-                            else
-                            {
-                                int baseIdx1 = index * clip.Channels;
-                                int baseIdx2 = nextIndex * clip.Channels;
-
-                                float l1 = clip.Samples[baseIdx1];
-                                float r1 = clip.Samples[baseIdx1 + 1];
-                                float l2 = clip.Samples[baseIdx2];
-                                float r2 = clip.Samples[baseIdx2 + 1];
-
-                                left = Mathf.Lerp(l1, l2, frac) * clip.Volume;
-                                right = Mathf.Lerp(r1, r2, frac) * clip.Volume;
-                            }
-
-                            clip.InternalPosition += Mathf.Max(0.0001f, clip.Step * clip.Speed);
-                        }
-
-                        target[i] += left;
-                        if (Channels > 1 && i + 1 < target.Length)
-                            target[i + 1] += right;
-
-                        if (clipFinished) break;
+                        position += speed;
                     }
 
+                    clip.InternalPosition = position;
+
                     if (clipFinished && !clip.Looping)
+                    {
+                        clipSnapshot = null;
                         audioClips.RemoveAt(c);
+                    }
                 }
             }
 
@@ -581,7 +546,13 @@ namespace iiMenu.Libraries.Audio
             }
 
             for (int i = 0; i < buffer.Length; i++)
-                buffer[i] = Mathf.Clamp(buffer[i], -1f, 1f);
+            {
+                float sample = buffer[i];
+                if (sample > 1f)
+                    buffer[i] = 1f;
+                else if (sample < -1f)
+                    buffer[i] = -1f;
+            }
 
             foreach (var process in OutputProcessors.Values)
                 process(buffer, botBuffer);

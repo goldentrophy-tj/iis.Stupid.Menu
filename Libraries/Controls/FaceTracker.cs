@@ -35,7 +35,8 @@ namespace iiMenu.Libraries.Controls
         private const int EyesClosedL = 12, EyesClosedR = 13, JawDrop = 24, LipsToward = 50;
         private const int WeightsOffset = 4, StateSize = 292;
         private const int SteamLinkPort = 9015;
-        private const string SteamLinkAddress = "/sl/xrfb/facew/";
+        private static readonly byte[] Bundle = Encoding.ASCII.GetBytes("#bundle"), FloatType = Encoding.ASCII.GetBytes(",f"), SteamLinkAddress = Encoding.ASCII.GetBytes("/sl/xrfb/facew/");
+        private static readonly byte[][] SteamLinkSlots = { Encoding.ASCII.GetBytes("JawDrop"), Encoding.ASCII.GetBytes("LipsToward"), Encoding.ASCII.GetBytes("EyesClosedL"), Encoding.ASCII.GetBytes("EyesClosedR") };
         private const float RetryTime = 2f, SteamLinkTimeout = 1f;
         private const uint FileMapRead = 4;
 
@@ -128,8 +129,8 @@ namespace iiMenu.Libraries.Controls
         private static void ReadOsc(byte[] data, int start, int end)
         {
             int at = start;
-            string address = ReadText(data, ref at, end);
-            if (address == "#bundle")
+            int length = SkipText(data, ref at, end);
+            if (length == Bundle.Length && Matches(data, start, Bundle))
             {
                 at += 8;
                 while (at + 4 <= end)
@@ -143,31 +144,36 @@ namespace iiMenu.Libraries.Controls
                 return;
             }
 
-            if (address == null || !address.StartsWith(SteamLinkAddress)) return;
-            string types = ReadText(data, ref at, end);
-            if (types == null || !types.StartsWith(",f") || at + 4 > end) return;
+            int name = length - SteamLinkAddress.Length;
+            if (name < 0 || !Matches(data, start, SteamLinkAddress)) return;
+            int types = at;
+            if (SkipText(data, ref at, end) < FloatType.Length || !Matches(data, types, FloatType) || at + 4 > end) return;
 
-            int slot = address.Substring(SteamLinkAddress.Length) switch
-            {
-                "JawDrop" => 0,
-                "LipsToward" => 1,
-                "EyesClosedL" => 2,
-                "EyesClosedR" => 3,
-                _ => -1
-            };
+            int slot = -1;
+            for (int i = 0; i < SteamLinkSlots.Length; i++)
+                if (name == SteamLinkSlots[i].Length && Matches(data, start + SteamLinkAddress.Length, SteamLinkSlots[i]))
+                    slot = i;
             if (slot == -1) return;
             steamLink[slot] = BitConverter.Int32BitsToSingle(ReadInt(data, at));
             steamLinkAt = Time.unscaledTime;
         }
 
         // Text ends in a zero and is padded to a multiple of 4 bytes.
-        private static string ReadText(byte[] data, ref int at, int end)
+        private static int SkipText(byte[] data, ref int at, int end)
         {
             int stop = at < end ? Array.IndexOf(data, (byte)0, at, end - at) : -1;
-            if (stop == -1) return null;
-            string text = Encoding.ASCII.GetString(data, at, stop - at);
-            at += (stop - at) / 4 * 4 + 4;
-            return text;
+            if (stop == -1) return -1;
+            int length = stop - at;
+            at += length / 4 * 4 + 4;
+            return length;
+        }
+
+        private static bool Matches(byte[] data, int at, byte[] text)
+        {
+            for (int i = 0; i < text.Length; i++)
+                if (data[at + i] != text[i])
+                    return false;
+            return true;
         }
 
         private static int ReadInt(byte[] data, int at) =>

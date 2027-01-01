@@ -137,12 +137,27 @@ namespace iiMenu.Modules.Categories.Sound
                 return;
             }
 
-            StandaloneMic[] sides = { new StandaloneMic(Voices.Get().OutputRate), new StandaloneMic(Voices.Get().OutputRate) };
+            StandaloneMic[] sides = { new StandaloneMic(Voices.Get().OutputRate), null };
             Voices.Get().PostProcessors["Standalone"] = buffer =>
             {
-                for (int i = 0; i < buffer.Length; i++)
-                    buffer[i] = sides[i % sides.Length].Process(buffer[i]);
+                // Most microphones are mono, so the right side is only worked out once it is different
+                if (sides[1] == null && !SameSides(buffer))
+                    sides[1] = sides[0].Copy();
+
+                for (int i = 0; i + 1 < buffer.Length; i += 2)
+                {
+                    float left = sides[0].Process(buffer[i]);
+                    buffer[i + 1] = sides[1] == null ? left : sides[1].Process(buffer[i + 1]);
+                    buffer[i] = left;
+                }
             };
+        }
+        private static bool SameSides(float[] buffer)
+        {
+            for (int i = 0; i + 1 < buffer.Length; i += 2)
+                if (buffer[i] != buffer[i + 1])
+                    return false;
+            return true;
         }
         // Tuned until recordings of Steam players measured the same as recordings of Quest players
         public class StandaloneMic
@@ -155,10 +170,10 @@ namespace iiMenu.Modules.Categories.Sound
             private const float Threshold = 0.12f;
             private const int Taps = 87;
 
-            private readonly Biquad rumbleA = new Biquad(), rumbleB = new Biquad(), split = new Biquad(), ceilingA = new Biquad(), ceilingB = new Biquad();
+            private Biquad rumbleA = new Biquad(), rumbleB = new Biquad(), split = new Biquad(), ceilingA = new Biquad(), ceilingB = new Biquad();
             private readonly float attack, release, forget;
-            private readonly float[] kernel = new float[Taps];
-            private readonly float[] history = new float[Taps * 2];
+            private readonly float[] kernel = new float[Taps + 1];
+            private float[] history = new float[Taps * 2 + 1];
             private float highs, loudest;
             private int position;
 
@@ -186,17 +201,34 @@ namespace iiMenu.Modules.Categories.Sound
                 forget = (float)Math.Exp(-1.0 / (2.0 * rate));
             }
 
+            public StandaloneMic Copy()
+            {
+                StandaloneMic copy = (StandaloneMic)MemberwiseClone();
+                copy.rumbleA = rumbleA.Copy();
+                copy.rumbleB = rumbleB.Copy();
+                copy.split = split.Copy();
+                copy.ceilingA = ceilingA.Copy();
+                copy.ceilingB = ceilingB.Copy();
+                copy.history = (float[])history.Clone();
+                return copy;
+            }
+
             public float Process(float sample)
             {
                 sample = rumbleB.Process(rumbleA.Process(sample));
                 float low = split.Process(sample);
                 float high = sample - low;
 
-                float level = Math.Abs(high);
+                float level = high < 0f ? -high : high;
                 highs = level + (highs - level) * (level > highs ? attack : release);
-                loudest = Math.Max(Math.Abs(sample), loudest * forget);
+                float loud = sample < 0f ? -sample : sample;
+                loudest *= forget;
+                if (loud > loudest)
+                    loudest = loud;
 
-                float open = Math.Min(1f, highs / (loudest * Threshold + 0.0001f));
+                float open = highs / (loudest * Threshold + 0.0001f);
+                if (open > 1f)
+                    open = 1f;
                 high *= Sibilance * (Quietest + (1f - Quietest) * open);
                 return RemoveHiss(ceilingB.Process(ceilingA.Process(low + high)));
             }
@@ -205,13 +237,26 @@ namespace iiMenu.Modules.Categories.Sound
             private float RemoveHiss(float sample)
             {
                 history[position] = history[position + Taps] = sample;
-                position = (position + 1) % Taps;
+                if (++position == Taps)
+                    position = 0;
 
-                int first = position, last = position + Taps - 1;
-                float sum = 0f;
-                for (int i = 0; i < Taps / 2; i++)
-                    sum += kernel[i] * (history[first++] + history[last--]);
-                return sum + kernel[Taps / 2] * history[first];
+                // The last kernel value is a zero that fills up the vectors
+                return Dot(history, position, kernel, 0, Taps + 1);
+            }
+        }
+        // The Mono of the game turns this vector type into SSE. The count has to be a multiple of 8
+        private static unsafe float Dot(float[] a, int startA, float[] b, int startB, int count)
+        {
+            fixed (float* x = &a[startA], y = &b[startB])
+            {
+                System.Numerics.Vector4 low = System.Numerics.Vector4.Zero, high = System.Numerics.Vector4.Zero;
+                for (int i = 0; i < count; i += 8)
+                {
+                    low += *(System.Numerics.Vector4*)(x + i) * *(System.Numerics.Vector4*)(y + i);
+                    high += *(System.Numerics.Vector4*)(x + i + 4) * *(System.Numerics.Vector4*)(y + i + 4);
+                }
+                low += high;
+                return low.X + low.Y + low.Z + low.W;
             }
         }
         // Same steps as a low bitrate MP3: MDCT, drop the quiet bands, round off what is left
@@ -266,9 +311,7 @@ namespace iiMenu.Modules.Categories.Sound
                 float peak = 0f;
                 for (int k = 0; k < bins; k++)
                 {
-                    float sum = 0f;
-                    for (int n = 0, b = k * size; n < size; n++, b++)
-                        sum += input[n] * basis[b];
+                    float sum = Dot(input, 0, basis, k * size, size);
                     spectrum[k] = sum;
                     peak = Math.Max(peak, Math.Abs(sum));
                 }
@@ -333,6 +376,31 @@ namespace iiMenu.Modules.Categories.Sound
         public class Biquad
         {
             private float b0, b1, b2, a1, a2, z1, z2;
+
+            public Biquad Copy() => (Biquad)MemberwiseClone();
+
+            public bool Same(Biquad other) => b0 == other.b0 && b1 == other.b1 && b2 == other.b2 && a1 == other.a1 && a2 == other.a2 && z1 == other.z1 && z2 == other.z2;
+
+            public void CopyState(Biquad other)
+            {
+                z1 = other.z1;
+                z2 = other.z2;
+            }
+
+            public void Process(float[] buffer, int start, int step)
+            {
+                float b0 = this.b0, b1 = this.b1, b2 = this.b2, a1 = this.a1, a2 = this.a2, z1 = this.z1, z2 = this.z2;
+                for (int i = start; i < buffer.Length; i += step)
+                {
+                    float x = buffer[i];
+                    float y = b0 * x + z1;
+                    z1 = b1 * x - a1 * y + z2;
+                    z2 = b2 * x - a2 * y;
+                    buffer[i] = y;
+                }
+                this.z1 = z1;
+                this.z2 = z2;
+            }
 
             public float Process(float x)
             {
@@ -462,9 +530,17 @@ namespace iiMenu.Modules.Categories.Sound
         }
         private static void ApplyBiquad(float[] buffer, Biquad[] filters)
         {
-            int channels = Voices.Get().Channels;
-            for (int i = 0; i < buffer.Length; i++)
-                buffer[i] = filters[i % channels].Process(buffer[i]);
+            bool same = filters[0].Same(filters[1]) && SameSides(buffer);
+            filters[0].Process(buffer, 0, 2);
+            if (!same)
+            {
+                filters[1].Process(buffer, 1, 2);
+                return;
+            }
+
+            filters[1].CopyState(filters[0]);
+            for (int i = 0; i + 1 < buffer.Length; i += 2)
+                buffer[i + 1] = buffer[i];
         }
         public static void SetMicrophoneLimiter(bool on)
         {
@@ -503,18 +579,28 @@ namespace iiMenu.Modules.Categories.Sound
                 {
                     float peak = 0f;
                     for (int c = 0; c < channels && i + c < buffer.Length; c++)
-                        peak = Mathf.Max(peak, Mathf.Abs(buffer[i + c]));
+                    {
+                        float level = buffer[i + c];
+                        if (level < 0f)
+                            level = -level;
+                        if (level > peak)
+                            peak = level;
+                    }
 
                     env = peak + (env - peak) * (peak > env ? attack : release);
 
                     float wanted = env > 0.0001f ? targetRms / env : maxBoost;
-                    wanted = Mathf.Clamp(wanted, 1f, maxBoost);
+                    if (wanted < 1f)
+                        wanted = 1f;
+                    else if (wanted > maxBoost)
+                        wanted = maxBoost;
                     gainEnv = wanted + (gainEnv - wanted) * (wanted < gainEnv ? attack : release);
 
                     for (int c = 0; c < channels && i + c < buffer.Length; c++)
                     {
                         float v = buffer[i + c] * gainEnv;
-                        buffer[i + c] = (float)Math.Tanh(v / ceiling) * ceiling;
+                        // Tanh written out, which is four times faster here
+                        buffer[i + c] = (float)(1d - 2d / (Math.Exp(2f * (v / ceiling)) + 1d)) * ceiling;
                     }
                 }
             };
@@ -744,14 +830,26 @@ namespace iiMenu.Modules.Categories.Sound
             ForceJammerChannels(ForceChannels.Stereo);
         }
 
+        private static LocalVoice forcedVoice;
+        private static ForceChannels forcedChannels;
+
         private static void ForceJammerChannels(ForceChannels channels)
         {
             if (!Networking.InRoom || !VoiceRecorder.enabled || !ManagerRegistry.NetworkSystem.LocalRecorder)
                 return;
 
+            // Called every frame, and the encoder of a voice never changes
+            LocalVoice voice = ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder.voice;
+            if (voice == forcedVoice && channels == forcedChannels)
+                return;
+
             Traverse encoder = Traverse.Create(ManagerRegistry.NetworkSystem.VoiceConnection.PrimaryRecorder).Field("voice").Field("encoder").Field("encoder");
             if (encoder.GetValue() != null)
+            {
                 encoder.Property("ForceChannels").SetValue(channels);
+                forcedVoice = voice;
+                forcedChannels = channels;
+            }
         }
 
         // The microphone is stereo here: static is added to the left and taken from the right, so a mono mix cancels it.

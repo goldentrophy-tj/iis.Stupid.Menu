@@ -89,6 +89,7 @@ namespace iiMenu.Libraries.Audio
         private static extern int waveInClose(IntPtr handle);
 
         private static readonly int HeaderSize = Marshal.SizeOf<WaveHeader>();
+        private static readonly int FlagsOffset = (int)Marshal.OffsetOf<WaveHeader>(nameof(WaveHeader.Flags));
 
         private readonly Func<float[], int, Task<string>> transcribe;
         private readonly IntPtr[] headers = new IntPtr[BufferCount];
@@ -134,10 +135,10 @@ namespace iiMenu.Libraries.Audio
         {
             for (int i = 0; i < BufferCount; i++)
             {
-                WaveHeader header = Marshal.PtrToStructure<WaveHeader>(headers[next]);
-                if ((header.Flags & DoneFlag) == 0)
+                if ((Marshal.ReadInt32(headers[next], FlagsOffset) & DoneFlag) == 0)
                     break;
 
+                WaveHeader header = Marshal.PtrToStructure<WaveHeader>(headers[next]);
                 short[] chunk = new short[header.BytesRecorded / 2];
                 Marshal.Copy(header.Data, chunk, 0, chunk.Length);
                 waveInAddBuffer(handle, headers[next], HeaderSize);

@@ -46,7 +46,43 @@ namespace iiMenu.Libraries.Audio
             public uint Process;
             public IntPtr Client;
             public IntPtr Capture;
-            public readonly Queue<float> Samples = new Queue<float>();
+            public NextPacket Next;
+            public GetBuffer Get;
+            public ReleaseBuffer Release;
+
+            // A ring that drops the oldest samples once it is full
+            private readonly float[] ring = new float[MaxQueued];
+            private int head;
+            public int Count;
+
+            public void Write(float[] data, int length)
+            {
+                int from = Math.Max(0, length - MaxQueued);
+                length -= from;
+                int drop = Math.Max(0, Count + length - MaxQueued);
+                Skip(drop);
+
+                int at = (head + Count) % MaxQueued;
+                int first = Math.Min(length, MaxQueued - at);
+                Array.Copy(data, from, ring, at, first);
+                Array.Copy(data, from + first, ring, 0, length - first);
+                Count += length;
+            }
+
+            public void Read(out float left, out float right)
+            {
+                left = ring[head];
+                right = ring[head + 1];
+                Skip(2);
+            }
+
+            public void Skip(int samples)
+            {
+                head += samples;
+                if (head >= MaxQueued)
+                    head -= MaxQueued;
+                Count -= samples;
+            }
         }
 
         private static readonly List<Source> sources = new List<Source>();
@@ -93,10 +129,9 @@ namespace iiMenu.Libraries.Audio
 
                     for (int frame = 0; frame < frames; frame++)
                     {
-                        while (consumed <= (int)position && source.Samples.Count >= 2)
+                        while (consumed <= (int)position && source.Count >= 2)
                         {
-                            left = source.Samples.Dequeue();
-                            right = source.Samples.Dequeue();
+                            source.Read(out left, out right);
                             consumed++;
                         }
 
@@ -108,11 +143,8 @@ namespace iiMenu.Libraries.Audio
                         position += step;
                     }
 
-                    for (; consumed < needed && source.Samples.Count >= 2; consumed++)
-                    {
-                        source.Samples.Dequeue();
-                        source.Samples.Dequeue();
-                    }
+                    if (consumed < needed)
+                        source.Skip(Math.Min(needed - consumed, source.Count / 2) * 2);
                 }
             }
 
@@ -270,6 +302,9 @@ namespace iiMenu.Libraries.Audio
 
                 Guid captureId = new Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317");
                 Check(Method<GetService>(source.Client, 14)(source.Client, ref captureId, out source.Capture));
+                source.Get = Method<GetBuffer>(source.Capture, 3);
+                source.Release = Method<ReleaseBuffer>(source.Capture, 4);
+                source.Next = Method<NextPacket>(source.Capture, 5);
                 Check(Method<Simple>(source.Client, 10)(source.Client));
                 return source;
             }
@@ -290,24 +325,25 @@ namespace iiMenu.Libraries.Audio
             }
         }
 
+        private static float[] packetData = new float[0];
+
         private static void Pump()
         {
             double energy = 0;
             int count = 0;
-            float[] data = new float[0];
+            float[] data = packetData;
 
             // Only this thread changes the list, so it can be walked without the lock
             foreach (Source source in sources)
             {
-                NextPacket next = Method<NextPacket>(source.Capture, 5);
-                while (next(source.Capture, out uint size) == 0 && size > 0)
+                while (source.Next(source.Capture, out uint size) == 0 && size > 0)
                 {
-                    if (Method<GetBuffer>(source.Capture, 3)(source.Capture, out IntPtr pointer, out uint frames, out uint flags, IntPtr.Zero, IntPtr.Zero) != 0)
+                    if (source.Get(source.Capture, out IntPtr pointer, out uint frames, out uint flags, IntPtr.Zero, IntPtr.Zero) != 0)
                         break;
 
                     int length = (int)frames * 2;
                     if (data.Length < length)
-                        data = new float[length];
+                        data = packetData = new float[length];
 
                     // AUDCLNT_BUFFERFLAGS_SILENT
                     if ((flags & 2) != 0)
@@ -315,19 +351,13 @@ namespace iiMenu.Libraries.Audio
                     else
                         Marshal.Copy(pointer, data, 0, length);
 
-                    Method<ReleaseBuffer>(source.Capture, 4)(source.Capture, frames);
+                    source.Release(source.Capture, frames);
 
                     lock (sources)
-                    {
-                        for (int i = 0; i < length; i++)
-                        {
-                            source.Samples.Enqueue(data[i]);
-                            energy += data[i] * data[i];
-                        }
+                        source.Write(data, length);
 
-                        while (source.Samples.Count > MaxQueued)
-                            source.Samples.Dequeue();
-                    }
+                    for (int i = 0; i < length; i++)
+                        energy += data[i] * data[i];
 
                     count += length;
                 }

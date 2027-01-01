@@ -62,6 +62,7 @@ namespace iiMenu.Modules.Classes
             public int Model;
             public GameObject Root;
             public Transform[] Nodes;
+            public float[] Amounts;
             public Material[] Materials;
         }
 
@@ -360,6 +361,7 @@ namespace iiMenu.Modules.Classes
             }
 
             view.Nodes = new Transform[hand.Nodes.Length];
+            view.Amounts = new float[hand.Nodes.Length];
             for (int i = 0; i < hand.Nodes.Length; i++)
             {
                 Data.Node node = hand.Nodes[i];
@@ -368,6 +370,7 @@ namespace iiMenu.Modules.Classes
                 transform.localPosition = node.Position;
                 transform.localRotation = node.Rotation;
                 transform.localScale = node.Scale;
+                view.Amounts[i] = float.NaN;
             }
 
             view.Materials = new Material[model.Materials.Length];
@@ -545,6 +548,8 @@ namespace iiMenu.Modules.Classes
                     default: amount = 0f; break;
                 }
 
+                if (amount == view.Amounts[i]) continue;
+                view.Amounts[i] = amount;
                 view.Nodes[i].localPosition = Vector3.Lerp(node.MinPosition, node.MaxPosition, amount);
                 view.Nodes[i].localRotation = Quaternion.Slerp(node.MinRotation, node.MaxRotation, amount);
             }

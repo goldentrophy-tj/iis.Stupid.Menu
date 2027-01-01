@@ -65,7 +65,7 @@ namespace iiMenu.Libraries.Audio
         }
 
         private static List<Line> lines = new List<Line>();
-        private static string track;
+        private static string track, trackArtist, trackTitle;
         private static float position;
         private static float lastSample = -1f;
         private static float nextPoll;
@@ -96,10 +96,11 @@ namespace iiMenu.Libraries.Audio
             if (!QuickSong.ValidData)
                 return;
 
-            string current = $"{QuickSong.Artist}\n{QuickSong.Title}";
-            if (current != track)
+            if (track == null || QuickSong.Artist != trackArtist || QuickSong.Title != trackTitle)
             {
-                track = current;
+                trackArtist = QuickSong.Artist;
+                trackTitle = QuickSong.Title;
+                string current = track = $"{trackArtist}\n{trackTitle}";
                 lines = new List<Line>();
                 nameLine = null;
                 nameWords.Clear();
@@ -287,6 +288,10 @@ namespace iiMenu.Libraries.Audio
             return position > end + 3f || line.Text.Length == 0 ? (null, 0f) : (line, end);
         }
 
+        private static Line builtLine;
+        private static int builtWords;
+        private static string builtText;
+
         // Word timed songs build the line up word by word, the rest show the whole line
         private static string CurrentText()
         {
@@ -294,7 +299,21 @@ namespace iiMenu.Libraries.Audio
             if (line == null)
                 return null;
 
-            return line.Words.Count == 0 ? line.Text : string.Join(" ", line.Words.Where(word => word.Start <= position).Select(word => word.Text));
+            if (line.Words.Count == 0)
+                return line.Text;
+
+            int started = 0;
+            foreach (Word word in line.Words)
+                if (word.Start <= position)
+                    started++;
+
+            if (line != builtLine || started != builtWords)
+            {
+                builtLine = line;
+                builtWords = started;
+                builtText = string.Join(" ", line.Words.Where(word => word.Start <= position).Select(word => word.Text));
+            }
+            return builtText;
         }
 
         public static void Enable(string moduleName)
