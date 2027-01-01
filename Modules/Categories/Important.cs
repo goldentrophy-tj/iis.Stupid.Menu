@@ -555,6 +555,8 @@ exit";
         private static Quaternion grabRotation;
         private static readonly bool[] gripHeld = new bool[2];
         private static readonly bool[] fingerInside = new bool[2];
+        private static readonly Vector3[] fingerLast = new Vector3[2];
+        private static readonly float[] handTouched = new float[2];
         private static readonly List<(Rect area, Action press)> cameraButtons = new List<(Rect, Action)>();
         private static readonly List<Graphic> cameraTinted = new List<Graphic>();
 
@@ -841,11 +843,26 @@ exit";
                 if (!grip)
                 {
                     grabbingHand = -1;
+                    cameraPressDelay = Time.time + 0.3f;
                     SaveCameraConfig();
                 }
                 else
                     device.SetPositionAndRotation(hand.TransformPoint(grabPosition), hand.rotation * grabRotation);
             }
+        }
+
+        // A swing while running is fast, sideways, out of view or right after touching the ground. A press is a slow push from the front while looking at it
+        private static bool MeantCameraPress(int hand, Vector3 finger, Vector3 move)
+        {
+            if (!XRSettings.isDeviceActive)
+                return true;
+
+            Transform head = References.HeadCollider.transform;
+            float speed = move.magnitude * cameraDevice.transform.localScale.x / References.Player.scale / Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+            return Time.time - handTouched[hand] > 0.4f
+                && speed < 1.5f
+                && move.z > move.magnitude * 0.4f
+                && Vector3.Angle(head.forward, finger - head.position) < 45f;
         }
 
         private static void UpdateCameraPress()
@@ -857,7 +874,12 @@ exit";
                 bool inside = local.z < 0f && local.z > -0.012f - 0.005f * menuThickness;
                 Vector2 point = new Vector2(local.x, local.y) / CameraPixel;
 
-                if (inside && !fingerInside[i] && grabbingHand != i && Time.time > cameraPressDelay)
+                if (References.Player.IsHandTouching(i == 0))
+                    handTouched[i] = Time.time;
+                bool meant = MeantCameraPress(i, finger.position, local - fingerLast[i]);
+                fingerLast[i] = local;
+
+                if (inside && !fingerInside[i] && meant && grabbingHand != i && Time.time > cameraPressDelay)
                 {
                     foreach (var (area, press) in cameraButtons)
                     {
