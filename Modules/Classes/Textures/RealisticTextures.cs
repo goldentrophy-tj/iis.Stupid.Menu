@@ -20,6 +20,8 @@
  */
 
 using iiMenu.Core;
+using iiMenu.Libraries.Core;
+using iiMenu.Libraries.Interface;
 using static iiMenu.Libraries.Core.Assets;
 using System;
 using System.Collections.Concurrent;
@@ -51,6 +53,7 @@ namespace iiMenu.Modules.Classes
         public static bool LiveReflections = true;
         public static bool HexTiling = true;
 
+        private const string BundleName = "realistictextures-v1";
         private const int LookupSize = 16384;
         private const int FarStart = 257;
         private const int PartsSize = 1024;
@@ -246,14 +249,31 @@ namespace iiMenu.Modules.Classes
         private void OnEnable()
         {
             active = this;
-            folder ??= Task.Run(FindSaved);
             ready = scanning = scanned = false;
             logged = 0;
             work.Clear();
-            work.Enqueue(() => mapShader = LoadAsset<Shader>("RealisticMap"));
+            ApplySettings();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            RenderPipelineManager.beginCameraRendering += OnCamera;
+            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", AssetBundleLoader.PathFor(BundleName), null, Prepare,
+                validate: bundle => bundle.Contains("RealisticMap") && bundle.Contains("RealisticBake") && bundle.Contains("RealisticRecipes"));
+        }
+
+        private void Prepare(AssetBundle bundle)
+        {
+            if (this == null || active != this || !enabled) return;
+            if (bundle == null)
+            {
+                Notifications.SendFormat("red", "REALISTIC TEXTURES", "The shaders could not be downloaded. Try again later.");
+                return;
+            }
+
+            folder ??= Task.Run(FindSaved);
+            work.Clear();
+            work.Enqueue(() => mapShader = bundle.LoadAsset<Shader>("RealisticMap"));
             work.Enqueue(() =>
             {
-                Shader bakeShader = LoadAsset<Shader>("RealisticBake");
+                Shader bakeShader = bundle.LoadAsset<Shader>("RealisticBake");
                 if (mapShader == null || bakeShader == null || !mapShader.isSupported || !bakeShader.isSupported)
                 {
                     Logs.LogError("Realistic Textures shaders are missing or not supported on this graphics card.");
@@ -268,7 +288,7 @@ namespace iiMenu.Modules.Classes
                     work.Enqueue(() => WarmMap(stereo, keywords));
             work.Enqueue(() =>
             {
-                recipes ??= ReadRecipes(LoadAsset<TextAsset>("RealisticRecipes").bytes);
+                recipes ??= ReadRecipes(bundle.LoadAsset<TextAsset>("RealisticRecipes").bytes);
                 lookup = new GraphicsBuffer(GraphicsBuffer.Target.Structured, lookupData.Length, sizeof(uint));
                 Shader.SetGlobalBuffer("_RealLookup", lookup);
                 ResetTextures();
@@ -278,9 +298,6 @@ namespace iiMenu.Modules.Classes
                     work.Enqueue(() => bake.SetPass(pass));
                 }
             });
-            ApplySettings();
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            RenderPipelineManager.beginCameraRendering += OnCamera;
         }
 
         private void OnDisable()
@@ -1115,7 +1132,7 @@ namespace iiMenu.Modules.Classes
         {
             try
             {
-                string all = Path.Combine(Path.GetFullPath(PluginInfo.BaseDirectory), "RealisticTextures"), mine = Path.Combine(all, HashBundle());
+                string all = Path.Combine(Path.GetFullPath(PluginInfo.BaseDirectory), "RealisticTextures"), mine = Path.Combine(all, HashFile(AssetBundleLoader.PathFor(BundleName)));
                 Directory.CreateDirectory(mine);
                 foreach (string old in Directory.GetDirectories(all).Where(old => old != mine && Path.GetFileName(old).Length == 32))
                     Directory.Delete(old, true);

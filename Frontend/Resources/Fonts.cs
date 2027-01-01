@@ -20,6 +20,7 @@
  */
 
 using iiMenu.Core;
+using iiMenu.Libraries.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -319,6 +320,8 @@ namespace iiMenu.Frontend.Resources
             fontCycle = index;
 
             TMP_FontAsset font = GetFont(index);
+            if (font == null && index < BuiltInCount)
+                font = AgencyFB;
             if (font != null)
                 activeFont = font;
 
@@ -350,12 +353,47 @@ namespace iiMenu.Frontend.Resources
 
         private static readonly Dictionary<string, TMP_FontAsset> loadedFonts = new Dictionary<string, TMP_FontAsset>();
 
+        private const string BundleName = "menufonts-v1";
+        private const float BundleRetrySeconds = 300f;
+        private static AssetBundle fontBundle;
+        private static float bundleRetryAt;
+
+        private static bool LoadFontBundle()
+        {
+            if (fontBundle != null)
+                return true;
+            if (Time.time < bundleRetryAt)
+                return false;
+
+            bundleRetryAt = float.MaxValue;
+            bool downloaded = false;
+            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", AssetBundleLoader.PathFor(BundleName), null, bundle =>
+            {
+                fontBundle = bundle;
+                if (bundle == null)
+                    bundleRetryAt = Time.time + BundleRetrySeconds;
+                else if (downloaded)
+                {
+                    if (activeFont == AgencyFB)
+                        ApplyFontType(fontCycle);
+                    Frontend.Core.ReloadMenu();
+                }
+            }, validate: bundle => bundle.Contains("Anton") && bundle.Contains("DejaVuSans"));
+            downloaded = true;
+            return fontBundle != null;
+        }
+
         private static TMP_FontAsset LoadFont(string assetName)
         {
             if (loadedFonts.TryGetValue(assetName, out TMP_FontAsset font) && font is object)
                 return font;
 
-            font = LoadAsset<TMP_FontAsset>(assetName);
+            if (assetName == "Agency" || assetName == "Candara")
+                font = LoadAsset<TMP_FontAsset>(assetName);
+            else if (LoadFontBundle())
+                font = fontBundle.LoadAsset<TMP_FontAsset>(assetName);
+            else
+                return null;
             font?.fallbackFontAssetTable.Add(LiberationSans);
             return loadedFonts[assetName] = font;
         }

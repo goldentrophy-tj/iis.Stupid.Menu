@@ -61,9 +61,9 @@ namespace iiMenu.Libraries.Core
                 Logs.LogError("Failed to load assetbundle");
         }
 
-        public static string HashBundle()
+        public static string HashFile(string filePath)
         {
-            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"{PluginInfo.ClientResourcePath}.iimenu");
+            using Stream stream = File.OpenRead(filePath);
             using System.Security.Cryptography.MD5 md5 = System.Security.Cryptography.MD5.Create();
             return System.BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", "");
         }
