@@ -125,6 +125,12 @@ namespace iiMenu.Modules.Classes
         private float[] hist, histSmooth;
         private NativeArray<RaycastCommand> cmds;
         private NativeArray<RaycastHit> results;
+        private RaycastHit[] hits;
+        private RaycastCommand[] rays;
+        private int? rayMask;
+        private readonly Dictionary<int, bool> solids = new Dictionary<int, bool>();
+        private readonly Vector3[] colDir = new Vector3[GridCols + 1];
+        private readonly float[] colU = new float[GridCols + 1];
         private bool batchFailed;
         private int failCount;
         private float retryAt;
@@ -224,6 +230,8 @@ namespace iiMenu.Modules.Classes
             histSmooth = new float[bins];
             cmds = new NativeArray<RaycastCommand>(vertCount, Allocator.Persistent);
             results = new NativeArray<RaycastHit>(vertCount, Allocator.Persistent);
+            hits = new RaycastHit[vertCount];
+            rays = new RaycastCommand[vertCount];
 
             int[] triangles = new int[GridCols * GridRows * 6];
             int t = 0;
@@ -516,6 +524,12 @@ namespace iiMenu.Modules.Classes
             Vector3 up = headRot * Vector3.up;
             Vector3 forward = headRot * Vector3.forward;
 
+            for (int col = 0; col <= GridCols; col++)
+            {
+                colU[col] = Mathf.Lerp(-viewMargin, 1f + viewMargin, col / (float)GridCols);
+                colDir[col] = right * Mathf.Lerp(tanL, tanR, colU[col]);
+            }
+
             for (int row = 0; row <= GridRows; row++)
             {
                 float v = Mathf.Lerp(-viewMargin, 1f + viewMargin, row / (float)GridRows);
@@ -523,11 +537,16 @@ namespace iiMenu.Modules.Classes
 
                 for (int col = 0; col <= GridCols; col++)
                 {
-                    float u = Mathf.Lerp(-viewMargin, 1f + viewMargin, col / (float)GridCols);
                     int index = row * cols + col;
+                    ref Vector3 side = ref colDir[col];
+                    float x = rowDir.x + side.x, y = rowDir.y + side.y, z = rowDir.z + side.z;
+                    float length = (float)Math.Sqrt(x * x + y * y + z * z);
 
                     rayO[index] = headPos;
-                    rayD[index] = (rowDir + right * Mathf.Lerp(tanL, tanR, u)).normalized;
+                    ref Vector3 direction = ref rayD[index];
+                    direction.x = x / length;
+                    direction.y = y / length;
+                    direction.z = z / length;
                 }
             }
 
@@ -536,14 +555,46 @@ namespace iiMenu.Modules.Classes
                 try
                 {
 #pragma warning disable 618
-                    for (int index = 0; index < vertCount; index++)
-                        cmds[index] = new RaycastCommand(rayO[index], rayD[index], Reach, mask, 1);
+                    if (rayMask != mask)
+                        for (int index = 0; index < vertCount; index++)
+                            rays[index] = new RaycastCommand(headPos, rayD[index], Reach, mask, 1);
 #pragma warning restore 618
+                    rayMask = mask;
+                    for (int index = 0; index < vertCount; index++)
+                    {
+                        ref RaycastCommand ray = ref rays[index];
+                        ray.from = headPos;
+                        ray.direction = rayD[index];
+                    }
+                    cmds.CopyFrom(rays);
 
                     RaycastCommand.ScheduleBatch(cmds, results, 32).Complete();
 
+                    results.CopyTo(hits);
+                    solids.Clear();
+                    int last = 0;
+                    bool solid = false;
                     for (int index = 0; index < vertCount; index++)
-                        StoreHit(index, results[index]);
+                    {
+                        ref RaycastHit hit = ref hits[index];
+                        int id = hit.colliderInstanceID;
+                        if (id != last)
+                        {
+                            last = id;
+                            if (!solids.TryGetValue(id, out solid))
+                            {
+                                Collider collider = hit.collider;
+                                solids[id] = solid = collider != null && !collider.isTrigger;
+                            }
+                        }
+
+                        hitOk[index] = solid;
+                        if (!solid) continue;
+
+                        hitP[index] = hit.point;
+                        hitNY[index] = hit.normal.y;
+                        hitDist[index] = hit.distance;
+                    }
 
                     return;
                 }
@@ -800,6 +851,11 @@ namespace iiMenu.Modules.Classes
             float time = Time.time;
             float height = plane.Height;
             int cols = GridCols + 1;
+            Vector3[] vertices = plane.V;
+            Vector2[] uvs = plane.Uv;
+            Color32[] colors = plane.C;
+            Color32 tint = MirrorTint;
+            float fade = plane.Fade;
 
             for (int row = 0; row <= GridRows; row++)
             {
@@ -807,10 +863,10 @@ namespace iiMenu.Modules.Classes
 
                 for (int col = 0; col <= GridCols; col++)
                 {
-                    float u = Mathf.Lerp(-viewMargin, 1f + viewMargin, col / (float)GridCols);
+                    float u = colU[col];
                     int vertex = row * cols + col;
-                    Vector3 origin = rayO[vertex];
-                    Vector3 direction = rayD[vertex];
+                    ref Vector3 origin = ref rayO[vertex];
+                    ref Vector3 direction = ref rayD[vertex];
 
                     float alpha = 0f;
                     float distance;
@@ -821,13 +877,16 @@ namespace iiMenu.Modules.Classes
 
                         float down = Mathf.Clamp01(-direction.y);
                         float offset = Mathf.Abs(hitP[vertex].y - height);
-                        float level = 1f - Mathf.SmoothStep(FloorTolerance * 0.5f, FloorTolerance, offset);
-                        float slope = Mathf.SmoothStep(MinSlope, 0.95f, hitNY[vertex]);
-                        float fadeDistance = 1f - Mathf.SmoothStep(0f, 1f, (distance - FadeStart) / (FadeEnd - FadeStart));
-                        float fresnel = Mathf.Pow(1f - down, 3f);
+                        float part = offset * offset * (3f - 2f * offset);
+                        float level = 1f - (FloorTolerance * part + FloorTolerance * 0.5f * (1f - part));
+                        float normal = hitNY[vertex] < 1f ? hitNY[vertex] : 1f;
+                        part = normal * normal * (3f - 2f * normal);
+                        float slope = 0.95f * part + MinSlope * (1f - part);
+                        float fadeDistance = distance <= FadeStart ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (distance - FadeStart) / (FadeEnd - FadeStart));
+                        float fresnel = (1f - down) * (1f - down) * (1f - down);
                         float strength = Mathf.Lerp(MinReflect, MaxReflect, fresnel) * Reflectivity;
 
-                        alpha = Mathf.Clamp01(level * slope * strength * fadeDistance * plane.Fade);
+                        alpha = Mathf.Clamp01(level * slope * strength * fadeDistance * fade);
                     }
                     else
                     {
@@ -836,12 +895,16 @@ namespace iiMenu.Modules.Classes
                     }
 
                     distance = Mathf.Max(0.01f, distance - (DepthOffset + distance * DepthOffsetPerMeter));
-                    Vector3 point = origin + direction * distance;
+                    ref Vector3 point = ref vertices[vertex];
+                    point.x = origin.x + direction.x * distance;
+                    point.y = origin.y + direction.y * distance;
+                    point.z = origin.z + direction.z * distance;
                     float ripple = alpha > 0f ? RippleAmount * (Mathf.Sin(point.x * 3f + time * 1.3f) + Mathf.Cos(point.z * 2.7f - time * 1.1f)) : 0f;
 
-                    plane.V[vertex] = point;
-                    plane.Uv[vertex] = new Vector2(1f - u + ripple, v + ripple * 0.7f);
-                    plane.C[vertex] = new Color32(MirrorTint.r, MirrorTint.g, MirrorTint.b, (byte)(alpha * 255f));
+                    uvs[vertex].x = 1f - u + ripple;
+                    uvs[vertex].y = v + ripple * 0.7f;
+                    tint.a = (byte)(alpha * 255f);
+                    colors[vertex] = tint;
                 }
             }
 

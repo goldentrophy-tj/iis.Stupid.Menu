@@ -215,6 +215,8 @@ namespace iiMenu.Modules.Classes
         {
             root.transform.SetPositionAndRotation(Game.transform.position + Game.transform.rotation * rootPosition, Game.transform.rotation * rootRotation);
 
+            for (int i = 0; i < tints.Length; i++)
+                tints[i] = textColors[i].GetCurrentColor();
             foreach ((TMP_Text text, int color) in labels)
                 Tint(text, color);
             for (int i = 0; i < ComputerView.RowCount; i++)
@@ -224,9 +226,11 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        private static readonly Color[] tints = new Color[3];
+
         private static void Tint(TMP_Text text, int index)
         {
-            Color color = textColors[index].GetCurrentColor();
+            Color color = textColors[index].epileptic ? textColors[index].GetCurrentColor() : tints[index];
             if (text.color != color)
                 text.color = color;
         }

@@ -91,6 +91,8 @@ namespace iiMenu.Modules.Classes
         public Material material;
         public int viewMode = ViewCombined;
         public bool composite;
+        public bool slippery, wet, weather; // effects that only change the picture where there is something for them
+        public bool waterNear, mirrorFloor, falling;
         public int secret; // 0 is none
         public int secretPass;
         public bool occlusion;
@@ -111,6 +113,7 @@ namespace iiMenu.Modules.Classes
         public bool excludeOverlay;
         public float skyRate; // how often a second the clouds are drawn again in VR, 0 is every frame
         public LightingSkyMap skyMap;
+        public int reusePass = -1;
         public float effectRate; // how often a second ambient occlusion, fog, rays and bounced light are drawn again, 0 is every frame
         private readonly Dictionary<long, LightingHistory> histories = new Dictionary<long, LightingHistory>();
         public Camera planarCamera;
@@ -151,6 +154,24 @@ namespace iiMenu.Modules.Classes
             (camera.targetTexture == null || camera.stereoEnabled || camera == Camera.main) &&
             (viewMode == ViewCombined || (viewMode == ViewVR) == camera.stereoEnabled);
 
+        private bool Effects => composite || slippery && (excludeOverlay || gloss.Count > 0) || wet && (excludeOverlay || waterNear || mirrorFloor) || weather && (excludeOverlay || falling);
+
+        /// <summary>Takes this out of the renderer while it has nothing to draw. Only being in there can already cost a copy of the picture.</summary>
+        public void Rest()
+        {
+            bool needed = Effects || sky || secret > 0;
+            if (needed == isActive) return;
+            if (!needed)
+                ShowHidden();
+            SetActive(needed);
+        }
+
+        private void ShowHidden()
+        {
+            foreach (object draw in hidden.Keys.ToArray())
+                SetHidden(draw, false);
+        }
+
         private static MaterialPropertyBlock fillBlock;
 
         // Runs one of the shader's plain texture passes, on part of the target if an area is given
@@ -189,11 +210,12 @@ namespace iiMenu.Modules.Classes
 
             if (sky)
                 renderer.EnqueuePass(skyPass);
-            if (composite)
+            bool effects = Effects;
+            if (effects)
                 renderer.EnqueuePass(effectsPass);
             if (secret > 0)
                 renderer.EnqueuePass(secretEffect);
-            if ((composite || secret > 0) && excludeOverlay && HideOverlay(renderer, true))
+            if ((effects || secret > 0) && excludeOverlay && HideOverlay(renderer, true))
                 renderer.EnqueuePass(overlayPass);
         }
 
@@ -227,11 +249,16 @@ namespace iiMenu.Modules.Classes
             return any;
         }
 
+        private static readonly Dictionary<System.Type, FieldInfo> filterFields = new Dictionary<System.Type, FieldInfo>();
+
         private bool SetHidden(object draw, bool hide)
         {
-            FieldInfo settings = null;
-            for (System.Type type = draw.GetType(); type != null && settings == null; type = type.BaseType)
-                settings = type.GetField("m_FilteringSettings", Private);
+            if (!filterFields.TryGetValue(draw.GetType(), out FieldInfo settings))
+            {
+                for (System.Type type = draw.GetType(); type != null && settings == null; type = type.BaseType)
+                    settings = type.GetField("m_FilteringSettings", Private);
+                filterFields[draw.GetType()] = settings;
+            }
             if (settings == null)
                 return false;
 
@@ -252,8 +279,7 @@ namespace iiMenu.Modules.Classes
 
         protected override void Dispose(bool disposing)
         {
-            foreach (object draw in hidden.Keys.ToArray())
-                SetHidden(draw, false);
+            ShowHidden();
             skyMap?.Dispose();
             skyMap = null;
             ClearHistories();
@@ -399,6 +425,7 @@ namespace iiMenu.Modules.Classes
         {
             private readonly LightingPass owner;
             private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+            private readonly BaseRenderFunc<Data, UnsafeGraphContext> render;
 
             private sealed class Data
             {
@@ -413,6 +440,7 @@ namespace iiMenu.Modules.Classes
             public SkyPass(LightingPass owner)
             {
                 this.owner = owner;
+                render = (pass, context) => Render(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), pass);
                 renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
                 requiresIntermediateTexture = true;
                 ConfigureInput(ScriptableRenderPassInput.Depth);
@@ -458,7 +486,7 @@ namespace iiMenu.Modules.Classes
 
                 builder.AllowPassCulling(false);
                 builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc((Data pass, UnsafeGraphContext context) => Render(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), pass));
+                builder.SetRenderFunc(render);
             }
 
             private void Render(CommandBuffer cmd, Data data)
@@ -484,6 +512,8 @@ namespace iiMenu.Modules.Classes
             private readonly LightingPass owner;
             private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
             private readonly RenderTargetIdentifier[] targets = new RenderTargetIdentifier[2];
+            private readonly BaseRenderFunc<Data, UnsafeGraphContext> render;
+            private static readonly string[] bloomNames = Enumerable.Range(0, BloomLevels).Select(i => "_LightingBloomLevel" + i).ToArray();
             private readonly Dictionary<long, Matrix4x4[]> history = new Dictionary<long, Matrix4x4[]>();
 
             private sealed class Data
@@ -553,6 +583,7 @@ namespace iiMenu.Modules.Classes
             public EffectsPass(LightingPass owner)
             {
                 this.owner = owner;
+                render = (pass, context) => Render(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), pass);
                 renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
                 requiresIntermediateTexture = true;
                 ConfigureInput(ScriptableRenderPassInput.Depth);
@@ -599,7 +630,7 @@ namespace iiMenu.Modules.Classes
                 data.UseWeather = owner.material.GetFloat(Ids.RainAmount) > 0f || owner.material.GetFloat(Ids.SnowAmount) > 0f;
                 data.UseRelief = owner.material.GetFloat(Ids.ReliefAmount) > 0f;
                 // The bumps and shine of Realistic Textures, for the effects that depend on them
-                data.UseReal = RealisticTextures.Ready && (data.UseRelief || new[] { Ids.Reflection, Ids.RainAmount, Ids.RoughnessAmount }.Any(id => owner.material.GetFloat(id) > 0f));
+                data.UseReal = RealisticTextures.Ready && (data.UseRelief || owner.material.GetFloat(Ids.Reflection) > 0f || owner.material.GetFloat(Ids.RainAmount) > 0f || owner.material.GetFloat(Ids.RoughnessAmount) > 0f);
                 data.UseFlare = owner.material.GetFloat(Ids.FlareAmount) > 0f;
                 data.UseNear = owner.material.GetFloat(Ids.ShadowStrength) > 0f || owner.material.GetFloat(Ids.Rim) > 0f || owner.material.GetFloat(Ids.Subsurface) > 0f;
                 PickComposite(data);
@@ -735,7 +766,7 @@ namespace iiMenu.Modules.Classes
                     for (int i = 0; i < BloomLevels; i++)
                     {
                         data.BloomSize[i] = size;
-                        data.Bloom[i] = Texture(graph, descriptor, size, light3, "_LightingBloomLevel" + i);
+                        data.Bloom[i] = Texture(graph, descriptor, size, light3, bloomNames[i]);
                         builder.UseTexture(data.Bloom[i], AccessFlags.ReadWrite);
                         size = new Vector2Int(Mathf.Max(1, size.x / 2), Mathf.Max(1, size.y / 2));
                     }
@@ -744,7 +775,7 @@ namespace iiMenu.Modules.Classes
                 if (owner.motionBlur)
                     TrackMotion(camera, data);
 
-                data.ReusePass = owner.effectRate > 0f ? owner.material.FindPass("ReuseOcclusion") : -1;
+                data.ReusePass = owner.effectRate > 0f ? owner.reusePass : -1;
                 data.History = data.ReusePass >= 0 && (data.UseOcclusion || data.UseBounce) ? owner.History(camera) : null;
                 if (data.History != null)
                 {
@@ -762,7 +793,7 @@ namespace iiMenu.Modules.Classes
 
                 builder.AllowPassCulling(false);
                 builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc((Data pass, UnsafeGraphContext context) => Render(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), pass));
+                builder.SetRenderFunc(render);
             }
 
             private void FindShiny(UniversalCameraData camera, Data data)

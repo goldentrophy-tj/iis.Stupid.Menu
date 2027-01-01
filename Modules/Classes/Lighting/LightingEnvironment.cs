@@ -151,6 +151,7 @@ namespace iiMenu.Modules.Classes
         private readonly List<LightingPass.EmissiveDraw> glowing = new List<LightingPass.EmissiveDraw>();
         private List<LightingPass.EmissiveDraw> found = new List<LightingPass.EmissiveDraw>();
         private readonly List<Material> shared = new List<Material>();
+        private readonly Dictionary<Material, bool> glows = new Dictionary<Material, bool>();
 
         private Camera mirror;
         private Camera probe;
@@ -494,6 +495,7 @@ namespace iiMenu.Modules.Classes
             {
                 Logs.Debug(e);
             }
+            pass.Rest();
         }
 
         #region Sun and maps
@@ -630,6 +632,8 @@ namespace iiMenu.Modules.Classes
                 sheets.Clear();
                 pass.water.Clear();
                 water.Clear();
+                pass.waterNear = false;
+                FreeWater();
                 return;
             }
 
@@ -695,6 +699,7 @@ namespace iiMenu.Modules.Classes
             seas.Sort((a, b) => a.bounds.SqrDistance(head).CompareTo(b.bounds.SqrDistance(head)));
             water.Clear();
             water.AddRange(seas.Select(sea => sea.bounds));
+            pass.waterNear = water.Count > 0;
             int count = Mathf.Min(MaxWater, water.Count);
             for (int i = 0; i < MaxWater; i++)
             {
@@ -733,6 +738,30 @@ namespace iiMenu.Modules.Classes
             flows.Update(water, count, BlockingLayers());
         }
 
+        private void FreeWater()
+        {
+            flows?.Dispose();
+            flows = null;
+            if (rippleCommands == null) return;
+            rippleCommands.Release();
+            rippleCommands = null;
+            foreach (RenderTexture texture in ripples)
+            {
+                texture.Release();
+                Destroy(texture);
+            }
+        }
+
+        private bool InWater(Vector3 position)
+        {
+            foreach (Bounds sea in water)
+            {
+                if (sea.Contains(position))
+                    return true;
+            }
+            return false;
+        }
+
         // Most maps keep the water people see in one combined mesh, far away from the triggers
         private void FindWaterSheets()
         {
@@ -762,7 +791,7 @@ namespace iiMenu.Modules.Classes
             if (this == null || material == null || pass == null) return;
 
             bool own = sheets.Count > 0 && LightingDriver.On(LightingDriver.Planar) > 0f && camera.cameraType == CameraType.Game && pass.Covers(camera) &&
-                camera != probe && camera != mirror && !water.Any(sea => sea.Contains(camera.transform.position));
+                camera != probe && camera != mirror && !InWater(camera.transform.position);
             if (camera == mirror) return;
 
             pass.ownWater = own;
@@ -841,9 +870,14 @@ namespace iiMenu.Modules.Classes
         // A small height map around the player in which hands, bodies and rain push the water and the waves travel on
         private void UpdateRipples(Vector3 head)
         {
-            int sea = LightingDriver.On(LightingDriver.Planar) <= 0f ? -1 : water.FindIndex(bounds =>
-                head.y > bounds.max.y - 3f && head.y < bounds.max.y + 12f &&
-                head.x > bounds.min.x - 6f && head.x < bounds.max.x + 6f && head.z > bounds.min.z - 6f && head.z < bounds.max.z + 6f);
+            int sea = -1;
+            for (int i = 0; i < water.Count && sea < 0 && LightingDriver.On(LightingDriver.Planar) > 0f; i++)
+            {
+                Bounds bounds = water[i];
+                if (head.y > bounds.max.y - 3f && head.y < bounds.max.y + 12f &&
+                    head.x > bounds.min.x - 6f && head.x < bounds.max.x + 6f && head.z > bounds.min.z - 6f && head.z < bounds.max.z + 6f)
+                    sea = i;
+            }
             if (sea < 0)
             {
                 material.SetVector("_RippleArea", Vector4.zero);
@@ -1187,6 +1221,7 @@ namespace iiMenu.Modules.Classes
 
             snow = Mathf.MoveTowards(snow, snowing ? 1f : 0f, dt / 4f);
             material.SetFloat("_Snow", snow);
+            pass.falling = rain > 0f || lens > 0f || snow > 0f;
         }
 
         #endregion
@@ -1255,6 +1290,8 @@ namespace iiMenu.Modules.Classes
 
             if (!show)
             {
+                pass.skyMap?.Dispose();
+                pass.skyMap = null;
                 RestoreDomes();
                 return;
             }
@@ -1428,6 +1465,7 @@ namespace iiMenu.Modules.Classes
                 scanning = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
                 scanned = 0;
                 found = new List<LightingPass.EmissiveDraw>();
+                glows.Clear();
             }
 
             int stop = Mathf.Min(scanning.Length, scanned + (LightingDriver.Fast ? 100 : 250));
@@ -1439,7 +1477,10 @@ namespace iiMenu.Modules.Classes
                 renderer.GetSharedMaterials(shared);
                 for (int i = 0; i < shared.Count; i++)
                 {
-                    if (shared[i] != null && shared[i].renderQueue < 3000 && RealisticTextures.Glows(shared[i]))
+                    if (shared[i] == null) continue;
+                    if (!glows.TryGetValue(shared[i], out bool glow))
+                        glows[shared[i]] = glow = shared[i].renderQueue < 3000 && RealisticTextures.Glows(shared[i]);
+                    if (glow)
                         found.Add(new LightingPass.EmissiveDraw { Renderer = renderer, Submesh = i });
                 }
 
@@ -1447,6 +1488,7 @@ namespace iiMenu.Modules.Classes
                 {
                     glowing.Clear();
                     glowing.AddRange(found);
+                    glows.Clear();
                     scanning = Array.Empty<Renderer>();
                     scanned = 0;
                     break;
@@ -1455,7 +1497,7 @@ namespace iiMenu.Modules.Classes
 
             foreach (LightingPass.EmissiveDraw draw in glowing)
             {
-                if (draw.Renderer == null || !draw.Renderer.enabled || !draw.Renderer.isVisible) continue;
+                if (draw.Renderer == null || !draw.Renderer.isVisible || !draw.Renderer.enabled) continue;
                 pass.emissive.Add(draw);
                 if (pass.emissive.Count == (LightingDriver.Fast ? MaxEmissive / 4 : MaxEmissive)) break;
             }
@@ -1493,7 +1535,7 @@ namespace iiMenu.Modules.Classes
 
             foreach (LightingPass.EmissiveDraw part in playerParts)
             {
-                if (part.Renderer != null && part.Renderer.enabled && part.Renderer.gameObject.activeInHierarchy && part.Renderer.isVisible)
+                if (part.Renderer != null && part.Renderer.isVisible && part.Renderer.enabled && part.Renderer.gameObject.activeInHierarchy)
                     pass.players.Add(part);
             }
         }
@@ -1689,6 +1731,8 @@ namespace iiMenu.Modules.Classes
                 if (!floor)
                     planarFloor = 0f;
             }
+            else if (LightingDriver.On(LightingDriver.Planar) <= 0f || LightingDriver.Fast)
+                FreeMirrors();
 
             for (int i = 0; i < MaxWater; i++)
                 waterMin[i].w = i == used ? 1f : 0f;
@@ -1698,6 +1742,20 @@ namespace iiMenu.Modules.Classes
             material.SetMatrixArray("_PlanarVP", mirrorMatrices);
             material.SetFloat("_PlanarFloor", slot > 0 ? planarFloor : 0f);
             material.SetFloat("_FloorY", floorY);
+        }
+
+        private void FreeMirrors()
+        {
+            if (mirror != null)
+                mirror.targetTexture = null;
+            for (int i = 0; i < MaxViews; i++)
+            {
+                mirrorShots[i] = default;
+                if (mirrorTextures[i] == null) continue;
+                mirrorTextures[i].Release();
+                Destroy(mirrorTextures[i]);
+                mirrorTextures[i] = null;
+            }
         }
 
         // One side of a cube map per step. It does not depend on where the player looks, so reflections hold still.
@@ -1891,14 +1949,7 @@ namespace iiMenu.Modules.Classes
             ShowSheets();
             SetGameTint(true);
             RestoreBaked();
-            rippleCommands?.Release();
-            flows?.Dispose();
-            foreach (RenderTexture texture in ripples)
-            {
-                if (texture == null) continue;
-                texture.Release();
-                Destroy(texture);
-            }
+            FreeWater();
 
             foreach (ParticleSystemRenderer particles in rainRenderers.Concat(snowRenderers))
             {
@@ -1917,12 +1968,7 @@ namespace iiMenu.Modules.Classes
                 Destroy(probeCube);
             }
             if (skyTexture != null) Destroy(skyTexture);
-            foreach (RenderTexture texture in mirrorTextures)
-            {
-                if (texture == null) continue;
-                texture.Release();
-                Destroy(texture);
-            }
+            FreeMirrors();
         }
     }
 }

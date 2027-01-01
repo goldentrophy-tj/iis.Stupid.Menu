@@ -462,9 +462,14 @@ namespace iiMenu.Modules.Classes
             pass.smallSparkle = Fast;
             pass.motionBlur = On(MotionBlur) > 0f;
             pass.playerMask = MapSaturation != 1f;
-            pass.composite = pass.playerMask || On(RoughnessMap) > 0f || On(SlipReflection) > 0f || pass.occlusion || pass.bloom || On(Flare) > 0f || pass.sparkle || pass.motionBlur || ToneMap || CustomRain || CustomSnow || On(Planar) > 0f || On(NormalMap) > 0f ||
+            pass.slippery = On(SlipReflection) > 0f;
+            pass.wet = On(Planar) > 0f || On(Caustics) > 0f;
+            pass.mirrorFloor = PlanarFloor;
+            pass.weather = CustomRain || CustomSnow;
+            pass.composite = pass.playerMask || On(RoughnessMap) > 0f || pass.volume || On(AmbientOcclusion) > 0f || On(SunShadow) > 0f || On(Subsurface) > 0f || On(Rim) > 0f || pass.bloom || On(Flare) > 0f || pass.sparkle || pass.motionBlur || ToneMap || On(NormalMap) > 0f ||
                 ShadowStrength > 0f || ReferenceFinish > 0f || On(Bounce) > 0f || On(Reflection) > 0f || blur > 0f || Exposure != 0f || Saturation != 1f || Sharpness > 0f;
 
+            pass.reusePass = material.FindPass("ReuseOcclusion");
             pass.secretPass = material.FindPass("Secret");
             pass.secret = pass.secretPass < 0 ? 0 : Secret;
             material.shaderKeywords = pass.secret > 0 ? new[] { "SECRET_" + SecretNames[Secret].ToUpperInvariant().Replace(' ', '_') } : Array.Empty<string>();
@@ -633,6 +638,8 @@ namespace iiMenu.Modules.Classes
             }
 
             renderers.Clear();
+            known.Clear();
+            nextFullScan = 0f;
         }
     }
 }

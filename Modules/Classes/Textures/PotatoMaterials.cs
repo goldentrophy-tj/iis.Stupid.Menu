@@ -117,6 +117,16 @@ namespace iiMenu.Modules.Classes
                     originals.Remove(gone);
                 hidden.RemoveAll(renderer => renderer == null);
 
+                if (flats.Keys.Any(material => material == null))
+                {
+                    HashSet<Material> used = new HashSet<Material>(originals.Values.SelectMany(materials => materials));
+                    foreach (Material gone in flats.Keys.Where(material => material == null && !used.Contains(material)).ToArray())
+                    {
+                        Object.Destroy(flats[gone]);
+                        flats.Remove(gone);
+                    }
+                }
+
                 spent.Restart();
                 foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 {
@@ -177,7 +187,10 @@ namespace iiMenu.Modules.Classes
         private static bool Ignored(Shader shader)
         {
             if (!ignored.TryGetValue(shader, out bool skip))
-                ignored[shader] = skip = shader == flatShader || new[] { "Text", "UI/", "GUI", "Sprite", "Unlit" }.Any(word => shader.name.Contains(word, StringComparison.OrdinalIgnoreCase));
+            {
+                string name = shader.name;
+                ignored[shader] = skip = shader == flatShader || new[] { "Text", "UI/", "GUI", "Sprite", "Unlit" }.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
+            }
             return skip;
         }
 

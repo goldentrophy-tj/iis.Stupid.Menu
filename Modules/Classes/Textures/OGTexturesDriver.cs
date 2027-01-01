@@ -22,8 +22,10 @@
 #pragma warning disable CS0162
 
 using iiMenu.Core;
+using iiMenu.Extensions;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -144,8 +146,12 @@ namespace iiMenu.Modules.Classes
         private readonly HashSet<int> seen = new HashSet<int>();
         private readonly Queue<Renderer> queue = new Queue<Renderer>();
         private readonly List<Renderer> rigParts = new List<Renderer>();
+        private readonly List<Material> partMats = new List<Material>();
+        private readonly HashSet<VRRig> rigs = new HashSet<VRRig>();
+        private readonly Dictionary<Shader, bool> skippedShaders = new Dictionary<Shader, bool>();
+        private readonly Dictionary<Shader, string[]> colorTextures = new Dictionary<Shader, string[]>();
         private MaterialPropertyBlock mpb;
-        private float nextMapScan, nextRigScan;
+        private float nextMapScan, nextRigScan, nextRigSearch;
         private bool disposed;
         private int errorCount, texErrors;
 
@@ -200,8 +206,9 @@ namespace iiMenu.Modules.Classes
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (!disposed)
-                nextMapScan = Time.time + 0.5f;
+            if (disposed) return;
+            nextMapScan = Time.time + 0.5f;
+            nextRigSearch = 0f;
         }
 
         private static bool IsOwn(Texture texture) =>
@@ -235,7 +242,7 @@ namespace iiMenu.Modules.Classes
                     handled++;
 
                     Renderer renderer = queue.Dequeue();
-                    if (renderer == null || Skip(renderer) || renderer.GetComponentInParent<VRRig>() != null) continue;
+                    if (renderer == null || Settled(renderer, false) || Skip(renderer) || renderer.GetComponentInParent<VRRig>() != null) continue;
 
                     ApplyRenderer(renderer, false, false);
                 }
@@ -263,9 +270,20 @@ namespace iiMenu.Modules.Classes
 
         private void ScanRigs()
         {
-            foreach (VRRig rig in FindObjectsByType<VRRig>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            // This goes through every script in the game. Players are in the list below anyway.
+            if (Time.time >= nextRigSearch)
             {
-                if (rig == null) continue;
+                nextRigSearch = Time.time + MapScanInterval;
+                rigs.Clear();
+                rigs.UnionWith(FindObjectsByType<VRRig>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            }
+            rigs.UnionWith(Players.SeenRigs);
+            if (Frontend.Settings.GhostRig != null)
+                rigs.Add(Frontend.Settings.GhostRig);
+
+            foreach (VRRig rig in rigs)
+            {
+                if (rig == null || !rig.gameObject.activeInHierarchy) continue;
 
                 try
                 {
@@ -290,7 +308,7 @@ namespace iiMenu.Modules.Classes
                     curDiv = RigPartDownscale;
                     foreach (Renderer renderer in rigParts)
                     {
-                        if (renderer == null || renderer == body || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer) || Skip(renderer)) continue;
+                        if (renderer == null || renderer == body || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer) || Settled(renderer, true) || Skip(renderer)) continue;
 
                         ApplyRenderer(renderer, false, true);
                         SimplifyRenderer(renderer);
@@ -306,6 +324,38 @@ namespace iiMenu.Modules.Classes
                         Logs.LogWarning($"OG Textures: rig skipped ({exc.Message})");
                 }
             }
+        }
+
+        // True when everything on it was handled before, so there is nothing left to do
+        private bool Settled(Renderer renderer, bool rig)
+        {
+            bool block = renderer.HasPropertyBlock();
+            renderer.GetSharedMaterials(partMats);
+            for (int slot = 0; slot < partMats.Count; slot++)
+            {
+                Material material = partMats[slot];
+                if (material == null || material.shader == null || SkipShader(material.shader)) continue;
+                if (!done.ContainsKey(material) || (rig && !surfDone.ContainsKey(material)) || (block && !BlockSettled(renderer, slot, material))) return false;
+            }
+
+            return true;
+        }
+
+        private bool BlockSettled(Renderer renderer, int slot, Material material)
+        {
+            mpb.Clear();
+            renderer.GetPropertyBlock(mpb, slot);
+            if (mpb.isEmpty)
+                renderer.GetPropertyBlock(mpb);
+            if (mpb.isEmpty) return true;
+
+            foreach (string property in ColorTextures(material))
+            {
+                Texture texture = mpb.HasTexture(property) ? mpb.GetTexture(property) : null;
+                if (texture != null && !IsOwn(texture)) return false;
+            }
+
+            return true;
         }
 
         private static bool Skip(Renderer renderer)
@@ -328,10 +378,12 @@ namespace iiMenu.Modules.Classes
             return false;
         }
 
-        private static bool SkipShader(string shaderName)
+        private bool SkipShader(Shader shader)
         {
-            string name = shaderName.ToLowerInvariant();
-            return name.Contains("skybox") || name.Contains("particle") || name.Contains("sprite") || name.StartsWith("ui/") || name.Contains("gui") ||
+            if (skippedShaders.TryGetValue(shader, out bool skipped)) return skipped;
+
+            string name = shader.name.ToLowerInvariant();
+            return skippedShaders[shader] = name.Contains("skybox") || name.Contains("particle") || name.Contains("sprite") || name.StartsWith("ui/") || name.Contains("gui") ||
                    name.Contains("textmeshpro") || name.Contains("text shader") || name.StartsWith("hidden/");
         }
 
@@ -398,6 +450,13 @@ namespace iiMenu.Modules.Classes
             return (material.shader != null ? material.shader.name : "") + "|" + name;
         }
 
+        private string[] ColorTextures(Material material)
+        {
+            if (!colorTextures.TryGetValue(material.shader, out string[] names))
+                colorTextures[material.shader] = names = material.GetTexturePropertyNames().Where(name => !HasWord(name, DataWords)).ToArray();
+            return names;
+        }
+
         private static bool IsOgName(Material material) =>
             material != null && material.name.StartsWith(OgPrefix);
 
@@ -407,7 +466,7 @@ namespace iiMenu.Modules.Classes
             for (int slot = 0; slot < materials.Length; slot++)
             {
                 Material material = materials[slot];
-                if (material == null || material.shader == null || SkipShader(material.shader.name) || IsOgName(material)) continue;
+                if (material == null || material.shader == null || SkipShader(material.shader) || IsOgName(material)) continue;
 
                 ApplyMaterial(material, flat, rig);
 
@@ -490,7 +549,7 @@ namespace iiMenu.Modules.Classes
             blocks.TryGetValue(recordKey, out BlockRec record);
             bool changed = false;
 
-            foreach (string property in material.GetTexturePropertyNames())
+            foreach (string property in ColorTextures(material))
             {
                 if (!mpb.HasTexture(property)) continue;
 
@@ -691,7 +750,7 @@ namespace iiMenu.Modules.Classes
 
         private OgInfo BuildOg(BodyRec body, Material original, int slot)
         {
-            if (original.shader == null || SkipShader(original.shader.name) || original.renderQueue >= 2450) return null;
+            if (original.shader == null || SkipShader(original.shader) || original.renderQueue >= 2450) return null;
 
             Texture source = FindColorTexture(original, body.Rend, slot, out string property, out int slice);
             if (source == null) return null;
@@ -889,11 +948,16 @@ namespace iiMenu.Modules.Classes
             return lower.Contains("lava") || lower.Contains("infect") || lower.Contains("magma") || lower.Contains("molten");
         }
 
+        private static readonly int[] colorIds = { Shader.PropertyToID("_BaseColor"), Shader.PropertyToID("_Color") };
+
         private static void SetOgColor(Material material, Color color)
         {
             color.a = 1f;
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            foreach (int id in colorIds)
+            {
+                if (material.HasProperty(id) && !material.GetColor(id).Equals(color))
+                    material.SetColor(id, color);
+            }
         }
 
         private static Shader OGShader()
@@ -948,7 +1012,7 @@ namespace iiMenu.Modules.Classes
 
             foreach (Material material in renderer.sharedMaterials)
             {
-                if (material == null || material.shader == null || SkipShader(material.shader.name) || IsOgName(material)) continue;
+                if (material == null || material.shader == null || SkipShader(material.shader) || IsOgName(material)) continue;
                 SimplifySurface(material);
             }
         }
@@ -1686,6 +1750,70 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        /// <summary>
+        /// Lets go of every copy that nothing shows anymore, and of the game's textures they were made from.
+        /// They are not destroyed here. Unity does that the next time the game unloads unused assets, and keeps any that a script still holds.
+        /// </summary>
+        public static void ForgetUnused(MaterialPropertyBlock block)
+        {
+            if (origOf.Count == 0) return;
+
+            HashSet<Texture> used = new HashSet<Texture>();
+            HashSet<int> properties = new HashSet<int>();
+            Dictionary<Shader, int[]> known = new Dictionary<Shader, int[]>();
+            foreach (Material material in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                if (material.shader == null) continue;
+                if (!known.TryGetValue(material.shader, out int[] ids))
+                {
+                    known[material.shader] = ids = material.GetTexturePropertyNameIDs();
+                    properties.UnionWith(ids);
+                }
+
+                foreach (int id in ids)
+                {
+                    Texture texture = material.GetTexture(id);
+                    if (texture != null && origOf.ContainsKey(texture))
+                        used.Add(texture);
+                }
+            }
+
+            foreach (Renderer renderer in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (!renderer.HasPropertyBlock()) continue;
+
+                int count = renderer.sharedMaterials.Length;
+                for (int slot = -1; slot < count; slot++)
+                {
+                    block.Clear();
+                    if (slot >= 0) renderer.GetPropertyBlock(block, slot);
+                    else renderer.GetPropertyBlock(block);
+
+                    if (block.isEmpty) continue;
+
+                    foreach (int id in properties)
+                    {
+                        Texture texture = block.HasTexture(id) ? block.GetTexture(id) : null;
+                        if (texture != null && origOf.ContainsKey(texture))
+                            used.Add(texture);
+                    }
+                }
+            }
+
+            foreach (Dictionary<Texture, Texture2D> kept in new[] { keptFlat, keptSoft })
+            {
+                foreach (KeyValuePair<Texture, Texture2D> pair in kept.ToArray())
+                {
+                    if (!used.Contains(pair.Value))
+                        kept.Remove(pair.Key);
+                }
+            }
+
+            flatSet.IntersectWith(used);
+            foreach (Texture texture in origOf.Keys.Where(texture => !used.Contains(texture)).ToArray())
+                origOf.Remove(texture);
+        }
+
         private static void ApplySurfaceTemplate(Material material, SurfRec template)
         {
             for (int index = 0; index < template.FloatProps.Count; index++)
@@ -1828,13 +1956,13 @@ namespace iiMenu.Modules.Classes
 
         private void LateUpdate()
         {
+            block ??= new MaterialPropertyBlock();
             if (Time.time > Until)
             {
                 Destroy(gameObject);
+                OGTexturesDriver.ForgetUnused(block);
                 return;
             }
-
-            block ??= new MaterialPropertyBlock();
 
             try { OGTexturesDriver.RestoreRigsNow(block, buffer); }
             catch { }
