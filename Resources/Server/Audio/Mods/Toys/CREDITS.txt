@@ -1,6 +1,6 @@
 Every sound here is made from real recordings that were cut, layered, repitched and leveled for the menu.
 The freesound.org recordings come from the FSD50K dataset (Fonseca, Favory, Pons, Font, Serra, https://zenodo.org/records/4060432, CC BY 4.0).
-The pet voices are not clips of the shows and games. They are recordings of animals and people, a stock speech model made small, and synthesized parts.
+The pet voices in this folder are not clips of the shows and games. They are recordings of animals and people, a stock speech model made small, and synthesized parts. The ones in ../Pets are short clips of the shows and games and belong to their owners.
 CC0: https://creativecommons.org/publicdomain/zero/1.0/  CC BY: https://creativecommons.org/licenses/by/3.0/ or /4.0/
 
 beep.ogg: "microwave beep.wav" by pinto0lucas, https://freesound.org/s/422814/, CC0
