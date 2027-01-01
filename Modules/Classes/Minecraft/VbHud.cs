@@ -739,9 +739,7 @@ namespace iiMenu.Modules.Classes
         {
             if (chosen == null)
                 Say("Pick something in the book");
-            else if (VbBag.Make(chosen, bench))
-                VbSounds.Play("craft", holder.transform.position, 0.7f);
-            else
+            else if (!VbBag.Make(chosen, bench))
                 Say(chosen.bench && !bench ? "Stand near a crafting table" : VbBag.CanMake(chosen, bench) ? "Your inventory is full" : "You need more for that");
         }
 
