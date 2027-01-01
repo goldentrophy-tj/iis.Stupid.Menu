@@ -408,6 +408,7 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Notifications", enableMethod =() => disableNotifications = true, disableMethod =() => disableNotifications = false, toolTip = "Disables all notifications.", legal = true},
                 new Module { name = "Disable Master Client Notifications", enableMethod =() => disableMasterClientNotifications = true, disableMethod =() => disableMasterClientNotifications = false, toolTip = "Disables all notifications regarding master client.", legal = true},
                 new Module { name = "Disable Room Notifications", enableMethod =() => disableRoomNotifications = true, disableMethod =() => disableRoomNotifications = false, toolTip = "Disables all notifications regarding the room.", legal = true},
+                new Module { name = "Disable Server Error Notifications", enableMethod =() => disableServerErrorNotifications = true, disableMethod =() => disableServerErrorNotifications = false, toolTip = "Disables the notifications that tell you why the server refused you or kicked you.", legal = true},
                 new Module { name = "Disable Player Notifications", enableMethod =() => disablePlayerNotifications = true, disableMethod =() => disablePlayerNotifications = false, toolTip = "Disables all notifications regarding players.", legal = true},
                 new Module { name = "Disable Tip Notifications", enableMethod =() => disableTips = true, disableMethod =() => disableTips = false, toolTip = "Disables the tips that explain confusing parts of the menu.", legal = true},
                 new Module { name = "Notification Background", enableMethod =() => notificationBackground = true, disableMethod =() => notificationBackground = false, toolTip = "Adds a dark background behind notifications.", legal = true},
@@ -1119,6 +1120,7 @@ namespace iiMenu.Modules
                 new Module { name = $"Ground Helper {Bracket("green", "G")}", method = Movement.GroundHelper, toolTip = "Helps you run on ground when holding <color=green>grip</color>."},
 
                 new Module { name = "Low FPS Movement", enableMethod = Movement.LowFPSMovement, disableMethod =() => References.Tagger._forceFramerateCheck = true, toolTip = "Simulates movement at low FPS by changing how your velocity is stored."},
+                new Module { name = "Low FPS Movement Fix", aliases = new[] { "Lag Fix", "Lag Movement", "Frame Drop Fix", "FPS Drop Fix" }, enableMethod =() => LowFPSFix.enabled = true, disableMethod =() => LowFPSFix.enabled = false, toolTip = "Keeps your jumps at their normal strength when your FPS drops."},
 
                 new Module { name = "Bouncy", enableMethod = Movement.PreBouncy, method = Movement.Bouncy, disableMethod = Movement.PostBouncy, toolTip = "Makes you really bouncy when on the ground."},
                 new Module { name = "Solid Water", aliases = new[] { "Jesus" }, enableMethod = Movement.SolidWater, disableMethod = Movement.FixWater, toolTip = "Makes the water solid in the beach map." },
@@ -4486,11 +4488,13 @@ namespace iiMenu.Modules
 
         public static bool IsEnabledCategory(string category) => category == "Enabled Mods" || category == "Enabled Settings";
 
+        private static readonly Module favoriteHint = new Module { name = "Use left grip to favorite mods", label = true, legal = true };
+
         public static Module[] FavoriteRows()
         {
             List<Module> rows = favorites.Select(GetIndex).Where(module => module != null).ToList();
             if (rows.All(module => module.name == "Exit Favorite Mods"))
-                rows.Add(new Module { name = "Use left grip to favorite mods", label = true, legal = true });
+                rows.Add(favoriteHint);
             return rows.ToArray();
         }
 
@@ -4534,7 +4538,37 @@ namespace iiMenu.Modules
             }
         }
 
-        private static readonly Dictionary<string, (string Category, int Index)> cacheGetIndex = new Dictionary<string, (string Category, int Index)>();
+        private class CachedIndex
+        {
+            public string Name;
+            public string Category;
+            public int Index;
+            public Module[] List;
+            public int Version;
+        }
+
+        private static readonly Dictionary<string, CachedIndex> cacheGetIndex = new Dictionary<string, CachedIndex>();
+        private static readonly CachedIndex[] indexSlots = new CachedIndex[1024];
+
+        private static readonly AccessTools.FieldRef<Dictionary<string, Module[]>, int> dictionaryVersion = AccessTools.FieldRefAccess<Dictionary<string, Module[]>, int>("_version");
+        private static Dictionary<string, Module[]> versionedModules;
+        private static int versionedDictionary, versionedCount;
+        private static int listsVersion;
+
+        // Goes up whenever a category is added, removed or given a new array, no matter who did it
+        private static int ListsVersion()
+        {
+            int version = dictionaryVersion(modules);
+            if (version != versionedDictionary || modules.Count != versionedCount || !ReferenceEquals(modules, versionedModules))
+            {
+                versionedModules = modules;
+                versionedDictionary = version;
+                versionedCount = modules.Count;
+                listsVersion++;
+            }
+
+            return listsVersion;
+        }
 
         public static void EnterLegacyTab()
         {
@@ -4556,17 +4590,47 @@ namespace iiMenu.Modules
             if (buttonText == null)
                 return null;
 
-            if (cacheGetIndex.TryGetValue(buttonText, out var cacheData))
+            int version = ListsVersion();
+            int slot = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(buttonText) & (indexSlots.Length - 1);
+            CachedIndex cached = indexSlots[slot];
+            if (!ReferenceEquals(cached?.Name, buttonText) && cacheGetIndex.TryGetValue(buttonText, out cached))
             {
-                try
+                cached.Name = buttonText;
+                indexSlots[slot] = cached;
+            }
+
+            if (cached != null)
+            {
+                if (cached.Version != version)
                 {
-                    if (modules[cacheData.Category][cacheData.Index].name == buttonText)
-                        return modules[cacheData.Category][cacheData.Index];
+                    modules.TryGetValue(cached.Category, out cached.List);
+                    cached.Version = version;
                 }
-                catch { cacheGetIndex.Remove(buttonText); }
+
+                if (cached.List != null && cached.Index < cached.List.Length)
+                {
+                    Module found = cached.List[cached.Index];
+                    if (found != null && found.name == buttonText)
+                        return found;
+                }
             }
 
             Movement.FortniteEmotes.ReadListFor(buttonText);
+            if (cacheGetIndex.Count == 0)
+            {
+                version = ListsVersion();
+                foreach (KeyValuePair<string, Module[]> category in modules)
+                    for (int i = 0; i < category.Value.Length; i++)
+                    {
+                        string name = category.Value[i]?.name;
+                        if (name != null && !cacheGetIndex.ContainsKey(name))
+                            cacheGetIndex[name] = new CachedIndex { Category = category.Key, Index = i, List = category.Value, Version = version };
+                    }
+
+                if (cacheGetIndex.TryGetValue(buttonText, out cached))
+                    return cached.List[cached.Index];
+            }
+
             foreach (KeyValuePair<string, Module[]> category in modules)
             {
                 int moduleIndex = 0;
@@ -4574,15 +4638,11 @@ namespace iiMenu.Modules
                 {
                     if (module.name == buttonText)
                     {
-                        try
-                        {
-                            cacheGetIndex.Add(buttonText, (category.Key, moduleIndex));
-                        }
-                        catch
-                        {
-                            cacheGetIndex.Remove(buttonText);
-                        }
-
+                        cached ??= cacheGetIndex[buttonText] = new CachedIndex();
+                        cached.Category = category.Key;
+                        cached.Index = moduleIndex;
+                        cached.List = category.Value;
+                        cached.Version = ListsVersion();
                         return module;
                     }
                     moduleIndex++;
@@ -4635,6 +4695,7 @@ namespace iiMenu.Modules
 
             modules[DetectedCategory] = modules[DetectedCategory].Concat(moved).ToArray();
             cacheGetIndex.Clear();
+            Array.Clear(indexSlots, 0, indexSlots.Length);
             Logs.Log($"Moved {moved.Count} detected mod(s) into the Detected Mods category.");
         }
 
@@ -4727,7 +4788,7 @@ namespace iiMenu.Modules
                 {
                     if (button.postMethod == null) continue;
 
-                    try { InvokeModule(button, button.postMethod.Invoke); }
+                    try { InvokeModule(button, button.postMethod); }
                     catch (Exception exc)
                     {
                         Logs.LogError($"Error with mod postMethod {button.name} at {exc.StackTrace}: {exc.Message}");
@@ -5034,8 +5095,10 @@ namespace iiMenu.Modules
                                             if (!target.excludeFromSave)
                                                 Preferences.SaveButton(target);
 
-                                            int enabledButtons = Manager.modules.Values
-                                                .SelectMany(list => list).Count(button => button.enabled);
+                                            int enabledButtons = 0;
+                                            foreach (Module[] list in Manager.modules.Values)
+                                                foreach (Module button in list)
+                                                    if (button.enabled) enabledButtons++;
 
                                             if (enabledButtons >= 50)
                                                 Achievements.Unlock(new Achievements.Achievement
@@ -5099,8 +5162,27 @@ namespace iiMenu.Modules
 
             iiMenu.Libraries.Interface.Notifications.arraylistVersion++;
 
-            if (!clickGUI)
-                SoftReloadMenu();
+            if (clickGUI) return;
+            if (reloadHolds > 0) reloadHeld = true;
+            else SoftReloadMenu();
+        }
+
+        private static int reloadHolds;
+        private static bool reloadHeld;
+
+        /// <summary>Runs something that toggles many mods, and rebuilds the menu once at the end instead of after every mod.</summary>
+        public static void ReloadOnce(Action action)
+        {
+            reloadHolds++;
+            try { action(); }
+            finally
+            {
+                if (--reloadHolds == 0 && reloadHeld)
+                {
+                    reloadHeld = false;
+                    if (!clickGUI) SoftReloadMenu();
+                }
+            }
         }
 
         public static void Toggle(Module buttonInfo, bool fromMenu = false, bool ignoreForce = false) =>
@@ -5310,58 +5392,42 @@ namespace iiMenu.Modules
                 SoftReloadMenu();
         }
 
-        private static Module[] activeModules = Array.Empty<Module>();
-        private static int[] activeRanks = Array.Empty<int>();
-        private static Module[][] activeSourceArrays = Array.Empty<Module[]>();
+        private static readonly List<Module> activeModules = new List<Module>();
+        private static readonly List<int> activeRanks = new List<int>();
         private static int activeVersion = -1;
-
-        private static bool ModuleListsChanged()
-        {
-            if (modules.Count != activeSourceArrays.Length)
-                return true;
-
-            int index = 0;
-            foreach (Module[] buttonList in modules.Values)
-                if (!ReferenceEquals(buttonList, activeSourceArrays[index++]))
-                    return true;
-
-            return false;
-        }
+        private static int activeLists = -1;
 
         private static void RefreshActiveModules(bool force = false)
         {
-            if (!force && activeVersion == Module.StateVersion && !ModuleListsChanged())
+            int lists = ListsVersion();
+            if (!force && activeVersion == Module.StateVersion && activeLists == lists)
                 return;
 
-            List<Module> active = new List<Module>();
-            List<int> ranks = new List<int>();
-            List<Module[]> sources = new List<Module[]>();
+            activeModules.Clear();
+            activeRanks.Clear();
 
             int rank = 0;
             foreach (Module[] buttonList in modules.Values)
             {
-                sources.Add(buttonList);
                 foreach (Module button in buttonList)
                 {
                     if (button.enabled || button.label)
                     {
-                        active.Add(button);
-                        ranks.Add(rank);
+                        activeModules.Add(button);
+                        activeRanks.Add(rank);
                     }
                     rank++;
                 }
             }
 
-            activeModules = active.ToArray();
-            activeRanks = ranks.ToArray();
-            activeSourceArrays = sources.ToArray();
             activeVersion = Module.StateVersion;
+            activeLists = lists;
         }
 
         private static int FirstActiveIndexAfter(int rank)
         {
             int index = 0;
-            while (index < activeRanks.Length && activeRanks[index] <= rank)
+            while (index < activeRanks.Count && activeRanks[index] <= rank)
                 index++;
 
             return index;
@@ -5396,7 +5462,7 @@ namespace iiMenu.Modules
                 Plugins.ExecuteUpdate();
 
                 RefreshActiveModules();
-                for (int i = 0; i < activeModules.Length; i++)
+                for (int i = 0; i < activeModules.Count; i++)
                 {
                     Module button = activeModules[i];
                     if (!(button.enabled || button.label)) continue;
@@ -5409,7 +5475,7 @@ namespace iiMenu.Modules
                         if (button.detected && !allowDetected) continue;
                         if (button.legacy && !allowLegacy) continue;
                         Classes.GunLibrary.RunningModule = button;
-                        InvokeModule(button, button.method.Invoke);
+                        InvokeModule(button, button.method);
                         Classes.GunLibrary.RunningModule = null;
                     }
 
@@ -5438,6 +5504,9 @@ namespace iiMenu.Modules
                 lockedSearch = null;
             }
 
+            if (SearchUnchanged())
+                return foundModules;
+
             string query = keyboardInput.Replace(" ", "").ToLower();
             List<Module> results = new List<Module>();
 
@@ -5448,7 +5517,7 @@ namespace iiMenu.Modules
                         results.Add(v);
 
                 SortSearchResults(results, query);
-                return results;
+                return foundModules = results;
             }
 
             foreach (KeyValuePair<string, Module[]> categoryEntry in modules)
@@ -5467,7 +5536,56 @@ namespace iiMenu.Modules
             }
 
             SortSearchResults(results, query);
-            return results;
+            return foundModules = results;
+        }
+
+        private static List<Module> foundModules;
+        private static (string, string, bool, bool, bool) foundKey;
+        private static bool foundAdmin;
+        private static int foundDetected;
+        private static Dictionary<string, int> foundPriorities;
+        private static readonly List<Module> searchedModules = new List<Module>();
+        private static readonly List<string> searchedNames = new List<string>();
+
+        // Labels can change at any time, so every one is compared with what the last search saw
+        private static bool SearchUnchanged()
+        {
+            bool unchanged = foundModules != null && foundKey == SearchKey && foundAdmin == Backend.Console.IsAdmin && foundPriorities == SearchPriorities;
+            int count = 0, detected = 0;
+            foreach (Module[] list in modules.Values)
+                foreach (Module module in list)
+                {
+                    if (module.detected) detected++;
+                    string name = module.RenderName;
+                    if (count == searchedModules.Count)
+                    {
+                        searchedModules.Add(module);
+                        searchedNames.Add(name);
+                        unchanged = false;
+                    }
+                    else if (!ReferenceEquals(searchedModules[count], module) || (!ReferenceEquals(searchedNames[count], name) && searchedNames[count] != name))
+                    {
+                        searchedModules[count] = module;
+                        searchedNames[count] = name;
+                        unchanged = false;
+                    }
+                    count++;
+                }
+
+            unchanged &= detected == foundDetected;
+            foundDetected = detected;
+            if (count != searchedModules.Count)
+            {
+                searchedModules.RemoveRange(count, searchedModules.Count - count);
+                searchedNames.RemoveRange(count, searchedNames.Count - count);
+                unchanged = false;
+            }
+
+            foundKey = SearchKey;
+            foundAdmin = Backend.Console.IsAdmin;
+            foundPriorities = SearchPriorities;
+            if (!unchanged) foundModules = null;
+            return unchanged;
         }
 
         private static List<Module> lockedSearch;
@@ -5577,6 +5695,9 @@ namespace iiMenu.Modules
             if (clean.Replace(" ", "").ToLower().Contains(query))
                 return true;
 
+            if (!clean.Contains("Scale") && !clean.Contains("Size"))
+                return false;
+
             string swapped = System.Text.RegularExpressions.Regex.Replace(clean, @"Scale|Size", m => m.Value == "Scale" ? "Size" : "Scale");
             return swapped != clean && swapped.Replace(" ", "").ToLower().Contains(query);
         }
@@ -5653,7 +5774,7 @@ namespace iiMenu.Modules
 
                 if (File.Exists(allButtonsPath))
                 {
-                    string[] oldButtonNames = File.ReadAllText(allButtonsPath).Split("\n");
+                    HashSet<string> oldButtonNames = new HashSet<string>(File.ReadAllText(allButtonsPath).Split("\n"));
 
                     foreach (string name in newButtonNames)
                     {
@@ -5685,6 +5806,8 @@ public class UpdateButtonText : MonoBehaviour
     private UIColors colorChanger;
     private bool initialized;
     private string lastRendered;
+    private string lastName, lastRebind, lastBind;
+    private float nextTextCheck;
 
     public float widthScale = 1f;
     public void Init(Module b, int idx, float off, float colY = 0f)
@@ -5752,21 +5875,46 @@ public class UpdateButtonText : MonoBehaviour
     private void LateUpdate()
     {
         if (!initialized || button == null || tmp == null) return;
-        EnsureReferences();
 
-        string targetButtonText = ButtonText();
-
-        if (lastRendered != targetButtonText || string.IsNullOrEmpty(tmp.text))
+        if (Time.unscaledTime >= nextTextCheck || button.RenderName != lastName || button.rebindKey != lastRebind || button.customBind != lastBind || string.IsNullOrEmpty(tmp.text))
         {
-            lastRendered = targetButtonText;
-            tmp.SafeSetText(targetButtonText);
-            FollowMenuSettings(tmp);
+            nextTextCheck = Time.unscaledTime + 0.1f;
+            lastName = button.RenderName;
+            lastRebind = button.rebindKey;
+            lastBind = button.customBind;
+
+            string targetButtonText = ButtonText();
+
+            if (lastRendered != targetButtonText || string.IsNullOrEmpty(tmp.text))
+            {
+                lastRendered = targetButtonText;
+                tmp.SafeSetText(targetButtonText);
+                FollowMenuSettings(tmp);
+            }
         }
 
         if (joystickMenu && buttonIndex == joystickButtonSelected && themeType == 30)
             tmp.color = Color.red;
         else
-            colorChanger.colors = textColors[button.enabled ? 2 : 1];
+        {
+            ExtGradient colors = textColors[button.enabled ? 2 : 1];
+            if (colorChanger == null && AlreadyColored(colors)) return;
+
+            EnsureReferences();
+            colorChanger.colors = colors;
+        }
+    }
+
+    // UIColors removes itself after applying a flat color, so only add it again when it would change something
+    private bool AlreadyColored(ExtGradient colors)
+    {
+        if (rainbowText || colors == null || colors.customColor != null || colors.transparent || !colors.IsFlat()) return false;
+
+        Color flat = colors.colors[0].color;
+        if (!gradientText) return tmp.color == flat;
+
+        VertexGradient applied = tmp.colorGradient;
+        return tmp.color == Color.white && tmp.enableVertexGradient && applied.topLeft == flat && applied.topRight == flat && applied.bottomLeft == flat && applied.bottomRight == flat;
     }
 
     private string ButtonText()

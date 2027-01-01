@@ -47,6 +47,8 @@ namespace iiMenu.Patches.Netcode
 
         private static void Show(string error)
         {
+            if (Frontend.Settings.disableServerErrorNotifications)
+                return;
             if (error == lastShown && Time.realtimeSinceStartup - shownAt < 10f)
                 return;
             lastShown = error;
@@ -162,9 +164,10 @@ namespace iiMenu.Patches.Netcode
         public static class Traffic
         {
             private const int Seconds = 10;
+            private const int RaisedEvents = 256;
             private static bool master;
             private static int players;
-            private static readonly Queue<(float time, string what)> sent = new Queue<(float, string)>();
+            private static readonly Queue<(float time, int code)> sent = new Queue<(float, int)>();
 
             public static void Prefix(PhotonPeer __instance, byte operationCode, ParameterDictionary operationParameters)
             {
@@ -178,14 +181,14 @@ namespace iiMenu.Patches.Netcode
                     players = PhotonNetwork.CurrentRoom.PlayerCount;
                 }
 
-                string what = operationCode.ToString();
+                int code = operationCode;
                 if (operationCode == OperationCode.RaiseEvent && operationParameters != null && operationParameters.TryGetValue(ParameterCode.Code, out byte eventCode))
-                    what = $"253/{eventCode}";
+                    code = RaisedEvents + eventCode;
 
                 float now = Time.realtimeSinceStartup;
                 lock (sent)
                 {
-                    sent.Enqueue((now, what));
+                    sent.Enqueue((now, code));
                     while (now - sent.Peek().time > Seconds)
                         sent.Dequeue();
                 }
@@ -196,7 +199,7 @@ namespace iiMenu.Patches.Netcode
                 (float time, string what)[] all;
                 lock (sent)
                 {
-                    all = sent.ToArray();
+                    all = sent.Select(op => (op.time, op.code >= RaisedEvents ? $"253/{op.code - RaisedEvents}" : op.code.ToString())).ToArray();
                     sent.Clear();
                 }
 

@@ -320,6 +320,7 @@ namespace iiMenu.Frontend
         public static bool disableNotifications;
         public static bool disableMasterClientNotifications;
         public static bool disableRoomNotifications;
+        public static bool disableServerErrorNotifications;
         public static bool disablePlayerNotifications;
         public static bool disableTips;
         public static bool clearNotificationsOnDisconnect;
