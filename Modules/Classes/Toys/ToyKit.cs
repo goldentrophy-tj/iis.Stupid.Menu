@@ -343,7 +343,7 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<string, int> takes = new Dictionary<string, int>
         {
             ["pistol"] = 3, ["smg"] = 3, ["rifle"] = 3, ["shotgun"] = 3, ["explosion"] = 3, ["plasma"] = 2, ["tesla"] = 3, ["swing"] = 4, ["slice"] = 3, ["thud"] = 3, ["clang"] = 3, ["click"] = 2,
-            ["break"] = 2, ["glass"] = 3, ["bounce"] = 2, ["twang"] = 2, ["scribble"] = 2, ["water"] = 3, ["growl"] = 3, ["roar"] = 2, ["screech"] = 2, ["stone"] = 2, ["step"] = 3, ["corehello"] = 3, ["corenag"] = 7, ["coreland"] = 2, ["coretagged"] = 2, ["coretag"] = 4, ["corechased"] = 8, ["corethrown"] = 3, ["corespace"] = 19, ["corebabble"] = 30
+            ["break"] = 2, ["glass"] = 3, ["bounce"] = 2, ["twang"] = 2, ["scribble"] = 2, ["water"] = 3, ["growl"] = 3, ["roar"] = 2, ["screech"] = 2, ["stone"] = 2, ["step"] = 3, ["pat"] = 3, ["corehello"] = 3, ["corenag"] = 7, ["coreland"] = 2, ["coretagged"] = 2, ["coretag"] = 4, ["corechased"] = 8, ["corethrown"] = 3, ["corespace"] = 19, ["corebabble"] = 30
         };
 
         /// <summary>Loads sounds ahead of time, so the first one is not silent.</summary>

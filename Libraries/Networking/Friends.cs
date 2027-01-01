@@ -118,6 +118,7 @@ namespace iiMenu.Libraries.Networking
 
             ManagerRegistry.NetworkingClient.EventReceived += EventReceived;
             ManagerRegistry.NetworkingClient.EventReceived += AnimeNet.Receive;
+            ManagerRegistry.NetworkingClient.EventReceived += MoveNet.Receive;
         }
 
         private static Material starMaterial;
@@ -155,6 +156,7 @@ namespace iiMenu.Libraries.Networking
             UpdateGuns();
             ToyNet.Update();
             AnimeNet.Update();
+            MoveNet.Update();
 
             if (starPool.Count > 0)
             {
