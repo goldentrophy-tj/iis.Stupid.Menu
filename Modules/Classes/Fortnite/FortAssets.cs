@@ -157,7 +157,20 @@ namespace iiMenu.Modules.Classes
             return materials[key] = made;
         }
 
-        public static Texture2D Picture(string file) => iiMenu.Libraries.Core.Assets.LoadTextureFromURL(Url(file), Local(file));
+        private static readonly Dictionary<string, (string url, string local)> pictures = new Dictionary<string, (string, string)>();
+        private static string picturesFrom;
+
+        public static Texture2D Picture(string file)
+        {
+            if (picturesFrom != PluginInfo.GitMaster)
+            {
+                picturesFrom = PluginInfo.GitMaster;
+                pictures.Clear();
+            }
+            if (!pictures.TryGetValue(file, out (string url, string local) from))
+                pictures[file] = from = (Url(file), Local(file));
+            return iiMenu.Libraries.Core.Assets.LoadTextureFromURL(from.url, from.local);
+        }
 
         /// <summary>An empty object right away that gets its mesh when the download is done. No collider.</summary>
         public static GameObject Spawn(string file, Transform parent, float size = Fort.World)

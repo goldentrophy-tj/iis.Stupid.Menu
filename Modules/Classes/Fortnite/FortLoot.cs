@@ -413,10 +413,9 @@ namespace iiMenu.Modules.Classes
                 if (far < 400f)
                 {
                     float bob = drop.resting ? Mathf.Sin((now + drop.id) * 2f) * 0.015f : 0f;
-                    drop.model.localPosition = new Vector3(0f, drop.resting ? 0.17f + bob : 0.05f, 0f);
-                    drop.model.localRotation = Quaternion.Euler(0f, (now * 45f + drop.id * 71f) % 360f, 0f);
-                    drop.glow.localPosition = drop.model.localPosition;
-                    drop.glow.rotation = Quaternion.LookRotation(drop.glow.position - eyes);
+                    Vector3 up = new Vector3(0f, drop.resting ? 0.17f + bob : 0.05f, 0f), glow = drop.position + up;
+                    drop.model.SetLocalPositionAndRotation(up, Quaternion.Euler(0f, (now * 45f + drop.id * 71f) % 360f, 0f));
+                    drop.glow.SetPositionAndRotation(glow, Quaternion.LookRotation(glow - eyes));
                 }
 
                 if (!Fort.Alive || drop.kind == FortLootKind.Item && drop.def == null)

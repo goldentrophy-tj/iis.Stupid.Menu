@@ -66,8 +66,10 @@ namespace iiMenu.Modules.Classes
 
         private int owner, lastGear;
         private FortCarState target;
+        private Vector3 restPlace;
+        private Quaternion restTurn;
         private bool horn, skidding, wasRunning, gone;
-        private float heardAt, flippedFor, nextTouch, nextSmoke, nextText, nextWarning;
+        private float heardAt, restAt, flippedFor, nextTouch, nextSmoke, nextText, nextWarning;
         private GameObject climb;
         private Transform wheelSteer;
         private readonly Transform[] wheels = new Transform[4];
@@ -367,10 +369,25 @@ namespace iiMenu.Modules.Classes
                 Drive.speed = Vector3.Dot(target.velocity, at.forward);
                 Drive.steer = Mathf.Lerp(Drive.steer, target.steer, close);
                 Drive.rpm = Mathf.Lerp(Drive.rpm, target.rpm, close);
+                Vector3 position = at.position;
+                Quaternion rotation = at.rotation;
+                // A parked car only looks now and then if the ground below it is still there
+                bool rest = Time.time >= restAt || (position - restPlace).sqrMagnitude > 0.000001f || Mathf.Abs(Quaternion.Dot(rotation, restTurn)) < 0.999999f;
+                bool settled = true;
                 for (int i = 0; i < 4; i++)
                 {
                     Drive.spin[i] = (Drive.spin[i] + Drive.speed / Spec.wheel * Mathf.Rad2Deg * delta) % 360f;
-                    Drive.Rest(i, at.position, at.right, at.up, at.forward, delta, ground, out _, out _);
+                    if (!rest)
+                        continue;
+                    float drop = Drive.drop[i];
+                    Drive.Rest(i, position, rotation * Vector3.right, rotation * Vector3.up, rotation * Vector3.forward, delta, ground, out _, out _);
+                    settled &= Mathf.Abs(Drive.drop[i] - drop) < 0.0001f;
+                }
+                if (rest)
+                {
+                    restAt = settled ? Time.time + 0.25f : 0f;
+                    restPlace = position;
+                    restTurn = rotation;
                 }
             }
 

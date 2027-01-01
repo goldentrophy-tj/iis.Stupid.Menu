@@ -28,7 +28,8 @@ namespace iiMenu.Modules.Classes
 {
     public sealed class FortPrompts : MonoBehaviour
     {
-        private const float Range = 3f, Tall = 56f, Cap = 42f;
+        internal const float Range = 3f;
+        private const float Tall = 56f, Cap = 42f;
         private static readonly Color32 dark = new Color32(12, 16, 22, 165), light = new Color32(238, 242, 248, 255), lit = new Color32(255, 224, 70, 255);
         private static readonly (string bind, string text)[] driving = { ("RT", "Gas"), ("LT", "Brake / Reverse"), ("LS", "Steer"), ("X", "Drift"), ("A", "Horn"), ("LG", "Get Out"), ("RG", "Boost") };
 

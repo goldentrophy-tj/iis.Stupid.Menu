@@ -40,6 +40,7 @@ namespace iiMenu.Modules.Classes
 
         internal Transform hinge;
         internal GameObject glow;
+        internal Vector3 spot;
         internal float health = 100f, turned, askAt;
 
         public void Hit(FortHit hit)
@@ -289,7 +290,7 @@ namespace iiMenu.Modules.Classes
             nearest = null;
             foreach (FortChest chest in chests.Values)
             {
-                float far = (chest.transform.position - eyes).sqrMagnitude;
+                float far = (chest.spot - eyes).sqrMagnitude;
                 if (chest.gameObject.activeSelf != far < 3600f)
                     chest.gameObject.SetActive(far < 3600f);
                 if (chest.open || chest.kind == FortChestKind.AmmoBox || far > closest)
@@ -476,6 +477,7 @@ namespace iiMenu.Modules.Classes
             FortChest chest = made.AddComponent<FortChest>();
             chest.id = spot.id;
             chest.kind = kind;
+            chest.spot = made.transform.position;
             chest.hinge = new GameObject("Hinge").transform;
             chest.hinge.SetParent(look, false);
             chest.hinge.localPosition = pivot;
@@ -526,13 +528,15 @@ namespace iiMenu.Modules.Classes
         #region Opening
         private static void Hold(bool grip, bool pressed)
         {
-            Vector3 hand = ToyPlayer.Finger(true);
-            float range = OpenRange * ToyPlayer.Scale;
+            Vector3 hand = ToyPlayer.Finger(true), head = ToyPlayer.Head;
+            float range = OpenRange * ToyPlayer.Scale, seen = FortPrompts.Range * ToyPlayer.Scale;
             foreach (FortChest chest in chests.Values)
                 if (!chest.open)
                 {
-                    Vector3 middle = chest.transform.position + Vector3.up * 0.2f;
-                    FortPrompts.Show(middle + Vector3.up * 0.35f, "LG", chest.kind == FortChestKind.AmmoBox ? "Open Ammo Box" : "Open Chest", (middle - hand).sqrMagnitude < range * range);
+                    Vector3 middle = chest.spot + Vector3.up * 0.2f, at = middle + Vector3.up * 0.35f;
+                    if ((at - head).sqrMagnitude > seen * seen)
+                        continue;
+                    FortPrompts.Show(at, "LG", chest.kind == FortChestKind.AmmoBox ? "Open Ammo Box" : "Open Chest", (middle - hand).sqrMagnitude < range * range);
                 }
             if (pressed)
             {
@@ -540,7 +544,7 @@ namespace iiMenu.Modules.Classes
                 FortChest found = null;
                 foreach (FortChest chest in chests.Values)
                 {
-                    float far = (chest.transform.position + Vector3.up * 0.2f - hand).sqrMagnitude;
+                    float far = (chest.spot + Vector3.up * 0.2f - hand).sqrMagnitude;
                     if (chest.open || far > closest)
                         continue;
                     closest = far;

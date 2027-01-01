@@ -72,8 +72,8 @@ namespace iiMenu.Modules.Classes
         private static readonly Queue<FortPiece> reach = new Queue<FortPiece>();
         private static readonly Collider[] touched = new Collider[32];
         private static Transform root;
-        private static int me, reachStamp;
-        private static bool clearing;
+        private static int me, reachStamp = 1;
+        private static bool clearing, stale;
         private static float nextBreakSound;
 
         #region For the networking
@@ -211,7 +211,7 @@ namespace iiMenu.Modules.Classes
             if (age < FortGrid.BuildTime(mat))
                 growing.Add(piece);
             Settle(piece);
-            Support(cell);
+            SupportNew(piece);
             FortAssets.Play($"Building/{Name(mat)}.ogg", piece.Center, 0.7f);
             return piece;
         }
@@ -319,6 +319,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>Finds the pieces that no longer lead to the ground. They fall one after the other, the closest to the change first.</summary>
         private static void Support(Vector3Int changed)
         {
+            stale = false;
+            falling.Clear();
             reachStamp++;
             foreach (FortPiece piece in pieces.Values)
                 if (piece.grounded)
@@ -326,18 +328,7 @@ namespace iiMenu.Modules.Classes
                     piece.reached = reachStamp;
                     reach.Enqueue(piece);
                 }
-            while (reach.Count > 0)
-            {
-                FortPiece from = reach.Dequeue();
-                foreach (FortLink link in from.shape.links[from.turn])
-                    foreach ((FortPiece piece, int points) in sides[link.Key(from.cell)])
-                        if (piece.reached != reachStamp && link.Joins(points))
-                        {
-                            piece.reached = reachStamp;
-                            reach.Enqueue(piece);
-                        }
-            }
-            falling.Clear();
+            Spread();
             foreach (FortPiece piece in mine)
             {
                 if (piece.reached == reachStamp)
@@ -352,6 +343,61 @@ namespace iiMenu.Modules.Classes
                 }
                 falling.Add(piece);
             }
+        }
+
+        private static void Spread()
+        {
+            while (reach.Count > 0)
+            {
+                FortPiece from = reach.Dequeue();
+                foreach (FortLink link in from.shape.links[from.turn])
+                    foreach ((FortPiece piece, int points) in sides[link.Key(from.cell)])
+                        if (piece.reached != reachStamp && link.Joins(points))
+                        {
+                            piece.reached = reachStamp;
+                            reach.Enqueue(piece);
+                            if (falling.Count > 0 && falling.Remove(piece))
+                                piece.fallAt = 0f;
+                        }
+            }
+        }
+
+        // A new piece can only add ways to the ground, so only what hangs on it has to be looked at
+        private static void SupportNew(FortPiece piece)
+        {
+            if (stale)
+            {
+                Support(piece.cell);
+                return;
+            }
+            bool held = piece.grounded;
+            foreach (FortLink link in piece.shape.links[piece.turn])
+                foreach ((FortPiece other, int points) in sides[link.Key(piece.cell)])
+                    held |= other.reached == reachStamp && link.Joins(points);
+            if (held)
+            {
+                piece.reached = reachStamp;
+                reach.Enqueue(piece);
+                Spread();
+            }
+            else if (piece.Mine)
+            {
+                piece.fallAt = Time.time + FallStart;
+                falling.Add(piece);
+            }
+        }
+
+        // Nothing else can fall when it did not lead to the ground itself, or when all around it stands on the map
+        private static void SupportGone(FortPiece gone)
+        {
+            bool needed = stale;
+            if (!needed && gone.reached == reachStamp)
+                foreach (FortLink link in gone.shape.links[gone.turn])
+                    if (sides.TryGetValue(link.Key(gone.cell), out List<(FortPiece piece, int points)> side))
+                        foreach ((FortPiece piece, int points) in side)
+                            needed |= !piece.grounded && link.Joins(points);
+            if (needed)
+                Support(gone.cell);
         }
 
         #endregion
@@ -416,8 +462,10 @@ namespace iiMenu.Modules.Classes
             }
             piece.gameObject.SetActive(false);
             Object.Destroy(piece.gameObject);
-            if (!clearing)
-                Support(piece.cell);
+            if (clearing)
+                stale = true;
+            else
+                SupportGone(piece);
         }
 
         private static Color Dust(FortMat mat) => mat == FortMat.Wood ? new Color32(168, 130, 88, 255) : mat == FortMat.Stone ? new Color32(150, 84, 66, 255) : new Color32(140, 146, 160, 255);
@@ -529,6 +577,7 @@ namespace iiMenu.Modules.Classes
             if (me != Fort.Me)
             {
                 me = Fort.Me;
+                stale = true;
                 foreach (FortPiece piece in mine)
                 {
                     pieces.Remove((piece.owner, piece.id));
@@ -672,7 +721,7 @@ namespace iiMenu.Modules.Classes
         {
             foreach (FortPiece piece in pieces.Values)
             {
-                if (piece.leaf == null)
+                if (piece.leaf is null || piece.leaf == null)
                     continue;
                 if (!AtDoor(piece, hand))
                     continue;
@@ -686,7 +735,7 @@ namespace iiMenu.Modules.Classes
         public static void ShowDoors(Vector3 hand)
         {
             foreach (FortPiece piece in pieces.Values)
-                if (piece.leaf != null)
+                if (!(piece.leaf is null) && piece.leaf != null)
                     FortPrompts.Show(piece.leaf.TransformPoint(new Vector3(0.75f, 1.3f, 0f)), "LG", piece.door != 0 ? "Close Door" : "Open Door", AtDoor(piece, hand));
         }
 
@@ -719,6 +768,7 @@ namespace iiMenu.Modules.Classes
             falling.Clear();
             swinging.Clear();
             waiting.Clear();
+            stale = false;
         }
 
         /// <summary>Takes away all of yours, and everything when there is no networking to keep the rest for.</summary>

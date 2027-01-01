@@ -50,6 +50,7 @@ namespace iiMenu.Modules.Classes
         private FortRarity rarity;
         private AudioSource loop;
         private float back, pumpAt = -10f, reloadAt = -10f, reloadFor = 1f, drum, drumTo;
+        private bool settled, wasLoaded;
 
         /// <summary>From 0 to 1, how fast the barrels of the minigun turn.</summary>
         [NonSerialized] public float spin;
@@ -94,6 +95,7 @@ namespace iiMenu.Modules.Classes
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 parts[i] = part.transform;
             }
+            settled = false;
         }
 
         private static Part PartOf(string bone)
@@ -259,6 +261,11 @@ namespace iiMenu.Modules.Classes
             back = Mathf.MoveTowards(back, 0f, Time.deltaTime * 12f);
             float reload = (Time.time - reloadAt) / reloadFor;
             bool reloading = reload >= 0f && reload < 1f;
+            bool still = back <= 0f && !reloading && Time.time - pumpAt >= 0.32f && drum == drumTo && spin <= 0f && loaded == wasLoaded;
+            if (still && settled)
+                return;
+            settled = still;
+            wasLoaded = loaded;
 
             Move(Part.Slide, new Vector3(0f, 0f, -0.035f * Mathf.Max(back, reloading ? Bump(reload, 0.78f, 0.98f) : 0f)));
             Move(Part.Pump, new Vector3(0f, 0f, -0.09f * Bump(Time.time - pumpAt, 0f, 0.32f)));
