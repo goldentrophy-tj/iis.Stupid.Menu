@@ -141,7 +141,7 @@ If you wish to support me, here are some of the ways you can!
 </details>
 
 > [!NOTE] 
-> This product is not affiliated with Gorilla Tag or Another Axiom LLC and is not endorsed or otherwise sponsored by Another Axiom LLC. Portions of the materials contained herein are property of Another Axiom LLC. © 2026 Another Axiom LLC.<br>
+> This product is not affiliated with Gorilla Tag or Another Axiom LLC and is not endorsed or otherwise sponsored by Another Axiom LLC. Portions of the materials contained herein are property of Another Axiom LLC. © 2027 Another Axiom LLC.<br>
 > The donate, search, star and speak symbols are made by [Icons8](https://icons8.com).
 
 > By downloading this mod, you agree to the [Privacy Policy](https://iidk.online/policy).
@@ -151,7 +151,7 @@ If you wish to support me, here are some of the ways you can!
 > ii's Stupid Menu  README.md<br>
 > A mod menu for Gorilla Tag with over 2000+ mods
 >
-> Copyright (C) 2026  Goldentrophy Software
+> Copyright (C) 2027  Goldentrophy Software
 > https://tianjo.cc/goldentrophy/iis.Stupid.Menu
 > 
 > This program is free software: you can redistribute it and/or modify

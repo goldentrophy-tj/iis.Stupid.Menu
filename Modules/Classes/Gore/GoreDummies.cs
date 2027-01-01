@@ -2,7 +2,7 @@
  * ii's Stupid Menu  Modules/Classes/Gore/GoreDummies.cs
  * A mod menu for Gorilla Tag with over 2000+ mods
  *
- * Copyright (C) 2026  Goldentrophy Software
+ * Copyright (C) 2027  Goldentrophy Software
  * https://tianjo.cc/goldentrophy/iis.Stupid.Menu
  *
  * Ported from MonkeRip, Copyright (C) 2026 itsreallyhex, GPL-3.0
