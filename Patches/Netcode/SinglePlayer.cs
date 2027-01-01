@@ -21,8 +21,8 @@
 
 using HarmonyLib;
 using Photon.Pun;
+using Photon.Realtime;
 using System.Threading.Tasks;
-using UnityEngine;
 
 namespace iiMenu.Patches.Netcode
 {
@@ -33,25 +33,26 @@ namespace iiMenu.Patches.Netcode
 
         private static bool Prefix(NetworkSystemPUN __instance, ref Task __result)
         {
-            if (!enabled)
+            if (!enabled || PhotonNetwork.NetworkClientState == ClientState.Disconnected || PhotonNetwork.NetworkClientState == ClientState.PeerCreated)
                 return true;
 
-            __instance.internalState = NetworkSystemPUN.InternalState.Internal_Disconnecting;
-            PhotonNetwork.Disconnect();
-
-            Object.Destroy(__instance.VoiceNetworkObject);
-            __instance.UpdatePlayers();
-            __instance.SinglePlayerStarted();
-
             __result = InternalDisconnect(__instance);
-
             return false;
         }
 
         private static async Task InternalDisconnect(NetworkSystemPUN instance)
         {
-            await instance.WaitForStateCheck(NetworkSystemPUN.InternalState.Internal_Disconnected);
-            instance.internalState = NetworkSystemPUN.InternalState.Idle;
+            instance.internalState = NetworkSystemPUN.InternalState.Internal_Disconnecting;
+            PhotonNetwork.Disconnect();
+            Task<bool> disconnected = instance.WaitForStateCheck(NetworkSystemPUN.InternalState.Internal_Disconnected);
+
+            // The game also waits for a new login ticket before telling anything that the room was left
+            while (PhotonNetwork.NetworkClientState != ClientState.Disconnected && !disconnected.IsCompleted)
+                await Task.Yield();
+
+            instance.UpdatePlayers();
+            instance.SinglePlayerStarted();
+            await disconnected;
         }
     }
 }

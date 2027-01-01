@@ -2135,7 +2135,7 @@ exit";
             for (int i = 0; i < punNetwork.regionData.Length; i++)
             {
                 NetworkRegionInfo regionInfo = punNetwork.regionData[i];
-                regionInfo.pingToRegion = Array.IndexOf(ManagerRegistry.NetworkSystem.regionNames, regionInfo) == i ? 0 : 9999;
+                regionInfo.pingToRegion = Array.IndexOf(ManagerRegistry.NetworkSystem.regionNames, region) == i ? 0 : 9999;
             }
         }
         #endregion

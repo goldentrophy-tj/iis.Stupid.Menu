@@ -30,6 +30,7 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules.Categories;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -43,6 +44,34 @@ namespace iiMenu.Libraries.Networking
     {
         public static void JoinRoom(string name, JoinType joinType = JoinType.Solo) =>
             ManagerRegistry.PhotonNetworkController.AttemptToJoinSpecificRoom(name, joinType);
+
+        public static string rejoinRoom;
+
+        public static void Rejoin(string name)
+        {
+            rejoinRoom = name;
+            JoinRoom(name);
+        }
+
+        private const int RoomRegionLimit = 50;
+        private static readonly List<(string room, int region)> roomRegions = new List<(string, int)>();
+
+        public static int RegionOf(string room)
+        {
+            int index = roomRegions.FindIndex(entry => entry.room == room);
+            return index < 0 ? -1 : roomRegions[index].region;
+        }
+
+        public static void RememberRegion(string room, int region)
+        {
+            roomRegions.RemoveAll(entry => entry.room == room);
+            if (region < 0)
+                return;
+
+            roomRegions.Insert(0, (room, region));
+            if (roomRegions.Count > RoomRegionLimit)
+                roomRegions.RemoveAt(RoomRegionLimit);
+        }
 
         public static void JoinRandom()
         {
@@ -175,6 +204,7 @@ namespace iiMenu.Libraries.Networking
             inRoomStatus = true;
             lastRoom = PhotonNetwork.CurrentRoom.Name;
             Modules.Categories.Room.RecordRoom(lastRoom);
+            RememberRegion(lastRoom, Array.IndexOf(ManagerRegistry.NetworkSystem.regionNames, PhotonNetwork.CloudRegion?.Replace("/*", "")));
 
             Notifications.RoomJoined(lastRoom);
             OnMasterClientSwitch(ManagerRegistry.NetworkSystem.MasterClient);

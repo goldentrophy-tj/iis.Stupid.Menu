@@ -266,12 +266,13 @@ namespace iiMenu.Modules.Categories
             NetworkSystemPUN instance = (NetworkSystemPUN)ManagerRegistry.NetworkSystem;
 
             instance.ReturnToSinglePlayer();
-            yield return new WaitUntil(() => instance.netState == NetSystemState.Idle);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitUntil(() => instance.netState == NetSystemState.Idle && instance.roomTask?.IsCompleted != false);
+            if (!Patches.Netcode.RoomConnection.FindRoom.quick)
+                yield return new WaitForSeconds(0.5f);
 
             while (!instance.InRoom)
             {
-                Libraries.Networking.Rooms.JoinRoom(roomName, JoinType.Solo);
+                Libraries.Networking.Rooms.Rejoin(roomName);
                 yield return new WaitForSeconds(Important.reconnectDelay);
             }
         }

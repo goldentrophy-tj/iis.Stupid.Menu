@@ -465,7 +465,7 @@ namespace iiMenu.Frontend
                         if (partyLastCode != null && Time.time > partyTime && (!waitForPlayerJoin || PhotonNetwork.PlayerListOthers.Length > 0))
                         {
                             Logs.Log("Attempting rejoin");
-                            Libraries.Networking.Rooms.JoinRoom(partyLastCode);
+                            Libraries.Networking.Rooms.Rejoin(partyLastCode);
                             partyTime = Time.time + Important.reconnectDelay;
                         }
                     }
