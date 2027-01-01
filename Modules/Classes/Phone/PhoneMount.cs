@@ -41,13 +41,13 @@ namespace iiMenu.Modules.Classes
         private float looseFor;
         private int lastSide;
 
-        /// <summary>Where a phone hangs on this player. Size is how big the phone is in the world.</summary>
-        public static void Place(VRRig rig, int side, float size, out Vector3 position, out Quaternion rotation)
+        /// <summary>The middle of someone's body and which way it faces.</summary>
+        public static void Waist(VRRig rig, out Vector3 position, out Quaternion rotation, out float scale)
         {
             Transform root = rig.transform, body = root.Find("rig/body_pivot/body");
             Vector3 middle = body == null ? bodyRest : root.InverseTransformPoint(body.position), from = root.position;
             Quaternion lean = body == null ? Quaternion.identity : Quaternion.Inverse(root.rotation) * body.rotation, facing = root.rotation;
-            float scale = rig.scaleFactor;
+            scale = rig.scaleFactor;
             if (rig == References.LocalRig)
             {
                 // Your own rig moves later in the frame, and some mods leave it behind, so this works out where it will be
@@ -56,10 +56,18 @@ namespace iiMenu.Modules.Classes
                 from = ToyPlayer.Camera.position + ToyPlayer.Camera.rotation * rig.head.trackingPositionOffset * scale;
             }
 
-            Quaternion turned = facing * lean * Quaternion.Euler(0f, side == 1 ? -Turn : Turn, 0f);
+            position = from + facing * middle * scale;
+            rotation = facing * lean;
+        }
+
+        /// <summary>Where a phone hangs on this player. Size is how big the phone is in the world.</summary>
+        public static void Place(VRRig rig, int side, float size, out Vector3 position, out Quaternion rotation)
+        {
+            Waist(rig, out Vector3 waist, out Quaternion facing, out float scale);
+            Quaternion turned = facing * Quaternion.Euler(0f, side == 1 ? -Turn : Turn, 0f);
             // The bottom of the phone points up, so it is the right way around when you look down at it
             rotation = turned * Quaternion.LookRotation(Quaternion.Euler(-Tilt, 0f, 0f) * Vector3.back, Vector3.down);
-            position = from + facing * middle * scale + turned * new Vector3(0f, Up, Out) * scale - rotation * paddle * size;
+            position = waist + turned * new Vector3(0f, Up, Out) * scale - rotation * paddle * size;
         }
 
         /// <summary>The game is already using this hand, or would climb with it.</summary>

@@ -1846,6 +1846,13 @@ namespace iiMenu.Modules
                 new Module { name = "Bring Table Here", method = TableGames.Summon, isTogglable = false, toolTip = "Moves your table from Table Games in front of you.", legal = true},
                 new Module { name = "Phone", aliases = new[] { "Smartphone", "Snake", "2048", "Texting", "Minesweeper" }, enableMethod = ToyPhone.Enable, method = ToyPhone.UpdatePhone, disableMethod = ToyPhone.Disable, toolTip = "Gives you a small phone with a camera, music, games, notes and more. People in the room who have this mod on too see it, and you can text, call and play with them. Hold <color=green>grip</color> to pick it up and let go to throw it.", settings = "Change Phone Scale", legal = true},
                 new Module { name = "Bring Phone Here", method = ToyPhone.Summon, isTogglable = false, toolTip = "Brings your phone back to you.", legal = true},
+                new Module { name = "Flags", displayName = $"Flags {Bracket("green", "G")}", aliases = new[] { "Banner", "Country Flag", "Pride Flag", "Pirate Flag", "White Flag", "Checkered Flag", "Flagpole", "Gorilla Flags" }, enableMethod = FlagMod.Enable, method = FlagMod.Update, disableMethod = FlagMod.Disable, toolTip = "Hold <color=green>grip</color> behind your shoulder to take out a flag, then let go to plant it, throw it or put it on your back. Press <color=green>A</color> or <color=green>X</color> while you hold one to pick another flag. Everyone in the room with Flags on sees it.", settings = "Change Flag Size", legal = true},
+                new Module { name = "Flag Picker", aliases = new[] { "Change Flag", "Flag Search", "Favorite Flags" }, method = FlagMod.OpenPicker, isTogglable = false, toolTip = "Opens or closes a board with every flag. Touch one to use it, or click it on desktop.", legal = true},
+                new Module { name = "Take Flag", method = FlagMod.TakeOut, isTogglable = false, toolTip = "Puts a flag in your hand. Press <color=green>grip</color> and let go to let go of it.", legal = true},
+                new Module { name = "Plant Flag", method = FlagMod.PlantAhead, isTogglable = false, toolTip = "Plants a flag in the ground or wall you are looking at.", legal = true},
+                new Module { name = "Throw Flag", method = FlagMod.ThrowAhead, isTogglable = false, toolTip = "Throws a flag where you are looking.", legal = true},
+                new Module { name = "Wear Flag", aliases = new[] { "Flag On Back", "Cape" }, method = FlagMod.WearOne, isTogglable = false, toolTip = "Puts a flag on your back.", legal = true},
+                new Module { name = "Remove All Flags", method = FlagMod.RemoveAll, isTogglable = false, toolTip = "Removes every flag you have out.", legal = true},
 
                 new Module { name = "Challenge Mode", aliases = new[] { "Every Time I Get Tagged", "Faster Each Tag", "More Realistic Each Tag", "Random Effects" }, enableMethod = ChallengeMode.Enable, method = ChallengeMode.Update, disableMethod = ChallengeMode.Disable, toolTip = "Changes one more thing every time you get tagged, like your speed, your size or how real the game looks.", settings = "Change Challenge Style"},
                 new Module { name = "Undo Challenge Step", method = ChallengeMode.Undo, isTogglable = false, toolTip = "Takes back the last change of Challenge Mode."},
@@ -3607,6 +3614,19 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Haptic Suit Hits", enableMethod =() => HapticSuit.noHits = true, disableMethod =() => HapticSuit.noHits = false, toolTip = "Stops Haptic Suit from playing explosions, hits and the weapons of this menu.", legal = true},
             },
 
+            ["Flag Settings"] = new[]
+            {
+                new Module { name = "Exit Flag Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
+
+                ButtonHelper.CreateNumeric("Change Flag Size", 2, 30, 10, v => FlagMod.Size = v * 0.1f, v => (v * 10) + "%", "Changes how big the flags you carry are, and the ones you take out next.", legal: true),
+                ButtonHelper.CreateNumeric("Change Flag Pole Length", 6, 30, 10, v => FlagMod.Length = v * 0.1f, v => (v * 10) + "%", "Changes how long the pole of a flag is.", legal: true),
+                ButtonHelper.CreateNumeric("Change Flag Wind", 0, 20, 6, v => FlagMod.WindStrength = v * 0.5f, v => v == 0 ? "Off" : v.ToString(), "Changes how hard the wind blows on flags. They still move when you do. Only you see this.", legal: true),
+                ButtonHelper.CreateNumeric("Change Flag Limit", 1, FlagRecord.MostFlags, 12, v => FlagMod.Most = v, v => v.ToString(), "Changes how many of your flags can be out at once. The oldest one goes first.", legal: true),
+                new Module { name = "Climbable Flags", aliases = new[] { "Climb Flags" }, enableMethod =() => FlagMod.Climbable = true, disableMethod =() => FlagMod.Climbable = false, toolTip = "Lets you climb planted flags with <color=green>grip</color>. Hold <color=green>trigger</color> first to pull one out instead."},
+                new Module { name = "Open Flag Folder", aliases = new[] { "Custom Flags" }, method = FlagMod.OpenFolder, isTogglable = false, toolTip = "Opens the folder for your own flags. Put a PNG or JPG in it. Others see a plain flag in its main color.", legal = true},
+                new Module { name = "Friends Only Flags", enableMethod =() => FlagNet.FriendsOnly = true, disableMethod =() => FlagNet.FriendsOnly = false, toolTip = "Only shows your flags to your friends, and only shows you theirs. Without this, everyone in the room with Flags on sees them.", legal = true}
+            },
+
             ["Phone Settings"] = new[]
             {
                 new Module { name = "Exit Phone Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
@@ -4231,6 +4251,7 @@ namespace iiMenu.Modules
                 new Module { name = "Challenge Settings", aliases = new[] { "Chat Control Settings", "Effect Settings" }, method =() => CurrentCategoryName = "Challenge Settings", isTogglable = false, toolTip = "Opens the settings for Challenge Mode and Stream Chat Control."},
                 new Module { name = "Phone Settings", method =() => CurrentCategoryName = "Phone Settings", isTogglable = false, toolTip = "Opens the settings for Phone.", legal = true},
                 new Module { name = "Haptic Suit Settings", aliases = new[] { "bHaptics Settings", "TactSuit Settings" }, method =() => CurrentCategoryName = "Haptic Suit Settings", isTogglable = false, toolTip = "Opens the settings for Haptic Suit.", legal = true},
+                new Module { name = "Flag Settings", method =() => CurrentCategoryName = "Flag Settings", isTogglable = false, toolTip = "Opens the settings for Flags.", legal = true},
 
                 ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.CreateNumeric("Change Toy Volume", 0, 10, 6, v => ToyWorld.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the weapons, monsters and the phone are.", legal: true),

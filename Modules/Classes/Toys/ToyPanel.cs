@@ -146,21 +146,26 @@ namespace iiMenu.Modules.Classes
             return touching[hand];
         }
 
+        /// <summary>Keeps the colors up to date.</summary>
+        public void Refresh()
+        {
+            if (Time.unscaledTime <= colorAt)
+                return;
+            colorAt = Time.unscaledTime + 0.2f;
+            foreach ((Graphic graphic, bool back) in themed)
+                if (graphic != null)
+                    graphic.color = back ? ToyPlayer.PanelColor : ToyPlayer.TextColor;
+            foreach (Key key in keys)
+                if (!key.plain && key.back != null && key.page.activeInHierarchy)
+                    key.back.color = ToyPlayer.ButtonColor(Time.unscaledTime < key.flash || key.lit != null && key.lit());
+        }
+
         public void Update(int busyHand = -1)
         {
             if (root == null)
                 return;
 
-            if (Time.unscaledTime > colorAt)
-            {
-                colorAt = Time.unscaledTime + 0.2f;
-                foreach ((Graphic graphic, bool back) in themed)
-                    if (graphic != null)
-                        graphic.color = back ? ToyPlayer.PanelColor : ToyPlayer.TextColor;
-                foreach (Key key in keys)
-                    if (!key.plain && key.back != null && key.page.activeInHierarchy)
-                        key.back.color = ToyPlayer.ButtonColor(Time.unscaledTime < key.flash || key.lit != null && key.lit());
-            }
+            Refresh();
 
             for (int i = 0; i < 2; i++)
             {
@@ -187,6 +192,15 @@ namespace iiMenu.Modules.Classes
                 if (began[i])
                     Press(spot, i == 0);
             }
+        }
+
+        /// <summary>Presses what a mouse points at.</summary>
+        public void Click(Ray ray)
+        {
+            if (!new Plane(root.forward, root.position).Raycast(ray, out float away))
+                return;
+            Vector3 local = root.InverseTransformPoint(ray.GetPoint(away));
+            Press(new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y), false);
         }
 
         private void Press(Vector2 spot, bool left)
