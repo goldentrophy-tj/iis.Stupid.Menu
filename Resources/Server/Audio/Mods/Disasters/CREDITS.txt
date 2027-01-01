@@ -1,0 +1,69 @@
+The sounds of the Natural Disasters mods. All are real recordings, cut, filtered, looped and made louder or quieter for the menu.
+
+blizzard_wind.ogg: Lumimyrsky, lumi pöllyää, kahisee tuulessa / Snowstorm, snow drifting in a whistling wind, mix by YleArkisto, CC BY 4.0, https://freesound.org/people/YleArkisto/sounds/243348/
+debris1.ogg: Wood Debris Impact by Sabacky, CC BY 4.0, https://freesound.org/people/Sabacky/sounds/774149/
+debris2.ogg: Boards Fall 4 by AleXZavesa, CC BY 4.0, https://freesound.org/people/AleXZavesa/sounds/853904/
+debris3.ogg: Big falling debris (crash) by xkeril, CC0 1.0, https://freesound.org/people/xkeril/sounds/703247/
+hail_near.ogg: Short Hailstorm.wav by Benboncan, CC BY 4.0, https://freesound.org/people/Benboncan/sounds/63802/
+meteor_big.ogg: USAT BOMB.wav by sandyrb, CC BY 4.0, https://freesound.org/people/sandyrb/sounds/35643/
+meteor_far1.ogg: Quarry blasting.wav by juskiddink, CC BY 4.0, https://freesound.org/people/juskiddink/sounds/82682/
+meteor_far2.ogg: Quarry blasting.wav by juskiddink, CC BY 4.0, https://freesound.org/people/juskiddink/sounds/82682/
+meteor_fire.ogg: fire crackles by florianreichelt, CC0 1.0, https://freesound.org/people/florianreichelt/sounds/563766/
+meteor_hit1.ogg: USAT BOMB.wav by sandyrb, CC BY 4.0, https://freesound.org/people/sandyrb/sounds/35643/
+meteor_hit2.ogg: Dynamite explosion in the mountain by felix.blume, CC0 1.0, https://freesound.org/people/felix.blume/sounds/251401/
+meteor_pass1.ogg: Jet.ogg by egomassive, CC0 1.0, https://freesound.org/people/egomassive/sounds/536809/
+meteor_pass2.ogg: Jet Plane Flyby.flac by qubodup, CC0 1.0, https://freesound.org/people/qubodup/sounds/189446/
+meteor_roar.ogg: Fighter Jets Passing Overhead by Nice_Audio, CC0 1.0, https://freesound.org/people/Nice_Audio/sounds/420560/
+meteor_rocks.ogg: Rockfall in mine.wav by Benboncan, CC BY 4.0, https://freesound.org/people/Benboncan/sounds/60085/
+quake_crack1.ogg: stone falls and breaks low pitch.aiff by SoundCollectah, CC0 1.0, https://freesound.org/people/SoundCollectah/sounds/109360/
+quake_crack2.ogg: Breaking Ice.wav by Mrthenoronha, CC0 1.0, https://freesound.org/people/Mrthenoronha/sounds/398806/
+quake_fall1.ogg: RockFall1b.wav by AlanCat, CC0 1.0, https://freesound.org/people/AlanCat/sounds/381645/
+quake_fall2.ogg: RockFall1b.wav by AlanCat, CC0 1.0, https://freesound.org/people/AlanCat/sounds/381645/
+quake_fall3.ogg: Rockfall in mine.wav by Benboncan, CC BY 4.0, https://freesound.org/people/Benboncan/sounds/60085/
+quake_jolt1.ogg: Moving a boulder.wav by BW_Clowes, CC BY 3.0, https://freesound.org/people/BW_Clowes/sounds/128126/
+quake_jolt2.ogg: Falling Rock.wav by spookymodem, CC0 1.0, https://freesound.org/people/spookymodem/sounds/202098/
+quake_jolt3.ogg: S24-19 rocks falling.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/675737/
+quake_low.ogg: G43-11-Earth Quake.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/438690/
+quake_rattle.ogg: S41-31 Misc. crashes for earthquake; or general destruction.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/675846/
+quake_roar.ogg: G43-04-AvalancheRockslide.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/438683/
+quake_stone1.ogg: S10-20 Heavy stone falling onto stone.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/675741/
+quake_stone2.ogg: S10-20 Heavy stone falling onto stone.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/675741/
+quake_stone3.ogg: S10-20 Heavy stone falling onto stone.wav by craigsmith, CC0 1.0, https://freesound.org/people/craigsmith/sounds/675741/
+rain_heavy.ogg: Ambiance - Heavy Rain Loop by DWOBoyle, CC BY 4.0, https://freesound.org/people/DWOBoyle/sounds/136971/
+rain_roof.ogg: Rain on tin shed roof.wav by LeviDT, CC BY 3.0, https://freesound.org/people/LeviDT/sounds/102172/
+sand_hiss.ogg: Desert sand - Dune atmosphere by Vrymaa, CC0 1.0, https://freesound.org/people/Vrymaa/sounds/825860/
+sand_wall.ogg: 210523_1598_FR_StrongWind.wav by kevp888, CC BY 4.0, https://freesound.org/people/kevp888/sounds/573289/
+sand_wind.ogg: 210523_1598_FR_StrongWind.wav by kevp888, CC BY 4.0, https://freesound.org/people/kevp888/sounds/573289/
+thunder_far1.ogg: Thunder Clap OWB KY 441x16.wav by Dave Welsh, CC0 1.0, https://freesound.org/people/Dave%20Welsh/sounds/194364/
+thunder_far2.ogg: Distant Thunder 4 by Fission9, CC0 1.0, https://freesound.org/people/Fission9/sounds/581125/
+thunder_far3.ogg: 230405 Thunder DRY rolling distant low rumbles, roof, EM272s, Toronto 7am by TRP, CC0 1.0, https://freesound.org/people/TRP/sounds/717845/
+thunder_far4.ogg: Distant Thunder.wav by ecfike, CC0 1.0, https://freesound.org/people/ecfike/sounds/128497/
+thunder_near1.ogg: Thunder, Very Close, Rain, A.wav by InspectorJ, CC BY 4.0, https://freesound.org/people/InspectorJ/sounds/360328/
+thunder_near2.ogg: Close lightning strike 2018 07 07 by csengeri, CC0 1.0, https://freesound.org/people/csengeri/sounds/434359/
+thunder_near3.ogg: Lightning_direct_hit-Rowy101.wav by Rowy101, CC0 1.0, https://freesound.org/people/Rowy101/sounds/186907/
+tornado_far.ogg: Tornado.wav by CGEffex, CC BY 4.0, https://freesound.org/people/CGEffex/sounds/93101/
+tornado_roar.ogg: Defensible Twister by Brazilio123, CC0 1.0, https://freesound.org/people/Brazilio123/sounds/661435/
+tornado_siren.ogg: Tornado siren in Streamwood IL.wav by audible-edge, CC0 1.0, https://freesound.org/people/audible-edge/sounds/72831/
+tsunami_crash1.ogg: big wave splash.mp3 by soundmary, CC BY 4.0, https://freesound.org/people/soundmary/sounds/196676/
+tsunami_crash2.ogg: Waves crashing on rocks spray CU storm at sea Irving Nature Park 190929.flac by TRP, CC0 1.0, https://freesound.org/people/TRP/sounds/574542/
+tsunami_crash3.ogg: Waves crashing on rocks spray CU storm at sea Irving Nature Park 190929.flac by TRP, CC0 1.0, https://freesound.org/people/TRP/sounds/574542/
+tsunami_far.ogg: Surf Rumble, Distant, Constant, No Waves, LtRt by CHallSmith, CC0 1.0, https://freesound.org/people/CHallSmith/sounds/870558/
+tsunami_flood.ogg: river rushing rapids close smooth liquidy detail.flac by kyles, CC0 1.0, https://freesound.org/people/kyles/sounds/454154/
+tsunami_front.ogg: Kolvitsa Waterfall (Cherny Padun) by Walking.With.Microphones, CC0 1.0, https://freesound.org/people/Walking.With.Microphones/sounds/556041/
+tsunami_under.ogg: Underwater Beneath Waterfall or Rain (Loopable).wav by Osiruswaltz, CC0 1.0, https://freesound.org/people/Osiruswaltz/sounds/530167/
+volcano_burst1.ogg: YasurVolcanoe-Vanuatu-TannaIsland-SmallEruption.wav by Hendrik, CC0 1.0, https://freesound.org/people/Hendrik/sounds/176589/
+volcano_burst2.ogg: Explosion with debris - authentic. 4kg TNT by sidohzen, CC0 1.0, https://freesound.org/people/sidohzen/sounds/165808/
+volcano_burst3.ogg: Explosion and Rubble/Debris by deleted_user_1887925, CC0 1.0, https://freesound.org/people/deleted_user_1887925/sounds/132929/
+volcano_fountain.ogg: USGS - Kilauea Volcano, Fissure 20 Spattering, Public Domain (U.S. Geological Survey), https://www.usgs.gov/media/videos/kilauea-volcano-fissure-20-spattering
+volcano_land1.ogg: RockFall1b.wav by AlanCat, CC0 1.0, https://freesound.org/people/AlanCat/sounds/381645/
+volcano_land2.ogg: RockFall1b.wav by AlanCat, CC0 1.0, https://freesound.org/people/AlanCat/sounds/381645/
+volcano_land3.ogg: RockFall1b.wav by AlanCat, CC0 1.0, https://freesound.org/people/AlanCat/sounds/381645/
+volcano_rise.ogg: Rockfall in mine.wav by Benboncan, CC BY 4.0, https://freesound.org/people/Benboncan/sounds/60085/
+volcano_roar.ogg: YasurVolcanoe-Vanuatu-TannaIsland-SmallEruption.wav by Hendrik, CC0 1.0, https://freesound.org/people/Hendrik/sounds/176589/
+volcano_rumble.ogg: USGS - Lava lake activity inside Halemaumau Crater, Public Domain (U.S. Geological Survey), https://www.usgs.gov/media/audio/lava-lake-activity-inside-halemaumau-crater
+wind_gusts.ogg: Stormy Wind by Toivo161, CC BY 4.0, https://freesound.org/people/Toivo161/sounds/242064/
+wind_howl.ogg: wind_howl2_stereo.wav by swiftoid, CC0 1.0, https://freesound.org/people/swiftoid/sounds/117611/
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/

@@ -1,0 +1,70 @@
+// Editor script that builds the disasters-v1 bundle. Needs everything of this folder, and noise3.raw, noise2.png and puffs.png from Noise.py, in Assets/Disasters.
+// Unity.exe -batchmode -quit -projectPath <project> -buildTarget Win64 -executeMethod BuildDisasters.Run
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+public static class BuildDisasters
+{
+    private const string Folder = "Assets/Disasters";
+
+    public static void Run()
+    {
+        AssetDatabase.Refresh();
+        Texture3D noise = new Texture3D(64, 64, 64, TextureFormat.RG16, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear };
+        noise.SetPixelData(File.ReadAllBytes(Folder + "/noise3.raw"), 0);
+        noise.Apply(true, true);
+        AssetDatabase.CreateAsset(noise, Folder + "/DisasterNoise3.asset");
+        AssetDatabase.CreateAsset(Picture("noise2.png", TextureWrapMode.Repeat), Folder + "/DisasterNoise2.asset");
+        AssetDatabase.CreateAsset(Picture("puffs.png", TextureWrapMode.Clamp), Folder + "/DisasterPuffs.asset");
+
+        // Without a pipeline in the project every variant is stripped
+        ScriptableObject renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+        AssetDatabase.CreateAsset(renderer, Folder + "/renderer.asset");
+        UniversalRenderPipelineAsset pipeline = UniversalRenderPipelineAsset.Create((ScriptableRendererData)renderer);
+        AssetDatabase.CreateAsset(pipeline, Folder + "/pipeline.asset");
+        GraphicsSettings.defaultRenderPipeline = pipeline;
+
+        Directory.CreateDirectory("Out");
+        string[] shaders = Directory.GetFiles(Folder, "*.shader").Select(path => path.Replace('\\', '/')).ToArray();
+        foreach (string path in shaders)
+        {
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
+            foreach (string keyword in new[] { null, "IIMENU_STEREO_INSTANCING" })
+            {
+                Material material = new Material(shader);
+                if (keyword != null)
+                    material.EnableKeyword(keyword);
+                for (int pass = 0; pass < material.passCount; pass++)
+                    ShaderUtil.CompilePass(material, pass, true);
+            }
+            foreach (var message in ShaderUtil.GetShaderMessages(shader))
+                Debug.Log($"DIS {(message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error ? "FAIL" : "warning")} {path} {message.file}:{message.line} {message.message}");
+        }
+        BuildPipeline.BuildAssetBundles("Out", new[]
+        {
+            new AssetBundleBuild { assetBundleName = "disasters-v1", assetNames = shaders.Concat(Directory.GetFiles(Folder, "Disaster*.asset").Select(path => path.Replace('\\', '/'))).ToArray() }
+        }, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
+        Debug.Log("DIS built " + shaders.Length + " shaders, " + new FileInfo("Out/disasters-v1").Length + " bytes");
+    }
+
+    private static Texture2D Picture(string file, TextureWrapMode wrap)
+    {
+        Texture2D read = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+        read.LoadImage(File.ReadAllBytes(Folder + "/" + file));
+        Texture2D made = new Texture2D(read.width, read.height, TextureFormat.RGBA32, true, true);
+        made.SetPixels32(read.GetPixels32());
+        made.Apply(true);
+        EditorUtility.CompressTexture(made, TextureFormat.BC7, TextureCompressionQuality.Normal);
+        made.wrapMode = wrap;
+        made.filterMode = FilterMode.Trilinear;
+        made.anisoLevel = 2;
+        SerializedObject settings = new SerializedObject(made);
+        settings.FindProperty("m_IsReadable").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return made;
+    }
+}
