@@ -75,6 +75,8 @@ namespace iiMenu.Modules.Classes
         private bool BuiltIn => !unvoiced.Contains(kind);
         private bool PurrsToo => kind == AnimeKind.Luna || kind == AnimeKind.Jiji || kind == AnimeKind.Kirara || kind == AnimeKind.Chomusuke;
         private string Sound(string moment) => "pet" + kind.ToString().ToLowerInvariant() + moment;
+        // The first takes are in the Toys folder, where older versions of the menu look for them
+        private string Link(string moment, int index) => $"{PluginInfo.ServerResourcePath}/" + (BuiltIn && index < (moment == "happy" ? HappyTakes : moment == "idle" ? 0 : 1) ? $"Audio/Mods/Toys/{Sound(moment)}{(index == 0 ? "" : (index + 1).ToString())}.ogg" : local[moment][index]);
 
         // Sounds in Pet Sounds/<pet>/ that start with the name of a moment play in place of the ones of the menu
         private void Load()
@@ -89,8 +91,8 @@ namespace iiMenu.Modules.Classes
                 int index = Array.IndexOf(moments, moment);
                 if (local[moment].Length == 0 && counts != null && index < counts.Length)
                     local[moment] = Enumerable.Range(1, counts[index] - '0').Select(i => $"Audio/Mods/Pets/{kind.ToString().ToLowerInvariant()}/{moment}{i}.ogg").ToArray();
-                foreach (string file in local[moment])
-                    MenuAssets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, _ => { });
+                for (int i = 0; i < local[moment].Length; i++)
+                    MenuAssets.LoadSoundFromURL(Link(moment, i), local[moment][i], _ => { });
                 if (BuiltIn && moment != "idle" && local[moment].Length == 0)
                     for (int i = 1; i <= (moment == "happy" ? HappyTakes : 1); i++)
                         ToyKit.Warm(Sound(moment) + (i == 1 ? "" : i.ToString()));
@@ -111,7 +113,7 @@ namespace iiMenu.Modules.Classes
             volume *= AnimeFx.PetVolume;
             float pitch = Random.Range(0.96f, 1.04f);
             if (files.Length > 0)
-                MenuAssets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{files[take]}", files[take], own =>
+                MenuAssets.LoadSoundFromURL(Link(moment, take), files[take], own =>
                 {
                     if (own != null)
                         ToyWorld.PlayOn(holder, own, volume, pitch, share);
