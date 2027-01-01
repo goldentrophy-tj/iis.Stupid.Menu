@@ -53,7 +53,7 @@ namespace iiMenu.Modules.Classes
         public static bool LiveReflections = true;
         public static bool HexTiling = true;
 
-        private const string BundleName = "realistictextures-v1";
+        private const string BundleName = "realistictextures-v2";
         private const int LookupSize = 16384;
         private const int FarStart = 257;
         private const int PartsSize = 1024;
