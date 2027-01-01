@@ -1052,6 +1052,8 @@ namespace iiMenu.Modules
                 new Module { name = $"Ice Skate {Bracket("green", "G")}", method = Movement.IceSkate, toolTip = "Hold <color=green>grip</color> near the ground to glide. Push your hands backwards to speed up and look to steer."},
                 new Module { name = "Handcuff Gun", method = Movement.HandcuffGun, disableMethod = Movement.ReleaseHandcuff, toolTip = "Cuffs you to whoever your hand desires, so you get dragged along with them. Turn it off to let go."},
                 new Module { name = $"Lap Timer {Bracket("green", "G")}", method = Movement.LapTimer, disableMethod = Movement.DisableLapTimer, toolTip = "Hold both <color=green>grips</color> to place the start line. Your laps are timed on your screen.", legal = true},
+                new Module { name = "Parkour Trials", aliases = new[] { "GorillaTrials", "Time Trials", "Parkour Course", "Speedrun Timer", "Race Ghost" }, enableMethod = Trials.Enable, method = Trials.Update, disableMethod = Trials.Disable, toolTip = "Shows timed courses in the maps. Step into a green box and leave it to start, then touch every checkpoint. Hold both <color=green>grips</color> and <color=green>triggers</color> (<color=green>R</color> on PC) to start over.", settings = "Change Trial Ghost", legal = true},
+                new Module { name = "Trial List", aliases = new[] { "GorillaTrials", "Trial Leaderboard", "Trial Times", "Parkour Trials Menu" }, method = Trials.OpenPage, isTogglable = false, toolTip = "Opens the parkour trials, your times and the trial editor.", legal = true},
                 new Module { name = $"C4 {Bracket("green", "G")}", aliases = new[] { "Bomb" }, method = Movement.Bomb, disableMethod = Movement.DisableBomb, toolTip = "Place a C4 with <color=green>grip</color> and detonate it with <color=green>A</color>."},
 
                 new Module { name = "Punch Mod", method = Movement.PunchMod, toolTip = "Lets people punch you across the map."},
@@ -3983,6 +3985,41 @@ namespace iiMenu.Modules
                 new Module { name = "Delete Camera Path", method = CameraPaths.AskDeleteSaved, isTogglable = false, toolTip = "Deletes the saved path you loaded.", legal = true},
                 new Module { name = "Open Camera Paths Folder", method = CameraPaths.OpenFolder, isTogglable = false, toolTip = "Opens the folder your camera paths are saved in.", legal = true},
             },
+
+            ["Trial Category"] = new[]
+            {
+                new Module { name = "Exit Trials", method =() => CurrentCategoryName = "Movement Mods", isTogglable = false, toolTip = "Returns you back to the movement mods.", legal = true},
+
+                new Module { name = "Restart Trial", method = Trials.Restart, isTogglable = false, toolTip = "Brings you back to the start of the trial you are running.", legal = true},
+                new Module { name = "Stop Trial", method = Trials.Stop, isTogglable = false, toolTip = "Stops the trial you are running.", legal = true},
+
+                ButtonHelper.Create("Change Trial Ghost", () => new[] { "My Best", "Fastest In Room", "Shared File", "Off" }, 0, Trials.SetGhost, "Changes who you race against. Shared files go in the Shared Ghosts folder.", legal: true),
+                new Module { name = "Disable Ghost Sharing", enableMethod =() => TrialNet.shareGhosts = false, disableMethod =() => TrialNet.shareGhosts = true, toolTip = "Stops others in the room from racing your ghost.", legal = true},
+                new Module { name = "Friends Only Trials", enableMethod =() => TrialNet.FriendsOnly = true, disableMethod =() => TrialNet.FriendsOnly = false, toolTip = "Only shares your times with your friends, and only shows you theirs.", legal = true},
+                new Module { name = "Disable Trial Teleport", enableMethod =() => Trials.teleport = false, disableMethod =() => Trials.teleport = true, toolTip = "Starting over no longer teleports you to the start."},
+                new Module { name = "Disable Trial Sounds", enableMethod =() => TrialView.sounds = false, disableMethod =() => TrialView.sounds = true, toolTip = "Turns off the sounds of the trials.", legal = true},
+                ButtonHelper.Create("Change Trial Timer Height", () => new[] { "Bottom", "Low", "Top" }, 1, v => TrialView.hudHeight = v, "Changes where the time is on your screen.", legal: true),
+
+                new Module { name = "Trial Editor", aliases = new[] { "Course Editor", "Checkpoint Editor" }, enableMethod = TrialEditor.Enable, method = TrialEditor.Update, disableMethod = TrialEditor.Disable, toolTip = "Make your own trial with your right hand. <color=green>Trigger</color> places, <color=green>grip</color> moves and turns, also holding <color=green>left grip</color> resizes, <color=green>A</color> deletes.", excludeFromSave = true, legal = true},
+                new Module { name = "Place Trial Checkpoint", method = TrialEditor.PlaceHere, isTogglable = false, toolTip = "Places a checkpoint where you are. The first is the start, the last is the finish.", legal = true},
+                new Module { name = "Move Trial Checkpoint", method = TrialEditor.MoveHere, isTogglable = false, toolTip = "Moves the picked checkpoint to where you are. The picked one is white.", legal = true},
+                new Module { name = "Delete Trial Checkpoint", method = TrialEditor.Delete, isTogglable = false, toolTip = "Removes the picked checkpoint.", legal = true},
+                new Module { name = "Next Trial Checkpoint", method =() => TrialEditor.Select(1), isTogglable = false, toolTip = "Picks the next checkpoint.", legal = true},
+                new Module { name = "Previous Trial Checkpoint", method =() => TrialEditor.Select(-1), isTogglable = false, toolTip = "Picks the checkpoint before.", legal = true},
+                ButtonHelper.Create("Change Checkpoint Size", () => TrialEditor.SizeNames, 1, TrialEditor.SetSize, "Changes the size of the picked checkpoint and the next ones.", legal: true),
+                ButtonHelper.Create("Change Checkpoint Touch", () => TrialEditor.TouchNames, 0, TrialEditor.SetTouch, "Changes what has to touch the picked checkpoint and the next ones.", legal: true),
+                new Module { name = "Change Trial Difficulty", method = TrialEditor.CycleDifficulty, isTogglable = false, toolTip = "Changes the difficulty of the trial in the editor.", legal = true},
+                new Module { name = "Test Trial", method = TrialEditor.Test, isTogglable = false, toolTip = "Runs the trial in the editor. Your time sets the medals.", legal = true},
+                new Module { name = "Set Trial Medals", method = TrialEditor.AskMedals, isTogglable = false, toolTip = "Changes the medal times of the trial in the editor.", legal = true},
+                new Module { name = "Save Trial", method = TrialEditor.AskSave, isTogglable = false, toolTip = "Names and saves the trial in the editor.", legal = true},
+                new Module { name = "Clear Trial Editor", method = TrialEditor.AskClear, isTogglable = false, toolTip = "Removes all checkpoints in the editor.", legal = true},
+
+                new Module { name = "Import Trial", method = Trials.Import, isTogglable = false, toolTip = "Adds the trial you copied as text.", legal = true},
+                new Module { name = "Reload Trials", method = Trials.Reload, isTogglable = false, toolTip = "Reads the trials folder again.", legal = true},
+                new Module { name = "Open Trials Folder", method = Trials.OpenFolder, isTogglable = false, toolTip = "Opens the folder with your trials and ghosts.", legal = true},
+            },
+
+            ["Trial Course Category"] = new Module[] { },
 
             ["Soundboard Settings"] = new[]
             {
