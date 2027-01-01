@@ -42,10 +42,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 using UnityEngine.Video;
 using UnityEngine.XR;
@@ -2670,6 +2672,7 @@ namespace iiMenu.Modules.Categories
         private static int previousPage;
 
         private static TMP_FontAsset chosenFont;
+        private static DateTime chosenFontTime;
 
         public static float fontTime;
 
@@ -2814,6 +2817,7 @@ namespace iiMenu.Modules.Categories
                 GameObject keyboardBackground = VRKeyboard.transform.Find("Background").gameObject;
                 Renderer backgroundRenderer = keyboardBackground.GetComponent<Renderer>();
                 backgroundRenderer.material = new Material(backgroundRenderer.sharedMaterial);
+                OwnedAssets.Track(VRKeyboard, backgroundRenderer.sharedMaterial);
                 keyboardBackground.GetOrAddComponent<ObjectColors>().colors = menuBackgroundColor;
                 FollowMenuSettings(keyboardBackground, false);
 
@@ -2823,7 +2827,10 @@ namespace iiMenu.Modules.Categories
                 // One Keys object draws every key, and the keys themselves have no renderer showing
                 Renderer defaultRenderer = VRKeyboard.transform.Find("Keys/default").GetComponent<Renderer>();
                 if (dynamicGradients)
+                {
                     defaultRenderer.material = PlainMaterial();
+                    OwnedAssets.Track(VRKeyboard, defaultRenderer.sharedMaterial);
+                }
                 defaultRenderer.gameObject.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
 
                 // Shift and caps are drawn on their own and change color, so each needs a material of its own
@@ -2831,6 +2838,7 @@ namespace iiMenu.Modules.Categories
                 {
                     Renderer keyRenderer = key.GetComponent<Renderer>();
                     keyRenderer.material = dynamicGradients ? PlainMaterial() : new Material(keyRenderer.sharedMaterial);
+                    OwnedAssets.Track(VRKeyboard, keyRenderer.sharedMaterial);
                     key.GetOrAddComponent<ObjectColors>().colors = buttonColors[0];
                 }
 
@@ -3181,6 +3189,7 @@ namespace iiMenu.Modules.Categories
 
                 orbTrail = orbObject.AddComponent<TrailRenderer>();
                 orbTrail.material = new Material(sprite);
+                OwnedAssets.Track(orbObject, orbTrail.sharedMaterial);
                 orbTrail.time = 0.9f;
                 orbTrail.minVertexDistance = 0.01f;
                 orbTrail.numCapVertices = 6;
@@ -3412,13 +3421,16 @@ namespace iiMenu.Modules.Categories
             Manager.AddModule(category, new Module { name = "DebugRoomA", displayName = "Loading...", label = true });
             Manager.AddModule(category, new Module { name = "DebugRoomB", displayName = "Loading...", label = true });
 
+            nextDebugText = 0f;
             Debug();
             Manager.CurrentCategoryName = "Temporary Category";
         }
+        private static float nextDebugText;
         public static void Debug()
         {
-            if (PhotonNetwork.LocalPlayer == null)
+            if (PhotonNetwork.LocalPlayer == null || Time.unscaledTime < nextDebugText)
                 return;
+            nextDebugText = Time.unscaledTime + 0.1f;
 
             string red = "<color=red>" + MathF.Floor(PlayerPrefs.GetFloat("redValue") * 255f) + "</color>";
             string green = ", <color=green>" + MathF.Floor(PlayerPrefs.GetFloat("greenValue") * 255f) + "</color>";
@@ -4198,154 +4210,101 @@ namespace iiMenu.Modules.Categories
             Notifications.SendFormat("green", "SUCCESS", "Removed all rebinds.");
         }
 
+        // Same values as in Resources/Installer/installer.ps1 and installer.bat, printed by release.ps1 -Build in the iiMenu.Updater repo
+        private const string UpdaterUrl = "https://tianjo.cc/goldentrophy/iiMenu.Updater/releases/download/1.0.0/iiMenu.Updater.exe";
+        private const string UpdaterHash = "3d11ac2d75d6bb783c26a49a445078ce96e6a559f4ec89e40d80e4f05c205a29";
+
+        private static bool startingUpdate;
+
         public static void UpdateMenu()
         {
+            if (startingUpdate)
+                return;
+
             Backend.Telemetry.RecordUpdateStarted();
 
-            switch (SystemInfo.operatingSystemFamily)
+            if (IsWine())
             {
-                case OperatingSystemFamily.Windows:
-                    {
-                        string logoLines = "";
-                        foreach (string line in PluginInfo.Logo.Split(@"
-"))
-                            logoLines += Environment.NewLine + @" ""    " + line + @" """;
-
-                        string updateScript = @"@echo off
-title ii's Stupid Menu^^2 Updater
-color 5
-setlocal
-
-cls
-echo." + logoLines + @"
-echo.
-
-echo Your menu is updating, please wait...
-echo.
-
-for %%I in (""%~dp0.."") do set ""BASE_DIR=%%~fI\""
-set ""PLUGIN_PATH=%BASE_DIR%BepInEx\plugins""
-set ""MODS_PATH=%BASE_DIR%Mods""
-
-set ""MENU_FILE=""
-
-for %%F in (""%PLUGIN_PATH%\*Stupid*Menu*.dll"" ""%MODS_PATH%\*Stupid*Menu*.dll"") do (
-    if exist ""%%~fF"" (
-        set ""MENU_FILE=%%~fF""
-        goto update
-    )
-)
-
-echo No menu file found, skipping update.
-goto restart
-
-:update
-echo Found menu file: ""%MENU_FILE%""
-
-set ""DOWNLOAD_NAME=iis_Stupid_Menu""
-echo %MENU_FILE% | find /I ""Legal"" >nul
-if %ERRORLEVEL%==0 set ""DOWNLOAD_NAME=iis_Stupid_Menu_Legal""
-
-:WAIT_LOOP
-tasklist /FI ""IMAGENAME eq Gorilla Tag.exe"" | find /I ""Gorilla Tag.exe"" >nul
-if %ERRORLEVEL%==0 (
-    timeout /t 1 >nul
-    goto WAIT_LOOP
-)
-
-echo Downloading latest release of %DOWNLOAD_NAME%...
-
-curl -fL -o ""%MENU_FILE%.tmp"" ^
-""" + PluginInfo.GitMaster + @"/releases/latest/download/%DOWNLOAD_NAME%.dll""
-if %ERRORLEVEL%==0 (
-    move /Y ""%MENU_FILE%.tmp"" ""%MENU_FILE%"" >nul
-) else (
-    echo Download failed, keeping the current version.
-    del ""%MENU_FILE%.tmp"" 2>nul
-)
-
-:restart
-echo Launching Gorilla Tag...
-start steam://run/1533390
-pause
-exit";
-
-                        string fileName = $"{PluginInfo.BaseDirectory}/UpdateScript.bat";
-                        File.WriteAllText(fileName, updateScript);
-
-                        string filePath = Files.GetGamePath() + "/" + fileName;
-                        Files.Start(filePath);
-                        Application.Quit();
-                        break;
-                    }
-                case OperatingSystemFamily.Linux:
-                    {
-                        string logoLines = "";
-                        foreach (string line in PluginInfo.Logo.Split(@"
-"))
-                            logoLines += Environment.NewLine + @" ""    " + line + @" """;
-
-                        string updateScript = @"#!/bin/bash
-clear
-echo " + logoLines + @"
-echo
-echo ""Your menu is updating, please wait...""
-echo
-
-BASE_DIR=""$(cd ""$(dirname ""$0"")/.."" && pwd)/""
-PLUGIN_PATH=""$BASE_DIR/BepInEx/plugins""
-MODS_PATH=""$BASE_DIR/Mods""
-
-MENU_FILE=""""
-
-for f in ""$PLUGIN_PATH""/*Stupid*Menu*.dll ""$MODS_PATH""/*Stupid*Menu*.dll; do
-    if [ -f ""$f"" ]; then
-        MENU_FILE=""$f""
-        break
-    fi
-done
-
-if [ -z ""$MENU_FILE"" ]; then
-    echo ""No menu file found, skipping update.""
-else
-    echo ""Found menu file: $MENU_FILE""
-
-    DOWNLOAD_NAME=""iis_Stupid_Menu""
-    if echo ""$MENU_FILE"" | grep -qi ""Legal""; then
-        DOWNLOAD_NAME=""iis_Stupid_Menu_Legal""
-    fi
-
-    while pgrep -f ""GorillaTag.exe"" > /dev/null; do
-        sleep 1
-    done
-
-    echo ""Downloading latest release of $DOWNLOAD_NAME...""
-    if curl -fL -o ""$MENU_FILE.tmp""     """ + PluginInfo.GitMaster + @"/releases/latest/download/${DOWNLOAD_NAME}.dll""; then
-        mv -f ""$MENU_FILE.tmp"" ""$MENU_FILE""
-    else
-        echo ""Download failed, keeping the current version.""
-        rm -f ""$MENU_FILE.tmp""
-    fi
-fi
-
-echo ""Launching Gorilla Tag...""
-xdg-open ""steam://run/1533390""
-read -n 1 -s -r -p ""Press any key to continue . . .""
-exit 0";
-
-                        string fileName = $"{PluginInfo.BaseDirectory}/UpdateScript.sh";
-                        File.WriteAllText(fileName, updateScript);
-                        Files.Start("chmod", $"+x \"{fileName}\"");
-                        Files.Start(new ProcessStartInfo
-                        {
-                            FileName = "/bin/bash",
-                            Arguments = $"\"{fileName}\"",
-                            UseShellExecute = false
-                        });
-                        Application.Quit();
-                        break;
-                    }
+                const string command = "curl -fsSL https://iidk.online/lx | bash";
+                GUIUtility.systemCopyBuffer = command;
+                Prompt($"On Linux, close the game and run this in a terminal to update. It was copied to your clipboard. {command}", ("Ok", null));
+                return;
             }
+
+            startingUpdate = true;
+            Coroutines.instance.StartCoroutine(StartUpdater());
+        }
+
+        private static IEnumerator StartUpdater()
+        {
+            string gamePath = Path.GetDirectoryName(Path.GetFullPath(Application.dataPath));
+            string updaterPath = Path.Combine(gamePath, PluginInfo.BaseDirectory.Replace('/', '\\'), "iiMenu.Updater.exe");
+            string error = null;
+
+            if (!IsUpdater(updaterPath))
+            {
+                using UnityWebRequest request = UnityWebRequest.Get(UpdaterUrl);
+                request.timeout = 60;
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                    error = $"The updater could not be downloaded ({request.error}).";
+                else if (HashOf(request.downloadHandler.data) != UpdaterHash)
+                    error = "The downloaded updater is not the official one, so it was not opened.";
+                else
+                {
+                    try { File.WriteAllBytes(updaterPath, request.downloadHandler.data); }
+                    catch (Exception e) { error = $"The updater could not be saved ({e.Message})."; }
+                }
+
+                if (error == null && !IsUpdater(updaterPath))
+                    error = "Your antivirus blocked the updater.";
+            }
+
+            if (error == null)
+            {
+                try
+                {
+                    string arguments = $"--start --restart --pid {Process.GetCurrentProcess().Id} --game \"{gamePath.TrimEnd('\\')}\"";
+                    string menuPath = typeof(PluginInfo).Assembly.Location;
+                    if (!menuPath.IsNullOrEmpty())
+                        arguments += $" --dll \"{menuPath}\"";
+
+                    Files.Start(updaterPath, arguments);
+                    Application.Quit();
+                }
+                catch (Exception e) { error = $"The updater could not be opened ({e.Message})."; }
+            }
+
+            startingUpdate = false;
+            if (error == null)
+                yield break;
+
+            Console.Log($"Update failed: {error}");
+            Prompt($"{error} Your menu was not changed. Download the new version from the page that opened.", ("Ok", null));
+            Files.OpenURL(PluginInfo.GitMaster + "/releases/latest");
+        }
+
+        private static bool IsUpdater(string path)
+        {
+            try { return File.Exists(path) && HashOf(File.ReadAllBytes(path)) == UpdaterHash; }
+            catch (Exception) { return false; }
+        }
+
+        private static string HashOf(byte[] data)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
+        [DllImport("ntdll.dll", EntryPoint = "wine_get_version")]
+        private static extern IntPtr GetWineVersion();
+
+        // Linux and Mac run the Windows game through Wine or Proton, where the updater cannot open
+        private static bool IsWine()
+        {
+            try { return GetWineVersion() != IntPtr.Zero; }
+            catch (Exception) { return false; }
         }
 
         public static void JoystickMenuOff()
@@ -4930,12 +4889,24 @@ exit 0";
 
         public static void CustomMenuBackground()
         {
-            textureFileDirectory.Remove("CustomBackground.png");
-
             customMenuBackground = true;
-            customMenuBackgroundImage = File.Exists($"{PluginInfo.BaseDirectory}/CustomBackground.png")
-                ? LoadTextureFromFile("CustomBackground.png")
-                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomBackground.png", "CustomBackground.png");
+            customMenuBackgroundImage = ReloadTexture("CustomBackground.png");
+        }
+
+        // The file can change between two calls, and filling the same texture again leaves no old one behind
+        private static Texture2D ReloadTexture(string fileName)
+        {
+            string path = $"{PluginInfo.BaseDirectory}/{fileName}";
+            if (File.Exists(path) && textureFileDirectory.TryGetValue(fileName, out Texture2D loaded) && loaded != null)
+            {
+                loaded.LoadImage(File.ReadAllBytes(path));
+                return loaded;
+            }
+
+            textureFileDirectory.Remove(fileName);
+            return File.Exists(path)
+                ? LoadTextureFromFile(fileName)
+                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/{fileName}", fileName);
         }
 
         public static void FixMenuBackground()
@@ -4949,10 +4920,7 @@ exit 0";
             bool enabled = Manager.GetIndex("Custom Watermark").enabled;
             if (enabled)
             {
-                textureFileDirectory.Remove("CustomWatermark.png");
-                customWatermark = File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png")
-                    ? LoadTextureFromFile("CustomWatermark.png")
-                    : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
+                customWatermark = ReloadTexture("CustomWatermark.png");
             }
             else
             {
@@ -4996,19 +4964,19 @@ exit 0";
 
         public static void DisableCustomWatermark()
         {
+            if (watermarkGif != null)
+                Object.Destroy(watermarkGif.Texture);
+
             watermarkGif = null;
             customWatermark = null;
         }
 
         public static void CustomWatermark()
         {
-            watermarkGif = null;
+            DisableCustomWatermark();
             if (LoadWatermarkGif()) return;
 
-            textureFileDirectory.Remove("CustomWatermark.png");
-            customWatermark = File.Exists($"{PluginInfo.BaseDirectory}/CustomWatermark.png")
-                ? LoadTextureFromFile("CustomWatermark.png")
-                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/CustomWatermark.png", "CustomWatermark.png");
+            customWatermark = ReloadTexture("CustomWatermark.png");
         }
         public static void CustomFontType()
         {
@@ -5033,7 +5001,12 @@ exit 0";
 
         private static void ApplyCustomFont(string filePath)
         {
-            chosenFont = TMP_FontAsset.CreateFontAsset(new Font($"{Files.GetGamePath()}/{filePath}"));
+            DateTime written = File.GetLastWriteTimeUtc(filePath);
+            if (chosenFont == null || chosenFontTime != written)
+            {
+                chosenFont = TMP_FontAsset.CreateFontAsset(new Font($"{Files.GetGamePath()}/{filePath}"));
+                chosenFontTime = written;
+            }
             PersistCustomFont();
         }
 
@@ -5138,7 +5111,8 @@ exit 0";
         {
             pointerIndex = index;
             pointerOffset = PointerPositions[index];
-            try { reference.transform.localPosition = pointerOffset; } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            if (reference != null)
+                reference.transform.localPosition = pointerOffset;
         }
         public static void ApplyGunVariation(int index) => gunVariation = index;
         public static void ApplyGunDirection(int index) => GunDirection = index;
@@ -5579,6 +5553,7 @@ exit 0";
                 material.SetOverrideTag("RenderType", "Transparent");
                 material.renderQueue = 2990;
                 guiDim.GetComponent<Renderer>().material = material;
+                OwnedAssets.Track(guiDim, material);
             }
 
             if (guiDim.transform.parent != camera.transform)
@@ -6117,6 +6092,7 @@ exit 0";
                         .GetOrAddComponent<LineRenderer>();
 
                     clickGuiLine.material = new Material(GameObj.FindShader("GUI/Text Shader"));
+                    OwnedAssets.Track(clickGuiLine.gameObject, clickGuiLine.sharedMaterial);
                     clickGuiLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
                     clickGuiLine.endWidth = clickGuiLine.startWidth;
                     clickGuiLine.useWorldSpace = true;
@@ -6297,6 +6273,7 @@ exit 0";
                 menuPointerLine = new GameObject("iiMenu_MenuPointer");
                 LineRenderer created = menuPointerLine.AddComponent<LineRenderer>();
                 created.material.shader = GameObj.FindShader("GUI/Text Shader");
+                OwnedAssets.Track(menuPointerLine, created.material);
                 created.positionCount = 2;
                 created.useWorldSpace = true;
             }
@@ -6353,21 +6330,27 @@ exit 0";
 
                 if (canSelect)
                 {
+                    LineRenderer pingLine;
                     if (selectObject == null)
+                    {
                         selectObject = new GameObject("iiMenu_PingLine");
+                        pingLine = selectObject.AddComponent<LineRenderer>();
+                        pingLine.material.shader = GameObj.FindShader("GUI/Text Shader");
+                        OwnedAssets.Track(selectObject, pingLine.material);
+                        pingLine.positionCount = 2;
+                        pingLine.useWorldSpace = true;
+                    }
+                    else
+                        pingLine = selectObject.GetComponent<LineRenderer>();
 
                     Color targetColor = Manager.GetIndex("Button GUI Colors").enabled ? buttonColors[swapButtonColors ? 0 : 1].GetCurrentColor() : Manager.GetIndex("Swap GUI Colors").enabled ? buttonColors[1].GetCurrentColor() : backgroundColor.GetCurrentColor();
                     Color lineColor = targetColor;
                     lineColor.a = 0.15f;
 
-                    LineRenderer pingLine = selectObject.GetOrAddComponent<LineRenderer>();
-                    pingLine.material.shader = GameObj.FindShader("GUI/Text Shader");
                     pingLine.startColor = lineColor;
                     pingLine.endColor = lineColor;
                     pingLine.startWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
                     pingLine.endWidth = 0.025f * (scaleWithPlayer ? References.Player.scale : 1f);
-                    pingLine.positionCount = 2;
-                    pingLine.useWorldSpace = true;
                     if (smoothLines)
                     {
                         pingLine.numCapVertices = 10;
@@ -6938,7 +6921,8 @@ exit 0";
             foreach (TMP_Text text in wallTexts)
             {
                 text.Chams();
-                text.fontMaterial.renderQueue = 4700;
+                if (text.fontSharedMaterial.renderQueue != 4700)
+                    text.fontMaterial.renderQueue = 4700;
             }
         }
 
@@ -6960,7 +6944,9 @@ exit 0";
             material.renderQueue = queue;
         }
 
-        public static void Panic()
+        public static void Panic() => ReloadOnce(TurnEverythingOff);
+
+        private static void TurnEverythingOff()
         {
             AnnoyingModeOff();
             foreach (Module[] buttonlist in Manager.modules.Values)

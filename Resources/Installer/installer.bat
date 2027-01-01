@@ -2,93 +2,33 @@ REM To use, hit Ctrl + S, then select "Save as type", and click "All files (*.*)
 REM If on Discord, hit the download button and run it.
 
 @echo off
-setlocal enabledelayedexpansion
-chcp ANSI >nul
+setlocal disabledelayedexpansion
 
 cls
-title ii's Stupid Menu^^2 Installer // [#---------] Getting directory
+title ii's Stupid Menu^^2 Installer
 color 0e
 
-set "RELEASE_API=https://tianjo.cc/api/v1/repos/goldentrophy/iis.Stupid.Menu/releases/latest"
-set "CONFIG_URL=https://tianjo.cc/goldentrophy/iis.Stupid.Menu/raw/branch/master/Resources/Git/BepInEx.cfg"
-set "BEPINEX_URL=https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip"
-set "PLUGIN_NAME=iis_Stupid_Menu.dll"
+:: Same values as UpdateMenu in Modules/Categories/Settings.cs and installer.ps1
+set "UPDATER_URL=https://tianjo.cc/goldentrophy/iiMenu.Updater/releases/download/1.0.0/iiMenu.Updater.exe"
+set "UPDATER_HASH=3d11ac2d75d6bb783c26a49a445078ce96e6a559f4ec89e40d80e4f05c205a29"
 
-:: Thanks to tdcvoid for telling me the new path for Oculus
-set "gamePath="
-for %%P in (
-    "C:\Program Files (x86)\Steam\steamapps\common\Gorilla Tag"
-    "C:\Program Files\Meta Horizon\Software\Software\another-axiom-gorilla-tag"
-) do if not defined gamePath if exist "%%~P" set "gamePath=%%~P"
+set "FOLDER=%TEMP%\iiMenu.Updater-%RANDOM%%RANDOM%"
+set "UPDATER=%FOLDER%\iiMenu.Updater.exe"
+set "DOWNLOADED="
+set "OFFICIAL="
 
-if not defined gamePath (
-    for %%D in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-        if not defined gamePath if exist "%%D:\SteamLibrary\steamapps\common\Gorilla Tag" set "gamePath=%%D:\SteamLibrary\steamapps\common\Gorilla Tag"
-        if not defined gamePath if exist "%%D:\Steam\steamapps\common\Gorilla Tag" set "gamePath=%%D:\Steam\steamapps\common\Gorilla Tag"
-    )
-)
+echo Downloading the installer...
+mkdir "%FOLDER%" && curl -fL "%UPDATER_URL%" -o "%UPDATER%" && set "DOWNLOADED=1"
+if defined DOWNLOADED certutil -hashfile "%UPDATER%" SHA256 | findstr /i /x "%UPDATER_HASH%" >nul && set "OFFICIAL=1"
 
-if not defined gamePath (
+if defined OFFICIAL (
+    echo Continue in the window that opened.
+    start "" /wait "%UPDATER%" && echo Congratulations, you now have the menu! || echo The menu was not installed from this window.
+) else (
     color 0c
-    echo Gorilla Tag directory not found.
-    set /p "gamePath=Enter where Gorilla Tag is on your PC: "
-    set "gamePath=!gamePath:"=!"
-    if not exist "!gamePath!" (
-        echo Error: that folder does not exist!
-        pause
-        exit /b 1
-    )
+    if defined DOWNLOADED echo The download is not the official installer, so it was not opened.
+    echo Install failed. You can also download the menu from https://tianjo.cc/goldentrophy/iis.Stupid.Menu/releases/latest
 )
 
-set "zipPath=%TEMP%\BPNX54234.zip"
-
-color 0e
-cls
-title ii's Stupid Menu^^2 Installer // [###-------] Downloading BepInEx
-curl -fL "%BEPINEX_URL%" -o "%zipPath%"
-if errorlevel 1 (
-    color 0c
-    echo Failed to download BepInEx, please report to Discord
-    pause
-    exit /b 1
-)
-
-cls
-title ii's Stupid Menu^^2 Installer // [####------] Extracting BepInEx
-powershell -NoProfile -Command "Expand-Archive -Path '%zipPath%' -DestinationPath '%gamePath%' -Force"
-del "%zipPath%"
-
-if not exist "%gamePath%\BepInEx\config" mkdir "%gamePath%\BepInEx\config"
-if not exist "%gamePath%\BepInEx\plugins" mkdir "%gamePath%\BepInEx\plugins"
-
-cls
-title ii's Stupid Menu^^2 Installer // [#####-----] Downloading latest config
-curl -fL "%CONFIG_URL%" -o "%gamePath%\BepInEx\config\BepInEx.cfg"
-
-cls
-title ii's Stupid Menu^^2 Installer // [#######---] Fetching latest release
-set "pluginUrl="
-for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Invoke-RestMethod -Uri '%RELEASE_API%').assets | Where-Object { $_.name -eq '%PLUGIN_NAME%' } | Select-Object -First 1 -ExpandProperty browser_download_url"`) do set "pluginUrl=%%i"
-
-if not defined pluginUrl (
-    color 0c
-    echo Failed to get the latest release of the menu, please report to Discord
-    pause
-    exit /b 1
-)
-
-cls
-title ii's Stupid Menu^^2 Installer // [########--] Downloading menu
-curl -fL "%pluginUrl%" -o "%gamePath%\BepInEx\plugins\ii's Stupid Menu.dll"
-if errorlevel 1 (
-    color 0c
-    echo Failed to download the latest release of the menu, please report to Discord
-    pause
-    exit /b 1
-)
-
-cls
-title ii's Stupid Menu^^2 Installer // [##########] Finished
-echo Congratulations, you now have the menu!
-
+rmdir /s /q "%FOLDER%" 2>nul
 pause
