@@ -209,6 +209,9 @@ namespace iiMenu.Libraries.Interface
         /// <summary>The right secondary button as the menu's own open button: with the wheel on it only counts when let go before the hold time.</summary>
         public static bool MenuButton => active ? tapped : Controllers.rightSecondary;
 
+        /// <summary>The last right secondary press opened or closed the wheel.</summary>
+        public static bool UsedPress => active && used;
+
         /// <summary>Keeps the full menu open after a tap or the Full Menu slice, until the menu button is pressed again.</summary>
         public static bool KeepMenu(bool pressed)
         {
@@ -279,7 +282,7 @@ namespace iiMenu.Libraries.Interface
         private static List<Item> Root() => new List<Item>
         {
             new Item { label = "Options", icon = "list", pick = () => Enter(() => Mods(Dials.Select(Modules.Manager.GetIndex))) },
-            new Item { label = "Quick Actions", icon = "gear", pick = () => Enter(() => Mods(quickActions.Select(Modules.Manager.GetIndex))) },
+            new Item { label = "Quick Actions", icon = "gear", pick = () => Enter(() => Mods(quickActions.Prepend("Disconnect").Distinct().Select(Modules.Manager.GetIndex))) },
             new Item { label = "Emotes", icon = "emote", pick = () => Enter(EmotePage) },
             new Item { label = "Full Menu", icon = "home", pick = ShowFullMenu },
             new Item { label = "Enabled Mods", icon = "on", pick = () => Enter(() => Mods(Modules.Manager.GetEnabledRows("Enabled Mods", false).Where(module => module.isTogglable))) },
