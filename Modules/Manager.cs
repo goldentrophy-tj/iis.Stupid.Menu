@@ -1122,7 +1122,8 @@ namespace iiMenu.Modules
                 new Module { name = $"Ground Helper {Bracket("green", "G")}", method = Movement.GroundHelper, toolTip = "Helps you run on ground when holding <color=green>grip</color>."},
 
                 new Module { name = "Low FPS Movement", enableMethod = Movement.LowFPSMovement, disableMethod =() => References.Tagger._forceFramerateCheck = true, toolTip = "Simulates movement at low FPS by changing how your velocity is stored."},
-                new Module { name = "Low FPS Movement Fix", aliases = new[] { "Lag Fix", "Lag Movement", "Frame Drop Fix", "FPS Drop Fix" }, enableMethod =() => LowFPSFix.enabled = true, disableMethod =() => LowFPSFix.enabled = false, toolTip = "Keeps your jumps at their normal strength when your FPS drops."},
+                new Module { name = "Low FPS Movement Fix", aliases = new[] { "Lag Fix", "Lag Movement", "Frame Drop Fix", "FPS Drop Fix" }, enableMethod =() => LowFPSFix.enabled = true, disableMethod =() => LowFPSFix.enabled = false, toolTip = "Keeps your jumps and smooth turning at their normal speed when your FPS drops."},
+                new Module { name = "Dynamic Turn Speed", aliases = new[] { "Smooth Turn Speed", "Analog Turning", "Joystick Turn Speed" }, enableMethod =() => SmoothTurnPatch.dynamicSpeed = true, disableMethod =() => SmoothTurnPatch.dynamicSpeed = false, toolTip = "Turns you slower the less you push the <color=green>joystick</color>. Needs smooth turning.", legal = true},
 
                 new Module { name = "Bouncy", enableMethod = Movement.PreBouncy, method = Movement.Bouncy, disableMethod = Movement.PostBouncy, toolTip = "Makes you really bouncy when on the ground."},
                 new Module { name = "Solid Water", aliases = new[] { "Jesus" }, enableMethod = Movement.SolidWater, disableMethod = Movement.FixWater, toolTip = "Makes the water solid in the beach map." },
