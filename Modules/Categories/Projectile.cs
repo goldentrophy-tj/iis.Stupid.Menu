@@ -287,19 +287,19 @@ namespace iiMenu.Modules.Categories
                 projectileFrameSent = Time.frameCount;
                 ProjectileWatcherCoroutine ??= Coroutines.instance.StartCoroutine(ProjectileWatcher());
 
-                options ??= friendSided
-                        ? new RaiseEventOptions
-                        {
-                            TargetActors = ManagerRegistry.NetworkSystem.PlayerListOthers
-
-                                .Select(p => p.ActorNumber)
-                                .Concat(new[] { Networking.LocalPlayer.ActorNumber })
-                                .ToArray()
-                        }
-                        : new RaiseEventOptions { Receivers = ReceiverGroup.All };
-
                 if (CanCallNow(FXType.Projectile) || (!Networking.InRoom && projDebounceType == -1f))
                 {
+                    options ??= friendSided
+                            ? new RaiseEventOptions
+                            {
+                                TargetActors = ManagerRegistry.NetworkSystem.PlayerListOthers
+
+                                    .Select(p => p.ActorNumber)
+                                    .Concat(new[] { Networking.LocalPlayer.ActorNumber })
+                                    .ToArray()
+                            }
+                            : new RaiseEventOptions { Receivers = ReceiverGroup.All };
+
                     velocity = Vector3.ClampMagnitude(velocity, 10000f);
                     if (!color.HasValue)
                         color = CalculateProjectileColor();
@@ -583,17 +583,23 @@ namespace iiMenu.Modules.Categories
 
             return new Color32(r, g, b, 255);
         }
+        // Destroyed right after it is made. The tracker only needs the reference, and has to see it as gone
+        private static SlingshotProjectile spentProjectile;
+
         public static int GetProjectileIncrement(Vector3 Position, Vector3 Velocity, float Scale)
         {
             try
             {
-                GameObject SlingshotProjectileGameObject = new GameObject("SlingshotProjectileHolder");
-                SlingshotProjectile SlingshotProjectile = SlingshotProjectileGameObject.AddComponent<SlingshotProjectile>();
+                if (spentProjectile is null)
+                {
+                    GameObject SlingshotProjectileGameObject = new GameObject("SlingshotProjectileHolder");
+                    spentProjectile = SlingshotProjectileGameObject.AddComponent<SlingshotProjectile>();
+                    Object.Destroy(SlingshotProjectileGameObject);
+                }
 
-                int Data = ProjectileTracker.AddAndIncrementLocalProjectile(SlingshotProjectile, Velocity, Position, Scale);
+                int Data = ProjectileTracker.AddAndIncrementLocalProjectile(spentProjectile, Velocity, Position, Scale);
                 archiveIncrement = Data;
 
-                Object.Destroy(SlingshotProjectileGameObject);
                 return Data;
             }
             catch
@@ -1265,6 +1271,7 @@ namespace iiMenu.Modules.Categories
                     FountainObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     Object.Destroy(FountainObject.GetComponent<SphereCollider>());
                     FountainObject.transform.localScale = new Vector3(0.2f, 0.2f, 0.2f);
+                    OwnedAssets.TrackPrimitive(FountainObject);
                 }
                 FountainObject.transform.position = References.RightHand.position;
             }
@@ -1339,21 +1346,41 @@ namespace iiMenu.Modules.Categories
             boxingDelay.Add(rig, projDebounceType);
         }
 
+        private static readonly List<Vector3> boxingPoints = new List<Vector3>();
+
+        private static void ReadBoxingPoints(List<VRRig> rigs)
+        {
+            boxingPoints.Clear();
+            foreach (VRRig rig in rigs)
+            {
+                boxingPoints.Add(rig.head.rigTarget.position);
+                boxingPoints.Add(rig.leftHandTransform.position);
+                boxingPoints.Add(rig.rightHandTransform.position);
+            }
+        }
+
         public static void SnowballBoxing()
         {
-            foreach (VRRig rig1 in ActiveRigs)
+            List<VRRig> rigs = ActiveRigs;
+            ReadBoxingPoints(rigs);
+
+            for (int i = 0; i < rigs.Count; i++)
             {
+                VRRig rig1 = rigs[i];
                 if (Time.time < GetBoxingDelay(rig1))
                     continue;
 
-                foreach (VRRig rig2 in ActiveRigs)
+                for (int j = 0; j < rigs.Count; j++)
                 {
-                    if (rig2 == rig1) continue;
-                    if (Vector3.Distance(rig2.leftHandTransform.position, rig1.head.rigTarget.position) < 0.25f || Vector3.Distance(rig2.rightHandTransform.position, rig1.head.rigTarget.position) < 0.25f)
+                    if (i == j) continue;
+                    Vector3 head = boxingPoints[i * 3];
+                    if (Vector3.Distance(boxingPoints[j * 3 + 1], head) < 0.25f || Vector3.Distance(boxingPoints[j * 3 + 2], head) < 0.25f)
                     {
+                        VRRig rig2 = rigs[j];
                         Vector3 targetDirection = rig2.head.rigTarget.position - rig1.head.rigTarget.position;
                         SendProjectile(GetGrowingSnowballProjectileEntry(), rig1.head.rigTarget.position + new Vector3(0f, 0.5f, 0f) + new Vector3(targetDirection.x, 0f, targetDirection.z).normalized / 1.7f, new Vector3(0f, -500f, 0f));
                         SetBoxingDelay(rig1);
+                        ReadBoxingPoints(rigs);
                     }
                 }
             }
@@ -1411,20 +1438,34 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static readonly List<Vector3> protectPoints = new List<Vector3>();
+
+        private static void ReadProtectPoints(List<VRRig> rigs)
+        {
+            protectPoints.Clear();
+            foreach (VRRig rig in rigs)
+                protectPoints.Add(rig.transform.position);
+        }
+
         public static void SnowballProtectAll()
         {
-            foreach (VRRig rig in ActiveRigs)
+            List<VRRig> rigs = ActiveRigs;
+            ReadProtectPoints(rigs);
+
+            for (int i = 0; i < rigs.Count; i++)
             {
-                foreach (VRRig rig2 in ActiveRigs)
+                for (int j = 0; j < rigs.Count; j++)
                 {
-                    if (rig != rig2 && rig.IsNear(rig2))
+                    if (i != j && Vector3.Distance(protectPoints[i], protectPoints[j]) <= 3f)
                     {
+                        VRRig rig = rigs[i], rig2 = rigs[j];
                         Vector3 targetDirection = rig2.head.rigTarget.position - rig.head.rigTarget.position;
                         SendProjectile(
                             GetGrowingSnowballProjectileEntry(),
                             rig.head.rigTarget.position + new Vector3(0f, 0.5f, 0f) + new Vector3(targetDirection.x, 0f, targetDirection.z).normalized / 1.7f,
                             new Vector3(0f, -500f, 0f)
                         );
+                        ReadProtectPoints(rigs);
                     }
                 }
             }
@@ -1479,6 +1520,7 @@ namespace iiMenu.Modules.Categories
                     newCheckpoint.transform.position = References.RightHand.position;
                     newCheckpoint.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     newCheckpoint.GetComponent<Renderer>().material.color = new Color(1f, 0f, 0f, 0.3f);
+                    OwnedAssets.TrackPrimitive(newCheckpoint);
                     flingZones.Add(newCheckpoint);
                 }
             }

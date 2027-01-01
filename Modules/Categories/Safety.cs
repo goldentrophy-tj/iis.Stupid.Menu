@@ -85,6 +85,7 @@ namespace iiMenu.Modules.Categories
         private const float antiReportLeaveWindow = 0.2f;
         private static readonly Dictionary<string, float> antiReportLastNear = new Dictionary<string, float>();
         private static readonly Dictionary<string, string> antiReportNames = new Dictionary<string, string>();
+        private static readonly HashSet<string> antiReportRoomIds = new HashSet<string>();
 
         public static bool antiMute;
 
@@ -387,8 +388,14 @@ namespace iiMenu.Modules.Categories
 
         public const string CrashHandlerName = "Disable Crash Handler";
 
+        private static bool crashHandlerDisabled;
+
         public static void DisableCrashHandler()
         {
+            if (crashHandlerDisabled)
+                return;
+
+            crashHandlerDisabled = true;
             try
             {
                 string gameFolder = Path.GetFullPath(Path.GetDirectoryName(Application.dataPath));
@@ -524,20 +531,14 @@ namespace iiMenu.Modules.Categories
             catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
-        private static bool HandNearButton(VRRig rig, Vector3 position) =>
-            rig != null
-            && (Vector3.Distance(rig.rightHandTransform.position, position) < antiReportNametagRange
-                || Vector3.Distance(rig.leftHandTransform.position, position) < antiReportNametagRange
-                || Vector3.Distance(rig.rightHand.syncPos, position) < antiReportNametagRange
-                || Vector3.Distance(rig.leftHand.syncPos, position) < antiReportNametagRange);
-
         public static void AntiReportNametags()
         {
             LoadAntiReportFlags();
 
             if (Networking.InRoom)
             {
-                HashSet<string> roomIds = new HashSet<string>();
+                HashSet<string> roomIds = antiReportRoomIds;
+                roomIds.Clear();
                 foreach (var np in ManagerRegistry.NetworkSystem.AllNetPlayers)
                 {
                     if (np?.UserId == null)
@@ -547,21 +548,26 @@ namespace iiMenu.Modules.Categories
                 }
 
                 // Flag someone who left within the window after a hand was last near their report button.
-                foreach (KeyValuePair<string, float> near in antiReportLastNear.ToList())
-                {
-                    if (roomIds.Contains(near.Key))
-                        continue;
+                if (antiReportLastNear.Count > 0)
+                    foreach (KeyValuePair<string, float> near in antiReportLastNear.ToList())
+                    {
+                        if (roomIds.Contains(near.Key))
+                            continue;
 
-                    if (Time.time - near.Value <= antiReportLeaveWindow)
-                        FlagAntiReport(near.Key, antiReportNames.TryGetValue(near.Key, out string n) ? n : null);
+                        if (Time.time - near.Value <= antiReportLeaveWindow)
+                            FlagAntiReport(near.Key, antiReportNames.TryGetValue(near.Key, out string n) ? n : null);
 
-                    // They left, so stop tracking them either way.
-                    antiReportLastNear.Remove(near.Key);
-                }
+                        // They left, so stop tracking them either way.
+                        antiReportLastNear.Remove(near.Key);
+                    }
 
-                foreach (string stale in antiReportNames.Keys.Where(k => !roomIds.Contains(k)).ToList())
-                    antiReportNames.Remove(stale);
+                if (antiReportNames.Count > roomIds.Count)
+                    foreach (string stale in antiReportNames.Keys.ToList())
+                        if (!roomIds.Contains(stale))
+                            antiReportNames.Remove(stale);
 
+                List<VRRig> rigs = Players.ActiveRigs;
+                handStamp++;
                 foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
                 {
                     string subjectId = line.linePlayer?.UserId;
@@ -569,9 +575,9 @@ namespace iiMenu.Modules.Categories
                         continue;
 
                     Vector3 button = line.reportButton.transform.position;
-                    foreach (VRRig rig in Players.ActiveRigs)
+                    for (int i = 0; i < rigs.Count; i++)
                     {
-                        if (!HandNearButton(rig, button))
+                        if (!HandNear(rigs[i], i, button, antiReportNametagRange))
                             continue;
 
                         // Record the latest moment any hand was near, so a stale touch expires after the window.
@@ -650,14 +656,49 @@ namespace iiMenu.Modules.Categories
             antiReportTriggerNames.Remove(userId);
         }
 
-        private static bool OverlappingButton(VRRig vrrig, Vector3 position) =>
-            new[] {
-                vrrig.rightHandTransform.position,
-                vrrig.leftHandTransform.position,
-                vrrig.rightHand.syncPos,
-                vrrig.leftHand.syncPos
-            }.Any(handPos => Vector3.Distance(handPos, position) < threshold);
+        private struct HandPositions
+        {
+            public int stamp;
+            public Vector3 right, left, rightSync, leftSync;
+        }
+
+        private static HandPositions[] handPositions = new HandPositions[20];
+        private static int handStamp;
+
+        // Hands are read once per handStamp, so raise it before checking buttons and after anything that can move players
+        private static bool HandNear(VRRig vrrig, int index, in Vector3 position, float range)
+        {
+            if (index >= handPositions.Length)
+                Array.Resize(ref handPositions, index * 2);
+
+            ref HandPositions hands = ref handPositions[index];
+            if (hands.stamp != handStamp)
+            {
+                if (vrrig == null)
+                    return false;
+
+                hands.right = vrrig.rightHandTransform.position;
+                hands.left = vrrig.leftHandTransform.position;
+                hands.rightSync = vrrig.rightHand.syncPos;
+                hands.leftSync = vrrig.leftHand.syncPos;
+                hands.stamp = handStamp;
+            }
+
+            float low = position.x - range - 0.01f, high = position.x + range + 0.01f;
+            if ((hands.right.x < low || hands.right.x > high) && (hands.left.x < low || hands.left.x > high)
+                && (hands.rightSync.x < low || hands.rightSync.x > high) && (hands.leftSync.x < low || hands.leftSync.x > high))
+                return false;
+
+            return Vector3.Distance(hands.right, position) < range
+                || Vector3.Distance(hands.left, position) < range
+                || Vector3.Distance(hands.rightSync, position) < range
+                || Vector3.Distance(hands.leftSync, position) < range;
+        }
+
         private static readonly Dictionary<string, HashSet<string>> reportCounts = new Dictionary<string, HashSet<string>>();
+
+        // Lines that may still show a count, also after the mod was turned off while they were hidden
+        private static readonly HashSet<GorillaPlayerScoreboardLine> countedLines = new HashSet<GorillaPlayerScoreboardLine>();
 
         private static TMPro.TMP_Text ReportText(GorillaPlayerScoreboardLine line) =>
             line.reportButton != null ? line.reportButton.GetComponentInChildren<TMPro.TMP_Text>() : null;
@@ -720,20 +761,36 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom)
                 reportCounts.Clear();
 
+            if (reportCounts.Count == 0 && countedLines.Count == 0)
+                return;
+
             foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
             {
-                TMPro.TMP_Text text = ReportText(line);
                 string userId = line.linePlayer?.UserId;
-                if (text == null || userId == null)
+                if (userId == null)
+                    continue;
+
+                int count = reportCounts.TryGetValue(userId, out HashSet<string> reporters) ? reporters.Count : 0;
+                if (count == 0 && !countedLines.Contains(line))
+                    continue;
+
+                TMPro.TMP_Text text = ReportText(line);
+                if (text == null)
                     continue;
 
                 bool counted = text.text.StartsWith("REPORT (x");
-                int count = reportCounts.TryGetValue(userId, out HashSet<string> reporters) ? reporters.Count : 0;
-
                 if (count > 0 && (counted || text.text == "REPORT"))
+                {
                     text.text = $"REPORT (x{count})";
-                else if (count == 0 && counted)
-                    text.text = "REPORT";
+                    countedLines.Add(line);
+                }
+                else if (count == 0)
+                {
+                    if (counted)
+                        text.text = "REPORT";
+
+                    countedLines.Remove(line);
+                }
             }
         }
 
@@ -944,14 +1001,32 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
+            handStamp++;
             foreach (GorillaPlayerScoreboardLine line in Networking.LocalPlayer.GetScoreboardLines())
             {
-                Transform report = line.reportButton.gameObject.transform;
+                Transform report = line.reportButton.transform;
+                Vector3 reportPosition = report.position;
+                Vector3? mutePosition = null;
 
-                foreach (var vrrig in from vrrig in Players.ActiveRigs where !vrrig.isLocal where OverlappingButton(vrrig, report.position) || (antiMute && OverlappingButton(vrrig, line.muteButton.gameObject.transform.position)) where !smartAntiReport || SmartAntiReport(line.linePlayer) select vrrig)
+                int index = -1;
+                foreach (VRRig vrrig in Players.ActiveRigs)
                 {
+                    index++;
+                    if (vrrig.isLocal)
+                        continue;
+
+                    if (!HandNear(vrrig, index, reportPosition, threshold) && !(antiMute && HandNear(vrrig, index, (mutePosition ??= line.muteButton.transform.position), threshold)))
+                        continue;
+
+                    if (smartAntiReport && !SmartAntiReport(line.linePlayer))
+                        continue;
+
                     RememberReporter(vrrig);
-                    onReport?.Invoke(vrrig, report.transform.position);
+                    onReport?.Invoke(vrrig, report.position);
+
+                    handStamp++;
+                    reportPosition = report.position;
+                    mutePosition = null;
                 }
             }
         }
@@ -1053,11 +1128,13 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableAntiOculusReport() =>
             ManagerRegistry.NetworkingClient.EventReceived -= EventReceived_AntiOculusReport;
+        private static string notifyText;
+
         public static void AntiReportNotify()
         {
             if (!(Time.time > antiReportNotifyDelay)) return;
 
-            string notifyText = "";
+            notifyText = "";
             AntiReport((vrrig, position) =>
             {
                 antiReportNotifyDelay = Time.time + 0.1f;
@@ -1080,7 +1157,7 @@ namespace iiMenu.Modules.Categories
         public static void AntiReportOverlay()
         {
             if (!(Time.time > antiReportNotifyDelay)) return;
-            string notifyText = null;
+            notifyText = null;
             AntiReport((vrrig, position) =>
             {
                 if (notifyText == null)
@@ -1115,11 +1192,60 @@ namespace iiMenu.Modules.Categories
             reportRig = subject.VRRig();
         }
 
+        private class CosmeticMarks
+        {
+            public bool guide, staff, special;
+            public string title;
+            public Dictionary<string, string> titles;
+        }
+
+        // Cosmetics() gives the same string until the player's cosmetics change
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, CosmeticMarks> cosmeticMarks =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<string, CosmeticMarks>();
+
+        private static CosmeticMarks Marks(VRRig rig)
+        {
+            string cosmetics = rig.Cosmetics();
+            if (!cosmeticMarks.TryGetValue(cosmetics, out CosmeticMarks marks))
+                cosmeticMarks.Add(cosmetics, marks = new CosmeticMarks
+                {
+                    guide = cosmetics.Contains("LBAAK"),
+                    staff = cosmetics.Contains("LBAAD") || cosmetics.Contains("LMAPY")
+                });
+
+            return marks;
+        }
+
+        private static bool HasSpecialCosmetic(VRRig rig, out string title)
+        {
+            CosmeticMarks marks = Marks(rig);
+            Dictionary<string, string> titles = Visual.SpecialCosmetics;
+            if (marks.titles != titles)
+            {
+                string cosmetics = rig.Cosmetics();
+                marks.special = false;
+                marks.title = null;
+                foreach (KeyValuePair<string, string> cosmetic in titles)
+                    if (cosmetics.Contains(cosmetic.Key))
+                    {
+                        marks.special = true;
+                        marks.title = cosmetic.Value;
+                        break;
+                    }
+
+                marks.titles = titles;
+            }
+
+            title = marks.title;
+            return marks.special;
+        }
+
         public static void AntiModerator()
         {
             foreach (var vrrig in Players.ActiveRigs)
             {
-                if (!(!vrrig.isOfflineVRRig && vrrig.Cosmetics().Contains("LBAAK") || vrrig.Cosmetics().Contains("LBAAD") || vrrig.Cosmetics().Contains("LMAPY")))
+                CosmeticMarks marks = Marks(vrrig);
+                if (!(!vrrig.isOfflineVRRig && marks.guide || marks.staff))
                     continue;
 
                 try
@@ -1164,7 +1290,7 @@ namespace iiMenu.Modules.Categories
         {
             foreach (var vrrig in Players.ActiveRigs)
             {
-                if (!(!vrrig.isOfflineVRRig && Visual.SpecialCosmetics.Keys.Any(x => vrrig.Cosmetics().Contains(x))))
+                if (vrrig.isOfflineVRRig || !HasSpecialCosmetic(vrrig, out _))
                     continue;
 
                 try
@@ -1214,15 +1340,11 @@ namespace iiMenu.Modules.Categories
                 if (!(!rig.IsLocal()))
                     continue;
 
-                foreach (var cosmetic in Visual.SpecialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
+                if (HasSpecialCosmetic(rig, out specialCosmetic))
                 {
                     specialRig = rig;
-                    specialCosmetic = cosmetic.Value;
                     break;
                 }
-
-                if (specialRig != null)
-                    break;
             }
 
             if (specialRig != null && !previousSpecial)
@@ -1306,12 +1428,16 @@ namespace iiMenu.Modules.Categories
 
             if (player.CustomProperties == null || player.CustomProperties.Count == 0) return;
 
-            Hashtable toRemove = new Hashtable();
+            Hashtable toRemove = null;
 
-            foreach (var key in from keyObj in player.CustomProperties.Keys.ToList() select keyObj?.ToString() into key where key != null where !key.Equals(PlayerConfig.Player_HasDoneTutorial) select key)
-                toRemove[key] = null;
+            foreach (object keyObj in player.CustomProperties.Keys)
+            {
+                string key = keyObj?.ToString();
+                if (key != null && !key.Equals(PlayerConfig.Player_HasDoneTutorial))
+                    (toRemove ??= new Hashtable())[key] = null;
+            }
 
-            if (toRemove.Count > 0)
+            if (toRemove != null)
                 player.SetCustomProperties(toRemove);
         }
         public static void AntiPredictions()
@@ -1421,17 +1547,7 @@ namespace iiMenu.Modules.Categories
 
         public static void NameSpoof()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-            foreach (VRRig rig in nameSpoofRigs)
-            {
-                if (!Players.ActiveRigs.Contains(rig))
-                    toRemove.Add(rig);
-            }
-
-            foreach (VRRig rig in toRemove)
-                nameSpoofRigs.Remove(rig);
-
-            toRemove.Clear();
+            nameSpoofRigs.RemoveAll(rig => !Players.ActiveRigs.Contains(rig));
 
             string archiveNickname = PhotonNetwork.NickName;
             foreach (VRRig rig in Players.ActiveRigs)
@@ -1455,20 +1571,12 @@ namespace iiMenu.Modules.Categories
         }
         public static void ColorSpoof()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-            foreach (VRRig rig in colorSpoofRigs)
+            colorSpoofRigs.RemoveAll(rig => !Players.ActiveRigs.Contains(rig));
+
+            foreach (VRRig rig in Players.ActiveRigs)
             {
-                if (!Players.ActiveRigs.Contains(rig))
-                    toRemove.Add(rig);
-            }
+                if (rig.isLocal || colorSpoofRigs.Contains(rig)) continue;
 
-            foreach (VRRig rig in toRemove)
-                colorSpoofRigs.Remove(rig);
-
-            toRemove.Clear();
-
-            foreach (var rig in Players.ActiveRigs.Where(rig => !rig.isLocal).Where(rig => !colorSpoofRigs.Contains(rig)))
-            {
                 Color color = Players.ActiveRigs.Where(x => !x.IsLocal()).ToArray().GetRandomItem().playerColor;
                 References.MyRigView?.SendRPC("RPC_InitializeNoobMaterial", rig.GetPlayer(), color.r, color.g, color.b);
                 colorSpoofRigs.Add(rig);
@@ -1660,11 +1768,13 @@ namespace iiMenu.Modules.Categories
                 return;
 
             bool reachable = false;
+            List<VRRig> rigs = Players.ActiveRigs;
+            handStamp++;
             foreach (GorillaPlayerScoreboardLine line in Networking.LocalPlayer.GetScoreboardLines())
             {
-                Vector3 reportPos = line.reportButton.gameObject.transform.position;
-                if (Players.ActiveRigs.Any(vrrig => !vrrig.IsLocal() && OverlappingButton(vrrig, reportPos)))
-                    reachable = true;
+                Vector3 reportPos = line.reportButton.transform.position;
+                for (int i = 0; i < rigs.Count && !reachable; i++)
+                    reachable = HandNear(rigs[i], i, reportPos, threshold) && !rigs[i].IsLocal();
             }
 
             if (reachable && !micGateMuted)
@@ -1698,6 +1808,7 @@ namespace iiMenu.Modules.Categories
         }
 
         private static readonly Dictionary<string, MicSpamState> micSpamStates = new Dictionary<string, MicSpamState>();
+        private static readonly HashSet<string> micSpamPresent = new HashSet<string>();
         private const float micSpamFactor = 3f;
         private const float micSpamFloor = 0.35f;
         private const float micSpamCeiling = 0.8f;
@@ -1713,7 +1824,9 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            HashSet<string> present = new HashSet<string>();
+            HashSet<string> present = micSpamPresent;
+            present.Clear();
+            bool left = false;
             float deltaTime = Time.deltaTime;
 
             foreach (VRRig rig in Players.ActiveRigs)
@@ -1770,7 +1883,11 @@ namespace iiMenu.Modules.Categories
                     state.baseline += (level - state.baseline) * Mathf.Clamp01(micSpamBaselineSpeed * deltaTime);
             }
 
-            if (micSpamStates.Count > 0)
+            foreach (KeyValuePair<string, MicSpamState> state in micSpamStates)
+                if (!present.Contains(state.Key))
+                    left = true;
+
+            if (left)
                 foreach (string userId in micSpamStates.Keys.Where(id => !present.Contains(id)).ToList())
                     micSpamStates.Remove(userId);
         }
@@ -1827,7 +1944,9 @@ namespace iiMenu.Modules.Categories
                 public virtual bool SkipAssisted => false;
 
                 private static bool NearWater(VRRig rig) =>
-                    Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.5f, References.Player.waterLayer, QueryTriggerInteraction.Collide).Length > 0;
+                    Physics.CheckSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.5f, References.Player.waterLayer, QueryTriggerInteraction.Collide);
+
+                private static Collider[] nearby = new Collider[128];
 
                 private static readonly Dictionary<VRRig, (double Checked, double Last)> assists = new Dictionary<VRRig, (double, double)>();
 
@@ -1841,8 +1960,13 @@ namespace iiMenu.Modules.Categories
                     if (mode == GameModeType.SuperInfect || mode == GameModeType.SuperCasual || mode == GameModeType.Custom || NearWater(rig))
                         return true;
 
-                    foreach (Collider collider in Physics.OverlapSphere(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.5f, Physics.AllLayers, QueryTriggerInteraction.Collide))
+                    int count;
+                    while ((count = Physics.OverlapSphereNonAlloc(rig.syncPos, Mathf.Max(rig.scaleFactor, 0.1f) * 1.5f, nearby, Physics.AllLayers, QueryTriggerInteraction.Collide)) == nearby.Length)
+                        nearby = new Collider[count * 2];
+
+                    for (int i = 0; i < count; i++)
                     {
+                        Collider collider = nearby[i];
                         if (collider.TryGetComponent(out ForceVolume _) || collider.TryGetComponent(out GliderWindVolume _)
                             || collider.TryGetComponent(out GorillaTag.Gravity.BasicGravityZone _) || collider.TryGetComponent(out GorillaTag.Gravity.GravityZoneProxy _)
                             || collider.GetComponentInParent<GliderHoldable>() != null || collider.GetComponentInParent<Ballista>() != null
@@ -2057,7 +2181,7 @@ namespace iiMenu.Modules.Categories
                         return false;
 
                     return latest.y > previous.y &&
-                        Physics.OverlapSphere(rig.syncPos, 1.5f * Mathf.Max(rig.scaleFactor, 1f), References.Player.locomotionEnabledLayers).Length == 0;
+                        !Physics.CheckSphere(rig.syncPos, 1.5f * Mathf.Max(rig.scaleFactor, 1f), References.Player.locomotionEnabledLayers);
                 }
             }
 
@@ -2083,7 +2207,7 @@ namespace iiMenu.Modules.Categories
 
                 if (!obstructions.TryGetValue(rig, out (double Time, float Scale) obstruction) || obstruction.Time > now || Mathf.Abs(obstruction.Scale - scale) > 0.01f
                     || ManagerRegistry.GreyZoneManager?.GreyZoneActive == true
-                    || Physics.OverlapSphere(rig.syncPos, scale * 1.2f, References.Player.locomotionEnabledLayers).Length > 0)
+                    || Physics.CheckSphere(rig.syncPos, scale * 1.2f, References.Player.locomotionEnabledLayers))
                 {
                     obstructions[rig] = (now, scale);
                     return false;

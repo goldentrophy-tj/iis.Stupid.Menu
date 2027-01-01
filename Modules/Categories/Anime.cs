@@ -942,7 +942,9 @@ namespace iiMenu.Modules.Categories
         private sealed class Label
         {
             public TextMeshPro text;
-            public string shown;
+            public string name;
+            public long number;
+            public bool dead;
             public Material material;
         }
 
@@ -1131,6 +1133,7 @@ namespace iiMenu.Modules.Categories
         }
 
         private static int labelFrame;
+        private static readonly HashSet<VRRig> present = new HashSet<VRRig>();
 
         private static void Labels(List<(VRRig rig, string name)> others)
         {
@@ -1138,9 +1141,13 @@ namespace iiMenu.Modules.Categories
                 return;
             labelFrame = Time.frameCount;
 
+            present.Clear();
+            foreach ((VRRig rig, string _) in others)
+                present.Add(rig);
+
             done.Clear();
             foreach (KeyValuePair<VRRig, Label> pair in labels)
-                if (pair.Key == null || pair.Value.text == null || !others.Exists(other => other.rig == pair.Key) || !eyes && !Dead(pair.Key))
+                if (pair.Key == null || pair.Value.text == null || !present.Contains(pair.Key) || !eyes && !Dead(pair.Key))
                     done.Add(pair.Key);
             foreach (VRRig rig in done)
             {
@@ -1149,6 +1156,7 @@ namespace iiMenu.Modules.Categories
                 labels.Remove(rig);
             }
 
+            int writes = 0;
             foreach ((VRRig rig, string name) in others)
             {
                 bool dead = Dead(rig);
@@ -1165,10 +1173,16 @@ namespace iiMenu.Modules.Categories
                 place.position = rig.headMesh.transform.position + Vector3.up * (0.55f * rig.scaleFactor);
                 place.rotation = Quaternion.LookRotation(place.position - ToyPlayer.Camera.position);
                 place.localScale = Vector3.one * rig.scaleFactor;
-                string shown = dead ? $"{name}\n<size=58%>DEAD</size>" : $"{name}\n<size=58%>{Lifespan(rig, name)}</size>";
-                if (label.shown == shown)
+                long number = dead ? 0 : Lifespan(rig, name);
+                if (label.name == name && label.dead == dead && label.number == number)
                     continue;
-                label.shown = shown;
+                // All numbers change at once, so a few are written each frame
+                if (label.name != null && ++writes > 3)
+                    continue;
+                label.name = name;
+                label.dead = dead;
+                label.number = number;
+                string shown = dead ? $"{name}\n<size=58%>DEAD</size>" : $"{name}\n<size=58%>{number:000000}</size>";
                 Write(label.text, shown, AnimeArt.Rgb(255, 190, 190), 0f);
                 AnimeArt.Scrawl(label.text, 1f, 0.75f);
                 if (label.material != label.text.fontMaterial)
@@ -1184,14 +1198,14 @@ namespace iiMenu.Modules.Categories
         private static bool Dead(VRRig rig) => victims.TryGetValue(rig, out float due) && Time.time >= due;
 
         // Always the same number for the same name, counting down like the real one
-        private static string Lifespan(VRRig rig, string name)
+        private static long Lifespan(VRRig rig, string name)
         {
             if (victims.TryGetValue(rig, out float due))
-                return Mathf.CeilToInt(due - Time.time).ToString("000000");
+                return Mathf.CeilToInt(due - Time.time);
             uint hash = 2166136261;
             foreach (char letter in name)
                 hash = (hash ^ letter) * 16777619;
-            return (hash % 900000 + 100000 - (uint)(Time.time * 3f) % 100000).ToString("000000");
+            return hash % 900000 + 100000 - (uint)(Time.time * 3f) % 100000;
         }
 
         private static void ClearLabels()
@@ -1626,12 +1640,15 @@ namespace iiMenu.Modules.Categories
         private static readonly Vector3[] petHolds = new Vector3[2];
         private static readonly Quaternion[] petWrists = new Quaternion[2];
 
+        private static readonly Vector3[] petSpots = new Vector3[2];
+        private static readonly Quaternion[] petTurns = new Quaternion[2];
+
         private static bool CarryHandles()
         {
             float size = PetSize;
             bool changed = false;
-            Vector3[] spots = new Vector3[2];
-            Quaternion[] turns = new Quaternion[2];
+            Vector3[] spots = petSpots;
+            Quaternion[] turns = petTurns;
             for (int i = 0; i < 2; i++)
             {
                 bool isLeft = i == 0, grip = ToyPlayer.Grip(isLeft), pressed = grip && !petGrips[i];

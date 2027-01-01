@@ -35,6 +35,9 @@ namespace iiMenu.Modules.Classes
         public Vector3 velocity;
         public Color? color;
 
+        private Material material;
+        private Color shown;
+
         public void Awake()
         {
             spawnTime = Time.time;
@@ -50,7 +53,14 @@ namespace iiMenu.Modules.Classes
         public void Update()
         {
             if (renderer != null)
-                renderer.material.color = color ?? buttonColors[1].GetCurrentColor();
+            {
+                Color now = color ?? buttonColors[1].GetCurrentColor();
+                if (material == null || now != shown)
+                {
+                    material = renderer.material;
+                    material.color = shown = now;
+                }
+            }
 
             if (Time.time > spawnTime + 1f)
             {
@@ -58,8 +68,9 @@ namespace iiMenu.Modules.Classes
                 return;
             }
 
-            transform.position += velocity * Time.unscaledDeltaTime;
-            transform.localScale = Vector3.one * Mathf.Lerp(startScale, 0f, Time.time - spawnTime);
+            Transform self = transform;
+            self.position += velocity * Time.unscaledDeltaTime;
+            self.localScale = Vector3.one * Mathf.Lerp(startScale, 0f, Time.time - spawnTime);
         }
     }
 }

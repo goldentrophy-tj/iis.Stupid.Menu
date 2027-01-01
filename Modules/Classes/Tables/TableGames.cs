@@ -614,10 +614,12 @@ namespace iiMenu.Modules.Classes
             foreach (KeyValuePair<int, (int id, Vector3 at, float until)> pair in theirs)
                 if (Time.unscaledTime < pair.Value.until && pair.Value.id != grips[0].id && pair.Value.id != grips[1].id && view.Find(pair.Value.id) is TableView.Thing thing)
                     thing.transform.localPosition = Vector3.Lerp(thing.transform.localPosition, pair.Value.at, 1f - Mathf.Exp(-12f * Time.deltaTime));
-            view.Glide(Busy, grips[0].hover, grips[1].hover);
+            view.Glide(busy ??= Busy, grips[0].hover, grips[1].hover);
             MoveScreen();
             Cast();
         }
+
+        private Func<int, bool> busy;
 
         private bool Busy(int id)
         {

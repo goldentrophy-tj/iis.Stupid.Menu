@@ -68,13 +68,18 @@ namespace iiMenu.Modules.Classes
 
         private static readonly Dictionary<VRRig, InputStruct> latest = new Dictionary<VRRig, InputStruct>();
         private static readonly Dictionary<VRRig, Ghost> ghosts = new Dictionary<VRRig, Ghost>();
+        private static readonly List<VRRig> left = new List<VRRig>();
         private static Mesh whiteMesh;
 
         public static void Receive(VRRig rig, InputStruct data) => latest[rig] = data;
 
         public static void Update()
         {
-            foreach (VRRig gone in latest.Keys.Where(rig => !Players.IsActiveRig(rig)).ToList())
+            left.Clear();
+            foreach (VRRig rig in latest.Keys)
+                if (!Players.IsActiveRig(rig))
+                    left.Add(rig);
+            foreach (VRRig gone in left)
                 Remove(gone);
 
             bool hidden = Manager.GetIndex("Hidden on Camera").enabled;

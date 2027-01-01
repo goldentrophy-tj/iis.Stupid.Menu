@@ -326,7 +326,15 @@ namespace iiMenu.Modules.Categories
         public static Vector3 rightPos = Vector3.zero;
         public static bool lastOnBranch;
 
-        private static readonly List<object[]> playerPositions = new List<object[]>();
+        private struct RewindFrame
+        {
+            public Vector3 body, left, right, velocity;
+            public Quaternion leftRotation, rightRotation;
+        }
+
+        private const int RewindFrames = 8640;
+        private static RewindFrame[] rewindFrames;
+        private static int rewindNext, rewindCount;
 
         public static float macroPlaybackRange = 1f;
         public static int macroPlaybackRangeIndex = 1;
@@ -505,6 +513,7 @@ namespace iiMenu.Modules.Categories
 
         private static float pullReleaseTime;
         private static Vector3 smoothedPull;
+        private static readonly bool[] pullHands = { false, true };
         private static readonly Dictionary<bool, bool> previousTouchingGround = new Dictionary<bool, bool>();
 
         public static GameObject leftThrow;
@@ -748,6 +757,7 @@ namespace iiMenu.Modules.Categories
                     platform = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     platform.layer = PlatformLayer;
                     platform.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
+                    OwnedAssets.TrackPrimitive(platform);
                     platform.transform.localScale = new Vector3(0.025f, 0.3f, 0.4f) * (scaleWithPlayer ? References.Player.scale : 1f);
                     platform.AddComponent<GorillaSurfaceOverride>().overrideIndex = 61;
                     frozonicPlatformList.Add(platform);
@@ -789,6 +799,7 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(platform.GetComponent<BoxCollider>());
                 platform.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
                 platform.GetComponent<Renderer>().material.shader = GameObj.FindShader("GorillaTag/UberShader");
+                OwnedAssets.TrackPrimitive(platform);
                 platform.transform.localScale = new Vector3(0.025f, 0.3f, 0.4f);
                 platform.transform.position = References.RightHand.position;
                 platform.transform.rotation = References.RightHand.rotation;
@@ -805,6 +816,7 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(platform.GetComponent<BoxCollider>());
                 platform.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
                 platform.GetComponent<Renderer>().material.shader = GameObj.FindShader("GorillaTag/UberShader");
+                OwnedAssets.TrackPrimitive(platform);
                 platform.transform.localScale = new Vector3(0.025f, 0.3f, 0.4f);
                 platform.transform.position = NewPointer.transform.position;
                 platform.transform.rotation = Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360));
@@ -1134,6 +1146,7 @@ namespace iiMenu.Modules.Categories
 
         private static readonly WalkLimb walkLeft = new WalkLimb { left = true };
         private static readonly WalkLimb walkRight = new WalkLimb { phaseOffset = 0.5f };
+        private static readonly WalkLimb[] walkLimbs = { walkLeft, walkRight };
         private static float walkPhase;
         private static bool walkWasMoving;
         private static bool walkWasGrounded;
@@ -1181,7 +1194,7 @@ namespace iiMenu.Modules.Categories
             float duty = sprint ? 0.45f : 0.65f;
             float stepHeight = (sprint ? 0.22f : 0.12f) * s;
             float dt = Time.deltaTime;
-            WalkLimb[] limbs = { walkLeft, walkRight };
+            WalkLimb[] limbs = walkLimbs;
 
             if (!WalkGrounded())
             {
@@ -1966,32 +1979,55 @@ namespace iiMenu.Modules.Categories
         private static LineRenderer leftWeb;
         private static LineRenderer rightWeb;
 
+        // Spider Man left and right, then Grappling Hooks left and right
+        private static readonly LineRenderer[] grappleLines = new LineRenderer[4];
+        private static readonly bool[] grappleLineHeld = new bool[4];
+
+        private static void DrawGrappleLine(int slot, bool held, Vector3 start, Vector3 end, Color startColor, Color endColor)
+        {
+            LineRenderer liner = grappleLines[slot];
+            if (liner == null || grappleLineHeld[slot] != held)
+            {
+                ClearGrappleLine(slot);
+
+                liner = new GameObject("Line").AddComponent<LineRenderer>();
+                liner.material.shader = GameObj.FindShader(held ? "GorillaTag/UberShader" : "Sprites/Default");
+                OwnedAssets.Track(liner.gameObject, liner.material);
+                liner.startWidth = 0.025f;
+                liner.endWidth = 0.025f;
+                liner.positionCount = 2;
+                liner.useWorldSpace = true;
+
+                grappleLines[slot] = liner;
+                grappleLineHeld[slot] = held;
+            }
+
+            liner.numCapVertices = smoothLines ? 10 : 0;
+            liner.numCornerVertices = smoothLines ? 5 : 0;
+            liner.startColor = startColor;
+            liner.endColor = endColor;
+            liner.SetPosition(0, start);
+            liner.SetPosition(1, end);
+        }
+
+        private static void ClearGrappleLine(int slot)
+        {
+            if (grappleLines[slot] != null)
+                Object.Destroy(grappleLines[slot].gameObject);
+
+            grappleLines[slot] = null;
+        }
+
         private static void DrawWeb(bool left, Vector3 start, Vector3 end)
         {
             if (Manager.GetIndex("Legacy Spider Webs").enabled)
             {
                 ClearWeb(left);
-
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                liner.startColor = Color.red;
-                liner.endColor = Color.red;
-                liner.startWidth = 0.025f;
-                liner.endWidth = 0.025f;
-                liner.positionCount = 2;
-                liner.useWorldSpace = true;
-                liner.SetPosition(0, start);
-                liner.SetPosition(1, end);
-                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(left ? 0 : 1, true, start, end, Color.red, Color.red);
                 return;
             }
+
+            ClearGrappleLine(left ? 0 : 1);
 
             const int steps = 16;
             LineRenderer web = left ? leftWeb : rightWeb;
@@ -2089,24 +2125,7 @@ namespace iiMenu.Modules.Categories
                 Vector3 EndPosition = References.LeftHand.position + References.LeftHand.forward * 16f;
                 ClearWeb(true);
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                liner.material.shader = GameObj.FindShader("Sprites/Default");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
-                liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
-                liner.startWidth = 0.025f;
-                liner.endWidth = 0.025f;
-                liner.positionCount = 2;
-                liner.useWorldSpace = true;
-                liner.SetPosition(0, References.LeftHand.position);
-                liner.SetPosition(1, EndPosition);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(0, false, References.LeftHand.position, EndPosition, backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128), backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128));
 
                 isLeftGrappling = false;
                 Object.Destroy(leftjoint);
@@ -2152,24 +2171,7 @@ namespace iiMenu.Modules.Categories
                 Vector3 EndPosition = References.RightHand.position + References.RightHand.forward * 16f;
                 ClearWeb(false);
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                liner.material.shader = GameObj.FindShader("Sprites/Default");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
-                liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
-                liner.startWidth = 0.025f;
-                liner.endWidth = 0.025f;
-                liner.positionCount = 2;
-                liner.useWorldSpace = true;
-                liner.SetPosition(0, References.RightHand.position);
-                liner.SetPosition(1, EndPosition);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(1, false, References.RightHand.position, EndPosition, backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128), backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128));
 
                 isRightGrappling = false;
                 Object.Destroy(rightjoint);
@@ -2197,43 +2199,13 @@ namespace iiMenu.Modules.Categories
                 else
                     References.Rigidbody.linearVelocity += Vector3.Normalize(leftgrapplePoint - References.LeftHand.position) * 0.5f;
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                Color thecolor = Color.gray;
-                liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
-                liner.SetPosition(0, References.LeftHand.position);
-                liner.SetPosition(1, leftgrapplePoint);
-                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(2, true, References.LeftHand.position, leftgrapplePoint, Color.gray, Color.gray);
             }
             else
             {
                 Vector3 EndPosition = References.LeftHand.position + References.LeftHand.forward * 16f;
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                liner.material.shader = GameObj.FindShader("Sprites/Default");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
-                liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
-                liner.startWidth = 0.025f;
-                liner.endWidth = 0.025f;
-                liner.positionCount = 2;
-                liner.useWorldSpace = true;
-                liner.SetPosition(0, References.LeftHand.position);
-                liner.SetPosition(1, EndPosition);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(2, false, References.LeftHand.position, EndPosition, backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128), backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128));
 
                 isLeftGrappling = false;
                 Object.Destroy(leftjoint);
@@ -2258,43 +2230,13 @@ namespace iiMenu.Modules.Categories
                 else
                     References.Rigidbody.linearVelocity += Vector3.Normalize(rightgrapplePoint - References.RightHand.position) * 0.5f;
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                Color thecolor = Color.gray;
-                liner.startColor = thecolor; liner.endColor = thecolor; liner.startWidth = 0.025f; liner.endWidth = 0.025f; liner.positionCount = 2; liner.useWorldSpace = true;
-                liner.SetPosition(0, References.RightHand.position);
-                liner.SetPosition(1, rightgrapplePoint);
-                liner.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(3, true, References.RightHand.position, rightgrapplePoint, Color.gray, Color.gray);
             }
             else
             {
                 Vector3 EndPosition = References.RightHand.position + References.RightHand.forward * 16f;
 
-                GameObject line = new GameObject("Line");
-                LineRenderer liner = line.AddComponent<LineRenderer>();
-                if (smoothLines)
-                {
-                    liner.numCapVertices = 10;
-                    liner.numCornerVertices = 5;
-                }
-                liner.material.shader = GameObj.FindShader("Sprites/Default");
-                OwnedAssets.Track(liner.gameObject, liner.material);
-                liner.startColor = backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128);
-                liner.endColor = backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128);
-                liner.startWidth = 0.025f;
-                liner.endWidth = 0.025f;
-                liner.positionCount = 2;
-                liner.useWorldSpace = true;
-                liner.SetPosition(0, References.RightHand.position);
-                liner.SetPosition(1, EndPosition);
-                Object.Destroy(line, Time.deltaTime);
+                DrawGrappleLine(3, false, References.RightHand.position, EndPosition, backgroundColor.GetCurrentColor() - new Color32(0, 0, 0, 128), backgroundColor.GetCurrentColor(0.5f) - new Color32(0, 0, 0, 128));
 
                 isRightGrappling = false;
             }
@@ -2304,6 +2246,9 @@ namespace iiMenu.Modules.Categories
         {
             ClearWeb(true);
             ClearWeb(false);
+            for (int i = 0; i < grappleLines.Length; i++)
+                ClearGrappleLine(i);
+
             isLeftGrappling = false;
             Object.Destroy(leftjoint);
             isRightGrappling = false;
@@ -2317,6 +2262,8 @@ namespace iiMenu.Modules.Categories
                 if (isLeftGrappling || isRightGrappling)
                 {
                     BalloonHoldable tb = GetTargetBalloon();
+                    if (tb == null)
+                        return;
 
                     tb.balloonState = BalloonHoldable.BalloonStates.Normal;
                     tb.maxDistanceFromOwner = float.MaxValue;
@@ -2351,6 +2298,9 @@ namespace iiMenu.Modules.Categories
                 else
                 {
                     BalloonHoldable tb = GetTargetBalloon();
+                    if (tb == null)
+                        return;
+
                     BalloonHoldable.BalloonStates balloonState = tb.balloonState;
 
                     if (balloonState != BalloonHoldable.BalloonStates.Pop && balloonState != BalloonHoldable.BalloonStates.Waiting && balloonState != BalloonHoldable.BalloonStates.Refilling && balloonState != BalloonHoldable.BalloonStates.Returning)
@@ -2533,7 +2483,10 @@ namespace iiMenu.Modules.Categories
                     Vector3 next = Vector3.zero;
                     bool found = false;
 
-                    foreach (Vector3 branch in GetAllTreeBranchPositions())
+                    if (posArchive == null)
+                        GetAllTreeBranchPositions();
+
+                    foreach (Vector3 branch in posArchive)
                     {
                         Vector3 offset = branch - body;
                         float distance = offset.magnitude;
@@ -2647,43 +2600,51 @@ namespace iiMenu.Modules.Categories
         {
             if (rightTrigger > 0.5f)
             {
-                if (playerPositions.Count > 0)
+                if (rewindCount > 0)
                 {
-                    object[] targetPos = playerPositions[^1];
+                    int last = (rewindNext + RewindFrames - 1) % RewindFrames;
+                    RewindFrame frame = rewindFrames[last];
 
-                    TeleportPlayer((Vector3)targetPos[0]);
+                    TeleportPlayer(frame.body);
 
-                    References.LeftHand.position = (Vector3)targetPos[1];
-                    References.LeftHand.rotation = (Quaternion)targetPos[2];
+                    References.LeftHand.position = frame.left;
+                    References.LeftHand.rotation = frame.leftRotation;
 
-                    References.RightHand.position = (Vector3)targetPos[3];
-                    References.RightHand.rotation = (Quaternion)targetPos[4];
+                    References.RightHand.position = frame.right;
+                    References.RightHand.rotation = frame.rightRotation;
 
-                    References.Rigidbody.linearVelocity = (Vector3)targetPos[5] * -1f;
+                    References.Rigidbody.linearVelocity = frame.velocity * -1f;
 
-                    playerPositions.RemoveAt(playerPositions.Count - 1);
+                    rewindNext = last;
+                    rewindCount--;
                 }
             }
             else
             {
-                playerPositions.Add(new object[] {
-                    References.BodyCollider.transform.position,
+                rewindFrames ??= new RewindFrame[RewindFrames];
+                rewindFrames[rewindNext] = new RewindFrame
+                {
+                    body = References.BodyCollider.transform.position,
 
-                    References.LeftHand.position,
-                    References.LeftHand.rotation,
+                    left = References.LeftHand.position,
+                    leftRotation = References.LeftHand.rotation,
 
-                    References.RightHand.position,
-                    References.RightHand.rotation,
+                    right = References.RightHand.position,
+                    rightRotation = References.RightHand.rotation,
 
-                    References.Rigidbody.linearVelocity
-                });
+                    velocity = References.Rigidbody.linearVelocity
+                };
 
-                if (playerPositions.Count > 8640)
-                    playerPositions.RemoveAt(0);
+                rewindNext = (rewindNext + 1) % RewindFrames;
+                rewindCount = Mathf.Min(rewindCount + 1, RewindFrames);
             }
         }
 
-        public static void ClearRewind() => playerPositions.Clear();
+        public static void ClearRewind()
+        {
+            rewindFrames = null;
+            rewindNext = rewindCount = 0;
+        }
         public static void ApplyMacroPlaybackRange(int index) => macroPlaybackRange = MacroPlaybackRangeAmounts[index];
 
         public static string FormatMacroName(string input)
@@ -3081,11 +3042,17 @@ namespace iiMenu.Modules.Categories
             int position = 0;
             if (midpointMacros)
             {
-                position = macro.positions
-                    .Select((position, index) => new { position, index, distance = Vector3.Distance(References.BodyCollider.transform.position, position.position) })
-                    .OrderBy(x => x.distance)
-                    .FirstOrDefault()
-                    .index;
+                Vector3 body = References.BodyCollider.transform.position;
+                float closest = float.PositiveInfinity;
+                for (int i = 0; i < macro.positions.Count; i++)
+                {
+                    float distance = Vector3.Distance(body, macro.positions[i].position);
+                    if (distance < closest)
+                    {
+                        closest = distance;
+                        position = i;
+                    }
+                }
             }
 
             PlayerPosition startPosition = macro.positions[position];
@@ -3516,6 +3483,7 @@ namespace iiMenu.Modules.Categories
                     CheckPoint = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     Object.Destroy(CheckPoint.GetComponent<SphereCollider>());
                     CheckPoint.transform.localScale = new Vector3(0.2f, 0.2f, 0.2f);
+                    OwnedAssets.Track(CheckPoint, CheckPoint.GetComponent<Renderer>().material);
                 }
                 CheckPoint.transform.position = References.RightHand.position;
             }
@@ -3560,6 +3528,7 @@ namespace iiMenu.Modules.Categories
                     newCheckpoint.transform.position = References.RightHand.position;
                     newCheckpoint.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                     newCheckpoint.GetComponent<Renderer>().material.color = backgroundColor.GetCurrentColor();
+                    OwnedAssets.TrackPrimitive(newCheckpoint);
 
                     GameObject MeshHolder = new GameObject("Label");
                     MeshHolder.transform.parent = newCheckpoint.transform;
@@ -3638,6 +3607,7 @@ namespace iiMenu.Modules.Categories
                     BombObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     Object.Destroy(BombObject.GetComponent<SphereCollider>());
                     BombObject.transform.localScale = new Vector3(0.2f, 0.2f, 0.2f);
+                    OwnedAssets.Track(BombObject, BombObject.GetComponent<Renderer>().material);
                 }
                 BombObject.transform.position = References.RightHand.position;
             }
@@ -3938,14 +3908,11 @@ namespace iiMenu.Modules.Categories
         {
             bool isTagged = References.LocalRig.IsTagged();
 
-            VRRig closestRig = Players.ActiveRigs
-                .Where(rig => rig != null && !rig.isLocal &&
-                                  (isTagged ? !rig.IsTagged() : rig.IsTagged()))
-                .OrderBy(rig => Vector3.Distance(rig.transform.position, References.BodyCollider.transform.position))
-                .FirstOrDefault();
-
-            float rigDistance = closestRig == null ? float.MaxValue :
-                          Vector3.Distance(References.BodyCollider.transform.position, closestRig.transform.position);
+            Vector3 body = References.BodyCollider.transform.position;
+            float rigDistance = float.MaxValue;
+            foreach (VRRig rig in Players.ActiveRigs)
+                if (rig != null && !rig.isLocal && rig.IsTagged() != isTagged)
+                    rigDistance = Mathf.Min(rigDistance, Vector3.Distance(body, rig.transform.position));
 
             if (rigDistance < 15f)
             {
@@ -3985,9 +3952,10 @@ namespace iiMenu.Modules.Categories
 
         public static void UpdateClipColliders(bool enabled)
         {
+            int platformLayer = PlatformLayer;
             foreach (MeshCollider v in Resources.FindObjectsOfTypeAll<MeshCollider>())
             {
-                if (v.gameObject.layer == PlatformLayer)
+                if (v.gameObject.layer == platformLayer)
                     continue;
 
                 v.enabled = enabled;
@@ -4516,6 +4484,14 @@ namespace iiMenu.Modules.Categories
 
         public static void SafetyBubble()
         {
+            Vector3 body = References.BodyCollider.transform.position;
+            bool near = false;
+            foreach (VRRig rig in Players.ActiveRigs)
+                near |= rig != null && !rig.isLocal && Vector3.Distance(rig.transform.position, body) < 2f;
+
+            if (!near)
+                return;
+
             foreach (VRRig rig in
                 Players.ActiveRigs
                     .Where(rig => rig != null && !rig.isLocal)
@@ -4575,11 +4551,12 @@ namespace iiMenu.Modules.Categories
                 colliders[0].transform.position = vrrig.head.rigTarget.transform.position + new Vector3(0f, -0.12f, 0f);
                 colliders[0].transform.rotation = vrrig.transform.rotation;
 
+                Transform[] bones = vrrig.mainSkin.bones;
                 for (int i = 0; i < 19; i++)
                 {
                     GameObject boneCollider = colliders[i + 1];
-                    Vector3 pointA = vrrig.mainSkin.bones[Visual.bones[i * 2]].position;
-                    Vector3 pointB = vrrig.mainSkin.bones[Visual.bones[i * 2 + 1]].position;
+                    Vector3 pointA = bones[Visual.bones[i * 2]].position;
+                    Vector3 pointB = bones[Visual.bones[i * 2 + 1]].position;
 
                     boneCollider.transform.position = Vector3.Lerp(pointA, pointB, 0.5f);
                     boneCollider.transform.LookAt(pointB);
@@ -4628,7 +4605,7 @@ namespace iiMenu.Modules.Categories
             }
 
             bool released = false;
-            foreach (bool left in new[] { false, true })
+            foreach (bool left in pullHands)
             {
                 bool touching = References.Player.IsHandTouching(left);
                 previousTouchingGround.TryGetValue(left, out bool wasTouching);

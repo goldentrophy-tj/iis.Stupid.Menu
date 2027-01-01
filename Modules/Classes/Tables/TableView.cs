@@ -440,7 +440,7 @@ namespace iiMenu.Modules.Classes
             public Vector3 place;
             public Quaternion turn;
             public float size, reach, waitUntil;
-            public bool seen, take;
+            public bool seen, take, still;
         }
 
         public struct Zone
@@ -472,7 +472,14 @@ namespace iiMenu.Modules.Classes
 
         public TableView(Transform root) => this.root = root;
 
-        public Thing Find(int id) => things.TryGetValue(id, out Thing thing) ? thing : null;
+        public Thing Find(int id)
+        {
+            if (!things.TryGetValue(id, out Thing thing))
+                return null;
+            // Whoever asks for it may move it
+            thing.still = false;
+            return thing;
+        }
 
         public void Begin()
         {
@@ -576,6 +583,7 @@ namespace iiMenu.Modules.Classes
                 thing.renderer.sharedMaterial = TableArt.MaterialOf(wish.look);
             }
             thing.seen = true;
+            thing.still = false;
             thing.id = wish.id;
             if (thing.place != wish.place)
                 thing.waitUntil = 0f;
@@ -592,11 +600,18 @@ namespace iiMenu.Modules.Classes
             float blend = 1f - Mathf.Exp(-14f * Time.deltaTime);
             foreach (Thing thing in things.Values)
             {
+                bool hover = thing.id == hoverA || thing.id == hoverB;
+                if (thing.still && !hover)
+                    continue;
+                thing.still = false;
                 if (busy(thing.id) || Time.unscaledTime < thing.waitUntil)
                     continue;
-                float far = (thing.transform.localPosition - thing.place).magnitude, size = thing.size * (thing.id == hoverA || thing.id == hoverB ? 1.12f : 1f);
+                float far = (thing.transform.localPosition - thing.place).magnitude, size = thing.size * (hover ? 1.12f : 1f);
                 if (far < 0.0001f && Mathf.Abs(thing.transform.localScale.x - size) < 0.001f && Quaternion.Angle(thing.transform.localRotation, thing.turn) < 0.1f)
+                {
+                    thing.still = !hover;
                     continue;
+                }
                 Vector3 next = far < 0.0003f ? thing.place : Vector3.Lerp(thing.transform.localPosition, thing.place, blend);
                 thing.transform.localPosition = next;
                 thing.transform.localRotation = Quaternion.Slerp(thing.transform.localRotation, thing.turn, blend);
@@ -618,14 +633,16 @@ namespace iiMenu.Modules.Classes
             float nearest = float.MaxValue;
             foreach (Thing thing in things.Values)
             {
+                if (!thing.take)
+                    continue;
                 Vector3 inside = Quaternion.Inverse(thing.transform.localRotation) * (local - thing.transform.localPosition) - (TableArt.IsCard(thing.look) ? Vector3.zero : Vector3.up * 0.03f);
-                if (thing.look.StartsWith("ship"))
+                if (thing.look.StartsWith("ship", StringComparison.Ordinal))
                 {
                     float end = thing.filter.sharedMesh.bounds.extents.x;
                     inside.x -= Mathf.Clamp(inside.x, -end, end);
                 }
                 float distance = inside.magnitude;
-                if (!thing.take || distance > thing.reach || distance >= nearest)
+                if (distance > thing.reach || distance >= nearest)
                     continue;
                 nearest = distance;
                 best = thing;

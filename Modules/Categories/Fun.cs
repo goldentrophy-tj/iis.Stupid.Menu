@@ -102,6 +102,7 @@ namespace iiMenu.Modules.Categories
             public class PitchProcessor : IProcessor<float>
             {
                 private readonly float pitch;
+                private float[] output = Array.Empty<float>();
 
                 public PitchProcessor(float pitchFactor) =>
                     pitch = Mathf.Clamp(pitchFactor, 0.5f, 2f);
@@ -109,7 +110,10 @@ namespace iiMenu.Modules.Categories
                 public float[] Process(float[] buf)
                 {
                     int inputLength = buf.Length;
-                    float[] output = new float[inputLength];
+                    if (output.Length != inputLength)
+                        output = new float[inputLength];
+                    else
+                        Array.Clear(output, 0, inputLength);
 
                     float sampleIndex = 0f;
                     for (int i = 0; i < inputLength; i++)
@@ -126,7 +130,8 @@ namespace iiMenu.Modules.Categories
                             break;
                     }
 
-                    return output;
+                    Array.Copy(output, buf, inputLength);
+                    return buf;
                 }
 
                 public void Dispose() { }
@@ -309,7 +314,7 @@ namespace iiMenu.Modules.Categories
 
         public static bool tinnitusSelf;
 
-        public static Dictionary<string, int> ObjectByName { get => GameEntityManager.itemPrefabFactory.ToDictionary(prefab => prefab.Value.name, prefab => prefab.Key); }
+        public static Dictionary<string, int> ObjectByName => Gadgets.GadgetByName;
 
         public static string textToRender;
 
@@ -761,7 +766,20 @@ namespace iiMenu.Modules.Categories
         }
 
         private static WaterVolume lavaWaterVolume;
-        private static WaterVolume LavaWaterVolume => lavaWaterVolume ??= GetObject("Environment Objects/LocalObjects_Prefab/Forest/ILavaYou_PrefabV/Lava/ForestLavaWaterVolume")?.GetComponent<WaterVolume>();
+        private static float lavaLookupDelay;
+        private static WaterVolume LavaWaterVolume
+        {
+            get
+            {
+                if (lavaWaterVolume == null && Time.time >= lavaLookupDelay)
+                {
+                    lavaLookupDelay = Time.time + 1f;
+                    lavaWaterVolume = GetObject("Environment Objects/LocalObjects_Prefab/Forest/ILavaYou_PrefabV/Lava/ForestLavaWaterVolume")?.GetComponent<WaterVolume>();
+                }
+
+                return lavaWaterVolume;
+            }
+        }
 
         private static void EnterLavaVolume()
         {
@@ -1144,6 +1162,7 @@ namespace iiMenu.Modules.Categories
             jumpscareMaterial.renderQueue = (int)RenderQueue.Transparent;
 
             jumpscareObject.GetComponent<Renderer>().material = jumpscareMaterial;
+            OwnedAssets.Track(jumpscareObject, jumpscareMaterial);
             jumpscareObject.GetComponent<Renderer>().material.mainTexture = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Fun/jumpscare.png", "Images/Mods/Fun/jumpscare.png");
 
             for (int i = 0; i < 10; i++)
@@ -1384,10 +1403,19 @@ namespace iiMenu.Modules.Categories
             }, new GunLibrary.GunSettings { when = () => Time.time > muteDelay });
         }
 
+        private static float muteAllDelay;
+
         public static void MuteAll()
         {
-            foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line => !line.muteButton.isAutoOn))
+            bool repeat = Time.time > muteAllDelay;
+            if (repeat)
+                muteAllDelay = Time.time + 1f;
+
+            foreach (var line in GorillaScoreboardTotalUpdater.allScoreboardLines)
             {
+                if (line.muteButton.isAutoOn || (!repeat && line.muteButton.isOn && line.mute == 1))
+                    continue;
+
                 line.muteButton.isOn = true;
                 line.PressButton(true, GorillaPlayerLineButton.ButtonType.Mute);
             }
@@ -1928,6 +1956,8 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static readonly List<Color> braceletColors = new List<Color>(10);
+
         public static void RainbowBracelet()
         {
             BraceletUpdates.enabled = true;
@@ -1938,7 +1968,8 @@ namespace iiMenu.Modules.Categories
 
                 References.LocalRig.nonCosmeticRightHandItem.EnableItem(true);
             }
-            List<Color> rgbColors = new List<Color>();
+            List<Color> rgbColors = braceletColors;
+            rgbColors.Clear();
             for (int i = 0; i < 10; i++)
                 rgbColors.Add(Color.HSVToRGB((Time.frameCount / 180f + i / 10f) % 1f, 1f, 1f));
 
@@ -2489,8 +2520,16 @@ namespace iiMenu.Modules.Categories
                 SlingshotProjectile projectileInstance = projectileArray[index].projectileInstance;
                 if (projectileInstance == null || !projectileInstance.gameObject.activeSelf) continue;
 
-                foreach (var rig in Players.ActiveRigs.Where(rig => !rig.IsLocal()).Where(rig => rig.Distance(projectileInstance.transform.position) < 0.5f))
-                    projectileInstance.transform.position = rig.headMesh.transform.position;
+                Transform projectile = projectileInstance.transform;
+                Vector3 projectilePosition = projectile.position;
+                foreach (VRRig rig in Players.ActiveRigs)
+                {
+                    if (rig.IsLocal() || !(rig.Distance(projectilePosition) < 0.5f))
+                        continue;
+
+                    projectile.position = rig.headMesh.transform.position;
+                    projectilePosition = projectile.position;
+                }
             }
         }
 
@@ -3199,11 +3238,26 @@ namespace iiMenu.Modules.Categories
         private static string[] SplitNames(string text, char separator) =>
             text.Split(separator).Select(word => word.Trim()).Where(word => word.Length > 0).ToArray();
 
+        private static void KeepName(string newName)
+        {
+            if (References.Computer.currentName != newName || References.Computer.savedName != newName || PhotonNetwork.LocalPlayer.NickName != newName)
+            {
+                ChangeName(newName);
+                return;
+            }
+
+            References.Computer.SetLocalNameTagText(newName);
+            if (!LocalPlayer.ChangingColor)
+                ChangeColor(References.LocalRig.playerColor);
+
+            Security.RPCProtection();
+        }
+
         public static void AnimatedName()
         {
             if (!Networking.InRoom)
             {
-                ChangeName(name);
+                KeepName(name);
                 return;
             }
             if (string.IsNullOrEmpty(name))
@@ -3212,7 +3266,7 @@ namespace iiMenu.Modules.Categories
                 return;
             int length = Mathf.Clamp((int)Mathf.PingPong(Time.time / 0.25f, name.Length) + 1, 1, name.Length);
 
-            ChangeName(name[..length]);
+            KeepName(name[..length]);
         }
 
         public static void FlashColor()
@@ -3276,7 +3330,13 @@ namespace iiMenu.Modules.Categories
             gradientCosmeticMaterial.color = buttonColors[1].GetCurrentColor();
 
             VRRig rig = References.LocalRig;
-            foreach (GameObject cosmetic in rig.cosmetics.Concat(rig.overrideCosmetics))
+            ApplyGradientCosmetics(rig.cosmetics);
+            ApplyGradientCosmetics(rig.overrideCosmetics);
+        }
+
+        private static void ApplyGradientCosmetics(List<GameObject> cosmetics)
+        {
+            foreach (GameObject cosmetic in cosmetics)
             {
                 if (cosmetic == null || !cosmetic.activeInHierarchy)
                     continue;
@@ -3952,17 +4012,21 @@ namespace iiMenu.Modules.Categories
             Files.Start(filePath);
         }
 
+        private static AnimationCurve flatPitch;
+
         public static void DisablePitchScaling()
         {
+            flatPitch ??= new AnimationCurve(
+                new Keyframe(0f, 1f, 0f, 0f),
+                new Keyframe(1f, 1f, 0f, 0f)
+            );
+
             foreach (var vrrig in Players.ActiveRigs)
             {
                 if (!(!vrrig.isLocal))
                     continue;
 
-                vrrig.voicePitchForRelativeScale = new AnimationCurve(
-                    new Keyframe(0f, 1f, 0f, 0f),
-                    new Keyframe(1f, 1f, 0f, 0f)
-                );
+                vrrig.voicePitchForRelativeScale = flatPitch;
             }
         }
 
@@ -4069,6 +4133,7 @@ namespace iiMenu.Modules.Categories
                 {
                     AudioClip audioClip = Movement.CreateTinnitusSound(Movement.targetHz);
                     Voices.Clip clip = Voices.Get().AudioClip(audioClip);
+                    Object.Destroy(audioClip);
                     clip.Looping = true;
                     Movement.tinnitus[clip.Id] = clip;
                 }
@@ -4118,6 +4183,7 @@ namespace iiMenu.Modules.Categories
             {
                 AudioClip audioClip = Movement.CreateTinnitusSound(Movement.targetHz);
                 Voices.Clip clip = Voices.Get().AudioClip(audioClip);
+                Object.Destroy(audioClip);
                 clip.Looping = true;
                 Movement.tinnitus[clip.Id] = clip;
             }
@@ -4967,10 +5033,22 @@ $@"{largeNewLine}
                     scoreboard.weatherControlsParent.SetActive(true);
         }
 
+        private static int slideshowScenes = -1;
+
         public static void MuteAllTVs()
         {
-            foreach (TextureSlideshow slideshow in GetAllType<TextureSlideshow>(0.5f))
+            int scenes = UnityEngine.SceneManagement.SceneManager.loadedSceneCount;
+            if (scenes != slideshowScenes)
             {
+                slideshowScenes = scenes;
+                ClearType<TextureSlideshow>();
+            }
+
+            foreach (TextureSlideshow slideshow in GetAllType<TextureSlideshow>())
+            {
+                if (slideshow == null)
+                    continue;
+
                 AudioSource audio = slideshow.GetComponent<AudioSource>();
                 if (audio != null)
                     audio.mute = true;
@@ -5331,22 +5409,33 @@ $@"{largeNewLine}
         public static void CopyMyFps() { try { Clip((1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)).ToString("0")); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void CopyMyScale() { try { Clip(References.LocalRig.transform.localScale.ToString("0.00")); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
 
-        public static void CoordinateOverlay() { try { Notifications.information["xyz"] = References.LocalRig.transform.position.ToString("0.0"); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void HeadingOverlay() { try { Notifications.information["yaw"] = ((int)References.LocalRig.transform.eulerAngles.y).ToString(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void MemoryOverlay() { try { Notifications.information["mem"] = (System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576) + "mb"; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void SceneOverlay() { try { Notifications.information["scene"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
-        public static void FrameCounterOverlay() { Notifications.information["frames"] = Time.frameCount.ToString(); }
+        private static readonly Dictionary<string, float> overlayDelays = new Dictionary<string, float>();
+
+        private static bool OverlayDue(string key, float delay = 0.05f)
+        {
+            if (Notifications.information.ContainsKey(key) && overlayDelays.TryGetValue(key, out float next) && Time.unscaledTime < next)
+                return false;
+
+            overlayDelays[key] = Time.unscaledTime + delay;
+            return true;
+        }
+
+        public static void CoordinateOverlay() { if (!OverlayDue("xyz")) return; try { Notifications.information["xyz"] = References.LocalRig.transform.position.ToString("0.0"); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void HeadingOverlay() { if (!OverlayDue("yaw")) return; try { Notifications.information["yaw"] = ((int)References.LocalRig.transform.eulerAngles.y).ToString(); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void MemoryOverlay() { if (!OverlayDue("mem", 0.25f)) return; try { using var process = System.Diagnostics.Process.GetCurrentProcess(); Notifications.information["mem"] = (process.WorkingSet64 / 1048576) + "mb"; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void SceneOverlay() { if (!OverlayDue("scene")) return; try { Notifications.information["scene"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void FrameCounterOverlay() { if (!OverlayDue("frames")) return; Notifications.information["frames"] = Time.frameCount.ToString(); }
         public static void NicknameOverlay() { Notifications.information["nick"] = PhotonNetwork.NickName; }
-        public static void ColorOverlay() { try { Notifications.information["color"] = Hexify(References.LocalRig.playerColor); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
+        public static void ColorOverlay() { if (!OverlayDue("color")) return; try { Notifications.information["color"] = Hexify(References.LocalRig.playerColor); } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void MasterNameOverlay() { try { Notifications.information["host"] = PhotonNetwork.MasterClient?.NickName ?? ""; } catch (Exception swallowed) { Logs.Debug(swallowed); } }
         public static void HeartbeatOverlay()
         {
             if (Time.frameCount % 60 != 0) return;
             Notifications.information["beat"] = Time.frameCount % 120 == 0 ? "bump" : "..";
         }
-        public static void NicknameLengthOverlay() { Notifications.information["nicklen"] = PhotonNetwork.NickName.Length + " chars"; }
-        public static void GravityOverlay() { Notifications.information["grav"] = Physics.gravity.y.ToString("0.0"); }
-        public static void TimeScaleOverlay() { Notifications.information["timescale"] = Time.timeScale.ToString("0.00"); }
+        public static void NicknameLengthOverlay() { if (!OverlayDue("nicklen")) return; Notifications.information["nicklen"] = PhotonNetwork.NickName.Length + " chars"; }
+        public static void GravityOverlay() { if (!OverlayDue("grav")) return; Notifications.information["grav"] = Physics.gravity.y.ToString("0.0"); }
+        public static void TimeScaleOverlay() { if (!OverlayDue("timescale")) return; Notifications.information["timescale"] = Time.timeScale.ToString("0.00"); }
 
         public static void HideCoordinateOverlay() { Notifications.information.Remove("xyz"); }
         public static void HideHeadingOverlay() { Notifications.information.Remove("yaw"); }
@@ -5581,9 +5670,17 @@ $@"{largeNewLine}
             public Vector3 position;
             public float start;
             public float previousRadius;
+            public List<Hit> hits;
+        }
+
+        private struct Hit
+        {
+            public int index;
+            public float distance;
         }
 
         private static readonly List<Ping> pings = new List<Ping>();
+        private static readonly Stack<List<Hit>> hitPool = new Stack<List<Hit>>();
         private static readonly Dictionary<VRRig, float> nextPing = new Dictionary<VRRig, float>();
         private static readonly Dictionary<VRRig, Vector3> lastPosition = new Dictionary<VRRig, Vector3>();
 
@@ -5598,25 +5695,26 @@ $@"{largeNewLine}
         private static CameraClearFlags previousClearFlags;
         private static Color previousBackground;
 
-        private static bool IsEnvironment(MeshRenderer renderer)
+        private static bool IsEnvironment(MeshRenderer renderer, GameObject[] uis)
         {
             if (!renderer.enabled || renderer.gameObject.layer == 5 || renderer.GetComponentInParent<VRRig>() != null)
                 return false;
 
-            foreach (GameObject ui in new[] { menu, menuBackground, canvasObj })
+            foreach (GameObject ui in uis)
                 if (ui != null && renderer.transform.IsChildOf(ui.transform))
                     return false;
 
-            return renderer.GetComponent<TMPro.TMP_Text>() == null;
+            return !renderer.TryGetComponent(out TMPro.TMP_Text _);
         }
 
         private static void Scan()
         {
             Restore();
 
+            GameObject[] uis = { menu, menuBackground, canvasObj };
             List<Renderer> found = new List<Renderer>();
             foreach (MeshRenderer renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
-                if (IsEnvironment(renderer))
+                if (IsEnvironment(renderer, uis))
                     found.Add(renderer);
 
             renderers = found.ToArray();
@@ -5629,6 +5727,44 @@ $@"{largeNewLine}
                 bounds[i] = renderers[i].bounds;
                 renderers[i].enabled = false;
             }
+
+            for (int i = 0; i < pings.Count; i++)
+            {
+                Ping ping = pings[i];
+                ReleaseHits(ping);
+                ping.hits = null;
+                pings[i] = ping;
+            }
+        }
+
+        private static void ReleaseHits(Ping ping)
+        {
+            if (ping.hits == null)
+                return;
+
+            ping.hits.Clear();
+            hitPool.Push(ping.hits);
+        }
+
+        private static void RemovePing(int index)
+        {
+            ReleaseHits(pings[index]);
+            pings.RemoveAt(index);
+        }
+
+        private static List<Hit> FindHits(Ping ping)
+        {
+            List<Hit> hits = hitPool.Count > 0 ? hitPool.Pop() : new List<Hit>();
+            float reachedSqr = ping.previousRadius * ping.previousRadius;
+
+            for (int i = 0; i < bounds.Length; i++)
+            {
+                float distance = bounds[i].SqrDistance(ping.position);
+                if (distance > reachedSqr && distance <= PingRange * PingRange)
+                    hits.Add(new Hit { index = i, distance = distance });
+            }
+
+            return hits;
         }
 
         private static void Restore()
@@ -5643,7 +5779,7 @@ $@"{largeNewLine}
         private static void AddPing(Vector3 position)
         {
             if (pings.Count >= MaxPings)
-                pings.RemoveAt(0);
+                RemovePing(0);
 
             pings.Add(new Ping { position = position, start = Time.time });
         }
@@ -5719,30 +5855,33 @@ $@"{largeNewLine}
 
             for (int i = pings.Count - 1; i >= 0; i--)
                 if ((Time.time - pings[i].start) * PingSpeed > PingRange)
-                    pings.RemoveAt(i);
+                    RemovePing(i);
 
             for (int p = 0; p < pings.Count; p++)
             {
                 Ping ping = pings[p];
                 float radius = (Time.time - ping.start) * PingSpeed;
-                float previousRadius = ping.previousRadius;
-                float previousSqr = previousRadius * previousRadius;
                 float sqr = radius * radius;
+                List<Hit> hits = ping.hits ??= FindHits(ping);
 
-                for (int i = 0; i < bounds.Length; i++)
+                for (int i = hits.Count - 1; i >= 0; i--)
                 {
-                    float distance = bounds[i].SqrDistance(ping.position);
-                    if (distance > previousSqr && distance <= sqr)
-                        litUntil[i] = Time.time + LitTime;
+                    if (hits[i].distance > sqr)
+                        continue;
+
+                    litUntil[hits[i].index] = Time.time + LitTime;
+                    hits[i] = hits[hits.Count - 1];
+                    hits.RemoveAt(hits.Count - 1);
                 }
 
                 ping.previousRadius = radius;
                 pings[p] = ping;
             }
 
+            float now = Time.time;
             for (int i = 0; i < renderers.Length; i++)
             {
-                bool shouldShow = Time.time < litUntil[i];
+                bool shouldShow = now < litUntil[i];
                 if (shouldShow == visible[i] || renderers[i] == null)
                     continue;
 
@@ -5762,6 +5901,7 @@ $@"{largeNewLine}
             enabled = false;
             Restore();
             pings.Clear();
+            hitPool.Clear();
             nextPing.Clear();
             lastPosition.Clear();
 
@@ -5781,7 +5921,7 @@ $@"{largeNewLine}
     [HarmonyPatch(typeof(VRRig), "PlayHandTapLocal")]
     public class EcholocationHandTap
     {
-        public static void Postfix(VRRig __instance, object[] __args) =>
-            Echolocation.OnHandTap(__instance, __args.Length > 1 && __args[1] is bool left && left);
+        public static void Postfix(VRRig __instance, bool __1) =>
+            Echolocation.OnHandTap(__instance, __1);
     }
 }

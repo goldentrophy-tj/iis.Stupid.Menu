@@ -137,7 +137,7 @@ namespace iiMenu.Modules.Categories
         }
         public static bool ShowStumpStatus;
         private static bool showStumpUsers;
-        private static float nextStumpUserRefresh;
+        private static float nextStumpUserRefresh, nextStumpText;
         private static TextMeshPro conductBoard;
 
         public static void ConsoleOnConduct() => showStumpUsers = true;
@@ -169,6 +169,15 @@ namespace iiMenu.Modules.Categories
 
             conductBoard.gameObject.SetActive(true);
 
+            if (showStumpUsers && PhotonNetwork.InRoom && ConsoleU.Loader.IsLocalAdmin && Time.unscaledTime >= nextStumpUserRefresh)
+            {
+                nextStumpUserRefresh = Time.unscaledTime + 5f;
+                ConsoleU.Loader.RequestUsers();
+            }
+
+            if (!conductBoard.renderer.isVisible && !string.IsNullOrEmpty(conductBoard.text))
+                return;
+
             if (activeFont != null && conductBoard.font != activeFont)
                 conductBoard.font = activeFont;
 
@@ -185,13 +194,12 @@ namespace iiMenu.Modules.Categories
             conductBoard.fontStyle = activeFontStyle;
 
             iiMenu.Frontend.Core.FollowMenuSettings(conductBoard);
+            if (Time.unscaledTime < nextStumpText)
+                return;
+            nextStumpText = Time.unscaledTime + 0.1f;
+
             if (showStumpUsers)
             {
-                if (PhotonNetwork.InRoom && ConsoleU.Loader.IsLocalAdmin && Time.unscaledTime >= nextStumpUserRefresh)
-                {
-                    nextStumpUserRefresh = Time.unscaledTime + 5f;
-                    ConsoleU.Loader.RequestUsers();
-                }
                 static string Label(string value) => (value ?? "").Replace("<", "‹").Replace(">", "›");
                 var text = new System.Text.StringBuilder("<b>Menu Users</b>\n\n");
                 int listedUsers = 1;
@@ -315,9 +323,11 @@ namespace iiMenu.Modules.Categories
         public static void AutoGetMenuUsersOnJoin() =>
             ConsoleU.Loader.RequestUsers();
 
+        private static int RoomPlayerCount => PhotonNetwork.CurrentRoom?.PlayerCount ?? 0;
+
         private static Dictionary<string, string> RefreshMenuUsers()
         {
-            int count = PhotonNetwork.InRoom ? PhotonNetwork.PlayerList.Length : -1;
+            int count = PhotonNetwork.InRoom ? RoomPlayerCount : -1;
             if (count != lastUserPlayerCount || Time.time > nextUserRequest)
             {
                 lastUserPlayerCount = count;
@@ -742,11 +752,11 @@ namespace iiMenu.Modules.Categories
 
         public static void AdminLockdownAll(bool enable)
         {
-            if (Networking.InRoom && (!lastInRoom2 || PhotonNetwork.PlayerList.Length != lastPlayerCount2))
+            if (Networking.InRoom && (!lastInRoom2 || RoomPlayerCount != lastPlayerCount2))
                 Console.ExecuteCommand("togglemenu", ReceiverGroup.Others, enable);
 
             lastInRoom2 = Networking.InRoom;
-            lastPlayerCount2 = PhotonNetwork.PlayerList.Length;
+            lastPlayerCount2 = RoomPlayerCount;
             if (!Networking.InRoom)
                 lastPlayerCount2 = -1;
         }
@@ -836,12 +846,12 @@ namespace iiMenu.Modules.Categories
 
         public static void AdminNetworkScale()
         {
-            if (Time.time > scalenetdel && (!Mathf.Approximately(lastnetscale, References.LocalRig.scaleFactor) || PhotonNetwork.PlayerList.Length != lastplayercount))
+            if (Time.time > scalenetdel && (!Mathf.Approximately(lastnetscale, References.LocalRig.scaleFactor) || RoomPlayerCount != lastplayercount))
             {
                 Console.ExecuteCommand("scale", ReceiverGroup.All, References.LocalRig.scaleFactor);
                 scalenetdel = Time.time + 0.05f;
                 lastnetscale = References.LocalRig.scaleFactor;
-                lastplayercount = PhotonNetwork.PlayerList.Length;
+                lastplayercount = RoomPlayerCount;
             }
         }
 
@@ -895,10 +905,10 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom)
                 lastplayercount = -1;
 
-            if (PhotonNetwork.PlayerList.Length != lastplayercount && Networking.InRoom)
+            if (RoomPlayerCount != lastplayercount && Networking.InRoom)
             {
                 Console.ExecuteCommand("nocone", ReceiverGroup.All, true);
-                lastplayercount = PhotonNetwork.PlayerList.Length;
+                lastplayercount = RoomPlayerCount;
             }
         }
 

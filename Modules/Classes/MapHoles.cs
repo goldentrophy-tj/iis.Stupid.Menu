@@ -54,6 +54,8 @@ namespace iiMenu.Modules.Classes
         private static readonly bool[] seen = new bool[Side * Side];
         private static readonly RaycastHit[] hits = new RaycastHit[Side * Side];
         private static readonly List<int> gap = new List<int>();
+        private static readonly Dictionary<float, Vector3[]> grids = new Dictionary<float, Vector3[]>();
+        private static readonly RaycastCommand[] rays = new RaycastCommand[Side * Side];
         private static NativeArray<RaycastCommand> commands;
         private static NativeArray<RaycastHit> results;
         private static JobHandle handle;
@@ -97,19 +99,34 @@ namespace iiMenu.Modules.Classes
 
             origin = head;
             Quaternion rotation = Random.rotation;
-            float reach = Mathf.Tan(widths[Random.Range(0, widths.Length)] * 0.5f * Mathf.Deg2Rad);
+            Vector3[] grid = Grid(widths[Random.Range(0, widths.Length)]);
             QueryParameters query = new QueryParameters(layers, false, QueryTriggerInteraction.Ignore, false);
             for (int i = 0; i < ways.Length; i++)
             {
-                float x = (i % Side / (Side - 1f) * 2f - 1f) * reach;
-                float y = (i / Side / (Side - 1f) * 2f - 1f) * reach;
-                ways[i] = rotation * new Vector3(x, y, 1f).normalized;
-                commands[i] = new RaycastCommand(origin, ways[i], query, RayLength);
+                ways[i] = rotation * grid[i];
+                rays[i] = new RaycastCommand(origin, ways[i], query, RayLength);
             }
+            commands.CopyFrom(rays);
 
             handle = RaycastCommand.ScheduleBatch(commands, results, 128);
             JobHandle.ScheduleBatchedJobs();
             running = true;
+        }
+
+        private static Vector3[] Grid(float width)
+        {
+            if (grids.TryGetValue(width, out Vector3[] grid))
+                return grid;
+
+            float reach = Mathf.Tan(width * 0.5f * Mathf.Deg2Rad);
+            grids[width] = grid = new Vector3[Side * Side];
+            for (int i = 0; i < grid.Length; i++)
+            {
+                float x = (i % Side / (Side - 1f) * 2f - 1f) * reach;
+                float y = (i / Side / (Side - 1f) * 2f - 1f) * reach;
+                grid[i] = new Vector3(x, y, 1f).normalized;
+            }
+            return grid;
         }
 
         private static bool Missed(int i) => hits[i].colliderInstanceID == 0;
@@ -149,6 +166,7 @@ namespace iiMenu.Modules.Classes
                         int i = y * Side + x;
                         if (!Missed(i))
                         {
+                            if (!closed) continue;
                             distance = Mathf.Max(distance, hits[i].distance);
                             nearest = Mathf.Min(nearest, hits[i].distance);
                             edge += hits[i].point;
@@ -203,7 +221,13 @@ namespace iiMenu.Modules.Classes
                 TryHole(opening.center + surface.normal * 0.5f, new Hole { position = opening.center, way = -surface.normal }, radius, layers);
         }
 
-        private static bool Known(Vector3 position) => Found.Any(hole => (hole.position - position).sqrMagnitude < Spacing * Spacing);
+        private static bool Known(Vector3 position)
+        {
+            foreach (Hole hole in Found)
+                if ((hole.position - position).sqrMagnitude < Spacing * Spacing)
+                    return true;
+            return false;
+        }
 
         private static bool TryHole(Vector3 from, Hole hole, float radius, int layers)
         {

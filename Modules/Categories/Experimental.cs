@@ -48,7 +48,7 @@ namespace iiMenu.Modules.Categories
     public static class Experimental
     {
         #region Settings
-        private static readonly Dictionary<Renderer, Material> oldMats = new Dictionary<Renderer, Material>();
+        private static readonly Dictionary<Renderer, (Material old, Material replacement)> oldMats = new Dictionary<Renderer, (Material, Material)>();
 
         public static int restartIndex;
         public static float restartDelay;
@@ -103,14 +103,15 @@ namespace iiMenu.Modules.Categories
             {
                 try
                 {
-                    if (v.material.shader.name == "GorillaTag/UberShader")
+                    Material old = v.sharedMaterial;
+                    if (old != null && v.gameObject.scene.IsValid() && !oldMats.ContainsKey(v) && old.shader.name == "GorillaTag/UberShader")
                     {
-                        oldMats.Add(v, v.material);
                         Material replacement = new Material(GameObj.FindShader("GorillaTag/UberShader"))
                         {
-                            color = v.material.color
+                            color = old.color
                         };
-                        v.material = replacement;
+                        oldMats.Add(v, (old, replacement));
+                        v.sharedMaterial = replacement;
                     }
                 }
                 catch (Exception exception) { Logs.LogError(string.Format("mat error {1} - {0}", exception.Message, exception.StackTrace)); }
@@ -119,8 +120,15 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableBetterFPSBoost()
         {
-            foreach (KeyValuePair<Renderer, Material> v in oldMats)
-                v.Key.material = v.Value;
+            foreach (KeyValuePair<Renderer, (Material old, Material replacement)> v in oldMats)
+            {
+                if (v.Key != null)
+                    v.Key.sharedMaterial = v.Value.old;
+
+                UnityEngine.Object.Destroy(v.Value.replacement);
+            }
+
+            oldMats.Clear();
         }
 
         public static void DumpSoundData()

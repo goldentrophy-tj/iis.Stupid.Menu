@@ -257,6 +257,8 @@ namespace iiMenu.Modules.Classes
 
         public static GameObject GunPointer;
         public static LineRenderer GunLine;
+        private static Material trackedLineMaterial;
+        private static Vector3[] linePoints = new Vector3[64];
 
         private static int renderedFrame = -1;
         private static int? renderedMask;
@@ -399,9 +401,15 @@ namespace iiMenu.Modules.Classes
             }
 
             GunLine.gameObject.SetActive(true);
-            if (GunLine.material.shader.name != "GUI/Text Shader")
-                GunLine.material.shader = GameObj.FindShader("GUI/Text Shader");
-            OwnedAssets.Track(GunLine.gameObject, GunLine.material);
+            Material material = GunLine.material;
+            Shader textShader = GameObj.FindShader("GUI/Text Shader");
+            if (material.shader != textShader)
+                material.shader = textShader;
+            if (material != trackedLineMaterial)
+            {
+                OwnedAssets.Track(GunLine.gameObject, material);
+                trackedLineMaterial = material;
+            }
             GunLine.startColor = lineStart;
             GunLine.endColor = lineEnd;
             GunLine.startWidth = gunLineWidth * (scaleWithPlayer ? References.Player.scale : 1f);
@@ -443,8 +451,9 @@ namespace iiMenu.Modules.Classes
                 : Quaternion.AngleAxis(Time.time * 38f, new Vector3(0.3f, 1f, 0.2f)) * Quaternion.AngleAxis(Time.time * 21f, new Vector3(1f, 0.1f, 0.6f)) * Quaternion.AngleAxis(Mathf.Sin(Time.time * 0.8f) * 25f, Vector3.right);
 
             Renderer renderer = pointer.GetComponent<Renderer>();
-            if (renderer.sharedMaterial.shader.name != "GUI/Text Shader")
-                renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
+            Shader textShader = GameObj.FindShader("GUI/Text Shader");
+            if (renderer.sharedMaterial.shader != textShader)
+                renderer.material.shader = textShader;
 
             renderer.material.color = color;
         }
@@ -605,7 +614,9 @@ namespace iiMenu.Modules.Classes
                     line.positionCount = Step;
                     line.SetPosition(0, StartPosition);
 
-                    Vector3[] points = new Vector3[Step];
+                    if (linePoints.Length < Step)
+                        linePoints = new Vector3[Step];
+                    Vector3[] points = linePoints;
                     for (int i = 0; i < Step; i++)
                     {
                         float t = (float)i / (Step - 1);
@@ -691,6 +702,9 @@ namespace iiMenu.Modules.Classes
         {
             get
             {
+                if (_giveGunTarget is null)
+                    return null;
+
                 if (!Players.ActiveRigs.Contains(_giveGunTarget))
                     _giveGunTarget = null;
 

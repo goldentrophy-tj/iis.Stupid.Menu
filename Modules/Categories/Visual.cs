@@ -182,9 +182,10 @@ namespace iiMenu.Modules.Categories
             return nameTag;
         }
 
-        private static void StyleNameTag(TextMeshPro tmp, VRRig vrrig)
+        private static void StyleNameTag(TextMeshPro tmp, VRRig vrrig, bool colored)
         {
-            tmp.color = ThemedColor(vrrig.GetColor(), vrrig.transform.position.y);
+            if (colored)
+                tmp.SafeSetColor(ThemedColor(vrrig.GetColor(), vrrig.transform.position.y));
             tmp.SafeSetFontStyle(activeFontStyle);
             tmp.SafeSetFont(activeFont);
         }
@@ -196,9 +197,13 @@ namespace iiMenu.Modules.Categories
 
             nameTag.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f) * (vrrig.scaleFactor * nameTagScale);
 
-            nameTag.transform.position = GetNameTagPosition(vrrig);
-            nameTag.transform.LookAt(References.MainCamera.transform.position);
-            nameTag.transform.Rotate(0f, 180f, 0f);
+            FaceCamera(nameTag.transform, GetNameTagPosition(vrrig));
+        }
+
+        private static void FaceCamera(Transform tag, Vector3 position)
+        {
+            Vector3 away = position - References.MainCamera.transform.position;
+            tag.SetPositionAndRotation(position, away == Vector3.zero ? tag.rotation : Quaternion.LookRotation(away));
         }
 
         private static readonly List<VRRig> staleRigBuffer = new List<VRRig>();
@@ -211,14 +216,13 @@ namespace iiMenu.Modules.Categories
                 rigTags[key] = tags = new Dictionary<VRRig, GameObject>();
 
             PruneRigObjects(tags);
-            bool refresh = NameTagOptimize();
 
             foreach (VRRig rig in Players.ActiveRigs)
             {
                 try
                 {
                     bool exists = tags.TryGetValue(rig, out GameObject tag);
-                    if (!exists || refresh)
+                    if (!exists || NameTagOptimize(rig))
                     {
                         string value = rig.isLocal && !selfNameTag ? null : text(rig);
                         if (value == null)
@@ -237,13 +241,13 @@ namespace iiMenu.Modules.Categories
 
                         TextMeshPro label = tag.GetComponent<TextMeshPro>();
                         label.SafeSetText(value);
-                        StyleNameTag(label, rig);
+                        StyleNameTag(label, rig, color == null);
                         style?.Invoke(label);
                     }
 
                     TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
                     if (color != null)
-                        tmp.color = color(rig);
+                        tmp.SafeSetColor(color(rig));
 
                     if (!string.IsNullOrEmpty(tmp.text))
                         PlaceNameTag(tag, tmp, rig);
@@ -279,6 +283,24 @@ namespace iiMenu.Modules.Categories
 
                 pool.Remove(rig);
             }
+        }
+
+        private static List<VRRig> StaleRigs<T>(Dictionary<VRRig, T> pool, List<VRRig> alive)
+        {
+            staleRigBuffer.Clear();
+            foreach (KeyValuePair<VRRig, T> pair in pool)
+                if (!alive.Contains(pair.Key))
+                    staleRigBuffer.Add(pair.Key);
+
+            return staleRigBuffer;
+        }
+
+        // Their object belongs to the game and stays, so the material has to go by hand
+        private static void DestroyLine(Renderer line)
+        {
+            if (line == null) return;
+            Object.Destroy(line.sharedMaterial);
+            Object.Destroy(line);
         }
 
         private static GameObject CreateBox()
@@ -348,10 +370,8 @@ namespace iiMenu.Modules.Categories
 
                 meshFilter = wireframeObj.AddComponent<MeshFilter>();
                 meshRenderer = wireframeObj.AddComponent<MeshRenderer>();
-                meshRenderer.material = new Material(GameObj.FindShader("GUI/Text Shader"))
-                {
-                    color = Color.green
-                };
+                meshRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
+                meshRenderer.material.color = Color.green;
 
                 lineMesh = new Mesh();
                 meshFilter.mesh = lineMesh;
@@ -648,9 +668,6 @@ namespace iiMenu.Modules.Categories
         public static LineRenderer localTrajectoryLine;
 
         public static readonly Dictionary<VRRig, List<int>> ntDistanceList = new Dictionary<VRRig, List<int>>();
-
-        private static int optimizeChangeStep;
-        private static float optimizeDelay;
 
         public static bool nameTagChams;
         public static bool anchorNameTag;
@@ -1046,7 +1063,7 @@ namespace iiMenu.Modules.Categories
         private static GameObject l;
         private static GameObject r;
 
-        private static readonly Dictionary<VRRig, List<LineRenderer>> boneESP = new Dictionary<VRRig, List<LineRenderer>>();
+        private static readonly Dictionary<VRRig, BoneLines> boneESP = new Dictionary<VRRig, BoneLines>();
         public static readonly int[] bones = {
             4, 3, 5, 4, 19, 18, 20, 19, 3, 18, 21, 20, 22, 21, 25, 21, 29, 21, 31, 29, 27, 25, 24, 22, 6, 5, 7, 6, 10, 6, 14, 6, 16, 14, 12, 10, 9, 7
         };
@@ -1068,7 +1085,17 @@ namespace iiMenu.Modules.Categories
         static GameObject LeftSphere;
         static GameObject RightSphere;
 
-        private static readonly List<TextMeshPro> nameTagPool = new List<TextMeshPro>();
+        private sealed class DistanceTag
+        {
+            public TextMeshPro text;
+            public Renderer renderer, background;
+            public VRRig rig;
+            public float nextText;
+        }
+
+        private static readonly List<DistanceTag> nameTagPool = new List<DistanceTag>();
+        private static int nameTagsUsed, linesUsed;
+        private static bool poolHooked;
 
         private static GameObject nameTagHolder;
 
@@ -1091,6 +1118,7 @@ namespace iiMenu.Modules.Categories
             {
                 visualizeGO = GameObject.CreatePrimitive(shape);
                 Object.Destroy(visualizeGO.GetComponent<Collider>());
+                visualizeGO.GetComponent<Renderer>().material.shader = GameObj.FindShader("GUI/Text Shader");
                 visualizePool.Add(key, visualizeGO);
             }
 
@@ -1106,7 +1134,6 @@ namespace iiMenu.Modules.Categories
             Renderer visualizeRenderer = visualizeGO.GetComponent<Renderer>();
             Color clr = color;
             clr.a = alpha;
-            visualizeRenderer.material.shader = GameObj.FindShader("GUI/Text Shader");
             visualizeRenderer.material.color = clr;
         }
 
@@ -1362,6 +1389,17 @@ namespace iiMenu.Modules.Categories
             return entityBuffer;
         }
 
+        private static readonly Dictionary<int, string> entityNames = new Dictionary<int, string>();
+
+        // Every entity of a type is a copy of the same prefab, so they share a name
+        private static string EntityName(GameEntity entity)
+        {
+            if (!entityNames.TryGetValue(entity.typeId, out string name))
+                entityNames[entity.typeId] = name = entity.gameObject.name;
+
+            return name;
+        }
+
         public static void CoreESP()
         {
             if (!Networking.InRoom)
@@ -1438,7 +1476,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(new Color(0.41f, 0.05f, 0.70f));
 
-            List<GameEntity> enemies = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => entity.gameObject.name.IndexOf("enemy", StringComparison.OrdinalIgnoreCase) >= 0);
+            List<GameEntity> enemies = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => EntityName(entity).IndexOf("enemy", StringComparison.OrdinalIgnoreCase) >= 0);
             if (enemies.Count <= 0)
                 return;
 
@@ -1494,7 +1532,7 @@ namespace iiMenu.Modules.Categories
 
             Color coreESPColor = ThemedColor(Color.green);
 
-            List<GameEntity> resources = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => entity.gameObject.name.Contains("Resource"));
+            List<GameEntity> resources = FilterEntities(ManagerRegistry.GameEntityManager.entities, entity => EntityName(entity).Contains("Resource"));
             if (resources.Count <= 0)
                 return;
 
@@ -1514,7 +1552,7 @@ namespace iiMenu.Modules.Categories
         private static readonly List<ParticleSystem> boostParticles = new List<ParticleSystem>();
         private static readonly List<Renderer> boostParticleRenderers = new List<Renderer>();
         private static readonly Dictionary<Animator, AnimatorCullingMode> boostAnimators = new Dictionary<Animator, AnimatorCullingMode>();
-        private static readonly List<Renderer> boostCosmetics = new List<Renderer>();
+        private static readonly Dictionary<VRRig, List<Renderer>> boostCosmetics = new Dictionary<VRRig, List<Renderer>>();
         private static readonly List<Renderer> boostRendererBuffer = new List<Renderer>();
         private static readonly List<Light> boostLights = new List<Light>();
         private static float boostSceneSweep;
@@ -1538,11 +1576,12 @@ namespace iiMenu.Modules.Categories
 
         public static void UpdateFPSBoost()
         {
+            if (FPSBoostPower >= BoostMedium)
+                HideFarCosmetics();
+
             if (Time.unscaledTime > boostCosmeticSweep)
             {
                 boostCosmeticSweep = Time.unscaledTime + 0.5f;
-                if (FPSBoostPower >= BoostMedium)
-                    HideFarCosmetics();
                 if (FPSBoostPower == BoostPotato)
                     PotatoMaterials.UpdateRigs();
             }
@@ -1560,13 +1599,24 @@ namespace iiMenu.Modules.Categories
 
         private static void HideFarCosmetics()
         {
-            ShowRenderers(boostCosmetics);
+            foreach (VRRig gone in StaleRigs(boostCosmetics, Players.ActiveRigs))
+            {
+                ShowRenderers(boostCosmetics[gone]);
+                boostCosmetics.Remove(gone);
+            }
 
             Vector3 head = GorillaTagger.Instance.headCollider.transform.position;
             float distance = boostCosmeticDistances[FPSBoostPower];
             foreach (VRRig rig in Players.ActiveRigs)
             {
-                if (rig == null || rig.isLocal || !rig.initializedCosmetics || (rig.transform.position - head).sqrMagnitude < distance * distance)
+                if (rig == null || boostCosmetics.TryGetValue(rig, out List<Renderer> hidden) && !IsTurnOf(rig, 0.5f))
+                    continue;
+
+                if (hidden == null)
+                    boostCosmetics[rig] = hidden = new List<Renderer>();
+
+                ShowRenderers(hidden);
+                if (rig.isLocal || !rig.initializedCosmetics || (rig.transform.position - head).sqrMagnitude < distance * distance)
                     continue;
 
                 foreach (GameObject cosmetic in rig.cosmetics.Concat(rig.overrideCosmetics))
@@ -1578,7 +1628,7 @@ namespace iiMenu.Modules.Categories
                     foreach (Renderer renderer in boostRendererBuffer)
                     {
                         renderer.forceRenderingOff = true;
-                        boostCosmetics.Add(renderer);
+                        hidden.Add(renderer);
                     }
                 }
             }
@@ -1691,7 +1741,9 @@ namespace iiMenu.Modules.Categories
             }
 
             ShowRenderers(boostParticleRenderers);
-            ShowRenderers(boostCosmetics);
+            foreach (List<Renderer> hidden in boostCosmetics.Values)
+                ShowRenderers(hidden);
+            boostCosmetics.Clear();
 
             boostCameras.Clear();
             boostParticles.Clear();
@@ -2245,13 +2297,21 @@ namespace iiMenu.Modules.Categories
             Watches[index] = null;
         }
 
-        public static void WatchOn() => ShowWatch(1);
+        public static void WatchOn()
+        {
+            watchDelay = 0f;
+            ShowWatch(1);
+        }
+
         private static bool watchTextMissingLogged;
+        private static float watchDelay;
 
         public static void WatchStep()
         {
-            if (Watches[1] == null)
+            if (Watches[1] == null || Time.unscaledTime < watchDelay)
                 return;
+
+            watchDelay = Time.unscaledTime + 0.1f;
 
             TMP_Text tmp = Watches[1].text;
 
@@ -2496,15 +2556,13 @@ namespace iiMenu.Modules.Categories
         }
         public static void UpdatePlaytime()
         {
-            Coroutines.instance.StartCoroutine(Updateplaytime());
-        }
-        private static IEnumerator Updateplaytime()
-        {
+            int shown = (int)playtime;
             playtime += Time.deltaTime;
+            if (OverallPlaytime != null && (int)playtime == shown)
+                return;
 
             TimeSpan time = TimeSpan.FromSeconds(playtime);
             OverallPlaytime = $"{time.Hours:D2}:{time.Minutes:D2}:{time.Seconds:D2}";
-            yield return new WaitForSeconds(0.1f);
         }
 
         public static void ExtraRoomInfo(bool? overlapInRoom = null)
@@ -2608,9 +2666,10 @@ namespace iiMenu.Modules.Categories
             if (DoPerformanceCheck())
                 return;
             float closest = float.MaxValue;
+            bool selfTagged = References.LocalRig.IsTagged();
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
-                if (vrrig.IsTagged() != References.LocalRig.IsTagged())
+                if (vrrig.IsTagged() != selfTagged)
                 {
                     float dist = Vector3.Distance(References.HeadCollider.transform.position, vrrig.headMesh.transform.position);
                     if (dist < closest)
@@ -2709,7 +2768,7 @@ namespace iiMenu.Modules.Categories
                 float closest = float.MaxValue;
                 foreach (VRRig vrrig in Players.ActiveRigs)
                 {
-                    if (vrrig.IsTagged() != References.LocalRig.IsTagged())
+                    if (vrrig.IsTagged())
                     {
                         float dist = Vector3.Distance(References.HeadCollider.transform.position, vrrig.headMesh.transform.position);
                         if (dist < closest)
@@ -2742,8 +2801,9 @@ namespace iiMenu.Modules.Categories
 
             if (Networking.InRoom)
             {
-                bool isThereTagged = InfectedList().Count > 0;
-                int left = PhotonNetwork.PlayerList.Length - InfectedList().Count;
+                int tagged = InfectedList().Count;
+                bool isThereTagged = tagged > 0;
+                int left = PhotonNetwork.PlayerList.Length - tagged;
 
                 if (isThereTagged)
                 {
@@ -2891,16 +2951,11 @@ namespace iiMenu.Modules.Categories
         }
         public static void JumpPredictions()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in predictions.Where(lines => !Players.ActiveRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(predictions, Players.ActiveRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value.gameObject);
-            }
-
-            foreach (VRRig rig in toRemove)
+                Object.Destroy(predictions[rig].gameObject);
                 predictions.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
@@ -3152,12 +3207,16 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static readonly Vector3[] trajectoryPoints = new Vector3[25];
+
         public static void DrawTrajectory(Vector3 position, Vector3 velocity, LineRenderer lineRenderer, int? overrideLayerMask = null, Vector3? overrideGravity = null)
         {
             lineRenderer.enabled = true;
 
-            int stepCount = 25;
-            Vector3[] points = new Vector3[stepCount];
+            int stepCount = trajectoryPoints.Length;
+            Vector3[] points = trajectoryPoints;
+            Vector3 gravity = (overrideGravity ?? Physics.gravity) * 0.1f;
+            int layers = overrideLayerMask ?? References.Player.locomotionEnabledLayers;
 
             VRRig hitPlayer = null;
             int i;
@@ -3165,10 +3224,10 @@ namespace iiMenu.Modules.Categories
             {
                 points[i] = position;
 
-                Vector3 nextVelocity = velocity + (overrideGravity ?? Physics.gravity) * 0.1f;
+                Vector3 nextVelocity = velocity + gravity;
                 Vector3 nextPosition = position + velocity * 0.1f;
 
-                if (i >= 1 && Physics.Raycast(position, nextPosition - position, out RaycastHit hit, (nextPosition - position).magnitude, overrideLayerMask ?? References.Player.locomotionEnabledLayers))
+                if (i >= 1 && Physics.Raycast(position, nextPosition - position, out RaycastHit hit, (nextPosition - position).magnitude, layers))
                 {
                     points[i] = hit.point;
                     i++;
@@ -3194,11 +3253,8 @@ namespace iiMenu.Modules.Categories
             lineRenderer.startColor = lineColor;
             lineRenderer.endColor = lineColor;
 
-            Vector3[] finalPoints = new Vector3[i];
-            Array.Copy(points, finalPoints, i);
-
-            lineRenderer.positionCount = finalPoints.Length;
-            lineRenderer.SetPositions(finalPoints);
+            lineRenderer.positionCount = i;
+            lineRenderer.SetPositions(points);
         }
 
         public static void SetFOV(float fov) => References.MainCamera.fieldOfView = fov;
@@ -3282,20 +3338,15 @@ namespace iiMenu.Modules.Categories
             frames.Add(Time.frameCount);
             return (0.25f + frames.Count * 0.15f * nameTagScale * GlobalScale.Factor(GetNameTagTransform(rig).position)) * rig.scaleFactor;
         }
-        public static bool NameTagOptimize()
-        {
-            if (Time.time < optimizeDelay)
-            {
-                if (Time.frameCount != optimizeChangeStep)
-                    return false;
-            }
-            else
-            {
-                optimizeDelay = Time.time + (PerformanceVisuals ? PerformanceVisualDelay : 0.1f);
-                optimizeChangeStep = Time.frameCount;
-            }
+        public static bool NameTagOptimize(VRRig rig) =>
+            IsTurnOf(rig, PerformanceVisuals ? Mathf.Max(PerformanceModeStep, 0.01f) : 0.1f);
 
-            return true;
+        // True once per interval, in a different frame for each player, so the work of a full room is spread out
+        private static bool IsTurnOf(VRRig rig, float interval)
+        {
+            double offset = unchecked((uint)rig.GetHashCode() * 2654435761u) / 4294967296.0;
+            double now = Time.timeAsDouble;
+            return Math.Floor(now / interval + offset) != Math.Floor((now - Time.deltaTime) / interval + offset);
         }
         public static Vector3 GetNameTagPosition(VRRig rig)
         {
@@ -3419,7 +3470,8 @@ namespace iiMenu.Modules.Categories
             foreach (var rig in Players.ActiveRigs)
             {
                 if (rig.isLocal) continue;
-                if (!pool.TryGetValue(rig, out var overlay))
+                bool created = !pool.TryGetValue(rig, out var overlay);
+                if (created)
                     pool.Add(rig, overlay = boxes ? CreateGorillawareBox() : CreatePlayerCard());
 
                 Transform root = overlay.transform;
@@ -3452,9 +3504,12 @@ namespace iiMenu.Modules.Categories
                 panel.endColor = Color.Lerp(Color.black, end, 0.42f);
                 var label = root.GetChild(2).GetComponent<TextMeshPro>();
                 label.SafeSetFont(activeFont);
-                var name = CleanPlayerName(rig.GetPlayer().NickName);
-                float meters = Vector3.Distance(camera.position, rig.headMesh.transform.position);
-                label.SafeSetText($"<b><noparse>{name}</noparse></b>\n<size=78%>{meters:F1} m</size>");
+                if (created || NameTagOptimize(rig))
+                {
+                    var name = CleanPlayerName(rig.GetPlayer().NickName);
+                    float meters = Vector3.Distance(camera.position, rig.headMesh.transform.position);
+                    label.SafeSetText($"<b><noparse>{name}</noparse></b>\n<size=78%>{meters:F1} m</size>");
+                }
                 root.GetChild(3).gameObject.SetActive(rig.IsTagged());
                 var dot = root.GetChild(4).GetComponent<LineRenderer>();
                 dot.startColor = dot.endColor = rig.GetColor();
@@ -3509,7 +3564,7 @@ namespace iiMenu.Modules.Categories
 
                 tag.SetActive(true);
                 TextMeshPro tmp = tag.GetComponent<TextMeshPro>();
-                if (created || NameTagOptimize())
+                if (created || NameTagOptimize(rig))
                 {
                     var player = GetPlayerFromVRRig(rig);
                     string playerName = CleanPlayerName(player?.NickName ?? "Player", 24)
@@ -3931,15 +3986,16 @@ namespace iiMenu.Modules.Categories
                 rig.GetPlatform().ToString().ToUpper()
             };
 
+            string owned = rig.Cosmetics();
             string cosmetics = string.Join(", ", SpecialCosmetics
-                .Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key))
+                .Where(cosmetic => owned.Contains(cosmetic.Key))
                 .Select(cosmetic => cosmetic.Value.ToUpper()));
             if (cosmetics.Length > 0)
                 lines.Add(cosmetics);
 
-            HashSet<string> properties = new HashSet<string>(creator.GetPlayerRef().CustomProperties.Keys.Select(key => key.ToString().ToLower()));
-            List<string> mods = ModDictionary.Where(mod => properties.Contains(mod.Key.ToLower())).Select(mod => mod.Value.ToUpper()).ToList();
-            if (!CustomServers.Enabled && rig.cosmeticSet.items.Any(item => !item.isNullItem && !rig.Cosmetics().Contains(item.itemName)))
+            HashSet<string> properties = new HashSet<string>(creator.GetPlayerRef().CustomProperties.Keys.Select(key => key.ToString()), StringComparer.OrdinalIgnoreCase);
+            List<string> mods = ModDictionary.Where(mod => properties.Contains(mod.Key)).Select(mod => mod.Value.ToUpper()).ToList();
+            if (!CustomServers.Enabled && rig.cosmeticSet.items.Any(item => !item.isNullItem && !owned.Contains(item.itemName)))
                 mods.Add("<color=green>COSMETX</color>");
             if (mods.Count > 0)
                 lines.Add("MODS " + string.Join(", ", mods));
@@ -4016,15 +4072,15 @@ namespace iiMenu.Modules.Categories
                 string.Equals(key, "mothershipid", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(key, "gtfcexpirationtime", StringComparison.OrdinalIgnoreCase);
             string specialMods = null;
-            Dictionary<string, object> customProps = new Dictionary<string, object>();
+            Dictionary<string, object> customProps = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
             foreach (DictionaryEntry dictionaryEntry in vrrig.GetPhotonPlayer().CustomProperties)
             {
                 string key = dictionaryEntry.Key.ToString();
                 if (!IsIgnoredProperty(key))
-                    customProps[key.ToLower()] = dictionaryEntry.Value;
+                    customProps[key] = dictionaryEntry.Value;
             }
 
-            foreach (var mod in ModDictionary.Where(mod => customProps.ContainsKey(mod.Key.ToLower())))
+            foreach (var mod in ModDictionary.Where(mod => customProps.ContainsKey(mod.Key)))
             {
                 if (specialMods == null)
                     specialMods = mod.Value;
@@ -4084,7 +4140,8 @@ namespace iiMenu.Modules.Categories
             RigTags("CosmeticTag", rig =>
             {
                 string text = null;
-                foreach (var cosmetic in SpecialCosmetics.Where(cosmetic => rig.Cosmetics().Contains(cosmetic.Key)))
+                string owned = rig.Cosmetics();
+                foreach (var cosmetic in SpecialCosmetics.Where(cosmetic => owned.Contains(cosmetic.Key)))
                 {
                     if (text == null)
                         text = cosmetic.Value;
@@ -4146,20 +4203,23 @@ namespace iiMenu.Modules.Categories
             return fps < 30 ? $"<color=red>{fps}</color>" : fps < 60 ? $"<color=yellow>{fps}</color>" : $"<color=green>{fps}</color>";
         }
 
+        private sealed class CompactTag
+        {
+            public TextMeshPro info, name;
+            public LineRenderer infoBackground, nameBackground;
+            public (string, TMP_FontAsset, FontStyles) infoSized, nameSized;
+            public float scale = -1f;
+        }
+
+        private static readonly Dictionary<VRRig, CompactTag> compactTagParts = new Dictionary<VRRig, CompactTag>();
+
         public static void CompactTags()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             int tagLayer = hoc ? 19 : 0;
 
-            List<KeyValuePair<VRRig, GameObject>> nametagsCopy = compactNameTags.ToList();
-            foreach (var nametag in nametagsCopy.Where(nametag => !Players.ActiveRigs.Contains(nametag.Key)))
-            {
-                Object.Destroy(nametag.Value);
-                if (compactTagBackgrounds.TryGetValue(nametag.Key, out GameObject staleBackground))
-                    Object.Destroy(staleBackground);
-                compactNameTags.Remove(nametag.Key);
-                compactTagBackgrounds.Remove(nametag.Key);
-            }
+            PruneRigObjects(compactNameTags);
+            PruneRigObjects(compactTagBackgrounds);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -4209,6 +4269,7 @@ namespace iiMenu.Modules.Categories
                             LineRenderer rendererInfo = infoBg.AddComponent<LineRenderer>();
                             rendererInfo.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererInfo.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
+                            OwnedAssets.Track(infoBg, rendererInfo.material);
                             rendererInfo.numCapVertices = 10;
                             rendererInfo.numCornerVertices = 5;
                             rendererInfo.useWorldSpace = false;
@@ -4225,6 +4286,7 @@ namespace iiMenu.Modules.Categories
                             LineRenderer rendererName = nameBg.AddComponent<LineRenderer>();
                             rendererName.material.shader = nameTagChams ? LoadAsset<Shader>("Chams") : GameObj.FindShader("Sprites/Default");
                             rendererName.material.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
+                            OwnedAssets.Track(nameBg, rendererName.material);
                             rendererName.numCapVertices = 10;
                             rendererName.numCornerVertices = 5;
                             rendererName.useWorldSpace = false;
@@ -4235,17 +4297,19 @@ namespace iiMenu.Modules.Categories
 
                             compactNameTags[vrrig] = textContainer;
                             compactTagBackgrounds[vrrig] = bgContainer;
+                            compactTagParts[vrrig] = new CompactTag { info = infoMesh, name = nameMesh, infoBackground = rendererInfo, nameBackground = rendererName };
                         }
 
                         GameObject textCont = compactNameTags[vrrig];
                         GameObject bgCont = compactTagBackgrounds[vrrig];
 
-                        Transform infoTextTr = textCont.transform.Find("infotag");
-                        Transform nameTextTr = textCont.transform.Find("nametag");
-                        Transform infoBgTr = bgCont.transform.Find("infobg");
-                        Transform nameBgTr = bgCont.transform.Find("namebg");
+                        CompactTag parts = compactTagParts[vrrig];
+                        TextMeshPro tm = parts.info;
+                        TextMeshPro nameTm = parts.name;
+                        LineRenderer infoRenderer = parts.infoBackground;
+                        LineRenderer nameRenderer = parts.nameBackground;
 
-                        if (infoTextTr == null || nameTextTr == null || infoBgTr == null || nameBgTr == null)
+                        if (tm == null || nameTm == null || infoRenderer == null || nameRenderer == null)
                         {
                             Object.Destroy(textCont);
                             Object.Destroy(bgCont);
@@ -4256,17 +4320,12 @@ namespace iiMenu.Modules.Categories
 
                         textCont.layer = tagLayer;
                         bgCont.layer = tagLayer;
-                        infoTextTr.gameObject.layer = tagLayer;
-                        nameTextTr.gameObject.layer = tagLayer;
-                        infoBgTr.gameObject.layer = tagLayer;
-                        nameBgTr.gameObject.layer = tagLayer;
+                        tm.gameObject.layer = tagLayer;
+                        nameTm.gameObject.layer = tagLayer;
+                        infoRenderer.gameObject.layer = tagLayer;
+                        nameRenderer.gameObject.layer = tagLayer;
 
-                        TextMeshPro tm = infoTextTr.GetComponent<TextMeshPro>();
-                        TextMeshPro nameTm = nameTextTr.GetComponent<TextMeshPro>();
-                        LineRenderer infoRenderer = infoBgTr.GetComponent<LineRenderer>();
-                        LineRenderer nameRenderer = nameBgTr.GetComponent<LineRenderer>();
-
-                        if (NameTagOptimize() || !hasTag || !hasBackground)
+                        if (!hasTag || !hasBackground || NameTagOptimize(vrrig))
                         {
                             List<string> infoParts = new List<string>();
 
@@ -4297,13 +4356,21 @@ namespace iiMenu.Modules.Categories
                             nameTm.SafeSetFontStyle(activeFontStyle);
                             nameTm.SafeSetFont(activeFont);
 
-                            float bgHeight = tm.GetPreferredValues(NoRichtextTags(tagText)).x * 0.65f + 0.15f;
-                            infoRenderer.SetPosition(0, new Vector3(0f, -bgHeight, 0f));
-                            infoRenderer.SetPosition(1, new Vector3(0f, bgHeight, 0f));
+                            if (!parts.infoSized.Equals((tagText, tm.font, tm.fontStyle)))
+                            {
+                                parts.infoSized = (tagText, tm.font, tm.fontStyle);
+                                float bgHeight = tm.GetPreferredValues(NoRichtextTags(tagText)).x * 0.65f + 0.15f;
+                                infoRenderer.SetPosition(0, new Vector3(0f, -bgHeight, 0f));
+                                infoRenderer.SetPosition(1, new Vector3(0f, bgHeight, 0f));
+                            }
 
-                            float nameBgHeight = nameTm.GetPreferredValues(playerName).x * 0.5f + 0.2f;
-                            nameRenderer.SetPosition(0, new Vector3(0f, -nameBgHeight, 0f));
-                            nameRenderer.SetPosition(1, new Vector3(0f, nameBgHeight, 0f));
+                            if (!parts.nameSized.Equals((playerName, nameTm.font, nameTm.fontStyle)))
+                            {
+                                parts.nameSized = (playerName, nameTm.font, nameTm.fontStyle);
+                                float nameBgHeight = nameTm.GetPreferredValues(playerName).x * 0.5f + 0.2f;
+                                nameRenderer.SetPosition(0, new Vector3(0f, -nameBgHeight, 0f));
+                                nameRenderer.SetPosition(1, new Vector3(0f, nameBgHeight, 0f));
+                            }
                         }
 
                         if (nameTagChams)
@@ -4311,27 +4378,28 @@ namespace iiMenu.Modules.Categories
                             tm.Chams();
                             nameTm.Chams();
                         }
-                        nameTm.color = ThemedColor(vrrig.playerColor, vrrig.transform.position.y);
+                        nameTm.SafeSetColor(ThemedColor(vrrig.playerColor, vrrig.transform.position.y));
 
                         Color nameBgColor = DarkenColor(vrrig.playerColor);
                         nameBgColor.a = 0.6f;
-                        nameRenderer.material.color = nameBgColor;
+                        SetColor(nameRenderer.material, nameBgColor);
 
                         float tagScale = vrrig.scaleFactor * nameTagScale;
-                        float finalScale = 0.15f * tagScale;
-                        textCont.transform.localScale = new Vector3(finalScale, finalScale, finalScale);
-                        bgCont.transform.localScale = new Vector3(finalScale, finalScale, finalScale);
+                        if (parts.scale != tagScale)
+                        {
+                            parts.scale = tagScale;
+                            float finalScale = 0.15f * tagScale;
+                            textCont.transform.localScale = new Vector3(finalScale, finalScale, finalScale);
+                            bgCont.transform.localScale = new Vector3(finalScale, finalScale, finalScale);
 
-                        infoRenderer.startWidth = 0.05f * tagScale;
-                        infoRenderer.endWidth = 0.05f * tagScale;
-                        nameRenderer.startWidth = 0.1f * tagScale;
-                        nameRenderer.endWidth = 0.1f * tagScale;
+                            infoRenderer.startWidth = 0.05f * tagScale;
+                            infoRenderer.endWidth = 0.05f * tagScale;
+                            nameRenderer.startWidth = 0.1f * tagScale;
+                            nameRenderer.endWidth = 0.1f * tagScale;
+                        }
 
                         Vector3 tagPosition = GetNameTagPosition(vrrig);
-
-                        textCont.transform.position = tagPosition;
-                        textCont.transform.LookAt(References.MainCamera.transform.position);
-                        textCont.transform.Rotate(0f, 180f, 0f);
+                        FaceCamera(textCont.transform, tagPosition);
 
                         bgCont.transform.SetPositionAndRotation(tagPosition + textCont.transform.forward * 0.01f, textCont.transform.rotation);
                     }
@@ -4350,20 +4418,15 @@ namespace iiMenu.Modules.Categories
 
             compactNameTags.Clear();
             compactTagBackgrounds.Clear();
+            compactTagParts.Clear();
         }
 
         public static void MinecraftTags()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            List<KeyValuePair<VRRig, GameObject>> tagCopy = minecraftNameTags.ToList();
-            foreach (var tag in tagCopy.Where(tag => !Players.ActiveRigs.Contains(tag.Key)))
-            {
-                Object.Destroy(tag.Value);
-                Object.Destroy(minecraftTagBackgrounds[tag.Key]);
-                minecraftNameTags.Remove(tag.Key);
-                minecraftTagBackgrounds.Remove(tag.Key);
-            }
+            PruneRigObjects(minecraftNameTags);
+            PruneRigObjects(minecraftTagBackgrounds);
 
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
@@ -4401,7 +4464,7 @@ namespace iiMenu.Modules.Categories
 
                 TextMeshPro tmp = container.transform.Find("text").GetComponent<TextMeshPro>();
 
-                if (NameTagOptimize())
+                if (NameTagOptimize(vrrig))
                 {
                     tmp.SafeSetText(CleanPlayerName(GetPlayerFromVRRig(vrrig).NickName));
                     tmp.SafeSetFontStyle(FontStyles.Normal);
@@ -4411,19 +4474,17 @@ namespace iiMenu.Modules.Categories
                 if (nameTagChams)
                     tmp.Chams();
 
-                Vector2 size = tmp.textBounds.size;
+                Bounds textBounds = tmp.textBounds;
+                Vector2 size = textBounds.size;
                 float paddingX = 0.1f;
                 float paddingY = 0.03f;
 
                 bg.transform.localScale = new Vector3(size.x + paddingX, size.y + paddingY, 1f);
-                bg.transform.localPosition = new Vector3(tmp.textBounds.center.x, tmp.textBounds.center.y, 0.01f);
+                bg.transform.localPosition = new Vector3(textBounds.center.x, textBounds.center.y, 0.01f);
 
                 container.transform.localScale = new Vector3(0.3f, 0.3f, 0.3f) * (vrrig.scaleFactor * nameTagScale);
 
-                Vector3 tagPosition = GetNameTagPosition(vrrig);
-                container.transform.position = tagPosition;
-                container.transform.LookAt(References.MainCamera.transform.position);
-                container.transform.Rotate(0f, 180f, 0f);
+                FaceCamera(container.transform, GetNameTagPosition(vrrig));
 
                 container.layer = hoc ? 19 : container.layer;
                 bg.layer = hoc ? 19 : bg.layer;
@@ -4448,7 +4509,8 @@ namespace iiMenu.Modules.Categories
                 rig => ThemedColor(Color.Lerp(rig.playerColor, Color.white, 0.4f)),
                 label =>
                 {
-                    label.spriteAsset = InfoSprites;
+                    if (label.spriteAsset != InfoSprites)
+                        label.spriteAsset = InfoSprites;
                     label.gameObject.layer = Manager.GetIndex("Hidden on Camera").enabled ? 19 : 0;
                     Frontend.Core.FollowMenuSettings(label);
                 });
@@ -4488,7 +4550,7 @@ namespace iiMenu.Modules.Categories
 
                         nameTag.layer = hoc ? 19 : 0;
 
-                        if (NameTagOptimize())
+                        if (NameTagOptimize(vrrig))
                         {
                             string sprite = $"<size=120%><sprite name=\"{vrrig.GetPlatform()}\"></size>";
                             string playerName = CleanPlayerName(GetPlayerFromVRRig(vrrig).NickName);
@@ -4518,8 +4580,12 @@ namespace iiMenu.Modules.Categories
 
         public static void FixRigColors()
         {
-            foreach (var vrrig in Players.ActiveRigs.Where(vrrig => vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body") && vrrig.mainSkin.sharedMaterial.shader == GameObj.FindShader("GorillaTag/UberShader")))
-                vrrig.mainSkin.material.color = vrrig.playerColor;
+            foreach (VRRig vrrig in Players.ActiveRigs)
+            {
+                Material skin = vrrig.mainSkin.sharedMaterial;
+                if (IsGorillaBody(skin) && skin.shader == GameObj.FindShader("GorillaTag/UberShader"))
+                    SetColor(vrrig.mainSkin.material, vrrig.playerColor);
+            }
         }
         public static void EnableRemoveLeaves()
         {
@@ -4715,33 +4781,48 @@ namespace iiMenu.Modules.Categories
 
             rigLerpCoroutines[rig] = Coroutines.instance.StartCoroutine(LerpRig(rig));
         }
+        private static readonly (string codename, string name)[] indicatedCosmetics =
+        {
+            ("LBAAD.", "admin"),
+            ("LBAAK.", "stick"),
+            ("LMAPY.", "forestguide"),
+            ("LBADE.", "fingerpainter"),
+            ("LBAGS.", "illustrator"),
+            ("LBANI.", "aa"),
+            ("LBARJ.", "gtwinner"),
+            ("LMAWP.", "goldlemming")
+        };
+
+        private static readonly Dictionary<VRRig, (string owned, string name)> indicatedRigs = new Dictionary<VRRig, (string owned, string name)>();
+
+        // The owned list stays the same string until it changes, so it is only searched again after that
+        private static string GetIndicatedCosmetic(VRRig rig)
+        {
+            string owned = rig.Cosmetics();
+            if (indicatedRigs.TryGetValue(rig, out var known) && ReferenceEquals(known.owned, owned))
+                return known.name;
+
+            string found = null;
+            foreach (var (codename, name) in indicatedCosmetics)
+            {
+                if (owned.Contains(codename))
+                {
+                    found = name;
+                    break;
+                }
+            }
+
+            indicatedRigs[rig] = (owned, found);
+            return found;
+        }
+
         public static void CosmeticIndicators()
         {
             PruneRigObjects(cosmeticIndicators);
 
-            List<(string codename, string name)> cosmetics = new List<(string codename, string name)>
-            {
-                ("LBAAD.", "admin"),
-                ("LBAAK.", "stick"),
-                ("LMAPY.", "forestguide"),
-                ("LBADE.", "fingerpainter"),
-                ("LBAGS.", "illustrator"),
-                ("LBANI.", "aa"),
-                ("LBARJ.", "gtwinner"),
-                ("LMAWP.", "goldlemming")
-            };
-
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
-                string currentCosmetic = null;
-                foreach (var (codename, name) in cosmetics)
-                {
-                    if (vrrig.Cosmetics().Contains(codename))
-                    {
-                        currentCosmetic = name;
-                        break;
-                    }
-                }
+                string currentCosmetic = GetIndicatedCosmetic(vrrig);
 
                 if (!vrrig.isLocal && currentCosmetic != null)
                 {
@@ -4782,18 +4863,27 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(nametag.Value);
 
             cosmeticIndicators.Clear();
+            indicatedRigs.Clear();
         }
+
+        private static readonly Dictionary<Players.PlatformType, Texture2D> platformTextures = new Dictionary<Players.PlatformType, Texture2D>();
 
         private static Texture2D GetPlatformTexture(VRRig rig)
         {
-            return rig.GetPlatform() switch
+            Players.PlatformType platform = rig.GetPlatform();
+            if (platformTextures.TryGetValue(platform, out Texture2D texture) && texture != null)
+                return texture;
+
+            string image = platform switch
             {
-                Players.PlatformType.Steam => LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/steam.png", "Images/Mods/Visuals/steam.png"),
-                Players.PlatformType.Quest => LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/meta.png", "Images/Mods/Visuals/meta.png"),
-                Players.PlatformType.Rift => LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/oculus.png", "Images/Mods/Visuals/oculus.png"),
-                Players.PlatformType.PC => LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/pc.png", "Images/Mods/Visuals/pc.png"),
-                _ => LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/unknown.png", "Images/Mods/Visuals/unknown.png"),
+                Players.PlatformType.Steam => "steam",
+                Players.PlatformType.Quest => "meta",
+                Players.PlatformType.Rift => "oculus",
+                Players.PlatformType.PC => "pc",
+                _ => "unknown",
             };
+
+            return platformTextures[platform] = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{image}.png", $"Images/Mods/Visuals/{image}.png");
         }
 
         public static void PlatformIndicators()
@@ -4827,8 +4917,10 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Material indicatorMaterial = indicator.GetComponent<Renderer>().material;
-                indicatorMaterial.mainTexture = GetPlatformTexture(vrrig);
-                indicatorMaterial.color = vrrig.GetColor();
+                Texture2D texture = GetPlatformTexture(vrrig);
+                if (indicatorMaterial.mainTexture != texture)
+                    indicatorMaterial.mainTexture = texture;
+                SetColor(indicatorMaterial, vrrig.GetColor());
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * (vrrig.scaleFactor * indicatorScale);
                 indicator.transform.position = GetIndicatorPosition(vrrig);
@@ -4860,8 +4952,10 @@ namespace iiMenu.Modules.Categories
                 }
 
                 Material indicatorMaterial = indicator.GetComponent<Renderer>().material;
-                indicatorMaterial.mainTexture = GetPlatformTexture(vrrig);
-                indicatorMaterial.color = vrrig.GetColor();
+                Texture2D texture = GetPlatformTexture(vrrig);
+                if (indicatorMaterial.mainTexture != texture)
+                    indicatorMaterial.mainTexture = texture;
+                SetColor(indicatorMaterial, vrrig.GetColor());
 
                 indicator.transform.localScale = new Vector3(0.5f, 0.5f, 0.01f) * (vrrig.scaleFactor * indicatorScale);
                 indicator.transform.position = GetIndicatorPosition(vrrig);
@@ -5133,16 +5227,33 @@ namespace iiMenu.Modules.Categories
                 DrawTabMenu();
         }
 
+        private static readonly List<(string id, bool tagged, Vector3 position)> tabPlayers = new List<(string id, bool tagged, Vector3 position)>();
+
         private static void TrackTabStats()
         {
             List<NetPlayer> infected = InfectedList();
-            List<VRRig> rigs = Players.ActiveRigs.Where(rig => rig != null && rig.GetPlayer()?.UserId != null).ToList();
-            List<VRRig> taggedRigs = rigs.Where(rig => infected.Contains(rig.GetPlayer())).ToList();
-
-            foreach (VRRig rig in rigs)
+            tabPlayers.Clear();
+            int survivors = 0;
+            string survivor = null;
+            foreach (VRRig rig in Players.ActiveRigs)
             {
-                TabStats stats = TabStatsFor(rig.GetPlayer().UserId);
-                bool tagged = taggedRigs.Contains(rig);
+                NetPlayer player = rig != null ? rig.GetPlayer() : null;
+                string id = player?.UserId;
+                if (id == null)
+                    continue;
+
+                bool tagged = infected.Contains(player);
+                tabPlayers.Add((id, tagged, rig.transform.position));
+                if (tagged)
+                    continue;
+
+                survivors++;
+                survivor ??= id;
+            }
+
+            foreach (var (id, tagged, position) in tabPlayers)
+            {
+                TabStats stats = TabStatsFor(id);
                 stats.score = Mathf.Max(0f, stats.score + (tagged ? -Time.deltaTime : Time.deltaTime));
 
                 if (tagged)
@@ -5152,7 +5263,10 @@ namespace iiMenu.Modules.Categories
                     continue;
                 }
 
-                bool near = taggedRigs.Any(other => Vector3.Distance(other.transform.position, rig.transform.position) <= TabJukeRange);
+                bool near = false;
+                foreach (var other in tabPlayers)
+                    near |= other.tagged && Vector3.Distance(other.position, position) <= TabJukeRange;
+
                 if (stats.threatened && !near)
                     stats.jukeCheckAt = Time.time + 0.5f;
                 stats.threatened = near;
@@ -5166,15 +5280,13 @@ namespace iiMenu.Modules.Categories
             }
 
             bool infection = ManagerRegistry.GorillaGameManager is GorillaTagManager tagManager && !tagManager.isCurrentlyTag;
-            List<VRRig> survivors = rigs.Where(rig => !taggedRigs.Contains(rig)).ToList();
-            if (!infection || survivors.Count != 1 || rigs.Count < 3)
+            if (!infection || survivors != 1 || tabPlayers.Count < 3)
             {
-                if (survivors.Count > 1)
+                if (survivors > 1)
                     tabLastSurvivor = null;
                 return;
             }
 
-            string survivor = survivors[0].GetPlayer().UserId;
             if (tabLastSurvivor != survivor)
             {
                 tabLastSurvivor = survivor;
@@ -5227,7 +5339,22 @@ namespace iiMenu.Modules.Categories
             text.SafeSetFontStyle(activeFontStyle);
             text.text = Extensions.Strings.FollowMenuSettings(value, translateText);
             Frontend.Core.FollowMenuSettings(text);
-            text.fontMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            if (!NeedsTextMaterial(text))
+                return;
+
+            Material material = text.fontMaterial;
+            material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            OwnedAssets.Track(text.gameObject, material);
+            preparedTextMaterials.Add(material.GetInstanceID());
+        }
+
+        private static readonly HashSet<int> preparedTextMaterials = new HashSet<int>();
+
+        // Reading fontMaterial lays the whole text out again, so it is only done when a font change brought another material
+        private static bool NeedsTextMaterial(TextMeshProUGUI text)
+        {
+            Material material = text.fontSharedMaterial;
+            return material == null || !preparedTextMaterials.Contains(material.GetInstanceID());
         }
 
         private static Texture2D TabImage(string name) =>
@@ -5315,7 +5442,8 @@ namespace iiMenu.Modules.Categories
             if (XRSettings.isDeviceActive)
             {
                 tabPointer = new GameObject("iiMenu_TF2TabPointer").AddComponent<LineRenderer>();
-                tabPointer.material = new Material(GameObj.FindShader("GUI/Text Shader"));
+                tabPointer.material.shader = GameObj.FindShader("GUI/Text Shader");
+                OwnedAssets.Track(tabPointer.gameObject, tabPointer.material);
                 tabPointer.useWorldSpace = true;
                 tabPointer.positionCount = 2;
                 tabPointer.startWidth = tabPointer.endWidth = 0.005f;
@@ -5780,7 +5908,12 @@ namespace iiMenu.Modules.Categories
 
         private static void Tf2TextMaterial(TextMeshProUGUI tmp)
         {
+            if (!NeedsTextMaterial(tmp))
+                return;
+
             Material mat = tmp.fontMaterial;
+            OwnedAssets.Track(tmp.gameObject, mat);
+            preparedTextMaterials.Add(mat.GetInstanceID());
             mat.DisableKeyword(ShaderUtilities.Keyword_Outline);
             mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
             mat.SetFloat("_ZTestMode", (float)CompareFunction.Always);
@@ -6010,7 +6143,7 @@ namespace iiMenu.Modules.Categories
         {
             l.transform.position = Controllers.GetTrueLeftHand().position;
             r.transform.position = Controllers.GetTrueRightHand().position;
-            References.LocalRig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
+            SetShader(References.LocalRig.mainSkin.material, "GUI/Text Shader");
             References.LocalRig.mainSkin.material.color = new Color(References.LocalRig.mainSkin.sharedMaterial.color.r, References.LocalRig.mainSkin.sharedMaterial.color.g, References.LocalRig.mainSkin.sharedMaterial.color.b, 0f);
             UpdateLimbColor();
         }
@@ -6024,184 +6157,121 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.mainSkin.material.color = new Color(References.LocalRig.mainSkin.sharedMaterial.color.r, References.LocalRig.mainSkin.sharedMaterial.color.g, References.LocalRig.mainSkin.sharedMaterial.color.b, 1f);
         }
 
+        private sealed class BoneLines
+        {
+            public readonly LineRenderer[] lines = new LineRenderer[20];
+            public Transform[] skeleton;
+            public int boneChanges;
+            public Color color;
+            public float width = -1f;
+        }
+
+        private static readonly Vector3[] boneEnds = new Vector3[2];
+
+        private static LineRenderer CreateBoneLine(GameObject bone)
+        {
+            LineRenderer line = bone.GetOrAddComponent<LineRenderer>();
+            if (smoothLines)
+            {
+                line.numCapVertices = 10;
+                line.numCornerVertices = 5;
+            }
+            line.material.shader = GameObj.FindShader("GUI/Text Shader");
+            return GlobalScale.Register(line);
+        }
+
+        private static void RemoveStaleBones(List<VRRig> alive)
+        {
+            foreach (VRRig rig in StaleRigs(boneESP, alive))
+            {
+                foreach (LineRenderer line in boneESP[rig].lines)
+                    DestroyLine(line);
+
+                boneESP.Remove(rig);
+            }
+        }
+
+        private static void DrawBones(VRRig rig, Color color, bool visible, bool hideOnCamera)
+        {
+            Transform head = rig.head.rigTarget;
+            if (!boneESP.TryGetValue(rig, out BoneLines entry))
+            {
+                entry = new BoneLines { skeleton = rig.mainSkin.bones, boneChanges = Legs.BoneChanges };
+                entry.lines[0] = CreateBoneLine(head.gameObject);
+                for (int i = 0; i < 19; i++)
+                    entry.lines[i + 1] = CreateBoneLine(entry.skeleton[bones[i * 2]].gameObject);
+
+                boneESP.Add(rig, entry);
+            }
+
+            // Reading the bones of a skin makes a new array every time
+            if (entry.boneChanges != Legs.BoneChanges)
+            {
+                entry.boneChanges = Legs.BoneChanges;
+                entry.skeleton = rig.mainSkin.bones;
+            }
+
+            bool restyle = entry.width != tracerWidth || entry.color != color;
+            entry.width = tracerWidth;
+            entry.color = color;
+
+            for (int i = 0; i < entry.lines.Length; i++)
+            {
+                LineRenderer line = entry.lines[i];
+                if (hideOnCamera)
+                    line.gameObject.layer = 19;
+
+                if (restyle)
+                    StyleTracer(line, color);
+
+                if (line.enabled != visible)
+                    line.enabled = visible;
+
+                if (!visible)
+                    continue;
+
+                if (i == 0)
+                {
+                    Vector3 position = head.position;
+                    boneEnds[0] = position + new Vector3(0f, 0.16f, 0f);
+                    boneEnds[1] = position - new Vector3(0f, 0.4f, 0f);
+                }
+                else
+                {
+                    boneEnds[0] = entry.skeleton[bones[i * 2 - 2]].position;
+                    boneEnds[1] = entry.skeleton[bones[i * 2 - 1]].position;
+                }
+
+                line.SetPositions(boneEnds);
+            }
+        }
+
         public static void CasualBoneESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            List<VRRig> toRemove = new List<VRRig>();
+            RemoveStaleBones(Players.SeenRigs);
 
-            foreach (var boness in boneESP.Where(boness => !Players.SeenRigs.Contains(boness.Key)))
-            {
-                toRemove.Add(boness.Key);
-
-                foreach (LineRenderer renderer in boness.Value)
-                    Object.Destroy(renderer);
-            }
-
-            foreach (VRRig rig in toRemove)
-                boneESP.Remove(rig);
-
-            foreach (var vrrig in Players.SeenRigs)
-            {
-                if (!(!vrrig.isLocal))
-                    continue;
-
-                if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
-                {
-                    Lines = new List<LineRenderer>();
-
-                    LineRenderer LineHead = vrrig.head.rigTarget.gameObject.GetOrAddComponent<LineRenderer>();
-                    if (smoothLines)
-                    {
-                        LineHead.numCapVertices = 10;
-                        LineHead.numCornerVertices = 5;
-                    }
-                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    Lines.Add(GlobalScale.Register(LineHead));
-
-                    for (int i = 0; i < 19; i++)
-                    {
-                        LineRenderer Line = vrrig.mainSkin.bones[bones[i * 2]].gameObject.GetOrAddComponent<LineRenderer>();
-                        if (smoothLines)
-                        {
-                            Line.numCapVertices = 10;
-                            Line.numCornerVertices = 5;
-                        }
-                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        Lines.Add(GlobalScale.Register(Line));
-                    }
-
-                    boneESP.Add(vrrig, Lines);
-                }
-
-                LineRenderer liner = Lines[0];
-
-                Color color = vrrig.playerColor;
-                color = ThemedColor(color, vrrig.transform.position.y);
-                if (hoc)
-                    liner.gameObject.layer = 19;
-
-                liner.startWidth = tracerWidth;
-                liner.endWidth = tracerWidth;
-
-                liner.startColor = color;
-                liner.endColor = color;
-
-                liner.SetPosition(0, vrrig.head.rigTarget.transform.position + new Vector3(0f, 0.16f, 0f));
-                liner.SetPosition(1, vrrig.head.rigTarget.transform.position - new Vector3(0f, 0.4f, 0f));
-
-                for (int i = 0; i < 19; i++)
-                {
-                    liner = Lines[i + 1];
-
-                    if (hoc)
-                        liner.gameObject.layer = 19;
-
-                    liner.startWidth = tracerWidth;
-                    liner.endWidth = tracerWidth;
-
-                    liner.startColor = color;
-                    liner.endColor = color;
-
-                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
-
-                    liner.SetPosition(0, vrrig.mainSkin.bones[bones[i * 2]].position);
-                    liner.SetPosition(1, vrrig.mainSkin.bones[bones[i * 2 + 1]].position);
-                }
-            }
+            foreach (VRRig vrrig in Players.SeenRigs)
+                if (!vrrig.isLocal)
+                    DrawBones(vrrig, ThemedColor(vrrig.playerColor, vrrig.transform.position.y), true, hoc);
         }
 
         public static void InfectionBoneESP()
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
+            bool nobodyTagged = InfectedList().Count <= 0;
 
-            List<VRRig> toRemove = new List<VRRig>();
+            RemoveStaleBones(Players.SeenRigs);
 
-            foreach (var boness in boneESP.Where(boness => !Players.SeenRigs.Contains(boness.Key)))
+            foreach (VRRig vrrig in Players.SeenRigs)
             {
-                toRemove.Add(boness.Key);
-
-                foreach (LineRenderer renderer in boness.Value)
-                    Object.Destroy(renderer);
-            }
-
-            foreach (VRRig rig in toRemove)
-                boneESP.Remove(rig);
-
-            foreach (var vrrig in Players.SeenRigs)
-            {
-                if (!(!vrrig.isLocal))
+                if (vrrig.isLocal)
                     continue;
 
-                if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
-                {
-                    Lines = new List<LineRenderer>();
-
-                    LineRenderer LineHead = vrrig.head.rigTarget.gameObject.GetOrAddComponent<LineRenderer>();
-                    if (smoothLines)
-                    {
-                        LineHead.numCapVertices = 10;
-                        LineHead.numCornerVertices = 5;
-                    }
-                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    Lines.Add(GlobalScale.Register(LineHead));
-
-                    for (int i = 0; i < 19; i++)
-                    {
-                        LineRenderer Line = vrrig.mainSkin.bones[bones[i * 2]].gameObject.GetOrAddComponent<LineRenderer>();
-                        if (smoothLines)
-                        {
-                            Line.numCapVertices = 10;
-                            Line.numCornerVertices = 5;
-                        }
-                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        Lines.Add(GlobalScale.Register(Line));
-                    }
-
-                    boneESP.Add(vrrig, Lines);
-                }
-
-                LineRenderer liner = Lines[0];
-
-                bool playerTagged = vrrig.IsTagged();
                 Color color = selfTagged ? vrrig.playerColor : vrrig.GetColor();
-
-                color = ThemedColor(color, vrrig.transform.position.y);
-                if (hoc)
-                    liner.gameObject.layer = 19;
-
-                liner.startWidth = tracerWidth;
-                liner.endWidth = tracerWidth;
-
-                liner.startColor = color;
-                liner.endColor = color;
-
-                liner.enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
-
-                liner.SetPosition(0, vrrig.head.rigTarget.transform.position + new Vector3(0f, 0.16f, 0f));
-                liner.SetPosition(1, vrrig.head.rigTarget.transform.position - new Vector3(0f, 0.4f, 0f));
-
-                for (int i = 0; i < 19; i++)
-                {
-                    liner = Lines[i + 1];
-
-                    if (hoc)
-                        liner.gameObject.layer = 19;
-
-                    liner.startWidth = tracerWidth;
-                    liner.endWidth = tracerWidth;
-
-                    liner.startColor = color;
-                    liner.endColor = color;
-
-                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
-
-                    liner.enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
-
-                    liner.SetPosition(0, vrrig.mainSkin.bones[bones[i * 2]].position);
-                    liner.SetPosition(1, vrrig.mainSkin.bones[bones[i * 2 + 1]].position);
-                }
+                DrawBones(vrrig, ThemedColor(color, vrrig.transform.position.y), nobodyTagged || vrrig.IsTagged() != selfTagged, hoc);
             }
         }
 
@@ -6212,102 +6282,28 @@ namespace iiMenu.Modules.Categories
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
-            List<VRRig> toRemove = new List<VRRig>();
             GorillaHuntManager hunt = ManagerRegistry.GorillaHuntManager;
             NetPlayer target = hunt.GetTargetOf(Networking.LocalPlayer);
 
-            foreach (var boness in boneESP.Where(boness => !Players.ActiveRigs.Contains(boness.Key)))
+            RemoveStaleBones(Players.ActiveRigs);
+
+            foreach (VRRig vrrig in Players.ActiveRigs)
             {
-                toRemove.Add(boness.Key);
-
-                foreach (LineRenderer renderer in boness.Value)
-                    Object.Destroy(renderer);
-            }
-
-            foreach (VRRig rig in toRemove)
-                boneESP.Remove(rig);
-
-            foreach (var vrrig in Players.ActiveRigs)
-            {
-                if (!(!vrrig.isLocal))
+                if (vrrig.isLocal)
                     continue;
-
-                if (!boneESP.TryGetValue(vrrig, out List<LineRenderer> Lines))
-                {
-                    Lines = new List<LineRenderer>();
-
-                    LineRenderer LineHead = vrrig.head.rigTarget.gameObject.GetOrAddComponent<LineRenderer>();
-                    if (smoothLines)
-                    {
-                        LineHead.numCapVertices = 10;
-                        LineHead.numCornerVertices = 5;
-                    }
-                    LineHead.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    Lines.Add(GlobalScale.Register(LineHead));
-
-                    for (int i = 0; i < 19; i++)
-                    {
-                        LineRenderer Line = vrrig.mainSkin.bones[bones[i * 2]].gameObject.GetOrAddComponent<LineRenderer>();
-                        if (smoothLines)
-                        {
-                            Line.numCapVertices = 10;
-                            Line.numCornerVertices = 5;
-                        }
-                        Line.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        Lines.Add(GlobalScale.Register(Line));
-                    }
-
-                    boneESP.Add(vrrig, Lines);
-                }
-
-                LineRenderer liner = Lines[0];
 
                 NetPlayer owner = GetPlayerFromVRRig(vrrig);
                 NetPlayer theirTarget = hunt.GetTargetOf(owner);
                 Color color = owner == target ? vrrig.GetColor() : theirTarget == Networking.LocalPlayer ? Color.red : Color.clear;
-
-                color = ThemedColor(color, vrrig.transform.position.y);
-                if (hoc)
-                    liner.gameObject.layer = 19;
-
-                liner.startWidth = tracerWidth;
-                liner.endWidth = tracerWidth;
-
-                liner.startColor = color;
-                liner.endColor = color;
-
-                liner.enabled = owner == target || theirTarget == Networking.LocalPlayer;
-
-                liner.SetPosition(0, vrrig.head.rigTarget.transform.position + new Vector3(0f, 0.16f, 0f));
-                liner.SetPosition(1, vrrig.head.rigTarget.transform.position - new Vector3(0f, 0.4f, 0f));
-
-                for (int i = 0; i < 19; i++)
-                {
-                    liner = Lines[i + 1];
-
-                    if (hoc)
-                        liner.gameObject.layer = 19;
-
-                    liner.startWidth = tracerWidth;
-                    liner.endWidth = tracerWidth;
-
-                    liner.startColor = color;
-                    liner.endColor = color;
-
-                    liner.material.shader = GameObj.FindShader("GUI/Text Shader");
-
-                    liner.enabled = owner == target || theirTarget == Networking.LocalPlayer;
-
-                    liner.SetPosition(0, vrrig.mainSkin.bones[bones[i * 2]].position);
-                    liner.SetPosition(1, vrrig.mainSkin.bones[bones[i * 2 + 1]].position);
-                }
+                DrawBones(vrrig, ThemedColor(color, vrrig.transform.position.y), owner == target || theirTarget == Networking.LocalPlayer, hoc);
             }
         }
 
         public static void DisableBoneESP()
         {
-            foreach (var renderer in boneESP.SelectMany(bones => bones.Value))
-                Object.Destroy(renderer);
+            foreach (BoneLines entry in boneESP.Values)
+                foreach (LineRenderer line in entry.lines)
+                    DestroyLine(line);
 
             boneESP.Clear();
         }
@@ -6320,10 +6316,7 @@ namespace iiMenu.Modules.Categories
                     continue;
 
                 vrrig.skeleton.renderer.enabled = true;
-                vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
-                vrrig.skeleton.renderer.material.color = vrrig.playerColor;
-                if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, visualAlpha); }
+                PaintSkin(vrrig.skeleton.renderer, ThemedColor(vrrig.playerColor));
             }
         }
 
@@ -6347,17 +6340,13 @@ namespace iiMenu.Modules.Categories
                         if (vrrig.IsTagged() && !vrrig.isLocal)
                         {
                             vrrig.skeleton.renderer.enabled = true;
-                            vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                            vrrig.skeleton.renderer.material.color = vrrig.GetColor();
-                            if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                            if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.material.color.r, vrrig.skeleton.renderer.material.color.g, vrrig.skeleton.renderer.material.color.b, visualAlpha); }
+                            SetShader(vrrig.mainSkin.material, "GUI/Text Shader");
+                            SetColor(vrrig.skeleton.renderer.material, ThemedColor(vrrig.GetColor()));
                         }
                         else
                         {
                             vrrig.skeleton.renderer.enabled = false;
-                            vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                            if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
-                                vrrig.skeleton.renderer.material.color = vrrig.playerColor;
+                            RestoreSkin(vrrig.skeleton.renderer, vrrig.playerColor);
                         }
                     }
                 }
@@ -6369,10 +6358,7 @@ namespace iiMenu.Modules.Categories
                             continue;
 
                         vrrig.skeleton.renderer.enabled = true;
-                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        vrrig.skeleton.renderer.material.color = vrrig.playerColor;
-                        if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                        if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
+                        PaintSkin(vrrig.skeleton.renderer, ThemedColor(vrrig.playerColor));
                     }
                 }
             }
@@ -6384,9 +6370,9 @@ namespace iiMenu.Modules.Categories
                         continue;
 
                     vrrig.skeleton.renderer.enabled = true;
-                    vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
-                        vrrig.skeleton.renderer.material.color = vrrig.playerColor;
+                    SetShader(vrrig.skeleton.renderer.material, "GUI/Text Shader");
+                    if (IsGorillaBody(vrrig.skeleton.renderer.sharedMaterial))
+                        SetColor(vrrig.skeleton.renderer.material, vrrig.playerColor);
                 }
             }
         }
@@ -6404,26 +6390,19 @@ namespace iiMenu.Modules.Categories
                 if (player == target)
                 {
                     vrrig.skeleton.renderer.enabled = true;
-                    vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    vrrig.skeleton.renderer.material.color = vrrig.playerColor;
-                    if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.skeleton.renderer.material.color = backgroundColor.GetCurrentColor(); }
-                    if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
+                    PaintSkin(vrrig.skeleton.renderer, ThemedColor(vrrig.playerColor));
                 }
                 else
                 {
                     if (sillyComputer.GetTargetOf(player) == (NetPlayer)PhotonNetwork.LocalPlayer)
                     {
                         vrrig.skeleton.renderer.enabled = true;
-                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        vrrig.skeleton.renderer.material.color = Color.red;
-                        if (TransparentVisuals) { vrrig.skeleton.renderer.material.color = new Color(vrrig.skeleton.renderer.sharedMaterial.color.r, vrrig.skeleton.renderer.sharedMaterial.color.g, vrrig.skeleton.renderer.sharedMaterial.color.b, visualAlpha); }
+                        PaintSkin(vrrig.skeleton.renderer, TransparentVisuals ? new Color(1f, 0f, 0f, visualAlpha) : Color.red);
                     }
                     else
                     {
                         vrrig.skeleton.renderer.enabled = false;
-                        vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                        if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
-                            vrrig.skeleton.renderer.material.color = vrrig.playerColor;
+                        RestoreSkin(vrrig.skeleton.renderer, vrrig.playerColor);
                     }
                 }
             }
@@ -6437,23 +6416,16 @@ namespace iiMenu.Modules.Categories
                     continue;
 
                 vrrig.skeleton.renderer.enabled = false;
-                vrrig.skeleton.renderer.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                if (vrrig.skeleton.renderer.sharedMaterial.name.Contains("gorilla_body"))
-                    vrrig.skeleton.renderer.material.color = vrrig.playerColor;
+                RestoreSkin(vrrig.skeleton.renderer, vrrig.playerColor);
             }
         }
         public static void CasualWireframeESP()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in wireframes.Where(lines => !Players.SeenRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(wireframes, Players.SeenRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                Object.Destroy(wireframes[rig]);
                 wireframes.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
@@ -6492,33 +6464,26 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    rig.mainSkin.material.color = color;
+                    PaintSkin(rig.mainSkin, color);
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                    if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                        rig.mainSkin.material.color = rig.playerColor;
+                    RestoreSkin(rig.mainSkin, rig.playerColor);
                 }
             }
         }
 
         public static void InfectionWireframeESP()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in wireframes.Where(lines => !Players.SeenRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(wireframes, Players.SeenRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                Object.Destroy(wireframes[rig]);
                 wireframes.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
+            bool nobodyTagged = InfectedList().Count <= 0;
 
             foreach (var rig in Players.SeenRigs)
             {
@@ -6542,7 +6507,7 @@ namespace iiMenu.Modules.Categories
                 wireframe.gradient = ThemeFollowed && Frontend.Settings.dynamicGradients && !backgroundColor.IsFlat() ? backgroundColor : null;
                 wireframe.alpha = color.a;
 
-                bool enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
+                bool enabled = (selfTagged ? !playerTagged : playerTagged) || nobodyTagged;
 
                 Vector3 toTarget = rig.transform.position - References.HeadCollider.transform.position;
                 float angle = Vector3.Angle(References.HeadCollider.transform.forward, toTarget);
@@ -6557,14 +6522,11 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    rig.mainSkin.material.color = color;
+                    PaintSkin(rig.mainSkin, color);
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                    if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                        rig.mainSkin.material.color = rig.playerColor;
+                    RestoreSkin(rig.mainSkin, rig.playerColor);
                 }
             }
         }
@@ -6574,16 +6536,11 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in wireframes.Where(lines => !Players.ActiveRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(wireframes, Players.ActiveRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                Object.Destroy(wireframes[rig]);
                 wireframes.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
@@ -6629,14 +6586,11 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(rig);
 
-                    rig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    rig.mainSkin.material.color = color;
+                    PaintSkin(rig.mainSkin, color);
                 }
                 else
                 {
-                    rig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                    if (rig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                        rig.mainSkin.material.color = rig.playerColor;
+                    RestoreSkin(rig.mainSkin, rig.playerColor);
                 }
             }
         }
@@ -6660,6 +6614,49 @@ namespace iiMenu.Modules.Categories
                 rig.mainSkin.sharedMesh.colors32 = Enumerable.Repeat((Color32)Color.white, rig.mainSkin.sharedMesh.colors32.Length).ToArray();
                 rig.mainSkin.sharedMesh.colors = Enumerable.Repeat(Color.white, rig.mainSkin.sharedMesh.colors.Length).ToArray();
             }
+        }
+
+        private static readonly Dictionary<int, bool> gorillaBodies = new Dictionary<int, bool>();
+
+        // Reading the name of a material makes a new string every time
+        private static bool IsGorillaBody(Material material)
+        {
+            int id = material.GetInstanceID();
+            if (gorillaBodies.TryGetValue(id, out bool body))
+                return body;
+
+            if (gorillaBodies.Count >= 512)
+                gorillaBodies.Clear();
+
+            return gorillaBodies[id] = material.name.Contains("gorilla_body");
+        }
+
+        private static void SetColor(Material material, Color color)
+        {
+            if (material.color != color)
+                material.color = color;
+        }
+
+        private static void SetShader(Material material, string name)
+        {
+            Shader shader = GameObj.FindShader(name);
+            if (material.shader != shader)
+                material.shader = shader;
+        }
+
+        private static void PaintSkin(Renderer skin, Color color)
+        {
+            Material material = skin.material;
+            SetShader(material, "GUI/Text Shader");
+            SetColor(material, color);
+        }
+
+        private static void RestoreSkin(Renderer skin, Color color)
+        {
+            Material material = skin.material;
+            SetShader(material, "GorillaTag/UberShader");
+            if (IsGorillaBody(material))
+                SetColor(material, color);
         }
 
         private static void UpdateChamsShader(Material target, Material src, Color color, bool isFace = false)
@@ -6712,7 +6709,7 @@ namespace iiMenu.Modules.Categories
         {
             foreach (VRRig vrrig in Players.ActiveRigs)
             {
-                if (!(!vrrig.isLocal && vrrig.initializedCosmetics))
+                if (!(!vrrig.isLocal && vrrig.initializedCosmetics && IsTurnOf(vrrig, 0.1f)))
                     continue;
 
                 foreach (GameObject cosmetic in vrrig.cosmetics)
@@ -6741,6 +6738,22 @@ namespace iiMenu.Modules.Categories
             }
         }
 
+        private static void RestoreChams(Renderer renderer, Material[] originals)
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length && i < originals.Length; i++)
+            {
+                if (materials[i] == null || materials[i].shader != uberChams) continue;
+                materials[i].shader = originals[i].shader;
+                materials[i].CopyPropertiesFromMaterial(originals[i]);
+            }
+
+            foreach (Material original in originals)
+                Object.Destroy(original);
+
+            originalMaterials.Remove(renderer);
+        }
+
         public static void DisableCosmeticChams()
         {
             foreach (VRRig vrrig in Players.ActiveRigs)
@@ -6758,8 +6771,7 @@ namespace iiMenu.Modules.Categories
                         if (!originalMaterials.TryGetValue(renderer, out Material[] originals))
                             continue;
 
-                        renderer.materials = originals.Select(material => new Material(material)).ToArray();
-                        originalMaterials.Remove(renderer);
+                        RestoreChams(renderer, originals);
                     }
                 }
             }
@@ -6769,7 +6781,7 @@ namespace iiMenu.Modules.Categories
         {
             foreach (var vrrig in Players.SeenRigs)
             {
-                if (!(!vrrig.isLocal && vrrig.colorInitialized && vrrig.initializedCosmetics && vrrig.mainSkin.material.shader.name != "Custom/UberChams"))
+                if (!(!vrrig.isLocal && vrrig.colorInitialized && vrrig.initializedCosmetics && (!uberChams || vrrig.mainSkin.material.shader != uberChams)))
                     continue;
 
                 if (!uberChams)
@@ -6833,35 +6845,20 @@ namespace iiMenu.Modules.Categories
                 if (!vrrig.isLocal)
                 {
                     SkinnedMeshRenderer bodyRenderer = vrrig.mainSkin;
-                    if (originalMaterials.ContainsKey(bodyRenderer))
-                    {
-                        Material[] restoredMaterials = new Material[originalMaterials[bodyRenderer].Length];
-                        for (int i = 0; i < restoredMaterials.Length; i++)
-                            restoredMaterials[i] = new Material(originalMaterials[bodyRenderer][i]);
-                        bodyRenderer.materials = restoredMaterials;
-                        originalMaterials.Remove(bodyRenderer);
-                    }
+                    if (originalMaterials.TryGetValue(bodyRenderer, out Material[] bodyOriginals))
+                        RestoreChams(bodyRenderer, bodyOriginals);
 
                     Renderer faceRenderer = vrrig.myMouthFlap.targetFaceRenderer;
-                    if (originalMaterials.ContainsKey(faceRenderer))
-                    {
-                        faceRenderer.material = new Material(originalMaterials[faceRenderer][0]);
-                        originalMaterials.Remove(faceRenderer);
-                    }
+                    if (originalMaterials.TryGetValue(faceRenderer, out Material[] faceOriginals))
+                        RestoreChams(faceRenderer, faceOriginals);
 
                     foreach (GameObject obj in vrrig.cosmetics)
                     {
                         Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
                         foreach (Renderer renderer in renderers)
                         {
-                            if (originalMaterials.ContainsKey(renderer))
-                            {
-                                Material[] restoredMaterials = new Material[originalMaterials[renderer].Length];
-                                for (int i = 0; i < restoredMaterials.Length; i++)
-                                    restoredMaterials[i] = new Material(originalMaterials[renderer][i]);
-                                renderer.materials = restoredMaterials;
-                                originalMaterials.Remove(renderer);
-                            }
+                            if (originalMaterials.TryGetValue(renderer, out Material[] originals))
+                                RestoreChams(renderer, originals);
                         }
                     }
                 }
@@ -6877,10 +6874,7 @@ namespace iiMenu.Modules.Categories
 
                 FixRigMaterialESPColors(vrrig);
 
-                vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                vrrig.mainSkin.material.color = vrrig.playerColor;
-                if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
+                PaintSkin(vrrig.mainSkin, ThemedColor(vrrig.playerColor));
             }
         }
 
@@ -6905,16 +6899,11 @@ namespace iiMenu.Modules.Categories
                         {
                             FixRigMaterialESPColors(vrrig);
 
-                            vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                            vrrig.mainSkin.material.color = vrrig.GetColor();
-                            if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                            if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
+                            PaintSkin(vrrig.mainSkin, ThemedColor(vrrig.GetColor()));
                         }
                         else
                         {
-                            vrrig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                            if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                                vrrig.mainSkin.material.color = vrrig.playerColor;
+                            RestoreSkin(vrrig.mainSkin, vrrig.playerColor);
                         }
                     }
                 }
@@ -6927,10 +6916,7 @@ namespace iiMenu.Modules.Categories
 
                         FixRigMaterialESPColors(vrrig);
 
-                        vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        vrrig.mainSkin.material.color = vrrig.playerColor;
-                        if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                        if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
+                        PaintSkin(vrrig.mainSkin, ThemedColor(vrrig.playerColor));
                     }
                 }
             }
@@ -6943,9 +6929,9 @@ namespace iiMenu.Modules.Categories
 
                     FixRigMaterialESPColors(vrrig);
 
-                    vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                        vrrig.mainSkin.material.color = vrrig.playerColor;
+                    SetShader(vrrig.mainSkin.material, "GUI/Text Shader");
+                    if (IsGorillaBody(vrrig.mainSkin.sharedMaterial))
+                        SetColor(vrrig.mainSkin.material, vrrig.playerColor);
                 }
             }
         }
@@ -6964,24 +6950,17 @@ namespace iiMenu.Modules.Categories
                 {
                     FixRigMaterialESPColors(vrrig);
 
-                    vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                    vrrig.mainSkin.material.color = vrrig.playerColor;
-                    if (Manager.GetIndex("Follow Menu Theme").enabled) { vrrig.mainSkin.material.color = backgroundColor.GetCurrentColor(); }
-                    if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
+                    PaintSkin(vrrig.mainSkin, ThemedColor(vrrig.playerColor));
                 }
                 else
                 {
                     if (sillyComputer.GetTargetOf(player) == (NetPlayer)PhotonNetwork.LocalPlayer)
                     {
-                        vrrig.mainSkin.material.shader = GameObj.FindShader("GUI/Text Shader");
-                        vrrig.mainSkin.material.color = Color.red;
-                        if (TransparentVisuals) { vrrig.mainSkin.material.color = new Color(vrrig.mainSkin.material.color.r, vrrig.mainSkin.material.color.g, vrrig.mainSkin.material.color.b, visualAlpha); }
+                        PaintSkin(vrrig.mainSkin, TransparentVisuals ? new Color(1f, 0f, 0f, visualAlpha) : Color.red);
                     }
                     else
                     {
-                        vrrig.mainSkin.material.shader = GameObj.FindShader("GorillaTag/UberShader");
-                        if (vrrig.mainSkin.sharedMaterial.name.Contains("gorilla_body"))
-                            vrrig.mainSkin.material.color = vrrig.playerColor;
+                        RestoreSkin(vrrig.mainSkin, vrrig.playerColor);
                     }
                 }
             }
@@ -7034,6 +7013,7 @@ namespace iiMenu.Modules.Categories
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
+            bool nobodyTagged = InfectedList().Count <= 0;
 
             PruneRigObjects(boxESP);
 
@@ -7057,7 +7037,7 @@ namespace iiMenu.Modules.Categories
                 box.GetComponent<Renderer>().material.color = color;
 
                 bool playerTagged = vrrig.IsTagged();
-                box.SetActive((selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0);
+                box.SetActive((selfTagged ? !playerTagged : playerTagged) || nobodyTagged);
 
                 box.transform.position = vrrig.transform.position;
                 box.transform.LookAt(References.HeadCollider.transform.position);
@@ -7367,6 +7347,7 @@ namespace iiMenu.Modules.Categories
         {
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
+            bool nobodyTagged = InfectedList().Count <= 0;
 
             PruneRigObjects(hollowBoxESP);
 
@@ -7390,7 +7371,7 @@ namespace iiMenu.Modules.Categories
                 box.GetComponent<Renderer>().material.color = color;
 
                 bool playerTagged = vrrig.IsTagged();
-                box.SetActive((selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0);
+                box.SetActive((selfTagged ? !playerTagged : playerTagged) || nobodyTagged);
 
                 box.transform.position = vrrig.transform.position;
                 box.transform.LookAt(References.HeadCollider.transform.position);
@@ -7446,16 +7427,11 @@ namespace iiMenu.Modules.Categories
         }
         public static void CasualBreadcrumbs()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in breadcrumbs.Where(lines => !Players.SeenRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(breadcrumbs, Players.SeenRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                DestroyLine(breadcrumbs[rig]);
                 breadcrumbs.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
@@ -7499,22 +7475,18 @@ namespace iiMenu.Modules.Categories
 
         public static void InfectionBreadcrumbs()
         {
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in breadcrumbs.Where(lines => !Players.SeenRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(breadcrumbs, Players.SeenRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                DestroyLine(breadcrumbs[rig]);
                 breadcrumbs.Remove(rig);
+            }
 
             if (References.LocalRig == null)
                 return;
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
             bool selfTagged = References.LocalRig.IsTagged();
+            bool nobodyTagged = InfectedList().Count <= 0;
 
             foreach (var rig in Players.SeenRigs)
             {
@@ -7552,7 +7524,7 @@ namespace iiMenu.Modules.Categories
                 trail.startColor = color;
                 trail.endColor = color;
 
-                trail.enabled = (selfTagged ? !playerTagged : playerTagged) || InfectedList().Count <= 0;
+                trail.enabled = (selfTagged ? !playerTagged : playerTagged) || nobodyTagged;
             }
         }
 
@@ -7561,16 +7533,11 @@ namespace iiMenu.Modules.Categories
             if (!Networking.InRoom || ManagerRegistry.GorillaGameManager == null || ManagerRegistry.GorillaGameManager.GameType() != GameModeType.HuntDown)
                 return;
 
-            List<VRRig> toRemove = new List<VRRig>();
-
-            foreach (var lines in breadcrumbs.Where(lines => !Players.ActiveRigs.Contains(lines.Key)))
+            foreach (VRRig rig in StaleRigs(breadcrumbs, Players.ActiveRigs))
             {
-                toRemove.Add(lines.Key);
-                Object.Destroy(lines.Value);
-            }
-
-            foreach (VRRig rig in toRemove)
+                DestroyLine(breadcrumbs[rig]);
                 breadcrumbs.Remove(rig);
+            }
 
             bool hoc = Manager.GetIndex("Hidden on Camera").enabled;
 
@@ -7622,7 +7589,7 @@ namespace iiMenu.Modules.Categories
         public static void DisableBreadcrumbs()
         {
             foreach (KeyValuePair<VRRig, TrailRenderer> pred in breadcrumbs)
-                Object.Destroy(pred.Value);
+                DestroyLine(pred.Value);
 
             breadcrumbs.Clear();
         }
@@ -8043,21 +8010,7 @@ namespace iiMenu.Modules.Categories
                     tagColor.a = visualAlpha;
                 }
 
-                TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
-
-                nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
-                nameTagText.color = tagColor;
-
-                nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
-
-                foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
-                {
-                    if (transform.gameObject.name == "bg")
-                    {
-                        transform.gameObject.GetComponent<Renderer>().material.color = backgroundColor;
-                        transform.localScale = new Vector3(nameTagText.GetComponent<Renderer>().bounds.size.x + 0.2f, 0.2f, 0.01f);
-                    }
-                }
+                DrawDistanceTag(playerRig, tagColor, backgroundColor, hiddenOnCamera);
             }
         }
 
@@ -8108,21 +8061,7 @@ namespace iiMenu.Modules.Categories
                     tagColor.a = visualAlpha;
                 }
 
-                TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
-
-                nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
-                nameTagText.color = tagColor;
-
-                nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
-
-                foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
-                {
-                    if (transform.gameObject.name == "bg")
-                    {
-                        transform.gameObject.GetComponent<Renderer>().material.color = backgroundColor;
-                        transform.localScale = new Vector3(nameTagText.GetComponent<Renderer>().bounds.size.x + 0.2f, 0.2f, 0.01f);
-                    }
-                }
+                DrawDistanceTag(playerRig, tagColor, backgroundColor, hiddenOnCamera);
             }
         }
 
@@ -8169,21 +8108,7 @@ namespace iiMenu.Modules.Categories
                         tagColor.a = visualAlpha;
                     }
 
-                    TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
-
-                    nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
-                    nameTagText.color = tagColor;
-
-                    nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
-
-                    foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
-                    {
-                        if (transform.gameObject.name == "bg")
-                        {
-                            transform.gameObject.GetComponent<Renderer>().material.color = backgroundColor;
-                            transform.localScale = new Vector3(nameTagText.GetComponent<Renderer>().bounds.size.x + 0.2f, 0.2f, 0.01f);
-                        }
-                    }
+                    DrawDistanceTag(playerRig, tagColor, backgroundColor, hiddenOnCamera);
                 }
                 else if (sillyComputer.IsTargetOf(GetPlayerFromVRRig(playerRig), PhotonNetwork.LocalPlayer))
                 {
@@ -8199,45 +8124,48 @@ namespace iiMenu.Modules.Categories
                         tagColor.a = visualAlpha;
                     }
 
-                    TextMeshPro nameTagText = GetNameTag(hiddenOnCamera);
-
-                    nameTagText.gameObject.transform.position = playerRig.transform.position + new Vector3(0f, -0.2f, 0f);
-                    nameTagText.color = tagColor;
-
-                    nameTagText.text = $"{Vector3.Distance(References.MainCamera.transform.position, playerRig.transform.position):F1}m";
-
-                    foreach (Transform transform in nameTagText.gameObject.GetComponentsInChildren<Transform>())
-                    {
-                        if (transform.gameObject.name == "bg")
-                        {
-                            transform.gameObject.GetComponent<Renderer>().material.color = backgroundColor;
-                            transform.localScale = new Vector3(nameTagText.GetComponent<Renderer>().bounds.size.x + 0.2f, 0.2f, 0.01f);
-                        }
-                    }
+                    DrawDistanceTag(playerRig, tagColor, backgroundColor, hiddenOnCamera);
                 }
             }
         }
 
-        private static TextMeshPro GetNameTag(bool hideOnCamera)
+        private static void DrawDistanceTag(VRRig rig, Color textColor, Color backgroundColor, bool hideOnCamera)
+        {
+            DistanceTag tag = GetNameTag(hideOnCamera);
+            Vector3 eyes = References.MainCamera.transform.position, body = rig.transform.position;
+
+            FaceCamera(tag.text.transform, body + new Vector3(0f, -0.2f, 0f));
+            tag.text.SafeSetColor(textColor);
+
+            if (tag.rig != rig || Time.time >= tag.nextText)
+            {
+                tag.rig = rig;
+                tag.nextText = Time.time + 0.1f;
+                tag.text.SafeSetText($"{Vector3.Distance(eyes, body):F1}m");
+            }
+
+            SetColor(tag.background.material, backgroundColor);
+            tag.background.transform.localScale = new Vector3(tag.renderer.bounds.size.x + 0.2f, 0.2f, 0.01f);
+        }
+
+        private static DistanceTag GetNameTag(bool hideOnCamera)
         {
             if (nameTagHolder == null)
                 nameTagHolder = new GameObject("NameTag_Holder");
 
-            TextMeshPro finalTextMeshPro = null;
+            DistanceTag tag = null;
 
-            foreach (var TextMeshPro in nameTagPool.Where(TextMeshPro => finalTextMeshPro == null && !TextMeshPro.gameObject.activeInHierarchy))
+            if (nameTagsUsed < nameTagPool.Count)
             {
-                TextMeshPro.gameObject.SetActive(true);
-                TextMeshPro.gameObject.transform.LookAt(References.MainCamera.transform.position);
-                TextMeshPro.gameObject.transform.Rotate(0f, 180f, 0f);
+                tag = nameTagPool[nameTagsUsed];
+                if (!tag.text.gameObject.activeSelf)
+                    tag.text.gameObject.SetActive(true);
 
-                TextMeshPro.SafeSetFontStyle(activeFontStyle);
-                TextMeshPro.SafeSetFont(activeFont);
-
-                finalTextMeshPro = TextMeshPro;
+                tag.text.SafeSetFontStyle(activeFontStyle);
+                tag.text.SafeSetFont(activeFont);
             }
 
-            if (finalTextMeshPro == null)
+            if (tag == null)
             {
                 GameObject MeshHolder = GlobalScale.Register(new GameObject("TextMeshProObject"));
                 MeshHolder.transform.parent = nameTagHolder.transform;
@@ -8262,19 +8190,22 @@ namespace iiMenu.Modules.Categories
                 backgroundRender.material.shader = GameObj.FindShader("GUI/Text Shader");
                 backgroundRender.material.color = Color.white;
                 MeshRender.material.renderQueue = backgroundRender.sharedMaterial.renderQueue + 2;
+                OwnedAssets.Track(MeshHolder, MeshRender.material);
 
                 newMesh.outlineWidth = 0.2f;
                 newMesh.outlineColor = Color.black;
+                OwnedAssets.Track(MeshHolder, newMesh.fontMaterial);
 
-                nameTagPool.Add(newMesh);
-
-                finalTextMeshPro = newMesh;
+                tag = new DistanceTag { text = newMesh, renderer = MeshRender, background = backgroundRender };
+                nameTagPool.Add(tag);
             }
 
-            finalTextMeshPro.gameObject.layer = hideOnCamera ? 19 :
+            nameTagsUsed++;
+            HidePooledLater();
+            tag.text.gameObject.layer = hideOnCamera ? 19 :
                 nameTagHolder.layer;
 
-            return finalTextMeshPro;
+            return tag;
         }
 
         public static void ClearNameTagPool(bool destroy = false)
@@ -8282,16 +8213,15 @@ namespace iiMenu.Modules.Categories
             if (DoPerformanceCheck())
                 return;
 
-            foreach (TextMeshPro TextMeshPro in nameTagPool)
-            {
-                if (destroy || isNameTagQueued)
-                    Object.Destroy(TextMeshPro.gameObject);
-                else
-                    TextMeshPro.gameObject.SetActive(false);
-            }
-
+            nameTagsUsed = 0;
             if (destroy || isNameTagQueued)
+            {
+                foreach (DistanceTag tag in nameTagPool)
+                    if (tag.text != null)
+                        Object.Destroy(tag.text.gameObject);
+
                 nameTagPool.Clear();
+            }
 
             isNameTagQueued = false;
         }
@@ -8305,10 +8235,11 @@ namespace iiMenu.Modules.Categories
 
             LineRenderer finalRender = null;
 
-            foreach (var line in linePool.Where(line => finalRender == null).Where(line => !line.gameObject.activeInHierarchy))
+            if (linesUsed < linePool.Count)
             {
-                line.gameObject.SetActive(true);
-                finalRender = line;
+                finalRender = linePool[linesUsed];
+                if (!finalRender.gameObject.activeSelf)
+                    finalRender.gameObject.SetActive(true);
             }
 
             if (finalRender == null)
@@ -8333,6 +8264,8 @@ namespace iiMenu.Modules.Categories
                 finalRender = newLine;
             }
 
+            linesUsed++;
+            HidePooledLater();
             finalRender.gameObject.layer = hideOnCamera ? 19 : lineRenderHolder.layer;
 
             return finalRender;
@@ -8358,18 +8291,40 @@ namespace iiMenu.Modules.Categories
             if (DoPerformanceCheck())
                 return;
 
-            foreach (LineRenderer line in linePool)
+            linesUsed = 0;
+            if (destroy || isLineRenderQueued)
             {
-                if (destroy || isLineRenderQueued)
-                    Object.Destroy(line.gameObject);
-                else
-                    line.gameObject.SetActive(false);
+                foreach (LineRenderer line in linePool)
+                    if (line != null)
+                        Object.Destroy(line.gameObject);
+
+                linePool.Clear();
             }
 
-            if (destroy || isLineRenderQueued)
-                linePool.Clear();
-
             isLineRenderQueued = false;
+        }
+
+        // Hiding what was not drawn again just before the frame renders saves turning every line and text off and on each frame
+        private static void HidePooledLater()
+        {
+            if (poolHooked) return;
+            poolHooked = true;
+            Application.onBeforeRender += HidePooled;
+        }
+
+        private static void HidePooled()
+        {
+            for (int i = linesUsed; i < linePool.Count; i++)
+                if (linePool[i] != null && linePool[i].gameObject.activeSelf)
+                    linePool[i].gameObject.SetActive(false);
+
+            for (int i = nameTagsUsed; i < nameTagPool.Count; i++)
+                if (nameTagPool[i].text != null && nameTagPool[i].text.gameObject.activeSelf)
+                    nameTagPool[i].text.gameObject.SetActive(false);
+
+            if (linesUsed > 0 || nameTagsUsed > 0) return;
+            poolHooked = false;
+            Application.onBeforeRender -= HidePooled;
         }
 
         public static void CleanVisualsOnLeave(VRRig rig = null)
@@ -8501,6 +8456,16 @@ namespace iiMenu.Modules.Categories
                     goompsRenderers.Add(rig, renderers);
                 }
 
+                // Looking up every renderer of a player is slow, in between only the known ones are kept off
+                if (renderers.Count > 0 && !IsTurnOf(rig, 0.1f))
+                {
+                    foreach (Renderer renderer in renderers.Keys)
+                        if (renderer != null)
+                            renderer.forceRenderingOff = true;
+
+                    return;
+                }
+
                 rig.GetComponentsInChildren(true, goompsRendererBuffer);
                 HideGOOMPSRenderers(renderers);
                 if (rig.cosmetics != null)
@@ -8583,11 +8548,15 @@ namespace iiMenu.Modules.Categories
 
         public static bool enabled;
 
+        /// <summary>Goes up whenever the bones of a skin are swapped or put back.</summary>
+        public static int BoneChanges { get; private set; }
+
         private sealed class HandProxy
         {
             public Transform source, proxy;
             public Vector3 rootToMarkerLocal;
             public readonly Dictionary<Transform, Transform> map = new Dictionary<Transform, Transform>();
+            public readonly List<(Transform source, Transform proxy)> moving = new List<(Transform, Transform)>();
         }
 
         private sealed class BoneBackup
@@ -8670,6 +8639,7 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
+            HashSet<Transform> needed = new HashSet<Transform>();
             Dictionary<Transform, Transform> all = new Dictionary<Transform, Transform>(left.map);
             foreach (KeyValuePair<Transform, Transform> pair in right.map)
                 all[pair.Key] = pair.Value;
@@ -8687,6 +8657,7 @@ namespace iiMenu.Modules.Categories
                     if (original[i] != null && all.TryGetValue(original[i], out Transform proxy))
                     {
                         replaced[i] = proxy;
+                        needed.Add(proxy);
                         changed = true;
                     }
                 }
@@ -8699,7 +8670,10 @@ namespace iiMenu.Modules.Categories
                 state.backups.Add(new BoneBackup { renderer = renderer, bones = original, rootBone = originalRoot });
                 renderer.bones = replaced;
                 if (rootChanged)
+                {
                     renderer.rootBone = all[originalRoot];
+                    needed.Add(renderer.rootBone);
+                }
             }
 
             if (state.backups.Count == 0)
@@ -8709,9 +8683,18 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            state.hands.Add(left);
-            state.hands.Add(right);
+            // Only what a skin hangs on has to follow the hand, the rest of it draws nothing
+            foreach (HandProxy hand in new[] { left, right })
+            {
+                foreach (KeyValuePair<Transform, Transform> pair in hand.map)
+                    if (pair.Value == hand.proxy || needed.Any(proxy => proxy.IsChildOf(pair.Value)))
+                        hand.moving.Add((pair.Key, pair.Value));
+
+                state.hands.Add(hand);
+            }
+
             state.visualReady = true;
+            BoneChanges++;
         }
 
         public static void Apply(VRRig rig)
@@ -8752,14 +8735,14 @@ namespace iiMenu.Modules.Categories
             Vector3 offset = rig.transform.up * (HandRaise - ShoulderDrop) - rig.transform.forward * HandTowardTorso;
             foreach (HandProxy hand in state.hands)
             {
-                foreach (KeyValuePair<Transform, Transform> pair in hand.map)
+                foreach (var (source, proxy) in hand.moving)
                 {
-                    if (pair.Key == null || pair.Value == null)
+                    if (source == null || proxy == null)
                         continue;
 
-                    pair.Value.localPosition = pair.Key.localPosition;
-                    pair.Value.localRotation = pair.Key.localRotation;
-                    pair.Value.localScale = pair.Key.localScale;
+                    source.GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
+                    proxy.SetLocalPositionAndRotation(position, rotation);
+                    proxy.localScale = source.localScale;
                 }
 
                 hand.proxy.position = hand.source.position + hand.source.TransformVector(hand.rootToMarkerLocal) * 0.5f + offset;
@@ -8784,6 +8767,8 @@ namespace iiMenu.Modules.Categories
                 backup.renderer.bones = backup.bones;
                 backup.renderer.rootBone = backup.rootBone;
             }
+
+            BoneChanges++;
 
             // Outlines made while the hands were swapped still use the proxies destroyed below, so let them be made again.
             Visual.PlayerOutlines.Disable();

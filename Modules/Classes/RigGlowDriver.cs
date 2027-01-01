@@ -200,6 +200,7 @@ namespace iiMenu.Modules.Classes
         private NativeArray<RaycastHit> results;
         private RaycastHit[] hits;
         private bool[] hitOk;
+        private readonly Dictionary<int, bool> solids = new Dictionary<int, bool>();
         private bool batchFailed;
 
         private sealed class GlowLayer
@@ -665,8 +666,24 @@ namespace iiMenu.Modules.Classes
 
                     RaycastCommand.ScheduleBatch(cmds.GetSubArray(0, count), results.GetSubArray(0, count), 16).Complete();
 
+                    NativeArray<RaycastHit>.Copy(results, hits, count);
+                    solids.Clear();
                     for (int index = 0; index < count; index++)
-                        StoreHit(index, results[index]);
+                    {
+                        int id = hits[index].colliderInstanceID;
+                        if (id == 0)
+                        {
+                            hitOk[index] = false;
+                            continue;
+                        }
+
+                        if (!solids.TryGetValue(id, out bool solid))
+                        {
+                            Collider collider = hits[index].collider;
+                            solids[id] = solid = collider != null && !collider.isTrigger;
+                        }
+                        hitOk[index] = solid;
+                    }
 
                     return;
                 }

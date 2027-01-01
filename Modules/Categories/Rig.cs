@@ -614,7 +614,11 @@ namespace iiMenu.Modules.Categories
                     return;
                 }
 
-                foreach (int gone in seen.Where(tracker => Time.unscaledTime - tracker.Value > LostAfter).Select(tracker => tracker.Key).ToArray())
+                bool lost = false;
+                foreach (KeyValuePair<int, float> tracker in seen)
+                    lost |= Time.unscaledTime - tracker.Value > LostAfter;
+
+                foreach (int gone in !lost ? Array.Empty<int>() : seen.Where(tracker => Time.unscaledTime - tracker.Value > LostAfter).Select(tracker => tracker.Key).ToArray())
                 {
                     seen.Remove(gone);
                     local.Remove(gone);
@@ -1037,8 +1041,11 @@ namespace iiMenu.Modules.Categories
             for (int i = 0; i < boneCount; i++)
                 zFightBoneMatrices[i] = bones[i] != null ? toRig * bones[i].localToWorldMatrix * zFightBindposes[i] : Matrix4x4.identity;
 
-            for (int i = 0; i < zFightVerts.Length; i++)
+            // Once a triangle is picked, only its corners are used
+            bool picking = zFightTriangle < 0 || zFightTriangleFace != zFightFace;
+            for (int corner = 0; corner < (picking ? zFightVerts.Length : 3); corner++)
             {
+                int i = picking ? corner : zFightTriangles[zFightTriangle + corner];
                 Vector3 v = zFightVerts[i];
                 BoneWeight bw = zFightWeights[i];
                 Vector3 local = Vector3.zero;
@@ -1138,6 +1145,9 @@ namespace iiMenu.Modules.Categories
                     data = ReadSurfaceFromGpu(mesh);
             }
             catch (Exception swallowed) { Core.Logs.Debug(swallowed); }
+
+            if (zFightSurfaces.Count >= 64)
+                zFightSurfaces.Clear();
 
             zFightSurfaces[mesh] = data;
             return data;
@@ -3481,6 +3491,7 @@ namespace iiMenu.Modules.Categories
             foreach (var text in ragdollUI.GetComponentsInChildren<UnityEngine.UI.Text>())
                 if (text.name == "Name" || text.name == "Shadow") text.text = PhotonNetwork.NickName;
             var cube = ragdollUI.transform.Find("Cube")?.GetComponent<Renderer>();
+            if (cube != null) OwnedAssets.Track(ragdollUI, cube.material);
             float end = Time.time + 5f;
             while (ragdollUI != null && Time.time < end)
             {

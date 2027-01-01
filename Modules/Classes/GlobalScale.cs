@@ -62,6 +62,7 @@ namespace iiMenu.Modules.Classes
         private static readonly AnimationCurve curve = new AnimationCurve();
         private static Vector3[] points = new Vector3[256];
         private static GlobalScale instance;
+        private static bool applied;
 
         /// <summary>Pivot is the spot that stays in place when the visual grows, in its own space.</summary>
         public static GameObject Register(GameObject visual, Vector3 pivot = default)
@@ -111,11 +112,18 @@ namespace iiMenu.Modules.Classes
             Restore();
         }
 
-        private void Update() => Restore();
+        private void Update() => Tidy();
+
+        // With nothing scaled there is nothing to put back, only destroyed visuals to forget now and then
+        private static void Tidy()
+        {
+            if (applied || Enabled || Time.frameCount % 64 == 0)
+                Restore();
+        }
 
         private static void BeforeRender()
         {
-            Restore();
+            Tidy();
             Camera camera = Enabled ? References.MainCamera : null;
             if (camera != null)
                 Apply(camera.transform.position);
@@ -123,6 +131,7 @@ namespace iiMenu.Modules.Classes
 
         public static void Apply(Vector3 eye)
         {
+            applied = true;
             foreach (Entry entry in entries)
             {
                 if (entry.Object == null || !entry.Object.activeInHierarchy) continue;
@@ -276,6 +285,7 @@ namespace iiMenu.Modules.Classes
 
         public static void Restore()
         {
+            applied = false;
             bool gone = false;
             foreach (Entry entry in entries)
             {

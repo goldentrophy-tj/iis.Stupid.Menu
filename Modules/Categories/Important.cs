@@ -109,6 +109,7 @@ namespace iiMenu.Modules.Categories
         private static Material mediaIconMaterial;
 
         private static TextMeshPro mediaText;
+        private static (string, string, bool, float, float) mediaShown;
 
         private static TMP_SpriteAsset _mediaSpriteSheet;
 
@@ -201,6 +202,19 @@ namespace iiMenu.Modules.Categories
 
 #pragma warning disable CS0618 // Type or member is obsolete
         private static bool wasenabled = true;
+        private static CinemachineVirtualCamera screenCamera;
+        private static Camera screenCameraOwner;
+
+        private static CinemachineVirtualCamera ScreenCamera()
+        {
+            if (!ReferenceEquals(screenCameraOwner, TPC) || screenCamera == null)
+            {
+                screenCamera = TPC.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>();
+                screenCameraOwner = TPC;
+            }
+
+            return screenCamera;
+        }
 
         public static float zoomFOV = 35f;
         public static bool disableCameraZoom;
@@ -394,7 +408,7 @@ exit";
                     if (mediaIconMaterial == null)
                         mediaIconMaterial = new Material(Libraries.Core.Assets.LoadAsset<Shader>("Chams"));
 
-                    mediaIcon.GetComponent<Renderer>().material = mediaIconMaterial;
+                    mediaIcon.GetComponent<Renderer>().sharedMaterial = mediaIconMaterial;
                 }
 
                 mediaIcon.transform.localScale = new Vector3(0.25f, 0.25f, 0.01f) * References.LocalRig.scaleFactor;
@@ -415,7 +429,10 @@ exit";
                     text.margin = new Vector4(0.5f, 0, 0, 0);
 
                     if (text != null && text.fontMaterial != null)
+                    {
                         text.fontMaterial.shader = Extensions.TextMeshPro.TmpShader;
+                        OwnedAssets.Track(textHolder, text.fontMaterial);
+                    }
 
                     mediaText = text;
                 }
@@ -429,9 +446,14 @@ exit";
                 FollowMenuSettings(mediaText);
 
                 float clampedElapsed = Mathf.Clamp(QuickSong.ElapsedTime, QuickSong.StartTime, QuickSong.EndTime);
-                mediaText.text =
+                var shown = (QuickSong.Artist, QuickSong.Title, QuickSong.Paused, Mathf.Floor(clampedElapsed), QuickSong.EndTime);
+                if (string.IsNullOrEmpty(mediaText.text) || !shown.Equals(mediaShown))
+                {
+                    mediaShown = shown;
+                    mediaText.text =
                     $@"{QuickSong.Artist} - {QuickSong.Title}
 {(QuickSong.Paused ? "  <sprite name=\"Pause\"> " : "")}{Mathf.Floor(clampedElapsed / 60)}:{Mathf.Floor(clampedElapsed % 60):00} - {Mathf.Floor(QuickSong.EndTime / 60)}:{Mathf.Floor(QuickSong.EndTime % 60):00}";
+                }
 
                 if (Time.time > updateDataDelay)
                 {
@@ -465,10 +487,9 @@ exit";
                 }
 
                 Texture2D targetIcon = QuickSong.Icon == null || !QuickSong.ValidData ? null : QuickSong.Icon;
-                Renderer icon = mediaIcon.GetComponent<Renderer>();
 
-                if (icon.material.GetTexture("_MainTex") != targetIcon)
-                    icon.material.SetTexture("_MainTex", targetIcon);
+                if (mediaIconMaterial.GetTexture("_MainTex") != targetIcon)
+                    mediaIconMaterial.SetTexture("_MainTex", targetIcon);
             }
         }
 
@@ -760,7 +781,7 @@ exit";
             }
 
             CameraFrame.Apply();
-            TPC.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
+            ScreenCamera().enabled = false;
             TPC.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
             TPC.fieldOfView = fov;
             TPC.nearClipPlane = nearClip;
@@ -1034,6 +1055,7 @@ exit";
         private static TextMeshProUGUI obsStatus;
         private static Image obsDot;
         private static float obsStreamConfirm;
+        private static float obsStatusDelay;
 
         private static float MeterX(float db) => (Mathf.Clamp(db, MeterBottom, 0f) - MeterBottom) / -MeterBottom * MeterPixels;
 
@@ -1122,8 +1144,11 @@ exit";
             if (obsDot != null)
                 obsDot.enabled = !ObsRemote.Recording || ObsRemote.Paused || Time.time % 1f < 0.6f;
 
-            if (obsStatus != null)
+            if (obsStatus != null && Time.unscaledTime >= obsStatusDelay)
+            {
+                obsStatusDelay = Time.unscaledTime + 0.1f;
                 obsStatus.SafeSetText(Strings.FollowMenuSettings(ObsStatusText()));
+            }
 
             foreach (ObsMeter meter in obsMeters)
             {
@@ -1152,6 +1177,7 @@ exit";
             cameraTinted.Clear();
             obsMeters.Clear();
             obsStatus = null;
+            obsStatusDelay = 0f;
             obsDot = null;
             cameraCountdowns.Clear();
             cameraSignature = CameraMenuSignature();
@@ -1527,7 +1553,7 @@ exit";
             }
 
             CameraFrame.Apply();
-            TPC.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
+            ScreenCamera().enabled = false;
             TPC.transform.SetPositionAndRotation(Casting.Position, Casting.Rotation);
             TPC.fieldOfView = Casting.Fov;
             TPC.nearClipPlane = nearClip;
@@ -1683,7 +1709,7 @@ exit";
                     zoomFOV = 35f;
                     TPC.fieldOfView = Mathf.Lerp(TPC.fieldOfView, cameraFOV, 0.1f);
                 }
-                TPC.gameObject.transform.Find("CM vcam1").GetComponent<CinemachineVirtualCamera>().enabled = false;
+                ScreenCamera().enabled = false;
 
                 TPC.gameObject.transform.position = zooming ? Vector3.Lerp(TPC.transform.position, References.HeadCollider.transform.position, 0.1f) : References.HeadCollider.transform.position;
                 firstPersonRotation = Quaternion.Lerp(firstPersonRotation, References.HeadCollider.transform.rotation, CameraSmoothingSteps[cameraSmoothing]);
@@ -1735,11 +1761,11 @@ exit";
                 if (RoomObject == null)
                     return;
 
-                HandRayController HandRayController = RoomObject.GetComponent<HandRayController>();
-                PrivateUIRoom PrivateUIRoom = RoomObject.GetComponent<PrivateUIRoom>();
+                PrivateUIRoom PrivateUIRoom = acceptedTOS ? null : RoomObject.GetComponent<PrivateUIRoom>();
 
                 if (!acceptedTOS && PrivateUIRoom.inOverlay)
                 {
+                    HandRayController HandRayController = RoomObject.GetComponent<HandRayController>();
                     HandRayController.DisableHandRays();
 
                     PrivateUIRoom.StopOverlay();

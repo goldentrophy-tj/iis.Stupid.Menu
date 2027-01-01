@@ -162,7 +162,7 @@ namespace iiMenu.Modules.Categories
         private static readonly Dictionary<string, object>[] shaderPresets = { null, goldentrophyShaders, shinyShaders, ultraShaders, nothingShaders };
         private static readonly string[] shaderSettings = nothingShaders.Keys.Union(goldentrophyShaders.Keys).ToArray();
         private static int shaderPreset;
-        private static bool overridingShaders;
+        private static bool overridingShaders, shadersPending;
 
         /// <summary>What was changed since the Nothing preset was picked. These settings keep their own value under it.</summary>
         public static readonly HashSet<string> ShaderExtras = new HashSet<string>();
@@ -215,6 +215,23 @@ namespace iiMenu.Modules.Categories
         private static void RunShaderSettings()
         {
             if (overridingShaders) return;
+            if (Preferences.IsApplyingPreferences)
+            {
+                shadersPending = true;
+                return;
+            }
+            ApplyShaderSettings();
+        }
+
+        public static void FinishShaderSettings()
+        {
+            if (!shadersPending) return;
+            shadersPending = false;
+            ApplyShaderSettings();
+        }
+
+        private static void ApplyShaderSettings()
+        {
             overridingShaders = true;
             try
             {
