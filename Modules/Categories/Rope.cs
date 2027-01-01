@@ -256,7 +256,6 @@ namespace iiMenu.Modules.Categories
             return randomRope;
         }
 
-        public static Coroutine RopeCoroutine;
         private static GorillaRopeSwing randomRope;
     }
 }

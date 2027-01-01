@@ -1,5 +1,4 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using System.Text;
 
 namespace iiMenu.Libraries.DiscordRPC.Helper
@@ -19,16 +18,6 @@ namespace iiMenu.Libraries.DiscordRPC.Helper
         public static bool WithinLength(this string str, int bytes, Encoding encoding)
         {
             return encoding.GetByteCount(str) <= bytes;
-        }
-
-        public static string ToCamelCase(this string str)
-        {
-            return str == null
-                ? null
-                : str.ToLowerInvariant()
-                .Split(new[] { "_", " " }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => char.ToUpper(s[0]) + s.Substring(1, s.Length - 1))
-                .Aggregate(string.Empty, (s1, s2) => s1 + s2);
         }
 
         public static string ToSnakeCase(this string str)

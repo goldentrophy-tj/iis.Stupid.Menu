@@ -29,7 +29,6 @@ using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Interface;
 using iiMenu.Patches.Netcode;
 using iiMenu.Patches.Safety.AntiBan;
-using iiMenu.Patches.Safety.AntiCheat;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice.Unity;
@@ -57,7 +56,6 @@ namespace iiMenu.Modules.Categories
     public static class Safety
     {
         #region Settings
-        private static bool antiOculusReportHooked;
 
         public static Vector3 deadPosition = Vector3.zero;
         public static Vector3 lvel = Vector3.zero;
@@ -136,19 +134,6 @@ namespace iiMenu.Modules.Categories
         #endregion
 
         #region Methods
-        public static void GeneralSafety()
-        {
-            if (!Manager.GetIndex($"Anti Report {Strings.Bracket("green", "Disconnect")}").enabled) AntiReportDisconnect();
-            if (!Manager.GetIndex($"Anti Report {Strings.Bracket("green", "Anti Cheat")}").enabled) SendReport.AntiACReport = true;
-            if (!Manager.GetIndex("Anti Moderator").enabled) AntiModerator();
-            if (!Manager.GetIndex($"Anti Report {Strings.Bracket("green", "Oculus")}").enabled && !antiOculusReportHooked) { antiOculusReportHooked = true; EnableAntiOculusReport(); }
-        }
-
-        public static void DisableGeneral()
-        {
-            if (!Manager.GetIndex($"Anti Report {Strings.Bracket("green", "Anti Cheat")}").enabled) SendReport.AntiACReport = false;
-            if (!Manager.GetIndex($"Anti Report {Strings.Bracket("green", "Oculus")}").enabled) DisableAntiOculusReport();
-        }
 
         public static void NoFinger()
         {

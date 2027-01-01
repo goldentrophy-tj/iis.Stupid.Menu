@@ -22,7 +22,6 @@
 using ExitGames.Client.Photon;
 using GorillaExtensions;
 using GorillaTag.Cosmetics;
-using GorillaTag.CosmeticSystem;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
@@ -124,8 +123,6 @@ namespace iiMenu.Modules.Categories
 
         public static readonly List<GameObject> flingZones = new List<GameObject>();
 
-        public static Dictionary<string, SnowballThrowable> snowballDict;
-        private static bool allSnowballsInitialized;
 
         public static float ShootStrength = 19.44f;
         #endregion
@@ -508,22 +505,6 @@ namespace iiMenu.Modules.Categories
                 PhotonNetwork.RaiseEvent(Constants.Network.ROOM_SYSTEM, sendEventData, new RaiseEventOptions { Receivers = ReceiverGroup.All }, SendOptions.SendUnreliable);
                 RPCProtection();
             }
-        }
-        public static void ChangeProjectile(bool positive = true)
-        {
-            string[] projectileNames = GetAll()?.Select(e => e.Name).ToArray() ?? Array.Empty<string>();
-            if (projectileNames.Length == 0)
-                return;
-            if (positive)
-                ProjectileMode++;
-            else
-                ProjectileMode--;
-
-            ProjectileMode %= projectileNames.Length;
-            if (ProjectileMode < 0)
-                ProjectileMode = projectileNames.Length - 1;
-
-            Manager.GetIndex("Change Projectile").displayName = "Change Projectile " + Strings.Bracket("green", projectileNames[ProjectileMode]);
         }
         public static void ApplyProjectileIndex(int index) => targetProjectileIndex = index;
         public static void ApplyShootSpeed(int index) => ShootStrength = ShootStrengthTypes[index];
@@ -1734,60 +1715,6 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.SetThrowableProjectileColor(false, Color.white);
         }
 
-        public static SnowballThrowable GetProjectile(string projectileName)
-        {
-            if (CosmeticsV2Spawner_Dirty.isPrepared)
-            {
-                var throwables = ((AllCosmeticsArraySO)ManagerRegistry.CosmeticsController.v2_allCosmeticsInfoAssetRef.Asset).sturdyAssetRefs.Where(x => x.obj != null && x.obj.info.isThrowable).Select(x => x.obj.info.playFabID).Distinct().ToList();
-                if (snowballDict == null || snowballDict.Count != (throwables.Count - 3))
-                {
-                    if (!CosmeticsV2Spawner_Dirty.isPrepared)
-                        return null;
-
-                    if (!References.Computer.isConnectedToMaster)
-                        return null;
-
-                    if (!allSnowballsInitialized &&
-                        (CosmeticsV2Spawner_Dirty.materialIndexToSnowballThrowablePlayfabIdStringLeft.Count >= 1 &&
-                         CosmeticsV2Spawner_Dirty.materialIndexToSnowballThrowablePlayfabIdStringRight.Count >= 1))
-                    {
-                        allSnowballsInitialized = true;
-
-                        CosmeticsV2Spawner_Dirty.materialIndexToSnowballThrowablePlayfabIdStringLeft.ForEach(v => References.LocalRig.cosmeticsObjectRegistry.Cosmetic(v.Value));
-                        CosmeticsV2Spawner_Dirty.materialIndexToSnowballThrowablePlayfabIdStringRight.ForEach(v => References.LocalRig.cosmeticsObjectRegistry.Cosmetic(v.Value));
-
-                        return null;
-                    }
-
-                    snowballDict = new Dictionary<string, SnowballThrowable>();
-                    foreach (SnowballMaker Maker in new[] { SnowballMaker.leftHandInstance, SnowballMaker.rightHandInstance })
-                    {
-                        foreach (SnowballThrowable Throwable in Maker.snowballs)
-                        {
-                            try
-                            {
-                                string key = Throwable.transform.parent.gameObject.name;
-                                snowballDict.Add(key, Throwable);
-                            }
-                            catch (Exception e)
-                            {
-                                Logs.LogError($"Failed to add projectile to snowballDict: {e.Message}");
-                            }
-                        }
-                    }
-                }
-
-                projectileName += "(Clone)";
-                if (!snowballDict.TryGetValue(projectileName, out var projectile))
-                {
-                    Logs.LogWarning($"Projectile not found: {projectileName}");
-                    return null;
-                }
-
-                return projectile;
-            }
-            return null;
-        }
         #endregion
 
         public static Coroutine DisableThrowableCoroutine;

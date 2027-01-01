@@ -383,12 +383,12 @@ namespace iiMenu.Libraries.Networking
             {
                 try
                 {
-                    menuJson = JsonConvert.SerializeObject(new
+                    menuJson = JsonConvert.SerializeObject(new Dictionary<string, object>
                     {
-                        categories = categories.Select(category => new
+                        ["categories"] = categories.Select(category => new Dictionary<string, object>
                         {
-                            category.name,
-                            mods = category.mods.Select(m => new
+                            ["name"] = category.name,
+                            ["mods"] = category.mods.Select(m => new
                             {
                                 m.n,
                                 d = Strings.NoRichtextTags(m.d),
@@ -425,20 +425,20 @@ namespace iiMenu.Libraries.Networking
                     if (m != null && m.enabled && !enabledMods.Contains(m.name))
                         enabledMods.Add(m.name);
 
-            return JsonConvert.SerializeObject(new
+            return JsonConvert.SerializeObject(new Dictionary<string, object>
             {
-                enabled = enabledMods,
-                theme = new
+                ["enabled"] = enabledMods,
+                ["theme"] = new Dictionary<string, object>
                 {
-                    retro,
-                    background = Hex(backgroundColor.GetCurrentColor()),
-                    menu = Hex(menuBackgroundColor.GetCurrentColor()),
-                    button = Hex(buttonColors[0].GetCurrentColor()),
-                    buttonOn = Hex(buttonColors[1].GetCurrentColor()),
-                    text = Hex(textColors[0].GetCurrentColor()),
-                    buttonText = Hex(textColors[1].GetCurrentColor())
+                    ["retro"] = retro,
+                    ["background"] = Hex(backgroundColor.GetCurrentColor()),
+                    ["menu"] = Hex(menuBackgroundColor.GetCurrentColor()),
+                    ["button"] = Hex(buttonColors[0].GetCurrentColor()),
+                    ["buttonOn"] = Hex(buttonColors[1].GetCurrentColor()),
+                    ["text"] = Hex(textColors[0].GetCurrentColor()),
+                    ["buttonText"] = Hex(textColors[1].GetCurrentColor())
                 },
-                title = "ii's Stupid Menu"
+                ["title"] = "ii's Stupid Menu"
             });
         }
     }

@@ -52,7 +52,6 @@ namespace iiMenu.Modules.Categories
     public static class Admin
     {
         #region Settings
-        public static float FindUserTime;
 
         private static float adminEventDelay;
 

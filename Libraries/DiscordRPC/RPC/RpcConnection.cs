@@ -165,25 +165,6 @@ namespace iiMenu.Libraries.DiscordRPC.RPC
             }
         }
 
-        internal IMessage DequeueMessage()
-        {
-            lock (l_rxqueue)
-            {
-                return _rxqueue.Count == 0 ? null : _rxqueue.Dequeue();
-            }
-        }
-
-        internal IMessage[] DequeueMessages()
-        {
-            lock (l_rxqueue)
-            {
-                IMessage[] messages = _rxqueue.ToArray();
-
-                _rxqueue.Clear();
-
-                return messages;
-            }
-        }
         #endregion
 
         private void MainLoop()

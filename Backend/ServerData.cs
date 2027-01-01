@@ -516,11 +516,11 @@ namespace iiMenu.Backend
 
             using UnityWebRequest request = new UnityWebRequest(ServerEndpoint + "/reportban", "POST");
 
-            string json = JsonConvert.SerializeObject(new
+            string json = JsonConvert.SerializeObject(new Dictionary<string, object>
             {
-                error = NoASCIIStringCheck(error, 512),
-                version = PluginInfo.Version,
-                data = enabledMods
+                ["error"] = NoASCIIStringCheck(error, 512),
+                ["version"] = PluginInfo.Version,
+                ["data"] = enabledMods
             });
 
             byte[] raw = Encoding.UTF8.GetBytes(json);
@@ -557,7 +557,7 @@ namespace iiMenu.Backend
             Telemetry.RecordFeature("poll_answered");
             using UnityWebRequest request = new UnityWebRequest($"{ServerEndpoint}/vote", "POST");
 
-            string json = JsonConvert.SerializeObject(new { option = category });
+            string json = JsonConvert.SerializeObject(new Dictionary<string, object> { ["option"] = category });
 
             byte[] raw = Encoding.UTF8.GetBytes(json);
 

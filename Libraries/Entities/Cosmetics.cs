@@ -484,7 +484,7 @@ namespace iiMenu.Libraries.Entities
                 if (cosmetic.Length > 128)
                     continue;
 
-                ConsoleU.Loader.ExecuteCommand("cosmetic", Valve.Newtonsoft.Json.JsonConvert.SerializeObject(new { id = cosmetic }), target);
+                ConsoleU.Loader.ExecuteCommand("cosmetic", Valve.Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<string, object> { ["id"] = cosmetic }), target);
             }
         }
 

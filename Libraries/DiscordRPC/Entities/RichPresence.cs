@@ -207,45 +207,6 @@ namespace iiMenu.Libraries.DiscordRPC.Entities
 
             return true;
         }
-
-        public RichPresence ToRichPresence()
-        {
-            var presence = new RichPresence
-            {
-                State = State,
-                StateUrl = StateUrl,
-                Details = Details,
-                DetailsUrl = DetailsUrl,
-                Type = Type,
-                StatusDisplay = StatusDisplay,
-
-                Party = !HasParty() ? Party : null,
-                Secrets = !HasSecrets() ? Secrets : null
-            };
-
-            if (HasAssets())
-            {
-                presence.Assets = new Assets()
-                {
-                    SmallImageKey = Assets.SmallImageKey,
-                    SmallImageText = Assets.SmallImageText,
-                    SmallImageUrl = Assets.SmallImageUrl,
-
-                    LargeImageKey = Assets.LargeImageKey,
-                    LargeImageText = Assets.LargeImageText,
-                    LargeImageUrl = Assets.LargeImageUrl
-                };
-            }
-
-            if (HasTimestamps())
-            {
-                presence.Timestamps = new Timestamps();
-                if (Timestamps.Start.HasValue) presence.Timestamps.Start = Timestamps.Start;
-                if (Timestamps.End.HasValue) presence.Timestamps.End = Timestamps.End;
-            }
-
-            return presence;
-        }
     }
 
     public sealed class RichPresence : BaseRichPresence
@@ -257,78 +218,6 @@ namespace iiMenu.Libraries.DiscordRPC.Entities
         {
             return Buttons != null && Buttons.Length > 0;
         }
-
-        #region Builder
-
-        public RichPresence WithState(string state)
-        {
-            State = state;
-            return this;
-        }
-
-        public RichPresence WithStateUrl(string stateUrl)
-        {
-            StateUrl = stateUrl;
-            return this;
-        }
-
-        public RichPresence WithDetails(string details)
-        {
-            Details = details;
-            return this;
-        }
-
-        public RichPresence WithDetailsUrl(string detailsUrl)
-        {
-            DetailsUrl = detailsUrl;
-            return this;
-        }
-
-        public RichPresence WithType(ActivityType type)
-        {
-            Type = type;
-            return this;
-        }
-
-        public RichPresence WithStatusDisplay(StatusDisplayType statusDisplay)
-        {
-            StatusDisplay = statusDisplay;
-            return this;
-        }
-
-        public RichPresence WithTimestamps(Timestamps timestamps)
-        {
-            Timestamps = timestamps;
-            return this;
-        }
-
-        public RichPresence WithAssets(Assets assets)
-        {
-            Assets = assets;
-            return this;
-        }
-
-        public RichPresence WithParty(Party party)
-        {
-            Party = party;
-            return this;
-        }
-
-        public RichPresence WithSecrets(Secrets secrets)
-        {
-            Secrets = secrets;
-            return this;
-        }
-
-        public RichPresence WithButtons(Button topButton, Button bottomButton = null)
-        {
-            Buttons = topButton != null && bottomButton != null
-                ? (new[] { topButton, bottomButton })
-                : topButton == null && bottomButton == null ? default : (new[] { topButton ?? bottomButton });
-
-            return this;
-        }
-        #endregion
 
         #region Cloning and Merging 
 

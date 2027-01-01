@@ -4264,12 +4264,6 @@ namespace iiMenu.Modules.Categories
             References.Player.slideControl = slideamt;
         }
 
-        public static void EnableWeakSlideControl()
-        {
-            if (!slidecached) { oldSlide = References.Player.slideControl; slidecached = true; }
-            References.Player.slideControl = oldSlide * 2f;
-        }
-
         public static void DisableSlideControl()
         {
             if (slidecached)  References.Player.slideControl = oldSlide;

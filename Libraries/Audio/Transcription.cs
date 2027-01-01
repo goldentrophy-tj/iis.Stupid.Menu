@@ -76,7 +76,7 @@ namespace iiMenu.Libraries.Audio
                 {
                     case 0:
                         {
-                            string postData = JsonConvert.SerializeObject(new { text });
+                            string postData = JsonConvert.SerializeObject(new Dictionary<string, object> { ["text"] = text });
 
                             using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/tts", "POST");
                             byte[] raw = Encoding.UTF8.GetBytes(postData);

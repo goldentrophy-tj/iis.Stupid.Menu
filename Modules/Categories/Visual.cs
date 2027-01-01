@@ -1050,7 +1050,6 @@ namespace iiMenu.Modules.Categories
 
         private static readonly Dictionary<VRRig, GameObject> platformIndicators = new Dictionary<VRRig, GameObject>();
 
-        private static Material voiceMat;
         private static Material voiceEspMat;
         private static Texture2D voiceTxt;
 
@@ -4969,63 +4968,6 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(nametag.Value);
 
             platformIndicators.Clear();
-        }
-        public static void VoiceIndicators()
-        {
-            PruneRigObjects(voiceIndicators);
-
-            foreach (VRRig vrrig in Players.ActiveRigs)
-            {
-                if (!vrrig.isLocal || selfNameTag)
-                {
-                    float size = 0f;
-                    GorillaSpeakerLoudness recorder = vrrig.GetComponent<GorillaSpeakerLoudness>();
-                    if (recorder != null)
-                        size = recorder.Loudness * 3f;
-
-                    if (size > 0f)
-                    {
-                        if (!voiceIndicators.TryGetValue(vrrig, out GameObject volIndicator))
-                        {
-                            volIndicator = GlobalScale.Register(GameObject.CreatePrimitive(PrimitiveType.Cube));
-                            Object.Destroy(volIndicator.GetComponent<Collider>());
-
-                            if (voiceMat == null)
-                            {
-                                voiceMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
-
-                                if (voiceTxt == null)
-                                    voiceTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/speak.png", $"Images/Mods/Visuals/speak.png");
-
-                                voiceMat.mainTexture = voiceTxt;
-
-                                voiceMat.SetFloat("_Surface", 1);
-                                voiceMat.SetFloat("_Blend", 0);
-                                voiceMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                                voiceMat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                                voiceMat.SetFloat("_ZWrite", 0);
-                                voiceMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                                voiceMat.renderQueue = (int)RenderQueue.Transparent;
-                            }
-                            volIndicator.GetComponent<Renderer>().material = voiceMat;
-                            voiceIndicators.Add(vrrig, volIndicator);
-                        }
-
-                        volIndicator.GetComponent<Renderer>().material.color = vrrig.GetColor();
-                        volIndicator.transform.localScale = new Vector3(size, size, 0.01f) * (vrrig.scaleFactor * indicatorScale);
-                        volIndicator.transform.position = GetIndicatorPosition(vrrig);
-                        volIndicator.transform.LookAt(References.HeadCollider.transform.position);
-                    }
-                    else
-                    {
-                        if (voiceIndicators.TryGetValue(vrrig, out GameObject existing))
-                        {
-                            Object.Destroy(existing);
-                            voiceIndicators.Remove(vrrig);
-                        }
-                    }
-                }
-            }
         }
 
         public static void VoiceESP()

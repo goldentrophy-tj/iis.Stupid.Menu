@@ -6,18 +6,6 @@ namespace iiMenu.Libraries.DiscordRPC.Entities
     [Serializable]
     public class Timestamps
     {
-        public static Timestamps Now { get { return new Timestamps(DateTime.UtcNow); } }
-
-        public static Timestamps FromTimeSpan(double seconds) { return FromTimeSpan(TimeSpan.FromSeconds(seconds)); }
-
-        public static Timestamps FromTimeSpan(TimeSpan timespan)
-        {
-            return new Timestamps()
-            {
-                Start = DateTime.UtcNow,
-                End = DateTime.UtcNow + timespan
-            };
-        }
 
         [JsonIgnore]
         public DateTime? Start { get; set; }
@@ -29,18 +17,6 @@ namespace iiMenu.Libraries.DiscordRPC.Entities
         {
             Start = null;
             End = null;
-        }
-
-        public Timestamps(DateTime start)
-        {
-            Start = start;
-            End = null;
-        }
-
-        public Timestamps(DateTime start, DateTime end)
-        {
-            Start = start;
-            End = end;
         }
 
         [JsonProperty("start", NullValueHandling = NullValueHandling.Ignore)]

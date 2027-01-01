@@ -166,108 +166,9 @@ namespace iiMenu.Modules.Categories
 
         public static readonly List<ThemeDefinition> Themes = new List<ThemeDefinition>
         {
-            new ThemeDefinition
-            {
-                Name = "Stupid",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(255, 128, 0, 128), new Color32(255, 102, 0, 128))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(170, 85, 0, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(85, 42, 0, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 190, 125, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 190, 125, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 190, 125, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Blue Magenta",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.blue, Color.magenta)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.blue)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Dark Mode",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(50, 50, 50, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(20, 20, 20, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("Stupid", new Color32(255, 128, 0, 128), new Color32(255, 102, 0, 128), new Color32(170, 85, 0, 255), new Color32(85, 42, 0, 255), new Color32(255, 190, 125, 255), new Color32(255, 190, 125, 255), new Color32(255, 190, 125, 255)),
+            SimpleTheme("Blue Magenta", Color.blue, Color.magenta, Color.black, Color.blue),
+            SimpleTheme("Dark Mode", Color.black, null, new Color32(50, 50, 50, 255), new Color32(20, 20, 20, 255)),
             new ThemeDefinition
             {
                 Name = "Strobe",
@@ -408,720 +309,27 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "Lava",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, new Color32(255, 111, 0, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(255, 111, 0, 255), Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Rock",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, Color.red)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(Color.red, Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Ice",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, new Color32(0, 174, 255, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(0, 174, 255, 255), Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Water",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(0, 136, 255, 255), new Color32(0, 174, 255, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(0, 100, 188, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(0, 174, 255, 255), new Color32(0, 136, 255, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Minty",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(0, 255, 246, 255), new Color32(0, 255, 144, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(0, 255, 144, 255), new Color32(0, 255, 246, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Pink",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(255, 130, 255, 255), Color.white)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 130, 255, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Purple",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(122, 35, 159, 255), new Color32(60, 26, 89, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(60, 26, 89, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(122, 35, 159, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Magenta Cyan",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.magenta, Color.cyan)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(Color.magenta, Color.cyan)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Red Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.red, Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Orange Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(255, 128, 0, 255), Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 128, 0, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 128, 0, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 128, 0, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Yellow Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.yellow, Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.yellow)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.yellow)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.yellow)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Green Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.green, Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Blue Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.blue, Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.blue)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.blue)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.blue)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Purple Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(119, 0, 255, 255), Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(119, 0, 255, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(119, 0, 255, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(119, 0, 255, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Magenta Fade",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.magenta, Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.magenta)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.magenta)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.magenta)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Banana",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(140, 120, 255, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(15, 15, 25, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 0, 255, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Pride",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.red, Color.green)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Trans",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(245, 169, 184, 255), new Color32(91, 206, 250, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(245, 169, 184, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(91, 206, 250, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(91, 206, 250, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(91, 206, 250, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(245, 169, 184, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "MLM Pride",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(7, 141, 112, 255), new Color32(61, 26, 220, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(7, 141, 112, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(61, 26, 220, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(61, 26, 220, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(61, 26, 220, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(7, 141, 112, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Steel",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(50, 50, 50, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(50, 50, 50, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(75, 75, 75, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Silence",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, new Color32(80, 0, 80, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    }
-                }
-            },
+            FullTheme("Lava", Color.black, new Color32(255, 111, 0, 255), Color.black, new Color32(255, 111, 0, 255), Color.white, Color.white, Color.white, Color.black),
+            FullTheme("Rock", Color.black, Color.red, Color.black, Color.red, Color.white, Color.white, Color.white, Color.black),
+            FullTheme("Ice", Color.black, new Color32(0, 174, 255, 255), Color.black, new Color32(0, 174, 255, 255), Color.white, Color.white, Color.white, Color.black),
+            FullTheme("Water", new Color32(0, 136, 255, 255), new Color32(0, 174, 255, 255), new Color32(0, 100, 188, 255), new Color32(0, 174, 255, 255), Color.black, Color.black, Color.black, new Color32(0, 136, 255, 255)),
+            FullTheme("Minty", new Color32(0, 255, 246, 255), new Color32(0, 255, 144, 255), Color.white, new Color32(0, 255, 144, 255), Color.black, Color.black, Color.black, new Color32(0, 255, 246, 255)),
+            FullTheme("Pink", new Color32(255, 130, 255, 255), Color.white, new Color32(255, 130, 255, 255), Color.white, Color.black, Color.black, Color.black),
+            SimpleTheme("Purple", new Color32(122, 35, 159, 255), new Color32(60, 26, 89, 255), new Color32(60, 26, 89, 255), new Color32(122, 35, 159, 255)),
+            FullTheme("Magenta Cyan", Color.magenta, Color.cyan, Color.black, Color.magenta, Color.white, Color.white, Color.black, Color.cyan),
+            FullTheme("Red Fade", Color.red, Color.black, Color.black, Color.red, Color.red, Color.red, Color.black),
+            FullTheme("Orange Fade", new Color32(255, 128, 0, 255), Color.black, Color.black, new Color32(255, 128, 0, 255), new Color32(255, 128, 0, 255), new Color32(255, 128, 0, 255), Color.black),
+            FullTheme("Yellow Fade", Color.yellow, Color.black, Color.black, Color.yellow, Color.yellow, Color.yellow, Color.black),
+            FullTheme("Green Fade", Color.green, Color.black, Color.black, Color.green, Color.green, Color.green, Color.black),
+            FullTheme("Blue Fade", Color.blue, Color.black, Color.black, Color.blue, Color.blue, Color.blue, Color.black),
+            FullTheme("Purple Fade", new Color32(119, 0, 255, 255), Color.black, Color.black, new Color32(119, 0, 255, 255), new Color32(119, 0, 255, 255), new Color32(119, 0, 255, 255), Color.black),
+            FullTheme("Magenta Fade", Color.magenta, Color.black, Color.black, Color.magenta, Color.magenta, Color.magenta, Color.black),
+            SimpleTheme("Banana", new Color32(140, 120, 255, 255), null, new Color32(15, 15, 25, 255), new Color32(255, 0, 255, 255)),
+            FullTheme("Pride", Color.red, Color.green, Color.black, Color.white, Color.black, Color.white, Color.black),
+            FullTheme("Trans", new Color32(245, 169, 184, 255), new Color32(91, 206, 250, 255), new Color32(245, 169, 184, 255), new Color32(91, 206, 250, 255), new Color32(91, 206, 250, 255), new Color32(91, 206, 250, 255), new Color32(245, 169, 184, 255)),
+            FullTheme("MLM Pride", new Color32(7, 141, 112, 255), new Color32(61, 26, 220, 255), new Color32(7, 141, 112, 255), new Color32(61, 26, 220, 255), new Color32(61, 26, 220, 255), new Color32(61, 26, 220, 255), new Color32(7, 141, 112, 255)),
+            SimpleTheme("Steel", new Color32(50, 50, 50, 255), null, new Color32(50, 50, 50, 255), new Color32(75, 75, 75, 255)),
+            FullTheme("Silence", Color.black, new Color32(80, 0, 80, 255), Color.black, Color.black, Color.white, Color.white, Color.green),
             new ThemeDefinition
             {
                 Name = "Transparent",
@@ -1159,176 +367,11 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "King",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(100, 60, 170, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(150, 100, 240, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(150, 100, 240, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.cyan)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Scoreboard",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(0, 59, 4, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(192, 190, 171, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Red Scoreboard",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(225, 73, 43, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(192, 190, 171, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Rift",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(25, 25, 25, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(40, 40, 40, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(167, 66, 191, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(144, 144, 144, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(144, 144, 144, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Discord Blurple Dark",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(26, 26, 61, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(26, 26, 61, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(43, 17, 84, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("King", new Color32(100, 60, 170, 255), null, new Color32(150, 100, 240, 255), new Color32(150, 100, 240, 255), Color.white, Color.white, Color.cyan),
+            FullTheme("Scoreboard", new Color32(0, 59, 4, 255), null, new Color32(192, 190, 171, 255), Color.red, Color.white, Color.black, Color.black),
+            FullTheme("Red Scoreboard", new Color32(225, 73, 43, 255), null, new Color32(192, 190, 171, 255), Color.red, Color.white, Color.black, Color.black),
+            FullTheme("Rift", new Color32(25, 25, 25, 255), null, new Color32(40, 40, 40, 255), new Color32(167, 66, 191, 255), new Color32(144, 144, 144, 255), new Color32(144, 144, 144, 255), Color.white),
+            SimpleTheme("Discord Blurple Dark", new Color32(26, 26, 61, 255), null, new Color32(26, 26, 61, 255), new Color32(43, 17, 84, 255)),
             new ThemeDefinition
             {
                 Name = "ShibaGT Gold",
@@ -1363,40 +406,7 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "ShibaGT Genesis",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("ShibaGT Genesis", Color.black, null, new Color32(32, 32, 32, 255), new Color32(32, 32, 32, 255), Color.white, Color.black, Color.white),
             new ThemeDefinition
             {
                 Name = "wyvern",
@@ -1431,278 +441,14 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "Steal",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(27, 27, 27, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(50, 50, 50, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(66, 66, 66, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "USA Menu",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, new Color32(100, 25, 125, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(25, 25, 25, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Watch",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(27, 27, 27, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.green)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "AZ Menu",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(Color.black, new Color32(100, 0, 0, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(100, 0, 0, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "ImGUI",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(21, 22, 23, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(32, 50, 77, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(60, 127, 206, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Dark",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(10, 10, 10, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Light",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.white)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(245, 245, 245, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Blaze",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.black)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(255, 163, 26, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            SimpleTheme("Steal", new Color32(27, 27, 27, 255), null, new Color32(50, 50, 50, 255), new Color32(66, 66, 66, 255)),
+            SimpleTheme("USA Menu", Color.black, new Color32(100, 25, 125, 255), new Color32(25, 25, 25, 255), Color.green),
+            SimpleTheme("Watch", new Color32(27, 27, 27, 255), null, Color.red, Color.green),
+            SimpleTheme("AZ Menu", Color.black, new Color32(100, 0, 0, 255), Color.black, new Color32(100, 0, 0, 255)),
+            SimpleTheme("ImGUI", new Color32(21, 22, 23, 255), null, new Color32(32, 50, 77, 255), new Color32(60, 127, 206, 255)),
+            SimpleTheme("Dark", Color.black, null, Color.black, new Color32(10, 10, 10, 255)),
+            FullTheme("Light", Color.white, null, Color.white, new Color32(245, 245, 245, 255), Color.black, Color.black, Color.black),
+            FullTheme("Blaze", Color.black, null, new Color32(255, 163, 26, 255), Color.black, Color.white, Color.black, Color.white),
             new ThemeDefinition
             {
                 Name = "EPILEPTIC",
@@ -1739,108 +485,9 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "Discord Blurple",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(111, 143, 255, 255), new Color32(163, 184, 255, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(96, 125, 219, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(147, 167, 226, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(33, 33, 101, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(33, 33, 101, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(33, 33, 101, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "VS Zero",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(19, 22, 27, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(19, 22, 27, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(16, 18, 22, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(82, 96, 122, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(82, 96, 122, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(82, 96, 122, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Weed",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSimpleGradient(new Color32(0, 136, 16, 255), new Color32(0, 127, 14, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(0, 158, 15, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(0, 112, 11, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("Discord Blurple", new Color32(111, 143, 255, 255), new Color32(163, 184, 255, 255), new Color32(96, 125, 219, 255), new Color32(147, 167, 226, 255), new Color32(33, 33, 101, 255), new Color32(33, 33, 101, 255), new Color32(33, 33, 101, 255)),
+            FullTheme("VS Zero", new Color32(19, 22, 27, 255), null, new Color32(19, 22, 27, 255), new Color32(16, 18, 22, 255), new Color32(82, 96, 122, 255), new Color32(82, 96, 122, 255), new Color32(82, 96, 122, 255)),
+            SimpleTheme("Weed", new Color32(0, 136, 16, 255), new Color32(0, 127, 14, 255), new Color32(0, 158, 15, 255), new Color32(0, 112, 11, 255)),
             new ThemeDefinition
             {
                 Name = "Pastel Rainbow",
@@ -1877,380 +524,17 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "Rift Light",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(25, 25, 25, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(40, 40, 40, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(165, 137, 255, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(144, 144, 144, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(144, 144, 144, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Rose",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(176, 12, 64, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(140, 10, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(250, 2, 81, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Ultraviolet",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(124, 25, 194, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(88, 9, 145, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(136, 9, 227, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Cobalt Gold",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(1, 73, 149, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(1, 46, 87, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(0, 37, 74, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(252, 179, 40, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Catppuccin Mocha",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(30, 30, 46, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(88, 91, 112, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(49, 50, 68, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(205, 214, 244, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(186, 194, 222, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(166, 173, 200, 255))
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Rexon",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(105, 35, 195, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(30, 15, 105, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(150, 50, 230, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Tenacity",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(45, 46, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(231, 133, 209, 255), new Color32(56, 155, 193, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Mint Blue",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(45, 46, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(40, 94, 93, 255), new Color32(66, 158, 157, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Pink Blood",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(45, 46, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(255, 166, 201, 255), new Color32(228, 0, 70, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Purple Fire",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(45, 46, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(177, 162, 202, 255), new Color32(104, 71, 141, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Deep Ocean",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(new Color32(32, 32, 32, 255))
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(new Color32(45, 46, 51, 255))
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSimpleGradient(new Color32(60, 82, 145, 255), new Color32(0, 20, 64, 255))
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("Rift Light", new Color32(25, 25, 25, 255), null, new Color32(40, 40, 40, 255), new Color32(165, 137, 255, 255), new Color32(144, 144, 144, 255), new Color32(144, 144, 144, 255), Color.white),
+            SimpleTheme("Rose", new Color32(176, 12, 64, 255), null, new Color32(140, 10, 51, 255), new Color32(250, 2, 81, 255)),
+            SimpleTheme("Ultraviolet", new Color32(124, 25, 194, 255), null, new Color32(88, 9, 145, 255), new Color32(136, 9, 227, 255)),
+            FullTheme("Cobalt Gold", new Color32(1, 73, 149, 255), null, new Color32(1, 46, 87, 255), new Color32(0, 37, 74, 255), new Color32(252, 179, 40, 255), Color.white, Color.white),
+            FullTheme("Catppuccin Mocha", new Color32(30, 30, 46, 255), null, new Color32(88, 91, 112, 255), new Color32(49, 50, 68, 255), new Color32(205, 214, 244, 255), new Color32(186, 194, 222, 255), new Color32(166, 173, 200, 255)),
+            SimpleTheme("Rexon", new Color32(105, 35, 195, 255), null, new Color32(30, 15, 105, 255), new Color32(150, 50, 230, 255)),
+            FullTheme("Tenacity", new Color32(32, 32, 32, 255), null, new Color32(45, 46, 51, 255), new Color32(231, 133, 209, 255), Color.white, Color.white, Color.white, new Color32(56, 155, 193, 255)),
+            FullTheme("Mint Blue", new Color32(32, 32, 32, 255), null, new Color32(45, 46, 51, 255), new Color32(40, 94, 93, 255), Color.white, Color.white, Color.white, new Color32(66, 158, 157, 255)),
+            FullTheme("Pink Blood", new Color32(32, 32, 32, 255), null, new Color32(45, 46, 51, 255), new Color32(255, 166, 201, 255), Color.white, Color.white, Color.white, new Color32(228, 0, 70, 255)),
+            FullTheme("Purple Fire", new Color32(32, 32, 32, 255), null, new Color32(45, 46, 51, 255), new Color32(177, 162, 202, 255), Color.white, Color.white, Color.white, new Color32(104, 71, 141, 255)),
+            FullTheme("Deep Ocean", new Color32(32, 32, 32, 255), null, new Color32(45, 46, 51, 255), new Color32(60, 82, 145, 255), Color.white, Color.white, Color.white, new Color32(0, 20, 64, 255)),
             new ThemeDefinition
             {
                 Name = "Bad Apple",
@@ -2285,40 +569,7 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "coolkidd",
-                Background = () => new ExtGradient
-                {
-                    colors = ExtGradient.GetSolidGradient(Color.red)
-                },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.red)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.black)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    },
-                    new ExtGradient
-                    {
-                        colors = ExtGradient.GetSolidGradient(Color.white)
-                    }
-                }
-            },
+            FullTheme("coolkidd", Color.red, null, Color.red, Color.black, Color.black, Color.white, Color.white),
             new ThemeDefinition
             {
                 Name = "Old ShibaGT RGB",
@@ -2491,70 +742,10 @@ namespace iiMenu.Modules.Categories
                     }
                 }
             },
-            new ThemeDefinition
-            {
-                Name = "Windows 98",
-                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(192, 192, 192, 255)) },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Windows XP",
-                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(236, 233, 216, 255)) },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Windows 7",
-                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(240, 245, 250, 255)) },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 255, 255, 255)) }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(0, 0, 0, 255)) }
-                }
-            },
-            new ThemeDefinition
-            {
-                Name = "Scarface",
-                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(20, 20, 20, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(195, 12, 22, 255)) }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(225, 18, 28, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(225, 18, 28, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) }
-                }
-            },
+            FullTheme("Windows 98", new Color32(192, 192, 192, 255), null, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Windows XP", new Color32(236, 233, 216, 255), null, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Windows 7", new Color32(240, 245, 250, 255), null, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
+            FullTheme("Scarface", Color.black, null, new Color32(20, 20, 20, 255), new Color32(195, 12, 22, 255), new Color32(225, 18, 28, 255), new Color32(225, 18, 28, 255), Color.black),
             SimpleTheme("Cyclone", new Color32(50, 40, 235, 255), new Color32(235, 30, 60, 255), new Color32(95, 30, 255, 255), new Color32(150, 70, 255, 255)),
             SimpleTheme("Hamburbur", new Color32(25, 28, 60, 255), null, new Color32(35, 40, 90, 255), new Color32(65, 75, 160, 255)),
             SimpleTheme("Spectral", new Color32(28, 28, 32, 255), null, new Color32(48, 48, 54, 255), new Color32(150, 70, 255, 255)),
@@ -2566,46 +757,31 @@ namespace iiMenu.Modules.Categories
             SimpleTheme("Untitled", new Color32(18, 12, 28, 255), null, new Color32(22, 14, 36, 255), new Color32(90, 45, 140, 255)),
             SimpleTheme("Old Untitled", new Color32(30, 31, 62, 255), null, new Color32(52, 54, 100, 255), new Color32(95, 98, 175, 255)),
             SimpleTheme("Orbit", new Color32(28, 8, 52, 255), null, new Color32(75, 25, 140, 255), new Color32(135, 55, 215, 255)),
-            new ThemeDefinition
-            {
-                Name = "Classic ShibaGT Gold",
-                Background = () => new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(100, 100, 0, 255)) },
-                ButtonColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(new Color32(255, 235, 0, 255)) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.magenta) }
-                },
-                TextColors = () => new[]
-                {
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.white) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) },
-                    new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.black) }
-                }
-            },
-            FullTheme("Hamburbur Original", new Color32(43, 38, 91, 255), null, new Color32(10, 6, 51, 255), new Color32(90, 80, 190, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            FullTheme("Classic ShibaGT Gold", new Color32(100, 100, 0, 255), null, new Color32(255, 235, 0, 255), Color.magenta, Color.white, Color.black, Color.black),
+            SimpleTheme("Hamburbur Original", new Color32(43, 38, 91, 255), null, new Color32(10, 6, 51, 255), new Color32(90, 80, 190, 255)),
             FullTheme("Destiny", new Color32(10, 10, 10, 255), null, new Color32(40, 40, 39, 255), new Color32(45, 231, 226, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255)),
-            FullTheme("Untitled UI", new Color32(13, 13, 13, 255), null, new Color32(22, 20, 26, 255), new Color32(93, 66, 115, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Zloth's Simple Menu", new Color32(128, 128, 128, 255), null, new Color32(10, 6, 51, 255), new Color32(40, 30, 140, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Gorilla Buddies", new Color32(113, 0, 175, 255), null, new Color32(10, 6, 51, 255), new Color32(219, 19, 242, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Nugget Pad", new Color32(92, 0, 244, 255), null, new Color32(10, 6, 51, 255), new Color32(150, 70, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("NXO Remastered", new Color32(10, 10, 10, 255), null, new Color32(20, 16, 34, 255), new Color32(70, 40, 160, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Xyfer", new Color32(220, 200, 239, 255), null, new Color32(179, 160, 194, 255), new Color32(150, 120, 190, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            SimpleTheme("Untitled UI", new Color32(13, 13, 13, 255), null, new Color32(22, 20, 26, 255), new Color32(93, 66, 115, 255)),
+            SimpleTheme("Zloth's Simple Menu", new Color32(128, 128, 128, 255), null, new Color32(10, 6, 51, 255), new Color32(40, 30, 140, 255)),
+            SimpleTheme("Gorilla Buddies", new Color32(113, 0, 175, 255), null, new Color32(10, 6, 51, 255), new Color32(219, 19, 242, 255)),
+            SimpleTheme("Nugget Pad", new Color32(92, 0, 244, 255), null, new Color32(10, 6, 51, 255), new Color32(150, 70, 255, 255)),
+            SimpleTheme("NXO Remastered", new Color32(10, 10, 10, 255), null, new Color32(20, 16, 34, 255), new Color32(70, 40, 160, 255)),
+            SimpleTheme("Xyfer", new Color32(220, 200, 239, 255), null, new Color32(179, 160, 194, 255), new Color32(150, 120, 190, 255)),
             FullTheme("Simplicity", new Color32(46, 46, 46, 255), null, new Color32(153, 153, 153, 255), new Color32(200, 200, 200, 255), new Color32(204, 204, 204, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Clickbait", new Color32(255, 255, 255, 255), null, new Color32(255, 0, 0, 255), new Color32(0, 200, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
-            FullTheme("Phantom", new Color32(0, 0, 0, 255), null, new Color32(12, 12, 12, 255), new Color32(45, 45, 45, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            SimpleTheme("Phantom", new Color32(0, 0, 0, 255), null, new Color32(12, 12, 12, 255), new Color32(45, 45, 45, 255)),
             FullTheme("Bark Menu", new Color32(142, 71, 0, 255), null, new Color32(191, 191, 191, 255), new Color32(255, 0, 0, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
-            FullTheme("Illusion", new Color32(0, 0, 0, 255), null, new Color32(8, 8, 8, 255), new Color32(70, 70, 70, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            SimpleTheme("Illusion", new Color32(0, 0, 0, 255), null, new Color32(8, 8, 8, 255), new Color32(70, 70, 70, 255)),
             FullTheme("Vivid", new Color32(3, 3, 3, 255), null, new Color32(255, 167, 202, 255), new Color32(255, 110, 170, 255), new Color32(221, 166, 176, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255)),
-            FullTheme("Vivid V2", new Color32(0, 0, 0, 255), null, new Color32(51, 51, 51, 255), new Color32(95, 95, 95, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Morphine", new Color32(8, 8, 9, 255), null, new Color32(24, 24, 26, 255), new Color32(58, 58, 70, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Juul", new Color32(167, 208, 210, 255), new Color32(255, 119, 251, 255), new Color32(87, 87, 87, 153), new Color32(87, 87, 87, 210), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Elixir", new Color32(16, 0, 41, 255), null, new Color32(34, 12, 80, 255), new Color32(125, 86, 253, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Mango", new Color32(0, 0, 0, 255), null, new Color32(0, 0, 255, 255), new Color32(255, 0, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            SimpleTheme("Vivid V2", new Color32(0, 0, 0, 255), null, new Color32(51, 51, 51, 255), new Color32(95, 95, 95, 255)),
+            SimpleTheme("Morphine", new Color32(8, 8, 9, 255), null, new Color32(24, 24, 26, 255), new Color32(58, 58, 70, 255)),
+            SimpleTheme("Juul", new Color32(167, 208, 210, 255), new Color32(255, 119, 251, 255), new Color32(87, 87, 87, 153), new Color32(87, 87, 87, 210)),
+            SimpleTheme("Elixir", new Color32(16, 0, 41, 255), null, new Color32(34, 12, 80, 255), new Color32(125, 86, 253, 255)),
+            SimpleTheme("Mango", new Color32(0, 0, 0, 255), null, new Color32(0, 0, 255, 255), new Color32(255, 0, 255, 255)),
             FullTheme("Quick UI", new Color32(15, 19, 25, 255), null, new Color32(22, 49, 54, 255), new Color32(0, 132, 138, 255), new Color32(106, 227, 249, 255), new Color32(186, 186, 186, 255), new Color32(255, 255, 255, 255)),
             FullTheme("Cats", new Color32(0, 0, 0, 255), null, new Color32(107, 74, 88, 255), new Color32(249, 163, 199, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Silliness",new Color32(17, 0, 7, 255), null, new Color32(253, 0, 77, 255), new Color32(255, 80, 120, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("SPM", new Color32(26, 11, 44, 255), null, new Color32(186, 103, 253, 255), new Color32(225, 160, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
-            FullTheme("Hyperion", new Color32(10, 10, 14, 255), null, new Color32(28, 27, 34, 255), new Color32(62, 50, 100, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)),
+            SimpleTheme("Silliness",new Color32(17, 0, 7, 255), null, new Color32(253, 0, 77, 255), new Color32(255, 80, 120, 255)),
+            SimpleTheme("SPM", new Color32(26, 11, 44, 255), null, new Color32(186, 103, 253, 255), new Color32(225, 160, 255, 255)),
+            SimpleTheme("Hyperion", new Color32(10, 10, 14, 255), null, new Color32(28, 27, 34, 255), new Color32(62, 50, 100, 255)),
             SimpleTheme("Genesis", new Color32(0, 0, 0, 255), null, new Color32(30, 30, 30, 255), new Color32(60, 60, 60, 255)),
             new ThemeDefinition
             {
@@ -2625,14 +801,14 @@ namespace iiMenu.Modules.Categories
             },
         };
 
-        private static ThemeDefinition FullTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled, Color32 text0, Color32 text1, Color32 text2) => new ThemeDefinition
+        private static ThemeDefinition FullTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled, Color32 text0, Color32 text1, Color32 text2, Color32? buttonEnabledB = null) => new ThemeDefinition
         {
             Name = name,
             Background = () => new ExtGradient { colors = backgroundB.HasValue ? ExtGradient.GetSimpleGradient(backgroundA, backgroundB.Value) : ExtGradient.GetSolidGradient(backgroundA) },
             ButtonColors = () => new[]
             {
                 new ExtGradient { colors = ExtGradient.GetSolidGradient(button) },
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(buttonEnabled) }
+                new ExtGradient { colors = buttonEnabledB.HasValue ? ExtGradient.GetSimpleGradient(buttonEnabled, buttonEnabledB.Value) : ExtGradient.GetSolidGradient(buttonEnabled) }
             },
             TextColors = () => new[]
             {
@@ -2642,22 +818,8 @@ namespace iiMenu.Modules.Categories
             }
         };
 
-        private static ThemeDefinition SimpleTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled) => new ThemeDefinition
-        {
-            Name = name,
-            Background = () => new ExtGradient { colors = backgroundB.HasValue ? ExtGradient.GetSimpleGradient(backgroundA, backgroundB.Value) : ExtGradient.GetSolidGradient(backgroundA) },
-            ButtonColors = () => new[]
-            {
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(button) },
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(buttonEnabled) }
-            },
-            TextColors = () => new[]
-            {
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.white) },
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.white) },
-                new ExtGradient { colors = ExtGradient.GetSolidGradient(Color.white) }
-            }
-        };
+        private static ThemeDefinition SimpleTheme(string name, Color32 backgroundA, Color32? backgroundB, Color32 button, Color32 buttonEnabled) =>
+            FullTheme(name, backgroundA, backgroundB, button, buttonEnabled, Color.white, Color.white, Color.white);
 
         public static int ThemeCount => Themes.Count;
 
@@ -4414,70 +2576,77 @@ namespace iiMenu.Modules.Categories
             "Hamburbur Original", "Hamburbur Hansolo", "Destiny", "Untitled UI", "Zloth's Simple Menu", "Gorilla Buddies", "Nugget Pad", "NXO Remastered", "Xyfer", "Simplicity", "Clickbait", "Sakura", "Phantom", "Bark Menu", "Illusion", "Vivid", "Vivid V2", "Morphine", "Juul", "Elixir", "Silliness", "SPM", "Hyperion", "Cats", "Quick UI", "Mango"
         };
 
-        private static readonly (string name, object value)[] MenuTemplateBase = {
-            ("Thick Menu", false), ("Uppercase Mode", false), ("Stretch Menu Size", false), ("Lock Button Size", false), ("Settings Button", false),
-            ("Long Menu", false), ("Double Menu", false), ("Checkbox Buttons", false), ("Disable Menu Title", false),
-            ("Home Button", false), ("Disable Search Button", false), ("Disable FPS Counter", false), ("Disable Page Buttons", false), ("Disable Page Number", false), ("Animated Title", false),
-            ("Shiny Menu", false), ("Crystallize Menu", false), ("Round Menu", false), ("Outline Menu", false),
-            ("Outline Text", false), ("Inner Outline Menu", false), ("Dynamic Gradients", false),
-            ("Horizontal Gradients", false), ("Gradient Title", false),
-            ("Change Page Type", 1), ("Change Page Size", 8), ("Change Menu Thickness", 10), ("Change Rounding Amount", 10),
-            ("Change Menu Scale", 10), ("Change Menu Outline Amount", 10), ("Change Text Outline Amount", 10),
-            ("Change Menu Transparency", 10), ("Change Character Distance", 0), ("Change Font Type", 0),
-            ("Change Font Style Type", 0), ("Change Arrow Type", 0), ("Change Menu Shape", "Cube"),
-            ("Change Outline Color", "Default"), ("Change Outline Text Color", "Black"), ("Thick Menu", false), ("Change Seasonal Theme", "None"), ("@Name", null), ("@Quirks", 0), ("@Subtitle", null), ("@TitleGradient", null), ("@PageColor", null), ("@DisconnectColor", null), ("@ReturnColor", null), ("@Backdrop", null), ("@BackdropInner", null), ("@Ornament", null), ("@OrnamentColor", null), ("@BackdropTexture", null), ("@BackdropInnerTexture", null), ("@MenuWidth", null), ("@BackdropScale", null), ("@RowHeight", null), ("@NoHeader", null), ("@SearchPos", null), ("@HidePrevFirst", null), ("@BackdropDepth", null), ("@BackdropFlip", null), ("@BackdropWidth", null), ("@OutlineBackground", null), ("@OutlineButtons", null), ("@SettingsIconPos", null)
+        private class MenuTemplate : List<(string name, object value)>
+        {
+            public void Add(string name, object value) => Add((name, value));
+            public void Add(string name, int value) => Add((name, value));
+            public void Add(string name, bool value) => Add((name, value));
+        }
+
+        private static readonly MenuTemplate MenuTemplateBase = new MenuTemplate {
+            { "Thick Menu", false }, { "Uppercase Mode", false }, { "Stretch Menu Size", false }, { "Lock Button Size", false }, { "Settings Button", false },
+            { "Long Menu", false }, { "Double Menu", false }, { "Checkbox Buttons", false }, { "Disable Menu Title", false },
+            { "Home Button", false }, { "Disable Search Button", false }, { "Disable FPS Counter", false }, { "Disable Page Buttons", false }, { "Disable Page Number", false }, { "Animated Title", false },
+            { "Shiny Menu", false }, { "Crystallize Menu", false }, { "Round Menu", false }, { "Outline Menu", false },
+            { "Outline Text", false }, { "Inner Outline Menu", false }, { "Dynamic Gradients", false },
+            { "Horizontal Gradients", false }, { "Gradient Title", false },
+            { "Change Page Type", 1 }, { "Change Page Size", 8 }, { "Change Menu Thickness", 10 }, { "Change Rounding Amount", 10 },
+            { "Change Menu Scale", 10 }, { "Change Menu Outline Amount", 10 }, { "Change Text Outline Amount", 10 },
+            { "Change Menu Transparency", 10 }, { "Change Character Distance", 0 }, { "Change Font Type", 0 },
+            { "Change Font Style Type", 0 }, { "Change Arrow Type", 0 }, { "Change Menu Shape", "Cube" },
+            { "Change Outline Color", "Default" }, { "Change Outline Text Color", "Black" }, { "Thick Menu", false }, { "Change Seasonal Theme", "None" }, { "@Name", null }, { "@Quirks", 0 }, { "@Subtitle", null }, { "@TitleGradient", null }, { "@PageColor", null }, { "@DisconnectColor", null }, { "@ReturnColor", null }, { "@Backdrop", null }, { "@BackdropInner", null }, { "@Ornament", null }, { "@OrnamentColor", null }, { "@BackdropTexture", null }, { "@BackdropInnerTexture", null }, { "@MenuWidth", null }, { "@BackdropScale", null }, { "@RowHeight", null }, { "@NoHeader", null }, { "@SearchPos", null }, { "@HidePrevFirst", null }, { "@BackdropDepth", null }, { "@BackdropFlip", null }, { "@BackdropWidth", null }, { "@OutlineBackground", null }, { "@OutlineButtons", null }, { "@SettingsIconPos", null }
         };
 
-        private static (string name, object value)[] MenuTemplateOverrides(string template)
+        private static MenuTemplate MenuTemplateOverrides(string template)
         {
             switch (template)
             {
-                case "Goldentrophy": return new (string, object)[] { ("Change Menu Theme", "Tenacity"), ("Round Menu", true), ("Outline Menu", true), ("Outline Text", true), ("Inner Outline Menu", true), ("Dynamic Gradients", true), ("Horizontal Gradients", true), ("Change Page Type", 7), ("Change Page Size", 10), ("Change Menu Thickness", 5), ("Change Rounding Amount", 5), ("Change Font Style Type", 3) };
-                case "Genesis": return new (string, object)[] { ("Change Menu Theme", "Genesis"), ("Change Page Type", 10), ("@Quirks", 19), ("@Name", "ShibaGT Genesis v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Rexon": return new (string, object)[] { ("Change Menu Theme", "Rexon"), ("Change Page Type", 7), ("Change Page Size", 7), ("Change Arrow Type", 11), ("@PageColor", "9a30e0"), ("@Name", "Rexon Free [P{p}]"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Gold": return new (string, object)[] { ("Change Menu Theme", "Classic ShibaGT Gold"), ("Lock Button Size", true), ("Change Page Type", 2), ("Change Page Size", 6), ("Disable FPS Counter", true), ("@Quirks", 4), ("@Name", "ShibaGT Gold - Page {p1} - Fps {fps}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Cyclone": return new (string, object)[] { ("Change Menu Theme", "Cyclone"), ("Dynamic Gradients", true), ("Lock Button Size", true), ("Change Page Type", 2), ("Change Page Size", 8), ("@Footer", "^Menu Devs"), ("@Name", "Cyclone Reborn V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Banana": return new (string, object)[] { ("Change Menu Theme", "Banana"), ("Change Page Type", 11), ("Change Arrow Type", 13), ("Change Page Size", 9), ("Disable FPS Counter", true), ("Disable Page Number", true), ("@Name", "Banana Menu V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Hamburbur": return new (string, object)[] { ("Change Menu Theme", "Hamburbur"), ("Change Page Type", 2), ("Round Menu", true), ("Outline Menu", true), ("Animated Title", true), ("Home Button", true), ("Change Page Size", 9), ("@Name", "hamburbur"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "Dark": return new (string, object)[] { ("Change Menu Theme", "Dark"), ("Lock Button Size", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Quirks", 4), ("@Footer", "By iiDk\n<color=#2f6bff>[invite]</color>"), ("@Name", "ShibaGTs DARK Menu v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Spectral": return new (string, object)[] { ("Change Menu Theme", "Spectral"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "303030"), ("@OutlineButtons", "303030"), ("Change Page Type", 7), ("Home Button", false), ("@Quirks", 32 | 128 | 256), ("@TitleGradient", "ff4fd8,a35cff,5a8cff"), ("@Subtitle", "Made By iiDk | {fps}"), ("@Name", "Spectral Menu"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Wyvern": return new (string, object)[] { ("Change Menu Theme", "Wyvern Dark"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "303030"), ("@OutlineButtons", "303030"), ("Change Rounding Amount", 15), ("Change Page Type", 8), ("Lock Button Size", true), ("Change Page Size", 8), ("Disable Search Button", true), ("Disable FPS Counter", true), ("Disable Menu Title", true), ("@Quirks", 1024), ("@PageColor", "2575f5"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Atlas": return new (string, object)[] { ("Change Menu Theme", "Atlas"), ("Round Menu", true), ("Change Rounding Amount", 15), ("Change Page Type", 7), ("Change Page Size", 5), ("Disable Page Number", true), ("@Quirks", 4096), ("@Name", "Atlas"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "NXO": return new (string, object)[] { ("Change Menu Theme", "NXO"), ("Outline Menu", true), ("Change Outline Color", "Black"), ("Home Button", true), ("Change Page Type", 8), ("Change Page Size", 8), ("@Quirks", 10 | 512), ("@Name", "NXO Remastered v{v}"), ("Change Font Type", 2), ("Change Font Style Type", 0) };
-                case "AZ": return new (string, object)[] { ("Change Menu Theme", "AZ Menu"), ("Change Page Type", 2), ("Change Arrow Type", 14), ("Change Page Size", 6), ("Lock Button Size", true), ("@PageColor", "6e6e6e"), ("@Quirks", 4 | 16384), ("@Name", "-AZ Menu V{v}-"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Joker": return new (string, object)[] { ("Change Menu Theme", "Joker"), ("@Quirks", 16 | 2048), ("Outline Menu", true), ("Change Outline Color", "White"), ("Change Page Type", 1), ("Change Page Size", 5), ("@Subtitle", "----------------- {fps}"), ("@Name", "JOKER CLIENT"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Solstice": return new (string, object)[] { ("Change Menu Theme", "Solstice"), ("Round Menu", true), ("Outline Menu", true), ("Double Menu", true), ("Disable Search Button", true), ("Disable Return Button", true), ("Change Page Type", 9), ("Lock Button Size", true), ("Change Page Size", 4), ("@Quirks", 64), ("@Name", "Solstice"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Untitled": return new (string, object)[] { ("Change Menu Theme", "Untitled"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Change Page Size", 7), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "<align=left>{fps}<pos=80%>page {p1}"), ("@Name", "Untitled"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
-                case "Old Wyvern": return new (string, object)[] { ("Change Menu Theme", "wyvern"), ("Dynamic Gradients", true), ("Change Page Type", 2), ("Change Arrow Type", 6), ("Lock Button Size", true), ("Change Page Size", 10), ("@Name", "Wyvern v{v}"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Orbit": return new (string, object)[] { ("Change Menu Theme", "Orbit"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Black"), ("Change Page Type", 2), ("Change Arrow Type", 12), ("Change Page Size", 8), ("@Name", "ØRBIT V{v}"), ("Change Font Type", 1), ("Change Font Style Type", 1) };
-                case "Old Untitled": return new (string, object)[] { ("Change Menu Theme", "Old Untitled"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 8), ("@Name", "Untitled Menu"), ("Change Font Type", 1), ("Change Font Style Type", 3) };
-                case "Hamburbur Original": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 7), ("@Name", "hamburbur"), ("Change Font Type", 19), ("Change Font Style Type", 0) };
-                case "Hamburbur Hansolo": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 8), ("Home Button", true), ("@Name", "hamburbur"), ("Change Font Type", 16), ("Change Font Style Type", 0) };
-                case "Destiny": return new (string, object)[] { ("Change Menu Theme", "Destiny"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Cyan"), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@TitleGradient", "33e837,2de7e2"), ("@Name", "Destiny"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
-                case "Untitled UI": return new (string, object)[] { ("Change Menu Theme", "Untitled UI"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Untitled"), ("Change Font Type", 14), ("Change Font Style Type", 1) };
-                case "Zloth's Simple Menu": return new (string, object)[] { ("Change Menu Theme", "Zloth's Simple Menu"), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@PageColor", "4d00fb"), ("@DisconnectColor", "e34614"), ("@ReturnColor", "6ffe30"), ("@Name", "Zloth's Simple Menu"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "Gorilla Buddies": return new (string, object)[] { ("Change Menu Theme", "Gorilla Buddies"), ("Round Menu", true), ("Change Page Type", 2), ("Change Page Size", 6), ("@PageColor", "db13f2"), ("@Name", "Gorilla Buddies"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "Nugget Pad": return new (string, object)[] { ("Change Menu Theme", "Nugget Pad"), ("Round Menu", true), ("Change Page Type", 1), ("Change Page Size", 5), ("@PageColor", "5c00f4"), ("@DisconnectColor", "5c00f4"), ("@Name", "Nugget Pad"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "NXO Remastered": return new (string, object)[] { ("Change Menu Theme", "NXO Remastered"), ("Home Button", true), ("Change Page Type", 8), ("Change Page Size", 8), ("@Quirks", 10 | 512), ("@Name", "NXO Remastered"), ("Change Font Type", 10), ("Change Font Style Type", 0) };
-                case "Xyfer": return new (string, object)[] { ("Change Menu Theme", "Xyfer"), ("Round Menu", true), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 6), ("@Name", "Xyfer"), ("Change Font Type", 15), ("Change Font Style Type", 0) };
-                case "Simplicity": return new (string, object)[] { ("Change Menu Theme", "Simplicity"), ("Outline Menu", true), ("Change Outline Color", "Grey"), ("Change Page Type", 8), ("Change Page Size", 6), ("@Name", "simplicity"), ("Change Font Type", 15), ("Change Font Style Type", 0) };
-                case "Clickbait": return new (string, object)[] { ("Change Menu Theme", "Clickbait"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 7), ("@TitleGradient", "ff0f61,ff0fb3,fa0fff,d10fff,940fff,0f1aff,0f8aff"), ("@DisconnectColor", "ffffff"), ("@Name", "MOD MENU"), ("Change Font Type", 16), ("Change Font Style Type", 0), ("Checkbox Buttons", true), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Black") };
-                case "Sakura": return new (string, object)[] { ("Change Menu Theme", "Hamburbur Original"), ("Round Menu", true), ("Change Page Type", 12), ("Change Page Size", 8), ("@Quirks", 8), ("@Name", "Sakura"), ("Change Font Type", 18), ("Change Font Style Type", 0), ("@Ornament", "ThemeShape_Torii"), ("@OrnamentColor", "2a2760") };
-                case "Phantom": return new (string, object)[] { ("Change Menu Theme", "Phantom"), ("Change Page Type", 12), ("Change Page Size", 8), ("Home Button", true), ("@Name", "Phantom"), ("Change Font Type", 16), ("Change Font Style Type", 0) };
-                case "Bark Menu": return new (string, object)[] { ("Change Menu Theme", "Bark Menu"), ("Double Menu", true), ("Change Page Type", 8), ("Change Page Size", 5), ("@Name", "Bark Menu"), ("Change Font Type", 3), ("Change Font Style Type", 0), ("@Backdrop", "ThemeBark_Bark"), ("@BackdropTexture", "ThemeBark_Outer"), ("@BackdropInnerTexture", "ThemeBark_Inner"), ("@MenuWidth", 0.357f), ("@BackdropScale", 1.25f), ("@RowHeight", 0.85f), ("@NoHeader", true), ("Uppercase Mode", true), ("@Footer", "BARK V{v3}"), ("Disable Return Button", true), ("Change Arrow Type", 16), ("@SearchPos", "-0.1,0.38"), ("@SettingsIconPos", "0.1,0.38"), ("@HidePrevFirst", true), ("@BackdropDepth", 1.7f), ("@BackdropWidth", 1.25f), ("@BackdropFlip", true) };
-                case "Illusion": return new (string, object)[] { ("Change Menu Theme", "Illusion"), ("Round Menu", true), ("Change Page Type", 7), ("Change Page Size", 5), ("@Name", "Illusion"), ("Change Font Type", 14), ("Change Font Style Type", 0), ("Thick Menu", true), ("Outline Menu", true), ("Change Outline Color", "White") };
-                case "Vivid": return new (string, object)[] { ("Change Menu Theme", "Vivid"), ("Round Menu", true), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", true), ("@TitleGradient", "dda6b0"), ("@Name", "Vivid"), ("Change Font Type", 4), ("Change Font Style Type", 0) };
-                case "Vivid V2": return new (string, object)[] { ("Change Menu Theme", "Vivid V2"), ("Round Menu", true), ("Change Page Type", 7), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Vivid V2"), ("Change Font Type", 4), ("Change Font Style Type", 0) };
-                case "Morphine": return new (string, object)[] { ("Change Menu Theme", "Morphine"), ("Round Menu", true), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "Revolutionizing Modding."), ("Change Page Size", 7), ("@Name", "Morphine"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "Juul": return new (string, object)[] { ("Change Menu Theme", "Juul"), ("Round Menu", true), ("Dynamic Gradients", true), ("Change Page Type", 2), ("Change Arrow Type", 12), ("Change Page Size", 9), ("@Name", "Juul"), ("Change Font Type", 2), ("Change Font Style Type", 0) };
-                case "Elixir": return new (string, object)[] { ("Change Menu Theme", "Elixir"), ("Round Menu", true), ("Outline Menu", true), ("Change Outline Color", "Purple"), ("Change Page Type", 12), ("Change Arrow Type", 15), ("Disable Page Number", true), ("@Quirks", 2 | 32768 | 65536), ("@Subtitle", "{fps}      page {p1}"), ("Change Page Size", 7), ("@Name", "Elixir"), ("Change Font Type", 14), ("Change Font Style Type", 0) };
-                case "Silliness": return new (string, object)[] { ("Change Menu Theme", "Silliness"), ("Change Page Type", 7), ("Change Page Size", 7), ("@TitleGradient", "fd004d"), ("@OutlineBackground", "fd004d"), ("@OutlineButtons", "110007"), ("@Name", "silliness"), ("Change Font Type", 4), ("Change Font Style Type", 1), ("Outline Menu", true), ("Round Menu", true) };
-                case "Cats": return new (string, object)[] { ("Change Menu Theme", "Cats"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 10), ("@TitleGradient", "f9a3c7"), ("@OutlineBackground", "f9a3c7"), ("@OutlineButtons", "6b4a58"), ("@Name", "cats | Mods"), ("Change Font Type", 4), ("Change Font Style Type", 0), ("Outline Menu", true), ("Disable FPS Counter", true), ("Disable Page Number", true), ("Home Button", true) };
-                case "Mango": return new (string, object)[] { ("Change Menu Theme", "Mango"), ("Lock Button Size", true), ("Change Page Type", 2), ("Change Page Size", 10), ("Disable FPS Counter", true), ("@Name", "Mango's Mods V4"), ("Change Font Type", 1), ("Change Font Style Type", 0) };
-                case "Quick UI": return new (string, object)[] { ("Change Menu Theme", "Quick UI"), ("Round Menu", true), ("Outline Menu", true), ("@OutlineBackground", "1b2028"), ("@OutlineButtons", "1f3f45"), ("Change Rounding Amount", 5), ("@MenuWidth", 1.1655f), ("Change Page Type", 8), ("Change Page Size", 8), ("Home Button", false), ("Disable Search Button", true), ("Disable FPS Counter", true), ("@Quirks", 132096), ("@NoHeader", true), ("@TitleGradient", "6ae3f9"), ("@Name", "Quick Menu"), ("Change Character Distance", 5), ("Change Font Type", 2), ("Change Font Style Type", 1) };
-                case "SPM": return new (string, object)[] { ("Change Menu Theme", "SPM"), ("Round Menu", true), ("Change Page Type", 10), ("Change Page Size", 6), ("@Name", "SPMidnight"), ("Change Font Type", 17), ("Change Font Style Type", 0) };
-                case "Hyperion": return new (string, object)[] { ("Change Menu Theme", "Hyperion"), ("Outline Menu", true), ("Change Outline Color", "Grey"), ("Change Page Type", 12), ("Change Arrow Type", 0), ("Change Page Size", 7), ("@Name", "Hyperion"), ("Change Font Type", 20), ("Change Font Style Type", 0), ("@Backdrop", "ThemeShape_CutCorner") };
-                default: return new (string, object)[0];
+                case "Goldentrophy": return new MenuTemplate { { "Change Menu Theme", "Tenacity" }, { "Round Menu", true }, { "Outline Menu", true }, { "Outline Text", true }, { "Inner Outline Menu", true }, { "Dynamic Gradients", true }, { "Horizontal Gradients", true }, { "Change Page Type", 7 }, { "Change Page Size", 10 }, { "Change Menu Thickness", 5 }, { "Change Rounding Amount", 5 }, { "Change Font Style Type", 3 } };
+                case "Genesis": return new MenuTemplate { { "Change Menu Theme", "Genesis" }, { "Change Page Type", 10 }, { "@Quirks", 19 }, { "@Name", "ShibaGT Genesis v{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Rexon": return new MenuTemplate { { "Change Menu Theme", "Rexon" }, { "Change Page Type", 7 }, { "Change Page Size", 7 }, { "Change Arrow Type", 11 }, { "@PageColor", "9a30e0" }, { "@Name", "Rexon Free [P{p}]" }, { "Change Font Type", 1 }, { "Change Font Style Type", 1 } };
+                case "Gold": return new MenuTemplate { { "Change Menu Theme", "Classic ShibaGT Gold" }, { "Lock Button Size", true }, { "Change Page Type", 2 }, { "Change Page Size", 6 }, { "Disable FPS Counter", true }, { "@Quirks", 4 }, { "@Name", "ShibaGT Gold - Page {p1} - Fps {fps}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Cyclone": return new MenuTemplate { { "Change Menu Theme", "Cyclone" }, { "Dynamic Gradients", true }, { "Lock Button Size", true }, { "Change Page Type", 2 }, { "Change Page Size", 8 }, { "@Footer", "^Menu Devs" }, { "@Name", "Cyclone Reborn V{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 1 } };
+                case "Banana": return new MenuTemplate { { "Change Menu Theme", "Banana" }, { "Change Page Type", 11 }, { "Change Arrow Type", 13 }, { "Change Page Size", 9 }, { "Disable FPS Counter", true }, { "Disable Page Number", true }, { "@Name", "Banana Menu V{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Hamburbur": return new MenuTemplate { { "Change Menu Theme", "Hamburbur" }, { "Change Page Type", 2 }, { "Round Menu", true }, { "Outline Menu", true }, { "Animated Title", true }, { "Home Button", true }, { "Change Page Size", 9 }, { "@Name", "hamburbur" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "Dark": return new MenuTemplate { { "Change Menu Theme", "Dark" }, { "Lock Button Size", true }, { "Change Page Type", 10 }, { "Change Page Size", 6 }, { "@Quirks", 4 }, { "@Footer", "By iiDk\n<color=#2f6bff>[invite]</color>" }, { "@Name", "ShibaGTs DARK Menu v{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Spectral": return new MenuTemplate { { "Change Menu Theme", "Spectral" }, { "Round Menu", true }, { "Outline Menu", true }, { "@OutlineBackground", "303030" }, { "@OutlineButtons", "303030" }, { "Change Page Type", 7 }, { "Home Button", false }, { "@Quirks", 32 | 128 | 256 }, { "@TitleGradient", "ff4fd8,a35cff,5a8cff" }, { "@Subtitle", "Made By iiDk | {fps}" }, { "@Name", "Spectral Menu" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Wyvern": return new MenuTemplate { { "Change Menu Theme", "Wyvern Dark" }, { "Round Menu", true }, { "Outline Menu", true }, { "@OutlineBackground", "303030" }, { "@OutlineButtons", "303030" }, { "Change Rounding Amount", 15 }, { "Change Page Type", 8 }, { "Lock Button Size", true }, { "Change Page Size", 8 }, { "Disable Search Button", true }, { "Disable FPS Counter", true }, { "Disable Menu Title", true }, { "@Quirks", 1024 }, { "@PageColor", "2575f5" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Atlas": return new MenuTemplate { { "Change Menu Theme", "Atlas" }, { "Round Menu", true }, { "Change Rounding Amount", 15 }, { "Change Page Type", 7 }, { "Change Page Size", 5 }, { "Disable Page Number", true }, { "@Quirks", 4096 }, { "@Name", "Atlas" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "NXO": return new MenuTemplate { { "Change Menu Theme", "NXO" }, { "Outline Menu", true }, { "Change Outline Color", "Black" }, { "Home Button", true }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "@Quirks", 10 | 512 }, { "@Name", "NXO Remastered v{v}" }, { "Change Font Type", 2 }, { "Change Font Style Type", 0 } };
+                case "AZ": return new MenuTemplate { { "Change Menu Theme", "AZ Menu" }, { "Change Page Type", 2 }, { "Change Arrow Type", 14 }, { "Change Page Size", 6 }, { "Lock Button Size", true }, { "@PageColor", "6e6e6e" }, { "@Quirks", 4 | 16384 }, { "@Name", "-AZ Menu V{v}-" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Joker": return new MenuTemplate { { "Change Menu Theme", "Joker" }, { "@Quirks", 16 | 2048 }, { "Outline Menu", true }, { "Change Outline Color", "White" }, { "Change Page Type", 1 }, { "Change Page Size", 5 }, { "@Subtitle", "----------------- {fps}" }, { "@Name", "JOKER CLIENT" }, { "Change Font Type", 1 }, { "Change Font Style Type", 1 } };
+                case "Solstice": return new MenuTemplate { { "Change Menu Theme", "Solstice" }, { "Round Menu", true }, { "Outline Menu", true }, { "Double Menu", true }, { "Disable Search Button", true }, { "Disable Return Button", true }, { "Change Page Type", 9 }, { "Lock Button Size", true }, { "Change Page Size", 4 }, { "@Quirks", 64 }, { "@Name", "Solstice" }, { "Change Font Type", 1 }, { "Change Font Style Type", 1 } };
+                case "Untitled": return new MenuTemplate { { "Change Menu Theme", "Untitled" }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Purple" }, { "Change Page Type", 12 }, { "Change Arrow Type", 15 }, { "Change Page Size", 7 }, { "Disable Page Number", true }, { "@Quirks", 2 | 32768 | 65536 }, { "@Subtitle", "<align=left>{fps}<pos=80%>page {p1}" }, { "@Name", "Untitled" }, { "Change Font Type", 14 }, { "Change Font Style Type", 1 } };
+                case "Old Wyvern": return new MenuTemplate { { "Change Menu Theme", "wyvern" }, { "Dynamic Gradients", true }, { "Change Page Type", 2 }, { "Change Arrow Type", 6 }, { "Lock Button Size", true }, { "Change Page Size", 10 }, { "@Name", "Wyvern v{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Orbit": return new MenuTemplate { { "Change Menu Theme", "Orbit" }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Black" }, { "Change Page Type", 2 }, { "Change Arrow Type", 12 }, { "Change Page Size", 8 }, { "@Name", "ØRBIT V{v}" }, { "Change Font Type", 1 }, { "Change Font Style Type", 1 } };
+                case "Old Untitled": return new MenuTemplate { { "Change Menu Theme", "Old Untitled" }, { "Round Menu", true }, { "Change Page Type", 7 }, { "Change Page Size", 8 }, { "@Name", "Untitled Menu" }, { "Change Font Type", 1 }, { "Change Font Style Type", 3 } };
+                case "Hamburbur Original": return new MenuTemplate { { "Change Menu Theme", "Hamburbur Original" }, { "Round Menu", true }, { "Change Page Type", 7 }, { "Change Page Size", 7 }, { "@Name", "hamburbur" }, { "Change Font Type", 19 }, { "Change Font Style Type", 0 } };
+                case "Hamburbur Hansolo": return new MenuTemplate { { "Change Menu Theme", "Hamburbur Original" }, { "Round Menu", true }, { "Change Page Type", 7 }, { "Change Page Size", 8 }, { "Home Button", true }, { "@Name", "hamburbur" }, { "Change Font Type", 16 }, { "Change Font Style Type", 0 } };
+                case "Destiny": return new MenuTemplate { { "Change Menu Theme", "Destiny" }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Cyan" }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "Home Button", true }, { "@TitleGradient", "33e837,2de7e2" }, { "@Name", "Destiny" }, { "Change Font Type", 14 }, { "Change Font Style Type", 1 } };
+                case "Untitled UI": return new MenuTemplate { { "Change Menu Theme", "Untitled UI" }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Purple" }, { "Change Page Type", 12 }, { "Change Arrow Type", 15 }, { "Disable Page Number", true }, { "@Quirks", 2 | 32768 | 65536 }, { "@Subtitle", "{fps}      page {p1}" }, { "Change Page Size", 7 }, { "@Name", "Untitled" }, { "Change Font Type", 14 }, { "Change Font Style Type", 1 } };
+                case "Zloth's Simple Menu": return new MenuTemplate { { "Change Menu Theme", "Zloth's Simple Menu" }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "Home Button", true }, { "@PageColor", "4d00fb" }, { "@DisconnectColor", "e34614" }, { "@ReturnColor", "6ffe30" }, { "@Name", "Zloth's Simple Menu" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "Gorilla Buddies": return new MenuTemplate { { "Change Menu Theme", "Gorilla Buddies" }, { "Round Menu", true }, { "Change Page Type", 2 }, { "Change Page Size", 6 }, { "@PageColor", "db13f2" }, { "@Name", "Gorilla Buddies" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "Nugget Pad": return new MenuTemplate { { "Change Menu Theme", "Nugget Pad" }, { "Round Menu", true }, { "Change Page Type", 1 }, { "Change Page Size", 5 }, { "@PageColor", "5c00f4" }, { "@DisconnectColor", "5c00f4" }, { "@Name", "Nugget Pad" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "NXO Remastered": return new MenuTemplate { { "Change Menu Theme", "NXO Remastered" }, { "Home Button", true }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "@Quirks", 10 | 512 }, { "@Name", "NXO Remastered" }, { "Change Font Type", 10 }, { "Change Font Style Type", 0 } };
+                case "Xyfer": return new MenuTemplate { { "Change Menu Theme", "Xyfer" }, { "Round Menu", true }, { "Change Page Type", 12 }, { "Change Arrow Type", 0 }, { "Change Page Size", 6 }, { "@Name", "Xyfer" }, { "Change Font Type", 15 }, { "Change Font Style Type", 0 } };
+                case "Simplicity": return new MenuTemplate { { "Change Menu Theme", "Simplicity" }, { "Outline Menu", true }, { "Change Outline Color", "Grey" }, { "Change Page Type", 8 }, { "Change Page Size", 6 }, { "@Name", "simplicity" }, { "Change Font Type", 15 }, { "Change Font Style Type", 0 } };
+                case "Clickbait": return new MenuTemplate { { "Change Menu Theme", "Clickbait" }, { "Change Page Type", 12 }, { "Change Arrow Type", 0 }, { "Change Page Size", 7 }, { "@TitleGradient", "ff0f61,ff0fb3,fa0fff,d10fff,940fff,0f1aff,0f8aff" }, { "@DisconnectColor", "ffffff" }, { "@Name", "MOD MENU" }, { "Change Font Type", 16 }, { "Change Font Style Type", 0 }, { "Checkbox Buttons", true }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Black" } };
+                case "Sakura": return new MenuTemplate { { "Change Menu Theme", "Hamburbur Original" }, { "Round Menu", true }, { "Change Page Type", 12 }, { "Change Page Size", 8 }, { "@Quirks", 8 }, { "@Name", "Sakura" }, { "Change Font Type", 18 }, { "Change Font Style Type", 0 }, { "@Ornament", "ThemeShape_Torii" }, { "@OrnamentColor", "2a2760" } };
+                case "Phantom": return new MenuTemplate { { "Change Menu Theme", "Phantom" }, { "Change Page Type", 12 }, { "Change Page Size", 8 }, { "Home Button", true }, { "@Name", "Phantom" }, { "Change Font Type", 16 }, { "Change Font Style Type", 0 } };
+                case "Bark Menu": return new MenuTemplate { { "Change Menu Theme", "Bark Menu" }, { "Double Menu", true }, { "Change Page Type", 8 }, { "Change Page Size", 5 }, { "@Name", "Bark Menu" }, { "Change Font Type", 3 }, { "Change Font Style Type", 0 }, { "@Backdrop", "ThemeBark_Bark" }, { "@BackdropTexture", "ThemeBark_Outer" }, { "@BackdropInnerTexture", "ThemeBark_Inner" }, { "@MenuWidth", 0.357f }, { "@BackdropScale", 1.25f }, { "@RowHeight", 0.85f }, { "@NoHeader", true }, { "Uppercase Mode", true }, { "@Footer", "BARK V{v3}" }, { "Disable Return Button", true }, { "Change Arrow Type", 16 }, { "@SearchPos", "-0.1,0.38" }, { "@SettingsIconPos", "0.1,0.38" }, { "@HidePrevFirst", true }, { "@BackdropDepth", 1.7f }, { "@BackdropWidth", 1.25f }, { "@BackdropFlip", true } };
+                case "Illusion": return new MenuTemplate { { "Change Menu Theme", "Illusion" }, { "Round Menu", true }, { "Change Page Type", 7 }, { "Change Page Size", 5 }, { "@Name", "Illusion" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 }, { "Thick Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "White" } };
+                case "Vivid": return new MenuTemplate { { "Change Menu Theme", "Vivid" }, { "Round Menu", true }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "Home Button", true }, { "@TitleGradient", "dda6b0" }, { "@Name", "Vivid" }, { "Change Font Type", 4 }, { "Change Font Style Type", 0 } };
+                case "Vivid V2": return new MenuTemplate { { "Change Menu Theme", "Vivid V2" }, { "Round Menu", true }, { "Change Page Type", 7 }, { "Change Arrow Type", 15 }, { "Disable Page Number", true }, { "@Quirks", 2 | 32768 | 65536 }, { "@Subtitle", "{fps}      page {p1}" }, { "Change Page Size", 7 }, { "@Name", "Vivid V2" }, { "Change Font Type", 4 }, { "Change Font Style Type", 0 } };
+                case "Morphine": return new MenuTemplate { { "Change Menu Theme", "Morphine" }, { "Round Menu", true }, { "Change Page Type", 12 }, { "Change Arrow Type", 15 }, { "Disable Page Number", true }, { "@Quirks", 2 | 32768 | 65536 }, { "@Subtitle", "Revolutionizing Modding." }, { "Change Page Size", 7 }, { "@Name", "Morphine" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "Juul": return new MenuTemplate { { "Change Menu Theme", "Juul" }, { "Round Menu", true }, { "Dynamic Gradients", true }, { "Change Page Type", 2 }, { "Change Arrow Type", 12 }, { "Change Page Size", 9 }, { "@Name", "Juul" }, { "Change Font Type", 2 }, { "Change Font Style Type", 0 } };
+                case "Elixir": return new MenuTemplate { { "Change Menu Theme", "Elixir" }, { "Round Menu", true }, { "Outline Menu", true }, { "Change Outline Color", "Purple" }, { "Change Page Type", 12 }, { "Change Arrow Type", 15 }, { "Disable Page Number", true }, { "@Quirks", 2 | 32768 | 65536 }, { "@Subtitle", "{fps}      page {p1}" }, { "Change Page Size", 7 }, { "@Name", "Elixir" }, { "Change Font Type", 14 }, { "Change Font Style Type", 0 } };
+                case "Silliness": return new MenuTemplate { { "Change Menu Theme", "Silliness" }, { "Change Page Type", 7 }, { "Change Page Size", 7 }, { "@TitleGradient", "fd004d" }, { "@OutlineBackground", "fd004d" }, { "@OutlineButtons", "110007" }, { "@Name", "silliness" }, { "Change Font Type", 4 }, { "Change Font Style Type", 1 }, { "Outline Menu", true }, { "Round Menu", true } };
+                case "Cats": return new MenuTemplate { { "Change Menu Theme", "Cats" }, { "Change Page Type", 12 }, { "Change Arrow Type", 0 }, { "Change Page Size", 10 }, { "@TitleGradient", "f9a3c7" }, { "@OutlineBackground", "f9a3c7" }, { "@OutlineButtons", "6b4a58" }, { "@Name", "cats | Mods" }, { "Change Font Type", 4 }, { "Change Font Style Type", 0 }, { "Outline Menu", true }, { "Disable FPS Counter", true }, { "Disable Page Number", true }, { "Home Button", true } };
+                case "Mango": return new MenuTemplate { { "Change Menu Theme", "Mango" }, { "Lock Button Size", true }, { "Change Page Type", 2 }, { "Change Page Size", 10 }, { "Disable FPS Counter", true }, { "@Name", "Mango's Mods V4" }, { "Change Font Type", 1 }, { "Change Font Style Type", 0 } };
+                case "Quick UI": return new MenuTemplate { { "Change Menu Theme", "Quick UI" }, { "Round Menu", true }, { "Outline Menu", true }, { "@OutlineBackground", "1b2028" }, { "@OutlineButtons", "1f3f45" }, { "Change Rounding Amount", 5 }, { "@MenuWidth", 1.1655f }, { "Change Page Type", 8 }, { "Change Page Size", 8 }, { "Home Button", false }, { "Disable Search Button", true }, { "Disable FPS Counter", true }, { "@Quirks", 132096 }, { "@NoHeader", true }, { "@TitleGradient", "6ae3f9" }, { "@Name", "Quick Menu" }, { "Change Character Distance", 5 }, { "Change Font Type", 2 }, { "Change Font Style Type", 1 } };
+                case "SPM": return new MenuTemplate { { "Change Menu Theme", "SPM" }, { "Round Menu", true }, { "Change Page Type", 10 }, { "Change Page Size", 6 }, { "@Name", "SPMidnight" }, { "Change Font Type", 17 }, { "Change Font Style Type", 0 } };
+                case "Hyperion": return new MenuTemplate { { "Change Menu Theme", "Hyperion" }, { "Outline Menu", true }, { "Change Outline Color", "Grey" }, { "Change Page Type", 12 }, { "Change Arrow Type", 0 }, { "Change Page Size", 7 }, { "@Name", "Hyperion" }, { "Change Font Type", 20 }, { "Change Font Style Type", 0 }, { "@Backdrop", "ThemeShape_CutCorner" } };
+                default: return new MenuTemplate();
             }
         }
 
@@ -5081,26 +3250,6 @@ namespace iiMenu.Modules.Categories
             Sounds.DefaultSounds["Notification"] = soundName;
             Manager.GetIndex("Change Notification Sound").displayName =
                 $"Change Notification Sound {Bracket("green", soundName)}";
-        }
-        public static void ChangeNotificationSound(bool positive = true, bool fromMenu = false)
-        {
-            var notificationKeys = Sounds.SoundList["Notifications"].Keys.ToArray();
-            string current = Sounds.DefaultSounds["Notification"];
-
-            int index = Array.IndexOf(notificationKeys, current);
-            if (index < 0) index = 0;
-            index = ButtonHelper.Wrap(index, 0, notificationKeys.Length - 1, positive);
-
-            string newSound = notificationKeys[index];
-            ApplyNotificationSound(newSound);
-            Manager.GetIndex("Change Notification Sound").value = newSound;
-
-            if (!fromMenu) return;
-
-            References.LocalRig?.leftHandPlayer?.Stop();
-            References.LocalRig?.rightHandPlayer?.Stop();
-
-            Sounds.Play(Sounds.DefaultSounds["Notification"], action: clip => Sounds.Play2DAudio(clip, buttonClickVolume / 10f), vibrate: false);
         }
         public static void ApplyNarrationVoice(int index)
         {
@@ -7015,25 +5164,6 @@ namespace iiMenu.Modules.Categories
 
             button.value = soundName;
             button.displayName = $"Change Button Sound {Bracket("green", soundName)}";
-        }
-        public static void ChangeButtonSound(bool positive = true, bool fromMenu = false)
-        {
-            var buttonKeys = Sounds.SoundList["Buttons"].Keys.ToArray();
-
-            int index = Array.IndexOf(buttonKeys, Sounds.DefaultSounds["Button"]);
-            if (index < 0) index = 0;
-            index = ButtonHelper.Wrap(index, 0, buttonKeys.Length - 1, positive);
-
-            string newSound = buttonKeys[index];
-            ApplyButtonSound(newSound);
-            Manager.GetIndex("Change Button Sound").value = newSound;
-
-            if (!fromMenu) return;
-            if (References.LocalRig == null) return;
-            if (References.LocalRig.leftHandPlayer != null) References.LocalRig.leftHandPlayer.Stop();
-            if (References.LocalRig.rightHandPlayer != null) References.LocalRig.rightHandPlayer.Stop();
-
-            Sounds.Play(Sounds.DefaultSounds["Button"]);
         }
 
         public static void ApplyButtonVolume(int index) => buttonClickVolume = index;

@@ -67,34 +67,6 @@ namespace iiMenu.Libraries.DiscordRPC
         private bool _shutdownOnly = true;
         private readonly object _sync = new object();
 
-        #region Events
-
-        public event OnReadyEvent OnReady;
-
-        public event OnCloseEvent OnClose;
-
-        public event OnErrorEvent OnError;
-
-        public event OnPresenceUpdateEvent OnPresenceUpdate;
-
-        public event OnSubscribeEvent OnSubscribe;
-
-        public event OnUnsubscribeEvent OnUnsubscribe;
-
-        public event OnJoinEvent OnJoin;
-
-        [Obsolete("Spectating is no longer supported by Discord.")]
-        public event OnSpectateEvent OnSpectate;
-
-        public event OnJoinRequestedEvent OnJoinRequested;
-
-        public event OnConnectionEstablishedEvent OnConnectionEstablished;
-
-        public event OnConnectionFailedEvent OnConnectionFailed;
-
-        public event OnRpcMessageEvent OnRpcMessage;
-        #endregion
-
         #region Initialization
 
         public DiscordRpcClient(string applicationID) : this(applicationID, -1) { }
@@ -121,9 +93,6 @@ namespace iiMenu.Libraries.DiscordRPC
 
             connection.OnRpcMessage += (sender, msg) =>
             {
-                if (OnRpcMessage != null)
-                    OnRpcMessage.Invoke(this, msg);
-
                 if (AutoEvents)
                     ProcessMessage(msg);
             };
@@ -132,24 +101,6 @@ namespace iiMenu.Libraries.DiscordRPC
         #endregion
 
         #region Message Handling
-
-        public IMessage[] Invoke()
-        {
-            if (AutoEvents)
-            {
-                Logger.Error("Cannot Invoke client when AutomaticallyInvokeEvents has been set.");
-                return new IMessage[0];
-            }
-
-            IMessage[] messages = connection.DequeueMessages();
-            for (int i = 0; i < messages.Length; i++)
-            {
-                var message = messages[i];
-                ProcessMessage(message);
-            }
-
-            return messages;
-        }
 
         private void ProcessMessage(IMessage message)
         {
@@ -179,8 +130,6 @@ namespace iiMenu.Libraries.DiscordRPC
                         }
                     }
 
-                    if (OnPresenceUpdate != null)
-                        OnPresenceUpdate.Invoke(this, message as PresenceMessage);
 
                     break;
 
@@ -197,19 +146,13 @@ namespace iiMenu.Libraries.DiscordRPC
                         SynchronizeState();
                     }
 
-                    if (OnReady != null)
-                        OnReady.Invoke(this, message as ReadyMessage);
 
                     break;
 
                 case MessageType.Close:
-                    if (OnClose != null)
-                        OnClose.Invoke(this, message as CloseMessage);
                     break;
 
                 case MessageType.Error:
-                    if (OnError != null)
-                        OnError.Invoke(this, message as ErrorMessage);
                     break;
 
                 case MessageType.JoinRequest:
@@ -218,8 +161,6 @@ namespace iiMenu.Libraries.DiscordRPC
                         var jrm = message as JoinRequestMessage;
                         if (jrm != null) jrm.User.SetConfiguration(Configuration);
                     }
-                    if (OnJoinRequested != null)
-                        OnJoinRequested.Invoke(this, message as JoinRequestMessage);
                     break;
 
                 case MessageType.Subscribe:
@@ -229,8 +170,6 @@ namespace iiMenu.Libraries.DiscordRPC
                         Subscription |= sub.Event;
                     }
 
-                    if (OnSubscribe != null)
-                        OnSubscribe.Invoke(this, message as SubscribeMessage);
 
                     break;
 
@@ -241,29 +180,19 @@ namespace iiMenu.Libraries.DiscordRPC
                         Subscription &= ~unsub.Event;
                     }
 
-                    if (OnUnsubscribe != null)
-                        OnUnsubscribe.Invoke(this, message as UnsubscribeMessage);
 
                     break;
 
                 case MessageType.Join:
-                    if (OnJoin != null)
-                        OnJoin.Invoke(this, message as JoinMessage);
                     break;
 
                 case MessageType.Spectate:
-                    if (OnSpectate != null)
-                        OnSpectate.Invoke(this, message as SpectateMessage);
                     break;
 
                 case MessageType.ConnectionEstablished:
-                    if (OnConnectionEstablished != null)
-                        OnConnectionEstablished.Invoke(this, message as ConnectionEstablishedMessage);
                     break;
 
                 case MessageType.ConnectionFailed:
-                    if (OnConnectionFailed != null)
-                        OnConnectionFailed.Invoke(this, message as ConnectionFailedMessage);
                     break;
 
                 default:
@@ -272,30 +201,6 @@ namespace iiMenu.Libraries.DiscordRPC
             }
         }
         #endregion
-
-        public void Respond(JoinRequestMessage request, bool acceptRequest)
-            => Respond(request.User.ID, acceptRequest);
-
-        public void Respond(User user, bool acceptRequest)
-            => Respond(user.ID, acceptRequest);
-
-        public void Respond(ulong userID, bool acceptRequest)
-        {
-            if (IsDisposed)
-                throw new ObjectDisposedException("Discord IPC Client");
-
-            if (connection == null)
-                throw new ObjectDisposedException("Connection", "Cannot initialize as the connection has been deinitialized");
-
-            if (!IsInitialized)
-                throw new UninitializedException();
-
-            connection.EnqueueCommand(new RespondCommand()
-            {
-                Accept = acceptRequest,
-                UserID = userID.ToString()
-            });
-        }
 
         public void SetPresence(RichPresence presence)
         {
@@ -334,96 +239,6 @@ namespace iiMenu.Libraries.DiscordRPC
             }
         }
 
-        #region Updates
-
-        public RichPresence Update(Action<RichPresence> func)
-        {
-            if (!IsInitialized)
-                throw new UninitializedException();
-
-            RichPresence presence;
-            lock (_sync)
-            {
-                presence = CurrentPresence == null ? new RichPresence() : CurrentPresence.Clone();
-            }
-
-            func(presence);
-            SetPresence(presence);
-
-            return presence;
-        }
-
-        public RichPresence UpdateType(ActivityType type) => Update(p => p.Type = type);
-
-        public RichPresence UpdateStatusDisplayType(StatusDisplayType type) => Update(p => p.StatusDisplay = type);
-
-        public RichPresence UpdateButtons(Button[] buttons = null) => Update(p => p.Buttons = buttons);
-
-        public RichPresence SetButton(Button button, int index = 0) => Update(p => p.Buttons[index] = button);
-
-        public RichPresence UpdateDetails(string details) => Update(p => p.Details = details);
-
-        public RichPresence UpdateState(string state) => Update(p => p.State = state);
-
-        public RichPresence UpdateParty(Party party) => Update(p => p.Party = party);
-
-        public RichPresence UpdatePartySize(int size) => Update(p =>
-        {
-            if (p.Party == null)
-                throw new BadPresenceException("Cannot set the size of the party if the party does not exist");
-
-            p.Party.Size = size;
-        });
-
-        public RichPresence UpdatePartySize(int size, int max) => Update(p =>
-        {
-            if (p.Party == null)
-                throw new BadPresenceException("Cannot set the size of the party if the party does not exist");
-
-            p.Party.Size = size;
-            p.Party.Max = max;
-        });
-
-        public RichPresence UpdateLargeAsset(string key = null, string tooltip = null) => Update(p =>
-        {
-            p.Assets ??= new Entities.Assets();
-
-            p.Assets.LargeImageKey = key ?? p.Assets.LargeImageKey;
-            p.Assets.LargeImageText = tooltip ?? p.Assets.LargeImageText;
-        });
-
-        public RichPresence UpdateSmallAsset(string key = null, string tooltip = null) => Update(p =>
-        {
-            p.Assets ??= new Entities.Assets();
-
-            p.Assets.SmallImageKey = key ?? p.Assets.SmallImageKey;
-            p.Assets.SmallImageText = tooltip ?? p.Assets.SmallImageText;
-        });
-
-        public RichPresence UpdateSecrets(Secrets secrets) => Update(p => p.Secrets = secrets);
-
-        public RichPresence UpdateStartTime() => UpdateStartTime(DateTime.UtcNow);
-
-        public RichPresence UpdateStartTime(DateTime time) => Update(p =>
-        {
-            p.Timestamps ??= new Timestamps();
-
-            p.Timestamps.Start = time;
-        });
-
-        public RichPresence UpdateEndTime() => UpdateEndTime(DateTime.UtcNow);
-
-        public RichPresence UpdateEndTime(DateTime time) => Update(p =>
-        {
-            p.Timestamps ??= new Timestamps();
-
-            p.Timestamps.End = time;
-        });
-
-        public RichPresence UpdateClearTime() => Update(p => p.Timestamps = null);
-
-        #endregion
-
         public void ClearPresence()
         {
             if (IsDisposed)
@@ -439,28 +254,6 @@ namespace iiMenu.Libraries.DiscordRPC
         }
 
         #region Subscriptions
-
-        public void Subscribe(EventType type) { SetSubscription(Subscription | type); }
-
-        public void Unsubscribe(EventType type) { SetSubscription(Subscription & ~type); }
-
-        public void SetSubscription(EventType type)
-        {
-            if (IsInitialized)
-            {
-                SubscribeToTypes(Subscription & ~type, true);
-                SubscribeToTypes(~Subscription & type, false);
-            }
-            else
-            {
-                Logger.Warning("Client has not yet initialized, but events are being subscribed too. Storing them as state instead.");
-            }
-
-            lock (_sync)
-            {
-                Subscription = type;
-            }
-        }
 
         private void SubscribeToTypes(EventType type, bool isUnsubscribe)
         {

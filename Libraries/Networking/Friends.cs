@@ -61,6 +61,7 @@ using Manager = iiMenu.Modules.Manager;
 using Module = iiMenu.Modules.Module;
 using Settings = iiMenu.Modules.Categories.Settings;
 using TextMeshPro = TMPro.TextMeshPro;
+using Payload = System.Collections.Generic.Dictionary<string, object>;
 
 namespace iiMenu.Libraries.Networking
 {
@@ -1161,12 +1162,12 @@ namespace iiMenu.Libraries.Networking
                 return;
 
             FriendWebSocket.Instance.presenceSent = true;
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "presence",
-                userid = PhotonNetwork.LocalPlayer.UserId,
-                name = PhotonNetwork.LocalPlayer.NickName,
-                room = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : ""
+                ["command"] = "presence",
+                ["userid"] = PhotonNetwork.LocalPlayer.UserId,
+                ["name"] = PhotonNetwork.LocalPlayer.NickName,
+                ["room"] = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : ""
             }));
         }
 
@@ -1179,11 +1180,11 @@ namespace iiMenu.Libraries.Networking
                 return;
             }
 
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "invite",
-                target = uid,
-                room = PhotonNetwork.CurrentRoom.Name
+                ["command"] = "invite",
+                ["target"] = uid,
+                ["room"] = PhotonNetwork.CurrentRoom.Name
             }));
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully invited friend to room.", 5000);
@@ -1191,10 +1192,10 @@ namespace iiMenu.Libraries.Networking
 
         public static void RequestInviteFriend(string uid)
         {
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "reqinvite",
-                target = uid
+                ["command"] = "reqinvite",
+                ["target"] = uid
             }));
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully requested invite from friend.", 5000);
@@ -1202,11 +1203,11 @@ namespace iiMenu.Libraries.Networking
 
         public static void SharePreferences(string uid)
         {
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "preferences",
-                target = uid,
-                preferences = Preferences.ExportToText()
+                ["command"] = "preferences",
+                ["target"] = uid,
+                ["preferences"] = Preferences.ExportToText()
             }));
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully shared preferences.", 5000);
@@ -1214,11 +1215,11 @@ namespace iiMenu.Libraries.Networking
 
         public static void ShareTheme(string uid)
         {
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "theme",
-                target = uid,
-                theme = Settings.ExportCustomTheme()
+                ["command"] = "theme",
+                ["target"] = uid,
+                ["theme"] = Settings.ExportCustomTheme()
             }));
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully shared theme.", 5000);
@@ -1236,11 +1237,11 @@ namespace iiMenu.Libraries.Networking
                 return;
             }
 
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "macro",
-                target = uid,
-                macro = sendingMacro.DumpJSON()
+                ["command"] = "macro",
+                ["target"] = uid,
+                ["macro"] = sendingMacro.DumpJSON()
             }));
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully shared macro.", 5000);
@@ -1251,13 +1252,13 @@ namespace iiMenu.Libraries.Networking
         {
             Backend.Telemetry.RecordFeature("friends_interacted");
             string cid = Guid.NewGuid().ToString("N");
-            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new
+            _ = FriendWebSocket.Instance.Send(JsonConvert.SerializeObject(new Payload
             {
-                command = "message",
-                target = uid,
-                color = ColorToHex(References.LocalRig.playerColor),
-                message,
-                cid,
+                ["command"] = "message",
+                ["target"] = uid,
+                ["color"] = ColorToHex(References.LocalRig.playerColor),
+                ["message"] = message,
+                ["cid"] = cid,
             }));
 
             if (SoundEffects)
@@ -1339,7 +1340,7 @@ namespace iiMenu.Libraries.Networking
         {
             using UnityWebRequest request = new UnityWebRequest($"{PluginInfo.ServerAPI}/{action}", "POST");
 
-            string json = JsonConvert.SerializeObject(new { uid });
+            string json = JsonConvert.SerializeObject(new Payload { ["uid"] = uid });
 
             byte[] raw = Encoding.UTF8.GetBytes(json);
 

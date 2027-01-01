@@ -156,8 +156,6 @@ namespace iiMenu.Modules.Categories
 
         public static float instantPartyDelay;
 
-        public static Coroutine waterSplashCoroutine;
-
         public static float splashDel;
 
         private static bool lastlhboop;
@@ -5637,12 +5635,10 @@ $@"{largeNewLine}
 
         public static int TagRadiusIndex = 30;
         public static int VelBoostIndex = 12;
-        public static int JaronaForceIndex = 30;
         public static int TeleportDistanceIndex = 10;
         public static int LaunchStrengthIndex = 14;
         public static void SetTagRadius(int v) => TagRadiusIndex = v;
         public static void SetVelBoost(int v) { VelBoostIndex = v; iiMenu.Patches.Locomotion.VelMaxBoost.Multiplier = v / 10f; }
-        public static void SetJaronaForce(int v) => JaronaForceIndex = v;
         public static void SetTeleportDistance(int v) => TeleportDistanceIndex = v;
         public static void SetLaunchStrength(int v) => LaunchStrengthIndex = v;
         public static void TagRadius() { try { GorillaTagger.Instance.SetTagRadiusOverrideThisFrame(TagRadiusIndex / 10f); } catch (Exception swallowed) { Logs.Debug(swallowed); } }

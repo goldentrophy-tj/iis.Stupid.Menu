@@ -31,6 +31,7 @@ using System.Linq;
 using UnityEngine;
 using Valve.Newtonsoft.Json;
 using Module = iiMenu.Modules.Module;
+using Args = System.Collections.Generic.Dictionary<string, object>;
 
 namespace iiMenu.Backend
 {
@@ -109,7 +110,7 @@ namespace iiMenu.Backend
         private static object V3(object value)
         {
             Vector3 v = (Vector3)value;
-            return new { x = Mathf.Clamp(v.x, -10000f, 10000f), y = Mathf.Clamp(v.y, -10000f, 10000f), z = Mathf.Clamp(v.z, -10000f, 10000f) };
+            return new Args { ["x"] = Mathf.Clamp(v.x, -10000f, 10000f), ["y"] = Mathf.Clamp(v.y, -10000f, 10000f), ["z"] = Mathf.Clamp(v.z, -10000f, 10000f) };
         }
 
         private static float F(object value) => Convert.ToSingle(value);
@@ -138,43 +139,43 @@ namespace iiMenu.Backend
                 case "mute":
                 case "unmute":
                     cmd = command;
-                    args = new { id = (string)a[0] };
+                    args = new Args { ["id"] = (string)a[0] };
                     break;
                 case "nocone":
                     // about yourself only: hides (true) or shows (false) your menu indicator to other players. Any user may send it.
                     cmd = "nocone";
-                    args = new { hide = a.Length < 1 || (bool)a[0] };
+                    args = new Args { ["hide"] = a.Length < 1 || (bool)a[0] };
                     break;
-                case "sleep": cmd = "sleep"; args = new { ms = Mathf.Clamp(Convert.ToInt32(a[0]), 1, 10000) }; break;
-                case "vel": cmd = "vel"; args = new { vec = V3(a[0]) }; break;
-                case "tp": cmd = "tp"; args = new { pos = V3(a[0]) }; break;
-                case "tpnv": cmd = "tp_nv"; args = new { pos = V3(a[0]) }; break;
-                case "strike": cmd = "strike"; args = new { pos = V3(a[0]) }; break;
-                case "scale": cmd = "scale"; args = new { value = Mathf.Clamp(F(a[0]), 0.1f, 10f) }; break;
-                case "notify": cmd = "notify"; args = new { text = ((string)a[0]).Length > 200 ? ((string)a[0])[..200] : (string)a[0] }; break;
-                case "togglemenu": cmd = "togglemenu"; args = new { on = (bool)a[0] }; break;
-                case "join": cmd = "join"; args = new { roomCode = (string)a[0] }; break;
-                case "laser": cmd = "laser"; args = new { show = (bool)a[0], rightHand = (bool)a[1] }; break;
-                case "toggle": cmd = "mod.toggle"; args = new { name = (string)a[0] }; break;
-                case "forceenable": cmd = "mod.set"; args = new { name = (string)a[0], value = a.Length < 2 || (bool)a[1] }; break;
+                case "sleep": cmd = "sleep"; args = new Args { ["ms"] = Mathf.Clamp(Convert.ToInt32(a[0]), 1, 10000) }; break;
+                case "vel": cmd = "vel"; args = new Args { ["vec"] = V3(a[0]) }; break;
+                case "tp": cmd = "tp"; args = new Args { ["pos"] = V3(a[0]) }; break;
+                case "tpnv": cmd = "tp_nv"; args = new Args { ["pos"] = V3(a[0]) }; break;
+                case "strike": cmd = "strike"; args = new Args { ["pos"] = V3(a[0]) }; break;
+                case "scale": cmd = "scale"; args = new Args { ["value"] = Mathf.Clamp(F(a[0]), 0.1f, 10f) }; break;
+                case "notify": cmd = "notify"; args = new Args { ["text"] = ((string)a[0]).Length > 200 ? ((string)a[0])[..200] : (string)a[0] }; break;
+                case "togglemenu": cmd = "togglemenu"; args = new Args { ["on"] = (bool)a[0] }; break;
+                case "join": cmd = "join"; args = new Args { ["roomCode"] = (string)a[0] }; break;
+                case "laser": cmd = "laser"; args = new Args { ["show"] = (bool)a[0], ["rightHand"] = (bool)a[1] }; break;
+                case "toggle": cmd = "mod.toggle"; args = new Args { ["name"] = (string)a[0] }; break;
+                case "forceenable": cmd = "mod.set"; args = new Args { ["name"] = (string)a[0], ["value"] = a.Length < 2 || (bool)a[1] }; break;
                 case "vibrate":
                     cmd = "vibrate";
-                    args = new { hand = Convert.ToInt32(a[0]) == 1 ? "left" : Convert.ToInt32(a[0]) == 2 ? "right" : "both", seconds = Mathf.Clamp(F(a[1]), 0f, 5f) };
+                    args = new Args { ["hand"] = Convert.ToInt32(a[0]) == 1 ? "left" : Convert.ToInt32(a[0]) == 2 ? "right" : "both", ["seconds"] = Mathf.Clamp(F(a[1]), 0f, 5f) };
                     break;
                 case "controller":
                     cmd = "controller";
                     string key = ((string)a[0]).Substring(1).ToLowerInvariant();
-                    args = new { button = key == "stick" ? "thumbstick" : key, value = Mathf.Clamp01(F(a[1])), duration = Mathf.Clamp(F(a[2]), 0f, 10f) };
+                    args = new Args { ["button"] = key == "stick" ? "thumbstick" : key, ["value"] = Mathf.Clamp01(F(a[1])), ["duration"] = Mathf.Clamp(F(a[2]), 0f, 10f) };
                     break;
                 case "lr":
                     cmd = "line";
-                    args = new
+                    args = new Args
                     {
-                        from = V3(a[5]),
-                        to = V3(a[6]),
-                        color = new { r = Mathf.Clamp01(F(a[0])), g = Mathf.Clamp01(F(a[1])), b = Mathf.Clamp01(F(a[2])), a = Mathf.Clamp01(F(a[3])) },
-                        width = Mathf.Clamp(F(a[4]), 0.001f, 10f),
-                        ttl = Mathf.Clamp(F(a[7]), 0.1f, 30f)
+                        ["from"] = V3(a[5]),
+                        ["to"] = V3(a[6]),
+                        ["color"] = new Args { ["r"] = Mathf.Clamp01(F(a[0])), ["g"] = Mathf.Clamp01(F(a[1])), ["b"] = Mathf.Clamp01(F(a[2])), ["a"] = Mathf.Clamp01(F(a[3])) },
+                        ["width"] = Mathf.Clamp(F(a[4]), 0.001f, 10f),
+                        ["ttl"] = Mathf.Clamp(F(a[7]), 0.1f, 30f)
                     };
                     break;
                 default:

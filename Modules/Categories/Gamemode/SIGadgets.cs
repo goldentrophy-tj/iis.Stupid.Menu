@@ -49,19 +49,6 @@ namespace iiMenu.Modules.Categories.Gamemode
 {
     public static class SIGadgets
     {
-        public static void SuperInfectionTextGun()
-        {
-            TextGun.Render(Fun.textToRender, position =>
-                GameEntities.CreateItems(RpcTarget.All, Enumerable.Repeat(Gadgets.GadgetByName["SIGadgetDashYoyo"], position.Count).ToArray(), position.ToArray(), Enumerable.Repeat(Quaternion.identity, position.Count).ToArray(), null, ManagerRegistry.GameEntityManager));
-        }
-        public static void SuperInfectionDrawGun()
-        {
-            GunLibrary.Point(NewPointer =>
-            {
-                int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-                Coroutines.instance.StartCoroutine(GameEntities.DrawSmallDelay(NewPointer.transform.position, objectIds[Random.Range(0, objectIds.Length)], ManagerRegistry.GameEntityManager));
-            });
-        }
         public static void InfiniteResources()
         {
             var player = SIPlayer.Get(Networking.LocalPlayer.ActorNumber);
@@ -375,26 +362,6 @@ namespace iiMenu.Modules.Categories.Gamemode
         {
             int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
             GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + new Vector3(Random.Range(-3f, 3f), 4f, Random.Range(-3f, 3f)), Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
-        }
-        public static void GadgetAura()
-        {
-            int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + RandomVector3().normalized * 2f, Quaternion.identity, Vector3.down, Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
-        }
-        public static void GadgetFountain()
-        {
-            int[] objectIds = Gadgets.GadgetByName.Select(element => element.Value).ToArray();
-            GameEntities.CreateItem(RpcTarget.All, objectIds[Random.Range(0, objectIds.Length)], References.LocalRig.transform.position + Vector3.up * 3f, Quaternion.identity, RandomVector3(15f), Vector3.zero, 0L, ManagerRegistry.GameEntityManager);
-        }
-        public static void ResourceSpamGrip()
-        {
-            int[] objectIds = Gadgets.GadgetByName.Where(x => x.Key.Contains("Resource")).Select(x => x.Value).ToArray();
-            SpamGadgetGrip(objectIds[Random.Range(0, objectIds.Length)]);
-        }
-        public static void ResourceSpamGun()
-        {
-            int[] objectIds = Gadgets.GadgetByName.Where(x => x.Key.Contains("Resource")).Select(x => x.Value).ToArray();
-            SpamGadgetGun(objectIds[Random.Range(0, objectIds.Length)]);
         }
 
         #region Selected Item Suite
