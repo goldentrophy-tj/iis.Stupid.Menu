@@ -367,7 +367,7 @@ namespace iiMenu.Frontend.Resources
 
             bundleRetryAt = float.MaxValue;
             bool downloaded = false;
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", AssetBundleLoader.PathFor(BundleName), null, bundle =>
+            AssetBundleLoader.EnsureServer($"AssetBundles/{BundleName}", null, bundle =>
             {
                 fontBundle = bundle;
                 if (bundle == null)

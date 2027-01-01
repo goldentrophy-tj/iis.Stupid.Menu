@@ -109,15 +109,13 @@ namespace iiMenu.Frontend
 
                 FollowMenuSettings(promptImage);
 
+                string serverFile = promptImageUrl.StartsWith(PluginInfo.ServerResourcePath + "/") ? promptImageUrl.Substring(PluginInfo.ServerResourcePath.Length + 1) : null;
                 switch (fileExtension)
                 {
                     case "png":
                     case "jpg":
                         {
-                            string imagePath = promptImageUrl.StartsWith(PluginInfo.ServerResourcePath + "/")
-                                ? promptImageUrl.Substring(PluginInfo.ServerResourcePath.Length + 1)
-                                : $"Images/Prompts/{fileName}";
-                            promptImage.material.SetTexture("_MainTex", LoadTextureFromURL(promptImageUrl, imagePath));
+                            promptImage.material.SetTexture("_MainTex", serverFile != null ? LoadServerTexture(serverFile) : LoadTextureFromURL(promptImageUrl, $"Images/Prompts/{fileName}"));
                             promptImage.material.color = Color.white;
                         }
                         break;
@@ -130,12 +128,16 @@ namespace iiMenu.Frontend
                             promptVideoPlayer.isLooping = true;
 
                             VideoPlayer pendingPlayer = promptVideoPlayer;
-                            LoadVideoFromURL(promptImageUrl, $"Videos/Prompts/{fileName}", path =>
+                            void Play(string path)
                             {
                                 if (pendingPlayer == null) return;
                                 pendingPlayer.url = path;
                                 pendingPlayer.Play();
-                            });
+                            }
+                            if (serverFile != null)
+                                LoadServerVideo(serverFile, Play);
+                            else
+                                LoadVideoFromURL(promptImageUrl, $"Videos/Prompts/{fileName}", Play);
 
                             RenderTexture rt = new RenderTexture(192, 144, 0);
                             rt.Create();
@@ -632,7 +634,7 @@ namespace iiMenu.Frontend
         private static string versionArchive;
         public static void UpdatePrompt(string newVersion = null)
         {
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/Notifications/win7-exc.ogg", "Audio/Menu/Notifications/win7-exc.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+            LoadServerSound("Audio/Menu/Notifications/win7-exc.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
             versionArchive ??= newVersion;
             Backend.Telemetry.RecordUpdatePrompted();

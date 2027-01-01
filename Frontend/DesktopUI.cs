@@ -269,7 +269,7 @@ namespace iiMenu.Frontend
             else
             {
                 if (dynamicSounds)
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/console.ogg", "Audio/Menu/console.ogg", clip => clip.Play(buttonClickVolume / 10f));
+                    LoadServerSound("Audio/Menu/console.ogg", clip => clip.Play(buttonClickVolume / 10f));
                 debugUI.SetActive(true);
             }
         }

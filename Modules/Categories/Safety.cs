@@ -1627,7 +1627,7 @@ namespace iiMenu.Modules.Categories
                 VRRig vrrig = Players.ActiveRigs.First(vrrig => !vrrig.IsLocal() && vrrig.IsSteam());
                 Notifications.SendFormat("red", "STEAM", $"{vrrig.GetName()} is on Steam.");
 
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Safety/steam.ogg", "Audio/Mods/Safety/steam.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                Libraries.Core.Assets.LoadServerSound("Audio/Mods/Safety/steam.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
             }
 
             Important.lastSteam = playerOnSteam;

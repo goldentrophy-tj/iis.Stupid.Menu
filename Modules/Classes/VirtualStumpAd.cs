@@ -134,7 +134,7 @@ namespace iiMenu.Modules.Classes
                 videoPlayer = featuredMapImage.GetOrAddComponent<VideoPlayer>();
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
                 VideoPlayer pendingPlayer = videoPlayer;
-                iiMenu.Libraries.Core.Assets.LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/vstump-video.webm", "Videos/vstump-video.webm", path =>
+                iiMenu.Libraries.Core.Assets.LoadServerVideo("Videos/vstump-video.webm", path =>
                 {
                     if (pendingPlayer == null) return;
                     pendingPlayer.url = path;

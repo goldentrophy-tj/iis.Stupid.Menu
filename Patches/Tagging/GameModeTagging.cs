@@ -43,7 +43,7 @@ namespace iiMenu.Patches.Tagging
         public static float lastTaggedAt;
 
         private static void PlaySound(string name) =>
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/TagSounds/{name}.ogg", $"Audio/Mods/Fun/TagSounds/{name}.ogg", clip => SharedSounds.Play(clip, Frontend.Settings.buttonClickVolume / 10f, SharedSounds.TagSounds));
+            LoadServerSound($"Audio/Mods/Fun/TagSounds/{name}.ogg", clip => SharedSounds.Play(clip, Frontend.Settings.buttonClickVolume / 10f, SharedSounds.TagSounds));
 
         public static void Prefix(NetPlayer player)
         {

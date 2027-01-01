@@ -39,7 +39,7 @@ namespace iiMenu.Patches.Weapons
                 References.Rigidbody.linearVelocity = __instance.GetLaunchVelocity();
 
                 if (dynamicSounds)
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/AngryBirds/launch.ogg", "Audio/Mods/Fun/AngryBirds/launch.ogg", clip => SharedSounds.Play(clip, buttonClickVolume / 10f, SharedSounds.AngryBirds));
+                    LoadServerSound("Audio/Mods/Fun/AngryBirds/launch.ogg", clip => SharedSounds.Play(clip, buttonClickVolume / 10f, SharedSounds.AngryBirds));
             }
         }
     }

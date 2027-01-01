@@ -99,7 +99,7 @@ namespace iiMenu.Libraries.Core
             if (Has(achievement.name))
                 return;
 
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/achievement.ogg", "Audio/Menu/achievement.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+            LoadServerSound("Audio/Menu/achievement.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
             Notifications.SendFormat("purple", "ACHIEVEMENT", $"Achievement unlocked! \"{achievement.name}\"");
 
             List.Add(achievement);

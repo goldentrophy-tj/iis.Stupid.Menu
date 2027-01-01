@@ -128,7 +128,7 @@ namespace iiMenu.Modules.Classes
             warned = false;
             HoldUp();
 
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", AssetBundleLoader.PathFor(BundleName), null, Build);
+            AssetBundleLoader.EnsureServer($"AssetBundles/{BundleName}", null, Build);
         }
 
         public static void HoldUp()

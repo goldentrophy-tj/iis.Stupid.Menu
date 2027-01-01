@@ -48,7 +48,7 @@ namespace iiMenu.Libraries.Audio
         }
 
         public static void PlayDanger() =>
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/danger.ogg", "Audio/Menu/danger.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+            LoadServerSound("Audio/Menu/danger.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
         public static void PlayPositionAudio(AudioClip sound, Vector3 position, float volume = 1f, float spatialBlend = 1f)
         {
@@ -271,6 +271,7 @@ namespace iiMenu.Libraries.Audio
 
         public static string DefaultSoundpack = "None";
 
+        // outputPath does nothing and is only kept for plugins that were built with it
         public static void Play(string sound, string outputPath = null, Action<AudioClip> action = null, string buttonText = null, bool overlapHand = false, bool leftOverlap = false, bool global = false, bool vibrate = true)
         {
             if (string.IsNullOrEmpty(sound)) return;
@@ -308,7 +309,7 @@ namespace iiMenu.Libraries.Audio
                         }
                         AudioSource audioSource = rightHand ? References.LocalRig.leftHandPlayer : References.LocalRig.rightHandPlayer;
                         audioSource.volume = buttonClickVolume / 10f;
-                        LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{s}", outputPath ?? s,
+                        LoadServerSound(s,
                             action ?? (clip =>
                             {
                                 if (shouldBePC || global)

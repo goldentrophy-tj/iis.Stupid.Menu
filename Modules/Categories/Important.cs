@@ -116,9 +116,9 @@ namespace iiMenu.Modules.Categories
         // The sheet packs the image once, so it is only built after the image has downloaded.
         private static bool MediaSpriteImagesReady()
         {
-            string url = $"{PluginInfo.ServerResourcePath}/Images/Mods/Important/pause.png";
-            Libraries.Core.Assets.LoadTextureFromURL(url, "Images/Mods/Important/pause.png");
-            return Libraries.Core.Assets.IsTextureReady(url);
+            const string file = "Images/Mods/Important/pause.png";
+            Libraries.Core.Assets.LoadServerTexture(file);
+            return Libraries.Core.Assets.IsTextureReady(Libraries.Core.Assets.ServerUrl(file));
         }
         public static TMP_SpriteAsset MediaSpriteSheet
         {
@@ -138,7 +138,7 @@ namespace iiMenu.Modules.Categories
                         textureList.Add(tex);
                     }
 
-                    AddSprite("Pause", Libraries.Core.Assets.LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Important/pause.png", $"Images/Mods/Important/pause.png"));
+                    AddSprite("Pause", Libraries.Core.Assets.LoadServerTexture("Images/Mods/Important/pause.png"));
 
                     int maxSize = 512;
                     Texture2D spriteSheet = new Texture2D(maxSize, maxSize);

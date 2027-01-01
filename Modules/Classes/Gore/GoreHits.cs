@@ -421,7 +421,7 @@ namespace iiMenu.Modules.Classes.Gore
             foreach (string file in files)
             {
                 System.Enum.TryParse(file[..file.IndexOf('-')], true, out Kind kind);
-                iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Gore/Sounds/{file}.wav", $"Gore/{file}.wav", clip =>
+                iiMenu.Libraries.Core.Assets.LoadServerSound($"Gore/Sounds/{file}.wav", clip =>
                 {
                     if (clip != null) Add(kind, clip);
                 });

@@ -88,7 +88,7 @@ namespace iiMenu.Modules.Classes
             Choose(Find(chosenKey) ?? Chosen, false);
             RenderPipelineManager.beginCameraRendering += SetStereo;
             string path = AssetBundleLoader.PathFor(Bundle);
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{Bundle}", path, null, bundle =>
+            AssetBundleLoader.EnsureServer($"AssetBundles/{Bundle}", null, bundle =>
             {
                 Failed = bundle == null;
                 if (bundle != null && open && cloth == null)

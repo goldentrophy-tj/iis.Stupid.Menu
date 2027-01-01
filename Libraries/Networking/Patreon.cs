@@ -283,7 +283,7 @@ namespace iiMenu.Libraries.Networking
 
             if (Frontend.Settings.dynamicSounds)
             {
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/patreon.ogg", "Audio/Menu/patreon.ogg", clip =>
+                LoadServerSound("Audio/Menu/patreon.ogg", clip =>
                 {
                     clip?.Play(Frontend.Settings.buttonClickVolume / 10f);
                 });

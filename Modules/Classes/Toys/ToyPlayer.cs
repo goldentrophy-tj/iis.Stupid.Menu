@@ -209,7 +209,7 @@ namespace iiMenu.Modules.Classes
         public static Shader UnlitShader => GameObj.FindShader("Universal Render Pipeline/Unlit");
         public static Shader SpriteShader => GameObj.FindShader("Sprites/Default");
 
-        public static Texture2D TableTexture(string name) => iiMenu.Libraries.Core.Assets.LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Tables/{name}.png", $"Images/Tables/{name}.png");
+        public static Texture2D TableTexture(string name) => iiMenu.Libraries.Core.Assets.LoadServerTexture($"Images/Tables/{name}.png");
 
         // The maps only react to lights in zones where the game turned its own lights on
         public static void AddGameLight(Light light)

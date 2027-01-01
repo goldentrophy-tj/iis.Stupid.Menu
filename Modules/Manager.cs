@@ -1909,7 +1909,7 @@ namespace iiMenu.Modules
                 new Module { name = "Overstimulate All", method = Fun.OverstimulateAll, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Overstimulates everyone in the room."},
 
                 new Module { name = "Shutdown Headset Gun", method = Fun.ShutdownHeadsetGun, disableMethod = Fun.DisableTinnitus, toolTip = "Pretends to shut down the headset of whoever your hand desires."},
-                new Module { name = "Shutdown Headset All", enableMethod =() => Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/shutdown.ogg", "Audio/Mods/Fun/shutdown.ogg", clip => Fun.PlayAudio(clip)), method = Fun.ShutdownHeadsetAll, disableMethod = Fun.DisableTinnitus, toolTip = "Pretends to shut down the headset of everyone in the room."},
+                new Module { name = "Shutdown Headset All", enableMethod =() => Libraries.Core.Assets.LoadServerSound("Audio/Mods/Fun/shutdown.ogg", clip => Fun.PlayAudio(clip)), method = Fun.ShutdownHeadsetAll, disableMethod = Fun.DisableTinnitus, toolTip = "Pretends to shut down the headset of everyone in the room."},
 
                 new Module { name = "Schizophrenic Gun", method = Fun.SchizophrenicGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes you disappear for whoever your hand desires."},
                 new Module { name = "Reverse Schizophrenic Gun", method = Fun.ReverseSchizophrenicGun, disableMethod =() => ViewSerialization.OverrideSerialization = null, toolTip = "Makes you only appear for whoever your hand desires."},

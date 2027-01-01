@@ -60,7 +60,7 @@ namespace iiMenu.Modules.Classes
             }
             int ticket = ++request;
             string path = AssetBundleLoader.PathFor(BundleName);
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", path,
+            AssetBundleLoader.EnsureServer($"AssetBundles/{BundleName}",
                 "Realistic Fur shells", bundle =>
                 {
                     if (ticket != request || !module.enabled || driver != null)

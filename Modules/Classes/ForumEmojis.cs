@@ -100,11 +100,10 @@ namespace iiMenu.Modules.Classes
         private static IEnumerator LoadAll()
         {
             const string folder = "Images/Emojis";
-            string url = $"{PluginInfo.ServerResourcePath}/{folder}";
-            string cached = $"{PluginInfo.BaseDirectory}/{folder}/emojis.json";
+            string cached = ServerFile($"{folder}/emojis.json");
             string fresh = cached + ".new";
 
-            yield return DownloadToFile($"{url}/emojis.json", fresh, "emojis.json", 15);
+            yield return DownloadToFile(ServerUrl($"{folder}/emojis.json"), fresh, "emojis.json", 15);
 
             Task<Table> reading = Task.Run(() => ReadFresh(fresh, cached) ?? ReadTable(cached));
             while (!reading.IsCompleted)
@@ -113,12 +112,12 @@ namespace iiMenu.Modules.Classes
             Table table = reading.Result;
             if (table != null)
             {
-                // The version is part of the path, so a new version never meets the old files
-                string SheetUrl(string sheet) => $"{url}/{sheet}?v={table.Version}";
+                string query = $"?v={table.Version}";
+                string SheetUrl(string sheet) => ServerUrl($"{folder}/{sheet}") + query;
                 Texture2D[] textures = new Texture2D[table.Sheets.Length];
                 for (int i = 0; i < textures.Length; i++)
                 {
-                    textures[i] = LoadTextureFromURL(SheetUrl(table.Sheets[i]), $"{folder}/{table.Version}/{table.Sheets[i]}");
+                    textures[i] = LoadServerTexture($"{folder}/{table.Sheets[i]}", query);
                     yield return null;
                 }
 
@@ -161,7 +160,13 @@ namespace iiMenu.Modules.Classes
             try
             {
                 if (table != null)
+                {
+                    // Before the list, so a crash in between cannot pair a new list with old sheets
+                    if (ReadTable(cached)?.Version != table.Version)
+                        foreach (string sheet in table.Sheets)
+                            File.Delete($"{Path.GetDirectoryName(cached)}/{sheet}");
                     File.Copy(fresh, cached, true);
+                }
                 File.Delete(fresh);
             }
             catch (Exception e) { Logs.LogWarning($"Could not store the emoji list: {e.Message}"); }
@@ -285,11 +290,6 @@ namespace iiMenu.Modules.Classes
                 Notifications.notificationText.spriteAsset = ThroughWalls(Frontend.Core.ButtonSpriteSheet, assets);
 
             Loaded = true;
-
-            foreach (string old in Directory.GetDirectories($"{PluginInfo.BaseDirectory}/Images/Emojis"))
-                if (Path.GetFileName(old) != table.Version.ToString())
-                    try { Directory.Delete(old, true); }
-                    catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         // Notifications are drawn on top of the world, so their pictures need materials that do the same

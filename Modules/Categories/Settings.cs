@@ -1510,7 +1510,7 @@ namespace iiMenu.Modules.Categories
 
             VideoPlayer videoPlayer = TutorialObject.transform.Find("Video").GetComponent<VideoPlayer>();
             videoPlayer.isLooping = true;
-            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Tutorial/tutorial-{videoName}.webm", $"Videos/Tutorial/tutorial-{videoName}.webm", path =>
+            LoadServerVideo($"Videos/Tutorial/tutorial-{videoName}.webm", path =>
             {
                 if (videoPlayer == null) return;
                 videoPlayer.url = path;
@@ -3075,7 +3075,7 @@ namespace iiMenu.Modules.Categories
             textureFileDirectory.Remove(fileName);
             return File.Exists(path)
                 ? LoadTextureFromFile(fileName)
-                : LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/{fileName}", fileName);
+                : LoadServerTexture($"Images/{fileName}");
         }
 
         public static void FixMenuBackground()
@@ -3156,13 +3156,15 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
-            Logs.Log("Downloading CustomFont.ttf");
-            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(DownloadCustomFont(filePath));
+            iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(LoadDefaultFont());
         }
 
-        private static System.Collections.IEnumerator DownloadCustomFont(string filePath)
+        private static System.Collections.IEnumerator LoadDefaultFont()
         {
-            yield return iiMenu.Libraries.Core.Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/Fonts/LiberationSans.ttf", filePath, "CustomFont.ttf");
+            const string file = "Fonts/LiberationSans.ttf";
+            string filePath = ServerFile(file);
+            if (!File.Exists(filePath))
+                yield return DownloadServerFile(file);
 
             if (File.Exists(filePath) && Manager.GetIndex("Custom Font Type").enabled)
                 ApplyCustomFont(filePath);
@@ -3403,7 +3405,7 @@ namespace iiMenu.Modules.Categories
         private const string VoiceCommandsHook = "Voice Commands";
 
         private static void PlayVoiceSound(string name) =>
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/{name}.ogg", $"Audio/Menu/{name}.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
+            LoadServerSound($"Audio/Menu/{name}.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
 
         public static void VoiceRecognitionOn() =>
             SpeechListener.Listen(VoiceCommandsHook, new SpeechListener.Hook
@@ -3498,7 +3500,7 @@ namespace iiMenu.Modules.Categories
 
                 Notifications.SendFormat(mod.enabled ? "red" : "green", "VOICE", (mod.enabled ? "Disabling " : "Enabling ") + (mod.RenderName) + "...", 3000);
                 if (dynamicSounds)
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/confirm.ogg", "Audio/Menu/confirm.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
+                    LoadServerSound("Audio/Menu/confirm.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
 
 #if LEGAL || LEGAL_DEBUG
                 if (!mod.legal)
@@ -3510,7 +3512,7 @@ namespace iiMenu.Modules.Categories
             {
                 Notifications.SendFormat("red", "VOICE", "No command found (" + text + ").", 3000);
                 if (dynamicSounds)
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
+                    LoadServerSound("Audio/Menu/close.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
             }
         }
 
@@ -3528,7 +3530,7 @@ namespace iiMenu.Modules.Categories
 
             Notifications.SendFormat("red", "VOICE", $"{(text == "i hate you" ? "I hate you too." : "Cancelling...")}", 3000);
             if (dynamicSounds)
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
+                LoadServerSound("Audio/Menu/close.ogg", clip => DictationPlay(clip, buttonClickVolume / 10f));
         }
 
         public static void VoiceRecognitionOff()
@@ -4608,7 +4610,7 @@ namespace iiMenu.Modules.Categories
 
             VideoPlayer videoPlayer = menuIntro.transform.Find("Video").GetComponent<VideoPlayer>();
             string introPath = null;
-            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Intro/gameboy.webm", "Videos/Intro/gameboy.webm", path => introPath = path);
+            LoadServerVideo("Videos/Intro/gameboy.webm", path => introPath = path);
 
             float downloadWait = 0f;
             while (introPath == null)

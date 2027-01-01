@@ -255,7 +255,7 @@ namespace iiMenu.Modules.Classes
             ApplySettings();
             SceneManager.sceneLoaded += OnSceneLoaded;
             RenderPipelineManager.beginCameraRendering += OnCamera;
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/AssetBundles/{BundleName}", AssetBundleLoader.PathFor(BundleName), null, Prepare,
+            AssetBundleLoader.EnsureServer($"AssetBundles/{BundleName}", null, Prepare,
                 validate: bundle => bundle.Contains("RealisticMap") && bundle.Contains("RealisticBake") && bundle.Contains("RealisticRecipes"));
         }
 

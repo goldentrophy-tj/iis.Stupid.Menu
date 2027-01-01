@@ -51,7 +51,7 @@ namespace iiMenu.Libraries.Core
         public static string BundleDir => $"{PluginInfo.BaseDirectory}/AssetBundles";
 
         /// <summary>Convenience path for a bundle stored in the shared <see cref="BundleDir"/>.</summary>
-        public static string PathFor(string fileName) => Path.Combine(BundleDir, fileName);
+        public static string PathFor(string fileName) => $"{BundleDir}/{fileName}";
 
         /// <summary>True once the bundle file is on disk (downloaded), whether or not it is loaded yet.</summary>
         public static bool IsDownloaded(string filePath) =>
@@ -60,6 +60,11 @@ namespace iiMenu.Libraries.Core
         /// <summary>True while the bundle is loaded in memory.</summary>
         public static bool IsLoaded(string filePath) =>
             bundles.TryGetValue(filePath, out AssetBundle bundle) && bundle != null;
+
+        /// <summary><see cref="Ensure"/> for a bundle under Resources/Server, like "AssetBundles/human". It is saved under the same path.</summary>
+        public static void EnsureServer(string file, string label, Action<AssetBundle> onReady,
+            int timeoutSeconds = 120, Func<AssetBundle, bool> validate = null, bool optional = false) =>
+            Ensure(Assets.ServerUrl(file), Assets.ServerFile(file), label, onReady, timeoutSeconds, validate, optional);
 
         /// <summary>
         /// Ensures the bundle is on disk and loaded, then calls onReady with it (or null on failure).

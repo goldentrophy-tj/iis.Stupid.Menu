@@ -86,6 +86,100 @@ namespace iiMenu.Libraries.Core
             return gameObject;
         }
 
+        #region Server files
+
+        public static string ServerUrl(string file) => $"{PluginInfo.ServerResourcePath}/{file}";
+
+        /// <summary>
+        /// Where a file of the server is saved: Resources/Server/a/b.c becomes iisStupidMenu/a/b.c. Null for a path that could leave the menu folder.
+        /// Everything from Resources/Server goes through here or the LoadServer methods, so the two paths cannot differ.
+        /// </summary>
+        public static string ServerFile(string file)
+        {
+            if (!string.IsNullOrEmpty(file) && file.Split('/').All(part => part != "" && !part.EndsWith(".") && !part.EndsWith(" ") && part.All(c => c >= ' ' && !"\\:*?\"<>|".Contains(c))))
+                return $"{PluginInfo.BaseDirectory}/{file}";
+
+            Logs.LogError($"Not a path of a server file: {file}");
+            return null;
+        }
+
+        public static void LoadServerSound(string file, System.Action<AudioClip> action = null)
+        {
+            string path = ServerFile(file);
+            if (path == null)
+            {
+                action?.Invoke(null);
+                return;
+            }
+
+            DeleteOldPetSound(file, path);
+            LoadSoundFromURL(ServerUrl(file), file, action);
+        }
+
+        private static readonly Dictionary<string, Texture2D> serverTextures = new Dictionary<string, Texture2D>();
+        public static Texture2D LoadServerTexture(string file, string query = "")
+        {
+            if (serverTextures.TryGetValue(file, out Texture2D ready))
+                return ready;
+            if (ServerFile(file) == null)
+                return null;
+
+            string url = ServerUrl(file) + query;
+            Texture2D texture = LoadTextureFromURL(url, file);
+            if (IsTextureReady(url))
+                serverTextures[file] = texture;
+            return texture;
+        }
+
+        public static void LoadServerVideo(string file, System.Action<string> onReady)
+        {
+            if (ServerFile(file) != null)
+                LoadVideoFromURL(ServerUrl(file), file, onReady);
+        }
+
+        private static readonly HashSet<string> serverDownloads = new HashSet<string>();
+        /// <summary>Downloads again when the file is there already. Callers that ask for the same file at the same time share one download.</summary>
+        public static IEnumerator DownloadServerFile(string file, int timeoutSeconds = 60)
+        {
+            string path = ServerFile(file);
+            if (path == null)
+                yield break;
+
+            if (serverDownloads.Add(file))
+                Coroutines.instance.StartCoroutine(Download());
+            while (serverDownloads.Contains(file))
+                yield return null;
+
+            IEnumerator Download()
+            {
+                yield return DownloadToFile(ServerUrl(file), path, file, timeoutSeconds);
+                serverDownloads.Remove(file);
+            }
+        }
+
+        // The start of the MD5 of each pet sound that was later replaced on the server under the same name
+        private const string OldPetSounds =
+            "0447A63F 0C803F02 0E36C33C 0F941C37 11537A20 115D4F8E 12807E00 17B5E1EB 18489573 1E16503E 22AD933A 272ECB97 2B57363B 2C184F61 2C34CBA9 2CCA026A 2F70BE10 30BE3466 31959CC8 330C3BC1 3544F414 " +
+            "35584328 37E78426 3A3B9D86 3D067772 42617507 43244C0F 46C0C03E 4B269909 52A93EA1 5567BD45 59CB164E 5C6A9DCB 65903985 66ABA912 6BB53F55 712268D5 722BAE52 781C4704 7FC2DA55 826B7A04 83F28416 " +
+            "8E13DE34 8F5F4AC4 90E6AC62 91A32859 959EB900 96B293F1 99FE8B50 9EA59460 9EF278CD A156859C A33E67A0 A3A176C4 A44CDC8C A89227C7 ACA5FFAA ADE1E939 AE47A46E B30E14EC B4ADB603 B704167C C0588E53 " +
+            "C479503C C8CAD8E8 C9381D0D CABC6068 CDD1092D D0EC50F5 D3B327F3 D5D7E059 D6546B7C D9E3CB2A DAFA13BD DB112BB8 E13ACC21 E89E69E6 E96AFC8A ECF9BAA1 EF37DB95 F6DD0B73 FB6A020B FCB9C963";
+        private static readonly HashSet<string> checkedPetSounds = new HashSet<string>();
+
+        private static void DeleteOldPetSound(string file, string path)
+        {
+            if (!file.StartsWith("Audio/Mods/Toys/pet") || !checkedPetSounds.Add(file))
+                return;
+
+            try
+            {
+                if (File.Exists(path) && OldPetSounds.Contains(HashFile(path)[..8]))
+                    File.Delete(path);
+            }
+            catch (System.Exception e) { Logs.LogWarning($"Could not replace {file}: {e.Message}"); }
+        }
+
+        #endregion
+
         public static readonly Dictionary<string, AudioClip> audioFilePool = new Dictionary<string, AudioClip>();
 
         public static void LoadSoundFromFile(string fileName, System.Action<AudioClip> onLoaded)
@@ -204,6 +298,9 @@ namespace iiMenu.Libraries.Core
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Logs.LogError($"Failed to download {fileName}: {request.error}");
+                        request.downloadHandler.Dispose();
+                        try { File.Delete(tempPath); }
+                        catch (System.Exception swallowed) { Logs.Debug(swallowed); }
                         continue;
                     }
 
@@ -242,7 +339,7 @@ namespace iiMenu.Libraries.Core
             }
         }
 
-        private static readonly HashSet<string> videoDownloads = new HashSet<string>();
+        private static readonly Dictionary<string, System.Action<string>> videoDownloads = new Dictionary<string, System.Action<string>>();
         // Downloads once into the menu folder; every later call plays straight from disk.
         public static void LoadVideoFromURL(string resourcePath, string fileName, System.Action<string> onReady)
         {
@@ -253,9 +350,13 @@ namespace iiMenu.Libraries.Core
                 return;
             }
 
-            if (!videoDownloads.Add(fileName))
+            if (videoDownloads.ContainsKey(fileName))
+            {
+                videoDownloads[fileName] += onReady;
                 return;
+            }
 
+            videoDownloads[fileName] = onReady;
             Coroutines.instance.StartCoroutine(Load());
 
             IEnumerator Load()
@@ -263,9 +364,9 @@ namespace iiMenu.Libraries.Core
                 Logs.Log("Downloading " + fileName);
                 yield return DownloadToFile(resourcePath, filePath, fileName, 600);
 
-                videoDownloads.Remove(fileName);
+                videoDownloads.Remove(fileName, out System.Action<string> ready);
                 if (File.Exists(filePath))
-                    onReady("file://" + Path.GetFullPath(filePath));
+                    ready("file://" + Path.GetFullPath(filePath));
             }
         }
 
@@ -313,7 +414,7 @@ namespace iiMenu.Libraries.Core
 
         public static Texture2D LoadIconTexture(string icon) =>
             serverIcons.Contains(icon)
-                ? LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Icons/{icon}.png", $"Images/Icons/{icon}.png")
+                ? LoadServerTexture($"Images/Icons/{icon}.png")
                 : LoadTextureFromResource($"{PluginInfo.ClientResourcePath}.{icon}.png");
 
         public static Texture2D LoadTextureFromURL(string resourcePath, string fileName)

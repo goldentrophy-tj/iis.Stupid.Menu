@@ -557,7 +557,7 @@ namespace iiMenu.Frontend.Classes
             (string file, float aspect) = StartImages[style];
             string name = $"{file}{(pressed ? "down" : "up")}.png";
 
-            Texture2D source = iiMenu.Libraries.Core.Assets.LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/{name}", $"Images/Themes/{name}");
+            Texture2D source = iiMenu.Libraries.Core.Assets.LoadServerTexture($"Images/Themes/{name}");
 
             Vector3 scale = button.transform.localScale;
             Vector3 size = button.transform.lossyScale;

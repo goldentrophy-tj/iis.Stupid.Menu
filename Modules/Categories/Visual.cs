@@ -526,9 +526,9 @@ namespace iiMenu.Modules.Categories
             bool ready = true;
             foreach (string image in InfoSpriteImages)
             {
-                string url = $"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{image}.png";
-                LoadTextureFromURL(url, $"Images/Mods/Visuals/{image}.png");
-                ready &= IsTextureReady(url);
+                string file = $"Images/Mods/Visuals/{image}.png";
+                LoadServerTexture(file);
+                ready &= IsTextureReady(ServerUrl(file));
             }
 
             return ready;
@@ -551,12 +551,12 @@ namespace iiMenu.Modules.Categories
                         textureList.Add(tex);
                     }
 
-                    AddSprite("Steam", LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/steam.png", "Images/Mods/Visuals/steam.png"));
-                    AddSprite("Quest", LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/meta.png", "Images/Mods/Visuals/meta.png"));
-                    AddSprite("Rift", LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/oculus.png", "Images/Mods/Visuals/oculus.png"));
-                    AddSprite("PC", LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/pc.png", "Images/Mods/Visuals/pc.png"));
+                    AddSprite("Steam", LoadServerTexture("Images/Mods/Visuals/steam.png"));
+                    AddSprite("Quest", LoadServerTexture("Images/Mods/Visuals/meta.png"));
+                    AddSprite("Rift", LoadServerTexture("Images/Mods/Visuals/oculus.png"));
+                    AddSprite("PC", LoadServerTexture("Images/Mods/Visuals/pc.png"));
                     for (int i = 1; i <= 5; i++)
-                        AddSprite($"Ping{i}", LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/ping{i}.png", $"Images/Mods/Visuals/ping{i}.png"));
+                        AddSprite($"Ping{i}", LoadServerTexture($"Images/Mods/Visuals/ping{i}.png"));
 
                     int maxSize = 512;
                     Texture2D spriteSheet = new Texture2D(maxSize, maxSize);
@@ -2442,8 +2442,8 @@ namespace iiMenu.Modules.Categories
                 tapMat.renderQueue = (int)RenderQueue.Transparent;
             }
 
-            if (tapTxt == null) tapTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/footstep.png", "footstep.png");
-            if (warningTxt == null) warningTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/warning.png", "warning.png");
+            if (tapTxt == null) tapTxt = LoadServerTexture("Images/Mods/Visuals/footstep.png");
+            if (warningTxt == null) warningTxt = LoadServerTexture("Images/Mods/Visuals/warning.png");
 
             Renderer renderer = cube.GetComponent<Renderer>();
             renderer.material = tapMat;
@@ -4854,7 +4854,7 @@ namespace iiMenu.Modules.Categories
 
                     if (!cosmeticTextures.TryGetValue(currentCosmetic, out Texture2D texture))
                     {
-                        texture = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{currentCosmetic}.png", $"Images/Mods/Visuals/{currentCosmetic}.png");
+                        texture = LoadServerTexture($"Images/Mods/Visuals/{currentCosmetic}.png");
                         cosmeticTextures.Add(currentCosmetic, texture);
                     }
 
@@ -4898,7 +4898,7 @@ namespace iiMenu.Modules.Categories
                 _ => "unknown",
             };
 
-            return platformTextures[platform] = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{image}.png", $"Images/Mods/Visuals/{image}.png");
+            return platformTextures[platform] = LoadServerTexture($"Images/Mods/Visuals/{image}.png");
         }
 
         public static void PlatformIndicators()
@@ -5006,7 +5006,7 @@ namespace iiMenu.Modules.Categories
                                 voiceEspMat = new Material(GameObj.FindShader("GUI/Text Shader"));
 
                             if (voiceTxt == null)
-                                voiceTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/speak.png", $"Images/Mods/Visuals/speak.png");
+                                voiceTxt = LoadServerTexture("Images/Mods/Visuals/speak.png");
 
                             voiceEspMat.mainTexture = voiceTxt;
 
@@ -5064,7 +5064,7 @@ namespace iiMenu.Modules.Categories
                             bubbleMat = new Material(GameObj.FindShader("Universal Render Pipeline/Unlit"));
 
                             if (bubbleTxt == null)
-                                bubbleTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/tf2bubble.png", "Images/Mods/Visuals/tf2bubble.png");
+                                bubbleTxt = LoadServerTexture("Images/Mods/Visuals/tf2bubble.png");
 
                             bubbleMat.mainTexture = bubbleTxt;
 
@@ -5316,7 +5316,7 @@ namespace iiMenu.Modules.Categories
         }
 
         private static Texture2D TabImage(string name) =>
-            LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{name}.png", $"Images/Mods/Visuals/{name}.png");
+            LoadServerTexture($"Images/Mods/Visuals/{name}.png");
 
         // Laid out in the left team's coordinates. The right team is mirrored, with its icon on the outside edge
         private static TabTeam BuildTabTeam(bool right)
@@ -5793,7 +5793,7 @@ namespace iiMenu.Modules.Categories
 
             string icon = included ? "tagkillfeed-dark" : "tagkillfeed-white";
             RawImage picture = TabPicture(row, 24f + firstWidth, 4f, 30f, 30f,
-                LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/{icon}.png", $"Images/Mods/Visuals/{icon}.png"));
+                LoadServerTexture($"Images/Mods/Visuals/{icon}.png"));
             picture.material = feedMaterial;
 
             TextMeshProUGUI second = TabText(row, 64f + firstWidth, 0f, 260f, 38f, 24f, TextAlignmentOptions.Left);
@@ -5939,7 +5939,7 @@ namespace iiMenu.Modules.Categories
                 return;
 
             if (tf2SpeakTxt == null)
-                tf2SpeakTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/tf2speak.png", "Images/Mods/Visuals/tf2speak.png");
+                tf2SpeakTxt = LoadServerTexture("Images/Mods/Visuals/tf2speak.png");
 
             EnsureTf2Hud();
 
@@ -6045,7 +6045,7 @@ namespace iiMenu.Modules.Categories
                         }
 
                         if (gripTxt == null)
-                            gripTxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Visuals/grip.png", $"Images/Mods/Visuals/grip.png");
+                            gripTxt = LoadServerTexture("Images/Mods/Visuals/grip.png");
 
                         gripEspMat.mainTexture = gripTxt;
                     }

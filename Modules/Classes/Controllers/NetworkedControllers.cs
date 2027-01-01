@@ -308,7 +308,7 @@ namespace iiMenu.Modules.Classes
             if (downloading.Contains(id) || retryAt.TryGetValue(id, out float retry) && Time.unscaledTime < retry) return null;
 
             string name = $"Controllers/{Data.Files[id]}.bin";
-            string path = $"{PluginInfo.BaseDirectory}/{name}";
+            string path = iiMenu.Libraries.Core.Assets.ServerFile(name);
             if (!File.Exists(path))
             {
                 downloading.Add(id);
@@ -332,7 +332,7 @@ namespace iiMenu.Modules.Classes
 
         private static IEnumerator Download(int id, string name, string path)
         {
-            yield return iiMenu.Libraries.Core.Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/{name}", path, name, 30);
+            yield return iiMenu.Libraries.Core.Assets.DownloadServerFile(name, 30);
 
             downloading.Remove(id);
             if (!File.Exists(path))

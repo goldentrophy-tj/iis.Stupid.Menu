@@ -1039,7 +1039,7 @@ namespace iiMenu.Modules.Categories
             };
 
             foreach (string sound in sounds)
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/TagSounds/{sound}.ogg", $"Audio/Mods/Fun/TagSounds/{sound}.ogg");
+                LoadServerSound($"Audio/Mods/Fun/TagSounds/{sound}.ogg");
         }
         public static void Freecam()
         {
@@ -1120,8 +1120,8 @@ namespace iiMenu.Modules.Categories
             ManagerRegistry.ZoneShaderSettings.SetGroundFogValue(color, 0f, float.MaxValue, 0f);
         public static void PreloadJumpscareData()
         {
-            LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Fun/jumpscare.png", "Images/Mods/Fun/jumpscare.png");
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/jumpscare.ogg", "Audio/Mods/Fun/jumpscare.ogg");
+            LoadServerTexture("Images/Mods/Fun/jumpscare.png");
+            LoadServerSound("Audio/Mods/Fun/jumpscare.ogg");
         }
 
         public static void JumpscareOnTag()
@@ -1139,7 +1139,7 @@ namespace iiMenu.Modules.Categories
 
         public static IEnumerator JumpscareCoroutine()
         {
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/jumpscare.ogg", "Audio/Mods/Fun/jumpscare.ogg", clip => SharedSounds.Play(clip, 1f, SharedSounds.Jumpscare));
+            LoadServerSound("Audio/Mods/Fun/jumpscare.ogg", clip => SharedSounds.Play(clip, 1f, SharedSounds.Jumpscare));
 
             HueShift(Color.black);
             GameObject jumpscareObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1161,7 +1161,7 @@ namespace iiMenu.Modules.Categories
 
             jumpscareObject.GetComponent<Renderer>().material = jumpscareMaterial;
             OwnedAssets.Track(jumpscareObject, jumpscareMaterial);
-            jumpscareObject.GetComponent<Renderer>().material.mainTexture = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Fun/jumpscare.png", "Images/Mods/Fun/jumpscare.png");
+            jumpscareObject.GetComponent<Renderer>().material.mainTexture = LoadServerTexture("Images/Mods/Fun/jumpscare.png");
 
             for (int i = 0; i < 10; i++)
             {
@@ -2548,7 +2548,7 @@ namespace iiMenu.Modules.Categories
             if (!slingshot) return;
 
             if (slingshot.InDrawingState() && !lastDrawing)
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/AngryBirds/drawing.ogg", "Audio/Mods/Fun/AngryBirds/drawing.ogg", clip => SharedSounds.Play(clip, buttonClickVolume / 10f, SharedSounds.AngryBirds));
+                LoadServerSound("Audio/Mods/Fun/AngryBirds/drawing.ogg", clip => SharedSounds.Play(clip, buttonClickVolume / 10f, SharedSounds.AngryBirds));
 
             lastDrawing = slingshot.InDrawingState();
         }
@@ -2989,7 +2989,7 @@ namespace iiMenu.Modules.Categories
             isFiring = true;
 
             if (!File.Exists($"{PluginInfo.BaseDirectory}/shotgun.wav"))
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/shotgun.ogg", "Audio/Mods/Fun/shotgun.ogg");
+                LoadServerSound("Audio/Mods/Fun/shotgun.ogg");
 
             Fun.PlayAudio("shotgun.wav");
 
@@ -4390,7 +4390,7 @@ namespace iiMenu.Modules.Categories
                         gunLocked = true;
                         lockTarget = gunTarget;
 
-                        LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Fun/shutdown.ogg", "Audio/Mods/Fun/shutdown.ogg", clip => Fun.PlayAudio(clip));
+                        LoadServerSound("Audio/Mods/Fun/shutdown.ogg", clip => Fun.PlayAudio(clip));
                     }
                 }
             }, new GunLibrary.GunSettings

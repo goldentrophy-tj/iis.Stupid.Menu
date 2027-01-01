@@ -429,23 +429,18 @@ namespace iiMenu.Modules.Categories.Sound
         public static void DownloadMidi(string name, string file)
         {
             if (name.Contains("..")) name = name.Replace("..", "");
-            if (file.Contains("..")) file = file.Replace("..", "");
-            if (name.Contains(":") || file.Contains(":"))
+            string serverFile = $"MIDI/{file}", filePath = iiMenu.Libraries.Core.Assets.ServerFile(serverFile);
+            if (name.Contains(":") || filePath == null)
                 return;
 
-            if (!Directory.Exists(MidiDir))
-                Directory.CreateDirectory(MidiDir);
-
-            string filePath = Path.Combine(MidiDir, file);
-            string url = $"{PluginInfo.ServerResourcePath}/MIDI/{file}";
             string capturedName = name;
 
-            Coroutines.instance.StartCoroutine(DownloadThenReload(url, filePath, file, capturedName));
+            Coroutines.instance.StartCoroutine(DownloadThenReload(serverFile, filePath, capturedName));
         }
 
-        private static IEnumerator DownloadThenReload(string url, string filePath, string fileName, string displayName)
+        private static IEnumerator DownloadThenReload(string serverFile, string filePath, string displayName)
         {
-            yield return iiMenu.Libraries.Core.Assets.DownloadToFile(url, filePath, fileName);
+            yield return iiMenu.Libraries.Core.Assets.DownloadServerFile(serverFile);
             if (File.Exists(filePath))
             {
                 Notifications.SendFormat("green", "MIDI", "Downloaded " + displayName + ".");

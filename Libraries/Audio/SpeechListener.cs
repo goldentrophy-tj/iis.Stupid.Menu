@@ -377,7 +377,7 @@ namespace iiMenu.Libraries.Audio
                 return;
 
             int sound = UnityEngine.Random.Range(1, 21);
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Undo/{sound}.ogg", $"Audio/Mods/Undo/{sound}.ogg",
+            LoadServerSound($"Audio/Mods/Undo/{sound}.ogg",
                 clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
         }
 

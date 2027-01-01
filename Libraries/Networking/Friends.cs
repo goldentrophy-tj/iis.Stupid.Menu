@@ -1143,7 +1143,7 @@ namespace iiMenu.Libraries.Networking
                     Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Denied friend request.", 5000);
 
                     if (SoundEffects)
-                        Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/doorslam.ogg", "Audio/Friends/doorslam.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                        Libraries.Core.Assets.LoadServerSound("Audio/Friends/doorslam.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
                 },
                 error => Console.SendNotification($"{Strings.Bracket("red", "ERROR")} Could not deny friend request: {error}", 5000)
             ));
@@ -1265,7 +1265,7 @@ namespace iiMenu.Libraries.Networking
 
             if (SoundEffects)
             {
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/send.ogg", "Audio/Friends/send.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                Libraries.Core.Assets.LoadServerSound("Audio/Friends/send.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
             }
 
             Console.SendNotification($"{Strings.Bracket("green", "SUCCESS")} Successfully sent message.", 5000);
@@ -1456,7 +1456,7 @@ namespace iiMenu.Libraries.Networking
             if (onlineFriends.Length > previousOnlineCount && onlineFriends.Length > 0)
             {
                 if (SoundEffects)
-                    Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/online.ogg", "Audio/Friends/online.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                    Libraries.Core.Assets.LoadServerSound("Audio/Friends/online.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                 Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} You have {onlineFriends.Length - (previousOnlineCount + (previousOnlineCount < 0 ? 1 : 0))}{(previousOnlineCount < 0 ? " " : " new ")}friend{(onlineFriends.Length > 1 ? "s" : "")} online.", 5000);
             }
@@ -1464,7 +1464,7 @@ namespace iiMenu.Libraries.Networking
             if (instance.List.incoming.Values.Count > previousIncomingCount && instance.List.incoming.Values.Count > 0)
             {
                 if (SoundEffects)
-                    Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/dooropen.ogg", "Audio/Friends/dooropen.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                    Libraries.Core.Assets.LoadServerSound("Audio/Friends/dooropen.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                 Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} You have {instance.List.incoming.Values.Count - (previousIncomingCount + (previousIncomingCount < 0 ? 1 : 0))}{(previousIncomingCount < 0 ? " " : " new ")}friend request{(instance.List.incoming.Values.Count > 1 ? "s" : "")}.", 5000);
             }
@@ -2188,7 +2188,7 @@ namespace iiMenu.Libraries.Networking
 
                             if (SoundEffects)
                             {
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
                             }
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has invited you to join them.", 5000);
@@ -2205,7 +2205,7 @@ namespace iiMenu.Libraries.Networking
                                 break;
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has requested an invite from you.", 5000);
 
@@ -2218,7 +2218,7 @@ namespace iiMenu.Libraries.Networking
                                 break;
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their preferences with you.", 5000);
 
@@ -2253,7 +2253,7 @@ namespace iiMenu.Libraries.Networking
                                 break;
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their theme with you.", 5000);
 
@@ -2272,7 +2272,7 @@ namespace iiMenu.Libraries.Networking
                                 break;
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             Movement.Macro macro = Movement.Macro.LoadJSON((string)obj["data"]);
                             Console.SendNotification($"{Strings.Bracket("green", "FRIENDS")} {friendName} has shared their macro " + macro.name + " with you.", 5000);
@@ -2285,7 +2285,7 @@ namespace iiMenu.Libraries.Networking
                             int time = Mathf.Clamp((int)obj["time"], 500, 15000);
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/alert.ogg", "Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             Console.SendNotification(message, time);
                             break;
@@ -2296,7 +2296,7 @@ namespace iiMenu.Libraries.Networking
                                 break;
 
                             if (SoundEffects)
-                                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Friends/receive.ogg", "Audio/Friends/receive.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/receive.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
 
                             (string color, string message) = CleanChatMessage(obj);
                             message ??= "";

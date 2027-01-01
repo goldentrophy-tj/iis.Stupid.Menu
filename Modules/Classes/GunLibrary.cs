@@ -785,7 +785,6 @@ namespace iiMenu.Modules.Classes
     public static class RealisticGun
     {
         private const string ModuleName = "Realistic Gun";
-        private static string BundleUrl => $"{PluginInfo.ServerResourcePath}/AssetBundles/iipistol";
         private static string BundlePath => AssetBundleLoader.PathFor("iipistol");
 
         private static GameObject prefab;
@@ -808,7 +807,7 @@ namespace iiMenu.Modules.Classes
             if (!AssetBundleLoader.IsDownloaded(BundlePath))
                 Manager.GetIndex(ModuleName).SetEnabled(false);
 
-            AssetBundleLoader.Ensure(BundleUrl, BundlePath, "Realistic Gun assets", OnBundle, 120, Validate);
+            AssetBundleLoader.EnsureServer("AssetBundles/iipistol", "Realistic Gun assets", OnBundle, 120, Validate);
         }
 
         private static bool Validate(AssetBundle bundle)

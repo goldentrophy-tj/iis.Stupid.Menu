@@ -61,7 +61,8 @@ namespace iiMenu.Libraries.Core
         private static bool fetching;
 
         private static string Folder => $"{PluginInfo.BaseDirectory}/Scripts";
-        private static string LibraryPath => $"{PluginInfo.BaseDirectory}/Libraries/mcs.dll";
+        private const string LibraryFile = "Libraries/mcs.dll";
+        private static string LibraryPath => Assets.ServerFile(LibraryFile);
 
         [RunOnLaunch(LaunchPriority.Plugins)]
         public static void Load()
@@ -208,7 +209,7 @@ namespace iiMenu.Libraries.Core
             if (!LibraryValid())
             {
                 Notifications.SendFormat("yellow", "SCRIPT", "Downloading the C# library...");
-                yield return Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/Libraries/mcs.dll", LibraryPath, "mcs.dll");
+                yield return Assets.DownloadServerFile(LibraryFile);
 
                 if (!LibraryValid())
                 {

@@ -173,10 +173,10 @@ namespace iiMenu.Libraries.Core
                 yield break;
             }
 
-            string path = $"{PluginInfo.BaseDirectory}/Bridges/{file}";
+            string path = Assets.ServerFile($"Bridges/{file}");
             if (!File.Exists(path) || !HashMatches(File.ReadAllBytes(path), expected))
             {
-                yield return Assets.DownloadToFile($"{PluginInfo.ServerResourcePath}/Bridges/{file}", path, file);
+                yield return Assets.DownloadServerFile($"Bridges/{file}");
 
                 if (!File.Exists(path) || !HashMatches(File.ReadAllBytes(path), expected))
                 {

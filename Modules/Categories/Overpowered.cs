@@ -2447,8 +2447,8 @@ namespace iiMenu.Modules.Categories
 
         public static void ZaWarudo_enableMethod()
         {
-            Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Overpowered/Timestop/start.ogg", "Audio/Mods/Overpowered/Timestop/start.ogg", clip => ZaWarudo_Start = clip);
-            Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Overpowered/Timestop/end.ogg", "Audio/Mods/Overpowered/Timestop/end.ogg", clip => ZaWarudo_Stop = clip);
+            Libraries.Core.Assets.LoadServerSound("Audio/Mods/Overpowered/Timestop/start.ogg", clip => ZaWarudo_Start = clip);
+            Libraries.Core.Assets.LoadServerSound("Audio/Mods/Overpowered/Timestop/end.ogg", clip => ZaWarudo_Stop = clip);
         }
         public static void ZaWarudo()
         {

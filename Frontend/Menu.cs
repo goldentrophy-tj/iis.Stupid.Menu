@@ -222,7 +222,7 @@ namespace iiMenu.Frontend
                     case 23:
                         if (pride == null)
                         {
-                            pride = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/pride.png", "Images/Themes/pride.png");
+                            pride = LoadServerTexture("Images/Themes/pride.png");
                             pride.filterMode = FilterMode.Point;
                             pride.wrapMode = TextureWrapMode.Clamp;
                         }
@@ -233,7 +233,7 @@ namespace iiMenu.Frontend
                     case 24:
                         if (trans == null)
                         {
-                            trans = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/trans.png", "Images/Themes/trans.png");
+                            trans = LoadServerTexture("Images/Themes/trans.png");
                             trans.filterMode = FilterMode.Point;
                             trans.wrapMode = TextureWrapMode.Clamp;
                         }
@@ -244,7 +244,7 @@ namespace iiMenu.Frontend
                     case 25:
                         if (gay == null)
                         {
-                            gay = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/mlm.png", "Images/Themes/mlm.png");
+                            gay = LoadServerTexture("Images/Themes/mlm.png");
                             gay.filterMode = FilterMode.Point;
                             gay.wrapMode = TextureWrapMode.Clamp;
                         }
@@ -260,7 +260,7 @@ namespace iiMenu.Frontend
                             videoPlayer.isLooping = true;
 
                             VideoPlayer pendingPlayer = videoPlayer;
-                            LoadVideoFromURL($"{PluginInfo.ServerResourcePath}/Videos/Themes/badapple.webm", "Videos/Themes/badapple.webm", path =>
+                            LoadServerVideo("Videos/Themes/badapple.webm", path =>
                             {
                                 if (pendingPlayer == null) return;
                                 pendingPlayer.url = path;
@@ -967,7 +967,7 @@ namespace iiMenu.Frontend
                         };
 
                         if (cann == null)
-                            cann = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/cannabis.png", "Images/Themes/cannabis.png");
+                            cann = LoadServerTexture("Images/Themes/cannabis.png");
 
                         cannabisMat.mainTexture = cann;
 

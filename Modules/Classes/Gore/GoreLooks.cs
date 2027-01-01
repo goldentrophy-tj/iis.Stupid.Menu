@@ -65,7 +65,7 @@ namespace iiMenu.Modules.Classes.Gore
             waiting.Add(then);
             if (asked) return;
             asked = true;
-            AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/Gore/{File}", AssetBundleLoader.PathFor(File), null, bundle =>
+            AssetBundleLoader.EnsureServer($"Gore/{File}", null, bundle =>
             {
                 Use(bundle);
                 Settled = true;

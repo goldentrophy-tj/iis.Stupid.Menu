@@ -55,8 +55,7 @@ namespace iiMenu.Modules.Classes
         internal static readonly Dictionary<string, AudioClip> sounds = new Dictionary<string, AudioClip>();
         private static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
-        private static string Url(string file) => $"{PluginInfo.ServerResourcePath}/Fortnite/{file}";
-        private static string Local(string file) => $"Fortnite/Assets/{file}";
+        private static string Server(string file) => $"Fortnite/{file}";
 
         /// <summary>file is the path under Resources/Server/Fortnite, like "Guns/scar.fnm". Not called when the download fails.</summary>
         public static void Model(string file, Action<FortModel> ready)
@@ -77,9 +76,9 @@ namespace iiMenu.Modules.Classes
 
         private static IEnumerator Load(string file)
         {
-            string path = $"{PluginInfo.BaseDirectory}/{Local(file)}";
+            string path = iiMenu.Libraries.Core.Assets.ServerFile(Server(file));
             if (!File.Exists(path))
-                yield return iiMenu.Libraries.Core.Assets.DownloadToFile(Url(file), path, file);
+                yield return iiMenu.Libraries.Core.Assets.DownloadServerFile(Server(file));
             else
                 yield return null;
 
@@ -157,19 +156,13 @@ namespace iiMenu.Modules.Classes
             return materials[key] = made;
         }
 
-        private static readonly Dictionary<string, (string url, string local)> pictures = new Dictionary<string, (string, string)>();
-        private static string picturesFrom;
+        private static readonly Dictionary<string, string> pictures = new Dictionary<string, string>();
 
         public static Texture2D Picture(string file)
         {
-            if (picturesFrom != PluginInfo.GitMaster)
-            {
-                picturesFrom = PluginInfo.GitMaster;
-                pictures.Clear();
-            }
-            if (!pictures.TryGetValue(file, out (string url, string local) from))
-                pictures[file] = from = (Url(file), Local(file));
-            return iiMenu.Libraries.Core.Assets.LoadTextureFromURL(from.url, from.local);
+            if (!pictures.TryGetValue(file, out string path))
+                pictures[file] = path = Server(file);
+            return iiMenu.Libraries.Core.Assets.LoadServerTexture(path);
         }
 
         /// <summary>An empty object right away that gets its mesh when the download is done. No collider.</summary>
@@ -206,7 +199,7 @@ namespace iiMenu.Modules.Classes
                 ready(clip);
                 return;
             }
-            iiMenu.Libraries.Core.Assets.LoadSoundFromURL(Url(file), Local(file), loaded =>
+            iiMenu.Libraries.Core.Assets.LoadServerSound(Server(file), loaded =>
             {
                 if (loaded == null)
                     return;

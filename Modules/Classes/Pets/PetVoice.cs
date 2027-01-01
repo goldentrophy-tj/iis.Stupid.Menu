@@ -76,7 +76,17 @@ namespace iiMenu.Modules.Classes
         private bool PurrsToo => kind == AnimeKind.Luna || kind == AnimeKind.Jiji || kind == AnimeKind.Kirara || kind == AnimeKind.Chomusuke;
         private string Sound(string moment) => "pet" + kind.ToString().ToLowerInvariant() + moment;
         // The first takes are in the Toys folder, where older versions of the menu look for them
-        private string Link(string moment, int index) => $"{PluginInfo.ServerResourcePath}/" + (BuiltIn && index < (moment == "happy" ? HappyTakes : moment == "idle" ? 0 : 1) ? $"Audio/Mods/Toys/{Sound(moment)}{(index == 0 ? "" : (index + 1).ToString())}.ogg" : local[moment][index]);
+        private string ServerSound(string moment, int index) => BuiltIn && index < (moment == "happy" ? HappyTakes : moment == "idle" ? 0 : 1)
+            ? $"Audio/Mods/Toys/{Sound(moment)}{(index == 0 ? "" : (index + 1).ToString())}.ogg"
+            : $"Audio/Mods/Pets/{kind.ToString().ToLowerInvariant()}/{moment}{index + 1}.ogg";
+
+        private static void Fetch(string file, Action<AudioClip> loaded)
+        {
+            if (file.StartsWith($"{FolderName}/"))
+                MenuAssets.LoadSoundFromFile(file, loaded);
+            else
+                MenuAssets.LoadServerSound(file, loaded);
+        }
 
         // Sounds in Pet Sounds/<pet>/ that start with the name of a moment play in place of the ones of the menu
         private void Load()
@@ -90,9 +100,9 @@ namespace iiMenu.Modules.Classes
                 local[moment] = files.Where(file => file.StartsWith(moment, StringComparison.OrdinalIgnoreCase)).Select(file => $"{folder}/{file}").ToArray();
                 int index = Array.IndexOf(moments, moment);
                 if (local[moment].Length == 0 && counts != null && index < counts.Length)
-                    local[moment] = Enumerable.Range(1, counts[index] - '0').Select(i => $"Audio/Mods/Pets/{kind.ToString().ToLowerInvariant()}/{moment}{i}.ogg").ToArray();
-                for (int i = 0; i < local[moment].Length; i++)
-                    MenuAssets.LoadSoundFromURL(Link(moment, i), local[moment][i], _ => { });
+                    local[moment] = Enumerable.Range(0, counts[index] - '0').Select(i => ServerSound(moment, i)).ToArray();
+                foreach (string file in local[moment])
+                    Fetch(file, _ => { });
                 if (BuiltIn && moment != "idle" && local[moment].Length == 0)
                     for (int i = 1; i <= (moment == "happy" ? HappyTakes : 1); i++)
                         ToyKit.Warm(Sound(moment) + (i == 1 ? "" : i.ToString()));
@@ -113,7 +123,7 @@ namespace iiMenu.Modules.Classes
             volume *= AnimeFx.PetVolume;
             float pitch = Random.Range(0.96f, 1.04f);
             if (files.Length > 0)
-                MenuAssets.LoadSoundFromURL(Link(moment, take), files[take], own =>
+                Fetch(files[take], own =>
                 {
                     if (own != null)
                         ToyWorld.PlayOn(holder, own, volume, pitch, share);

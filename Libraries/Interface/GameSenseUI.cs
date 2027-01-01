@@ -214,7 +214,7 @@ namespace iiMenu.Libraries.Interface
         {
             if (iconCache.TryGetValue(name, out Texture2D texture) && texture != null)
                 return texture;
-            texture = iiMenu.Libraries.Core.Assets.LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Themes/GameSense/{name}.png", $"Images/Themes/GameSense/{name}.png");
+            texture = iiMenu.Libraries.Core.Assets.LoadServerTexture($"Images/Themes/GameSense/{name}.png");
             iconCache[name] = texture;
             return texture;
         }

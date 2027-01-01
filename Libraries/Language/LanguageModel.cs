@@ -203,7 +203,7 @@ Use a command only when asked to do something, and add a short comment. Question
             MatchCollection matches = Regex.Matches(response, @"<([A-Z]+)(?:_""?([^"">]*)""?)?>");
 
             if (Frontend.Settings.dynamicSounds)
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/confirm.ogg", "Audio/Menu/confirm.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
+                Libraries.Core.Assets.LoadServerSound("Audio/Menu/confirm.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
 
             string formatResponse = Regex.Replace(response, @"<([A-Z]+)(?:_""?([^"">]*)""?)?>", "").Replace("\n", " ");
             Notifications.Clear();
@@ -330,7 +330,7 @@ Use a command only when asked to do something, and add a short comment. Question
         private static void Fail(string reason)
         {
             Notifications.SendFormat("red", "ERROR", $"There was an issue generating your response. {reason}", 4000);
-            Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Menu/close.ogg", "Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
+            Libraries.Core.Assets.LoadServerSound("Audio/Menu/close.ogg", clip => Modules.Categories.Settings.DictationPlay(clip, Frontend.Settings.buttonClickVolume / 10f));
             if (!Manager.GetIndex("Chain Voice Commands").enabled)
                 Modules.Categories.Settings.DictationRestart();
             generating = false;

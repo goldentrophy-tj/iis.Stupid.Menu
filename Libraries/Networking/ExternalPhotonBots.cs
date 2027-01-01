@@ -318,9 +318,9 @@ namespace iiMenu.Libraries.Networking
         private static string ExternalDir => Path.GetFullPath($"{PluginInfo.BaseDirectory}/PhotonBots/External");
         private static string AccountsDir => Path.Combine(ExternalDir, "Accounts");
         private static string EngineScript => Path.Combine(ExternalDir, "BotEngine.exe");
-        private static string EngineZipPath => Path.Combine(ExternalDir, "engine.zip");
+        private static string EngineZipPath => Libraries.Core.Assets.ServerFile(EngineZip);
         private static string EngineVersionPath => Path.Combine(ExternalDir, "engine.version");
-        private static string EngineZipUrl => $"{PluginInfo.ServerResourcePath}/PhotonBots/BotEngine.zip";
+        private const string EngineZip = "PhotonBots/BotEngine.zip";
 
         private static void EnsureUserFiles()
         {
@@ -398,7 +398,7 @@ namespace iiMenu.Libraries.Networking
             EnsureUserFiles();
             Directory.CreateDirectory(ExternalDir);
 
-            yield return Libraries.Core.Assets.DownloadToFile(EngineZipUrl, EngineZipPath, "ExternalBotsEngine.zip", 120);
+            yield return Libraries.Core.Assets.DownloadServerFile(EngineZip, 120);
 
             if (!File.Exists(EngineZipPath))
             {

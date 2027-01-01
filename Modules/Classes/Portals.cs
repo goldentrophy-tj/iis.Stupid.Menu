@@ -1705,7 +1705,7 @@ namespace iiMenu.Modules.Classes
         private static void Play(string sound, Vector3 position, float volume = 1f)
         {
             string file = $"Audio/Mods/Movement/PortalGun/{sound}.ogg";
-            Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, clip =>
+            Libraries.Core.Assets.LoadServerSound(file, clip =>
             {
                 if (hooked && clip != null)
                     ToyWorld.Play(clip, position, volume, 1f, share: SharedSounds.Portals);
@@ -1715,7 +1715,7 @@ namespace iiMenu.Modules.Classes
         private static void PreloadSounds()
         {
             foreach (string sound in new[] { "portalgun_blue", "portalgun_orange", "portalgun_powerup", "portalgun_fizzle", "portal_open1", "portal_open2", "portal_open3", "portal_close", "portal_invalid", "portal_enter1", "portal_exit1" })
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Movement/PortalGun/{sound}.ogg", $"Audio/Mods/Movement/PortalGun/{sound}.ogg");
+                Libraries.Core.Assets.LoadServerSound($"Audio/Mods/Movement/PortalGun/{sound}.ogg");
         }
 
         #endregion

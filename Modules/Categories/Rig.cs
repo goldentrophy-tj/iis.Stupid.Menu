@@ -2249,13 +2249,13 @@ namespace iiMenu.Modules.Categories
         public static void PreloadGhostShapeshift()
         {
             foreach (string file in new[] { ShapeshiftAudio + "horror-clock.ogg", ShapeshiftAudio + "gore-splatter.ogg", StaticAudio })
-                iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file);
+                iiMenu.Libraries.Core.Assets.LoadServerSound(file);
         }
 
         private static void PlayShapeshiftSound(string file, float volume, bool loop)
         {
             int session = shapeshiftSession;
-            iiMenu.Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, sound =>
+            iiMenu.Libraries.Core.Assets.LoadServerSound(file, sound =>
             {
                 if (session != shapeshiftSession || sound == null)
                     return;

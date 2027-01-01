@@ -1424,7 +1424,7 @@ namespace iiMenu.Modules.Categories
                 foreach (string soundName in SoundNames)
                 {
                     string name = soundName;
-                    LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{SoundPath}{name}.ogg", $"{SoundPath}{name}.ogg", clip =>
+                    LoadServerSound($"{SoundPath}{name}.ogg", clip =>
                     {
                         if (clip == null)
                             return;
@@ -3825,7 +3825,7 @@ namespace iiMenu.Modules.Categories
                         };
                         if (pearltxt == null)
                         {
-                            pearltxt = LoadTextureFromURL($"{PluginInfo.ServerResourcePath}/Images/Mods/Movement/pearl.png", "Images/Mods/Movement/pearl.png");
+                            pearltxt = LoadServerTexture("Images/Mods/Movement/pearl.png");
                             pearltxt.filterMode = FilterMode.Point;
                             pearltxt.wrapMode = TextureWrapMode.Clamp;
                         }
@@ -4337,7 +4337,7 @@ namespace iiMenu.Modules.Categories
             }
 
             string file = PunchSound(punchSpeeds.Count(level => speed >= level) + 1);
-            LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, clip =>
+            LoadServerSound(file, clip =>
             {
                 if (clip != null)
                     SharedSounds.Play(clip, 1f, GraphicPunch);
@@ -4349,7 +4349,7 @@ namespace iiMenu.Modules.Categories
         public static void PreloadPunchSounds()
         {
             for (int level = 1; level <= punchSpeeds.Length + 1; level++)
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{PunchSound(level)}", PunchSound(level));
+                LoadServerSound(PunchSound(level));
         }
 
         public static void Telekinesis()
@@ -6439,7 +6439,7 @@ namespace iiMenu.Modules.Categories
                 if (sound != null)
                     source.Play();
 
-                LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/Audio/Mods/Movement/EmoteStart.ogg", "Audio/Mods/Movement/EmoteStart.ogg", clip =>
+                LoadServerSound("Audio/Mods/Movement/EmoteStart.ogg", clip =>
                 {
                     if (clip != null)
                         source.PlayOneShot(clip);

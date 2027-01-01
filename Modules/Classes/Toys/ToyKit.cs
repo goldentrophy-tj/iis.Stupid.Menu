@@ -370,7 +370,7 @@ namespace iiMenu.Modules.Classes
             {
                 int take = i;
                 string file = $"Audio/Mods/Toys/{name}{(i == 0 ? "" : (i + 1).ToString())}.ogg";
-                Libraries.Core.Assets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{file}", file, clip => clips[take] = clip);
+                Libraries.Core.Assets.LoadServerSound(file, clip => clips[take] = clip);
             }
             return clips;
         }

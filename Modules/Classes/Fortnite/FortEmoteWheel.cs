@@ -42,7 +42,8 @@ namespace iiMenu.Modules.Classes
     {
         private const int Slots = 8, Columns = 4, PagesAhead = 2;
         private const float LetterHoldTime = 2f, MaxNameWidth = 800f, NoStep = float.NaN;
-        private static string BundlePath => $"{PluginInfo.BaseDirectory}/Fortnite/Assets/Emotes/wheel";
+        private const string BundleFile = "Fortnite/Emotes/wheel";
+        private static string BundlePath => iiMenu.Libraries.Core.Assets.ServerFile(BundleFile);
 
         private static GameObject root;
         private static Transform wheel, selector;
@@ -184,7 +185,7 @@ namespace iiMenu.Modules.Classes
                 root.SetActive(true);
             }
             else
-                AssetBundleLoader.Ensure($"{PluginInfo.ServerResourcePath}/Fortnite/Emotes/wheel", BundlePath, null, Build);
+                AssetBundleLoader.EnsureServer(BundleFile, null, Build);
         }
 
         private static void Close()
