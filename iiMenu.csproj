@@ -98,6 +98,9 @@
     <Reference Include="BakeryRuntimeAssembly">
       <HintPath>$(ProjectDir)References/Managed/BakeryRuntimeAssembly.dll</HintPath>
     </Reference>
+    <Reference Include="BoingKit">
+      <HintPath>$(ProjectDir)References/Managed/BoingKit.dll</HintPath>
+    </Reference>
     <Reference Include="BepInEx">
       <HintPath>$(ProjectDir)References/core/BepInEx.dll</HintPath>
     </Reference>

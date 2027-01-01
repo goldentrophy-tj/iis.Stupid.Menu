@@ -2795,6 +2795,8 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Identity & Cosmetic Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page."},
                 new Module { name = "Cone Holdable", enableMethod = ConeHoldable.Enable, method = ConeHoldable.Update, disableMethod = ConeHoldable.Disable, toolTip = "Equips a local-only cone holdable in your right hand. Disable to remove it.", legal = true},
+                new Module { name = "Custom Shirts", aliases = new[] { "GorillaShirts", "Gorilla Shirts", "Hoodie", "Clothes" }, enableMethod = CustomShirts.Enable, method = CustomShirts.Update, disableMethod = CustomShirts.Disable, toolTip = "Lets you wear shirts made for the GorillaShirts mod by dev9998. Pick them in the Shirt Wardrobe. People with that mod or this menu see them.", settings = "Friends Only Shirts", legal = true},
+                new Module { name = "Shirt Wardrobe", aliases = new[] { "GorillaShirts", "Gorilla Shirts" }, method =() => CurrentCategoryName = CustomShirts.Wardrobe, isTogglable = false, toolTip = "Opens the shirts you can wear.", legal = true},
 
                 new Module { name = "Golden Name Tag", method =() => Fun.GoldenNameTag(true), disableMethod =() => Fun.GoldenNameTag(false), toolTip = "Changes your name tag to a golden color. This mod only works if you are subscribed to the fan club.", subscription = true },
                 new Module { name = "Flash Name Tag", method = Fun.FlashNameTag, toolTip = "Flashes your name tag to between golden and white. This mod only works if you are subscribed to the fan club.", subscription = true },
@@ -3629,6 +3631,19 @@ namespace iiMenu.Modules
                 new Module { name = "Open Flag Folder", aliases = new[] { "Custom Flags" }, method = FlagMod.OpenFolder, isTogglable = false, toolTip = "Opens the folder for your own flags. Put a PNG or JPG in it. Others see a plain flag in its main color.", legal = true},
                 new Module { name = "Friends Only Flags", enableMethod =() => FlagNet.FriendsOnly = true, disableMethod =() => FlagNet.FriendsOnly = false, toolTip = "Only shows your flags to your friends, and only shows you theirs. Without this, everyone in the room with Flags on sees them.", legal = true}
             },
+            ["Shirt Settings"] = new[]
+            {
+                new Module { name = "Exit Shirt Settings", method =() => CurrentCategoryName = "Identity & Cosmetic Settings", isTogglable = false, toolTip = "Returns you back to the identity and cosmetic settings.", legal = true},
+
+                ButtonHelper.CreateNumeric("Change Shirt Name Tag Offset", 0, ShirtWearer.MostTagOffset, 0, v => CustomShirts.TagOffset = v, v => v.ToString(), "Moves your name tag away from your chest while you wear a shirt, for when it sits inside of it.", legal: true),
+                new Module { name = "Shirt Sounds", enableMethod =() => Shirt.Sounds = true, disableMethod =() => Shirt.Sounds = false, toolTip = "Plays the sounds that are in some shirts, yours and other people's.", legal = true},
+                new Module { name = "Hide Shirts On Others", enableMethod =() => ShirtNet.HideOthers = true, disableMethod =() => ShirtNet.HideOthers = false, toolTip = "Stops showing the shirts of other people.", legal = true},
+                new Module { name = "Friends Only Shirts", enableMethod =() => ShirtNet.FriendsOnly = true, disableMethod =() => ShirtNet.FriendsOnly = false, toolTip = "Only shows your shirts to your friends, and only shows you theirs.", legal = true},
+                new Module { name = "Disable GorillaShirts Sharing", enableMethod =() => ShirtNet.NoMod = true, disableMethod =() => ShirtNet.NoMod = false, toolTip = "Only shares shirts with people who have this menu, and not with people who have the GorillaShirts mod.", legal = true},
+                new Module { name = "Disable Shirt Networking", enableMethod =() => ShirtNet.Off = true, disableMethod =() => ShirtNet.Off = false, toolTip = "Hides your shirts from everyone and stops showing you theirs.", legal = true}
+            },
+
+            [CustomShirts.Wardrobe] = CustomShirts.Start(),
 
             ["Phone Settings"] = new[]
             {
@@ -4328,6 +4343,8 @@ namespace iiMenu.Modules
             ["Identity & Cosmetic Settings"] = new[]
             {
                 new Module { name = "Exit Identity & Cosmetic Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings page."},
+
+                new Module { name = "Shirt Settings", method =() => CurrentCategoryName = "Shirt Settings", isTogglable = false, toolTip = "Opens the settings for Custom Shirts.", legal = true},
 
                 ButtonHelper.CreateNumeric("Change Cycle Delay", 1, 4, Fun.cycleSpeedIndex, Fun.ApplyCycleDelay, v => (v / 2f).ToString(), "Changes the delay on name cycle mods.", overlapText: "Change Name Cycle Delay"),
                 new Module { name = "Skip Banned Lyrics", enableMethod =() => Libraries.Audio.Lyrics.SkipBannedWords = true, disableMethod =() => Libraries.Audio.Lyrics.SkipBannedWords = false, toolTip = "Makes the lyric name mods skip words that are on the name ban list instead of swapping letters in them." },

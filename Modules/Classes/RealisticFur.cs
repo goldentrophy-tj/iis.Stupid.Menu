@@ -299,7 +299,8 @@ namespace iiMenu.Modules.Classes
             if (source.isEmpty) skin.GetPropertyBlock(source);
             var block = coat.properties;
             block.Clear();
-            coat.shellParams = new Vector4((unknownMode ? 0.008f : coat.length) * rigScale,
+            // Long fur would stick out of a shirt
+            coat.shellParams = new Vector4((ShirtWearer.Covers(rig) ? 0.002f : unknownMode ? 0.008f : coat.length) * rigScale,
                 unknownMode ? 0.65f : coat.density, 0, 0);
             Color tint = source.HasColor("_BaseColor") ? source.GetColor("_BaseColor") :
                 source.HasColor("_Color") ? source.GetColor("_Color") :
