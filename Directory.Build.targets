@@ -43,6 +43,23 @@
         WriteOnlyWhenDifferent="true"/>
   </Target>
   
+  <!-- Shrink the shipped dll, turn off with -p:ShrinkDll=false -->
+  <PropertyGroup>
+    <ShrinkDll Condition="'$(ShrinkDll)' == '' AND '$(IsMainProject)' == 'true' AND ('$(Configuration)' == 'Release' OR '$(Configuration)' == 'Legal')">true</ShrinkDll>
+    <ShrinkParts Condition="'$(ShrinkParts)' == ''">attributes;names;params;properties;constants</ShrinkParts>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Shrink" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll" Condition="'$(ShrinkDll)' == 'true'">
+    <Task>
+      <Reference Include="$(Pkgdnlib)\lib\netstandard2.0\dnlib.dll" />
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)Tools\Shrink\Shrink.cs" />
+    </Task>
+  </UsingTask>
+
+  <Target Name="ShrinkOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(ShrinkDll)' == 'true'">
+    <Shrink Assembly="@(IntermediateAssembly->'%(FullPath)')" Output="$(TargetPath)" Parts="$(ShrinkParts)" />
+  </Target>
+
   <!-- Copy to Plugins -->
   <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(IsMainProject)' == 'true' AND Exists('$(PluginsPath)')">
     <ItemGroup>
