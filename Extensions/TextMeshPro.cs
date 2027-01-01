@@ -19,7 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using HarmonyLib;
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -65,15 +67,17 @@ namespace iiMenu.Extensions
             return roundedSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
         }
 
+        private static readonly Dictionary<TMP_Text, (Image border, Image fill)> backdrops = new Dictionary<TMP_Text, (Image border, Image fill)>();
+
         public static void SetBackdrop(this TMP_Text tmp, bool enabled, Color fill, Color border)
         {
             if (tmp == null)
                 return;
 
-            Transform existing = tmp.transform.Find("Backdrop");
+            backdrops.TryGetValue(tmp, out (Image border, Image fill) images);
             bool visible = enabled && !string.IsNullOrEmpty(tmp.text) && tmp.gameObject.activeInHierarchy;
 
-            if (existing == null)
+            if (images.border == null)
             {
                 if (!visible)
                     return;
@@ -105,11 +109,11 @@ namespace iiMenu.Extensions
                 innerRect.offsetMin = new Vector2(2f, 2f);
                 innerRect.offsetMax = new Vector2(-2f, -2f);
 
-                existing = backdrop.transform;
+                backdrops[tmp] = images = (outer, innerImage);
             }
 
-            Image borderImage = existing.GetComponent<Image>();
-            Image fillImage = existing.Find("Fill").GetComponent<Image>();
+            Image borderImage = images.border;
+            Image fillImage = images.fill;
 
             if (borderImage.enabled != visible)
             {
@@ -121,7 +125,7 @@ namespace iiMenu.Extensions
                 return;
 
             Bounds bounds = tmp.textBounds;
-            RectTransform rect = (RectTransform)existing;
+            RectTransform rect = borderImage.rectTransform;
             rect.anchorMin = rect.anchorMax = tmp.rectTransform.pivot;
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = bounds.center;
@@ -138,6 +142,71 @@ namespace iiMenu.Extensions
             if (tmp.text != text)
                 tmp.text = text;
         }
+
+        private static readonly AccessTools.FieldRef<TMP_Text, Color> fontColor = AccessTools.FieldRefAccess<TMP_Text, Color>("m_fontColor");
+        private static readonly AccessTools.FieldRef<TMP_Text, TMP_TextProcessingStack<Color32>> colorStack = AccessTools.FieldRefAccess<TMP_Text, TMP_TextProcessingStack<Color32>>("m_colorStack");
+        private static readonly AccessTools.FieldRef<TMP_Text, bool> convertToLinear = AccessTools.FieldRefAccess<TMP_Text, bool>("m_ConvertToLinearSpace");
+        private static readonly Func<Color32, Color32> gammaToLinear = AccessTools.MethodDelegate<Func<Color32, Color32>>(AccessTools.Method(typeof(TMPro_ExtensionMethods), "GammaToLinear", new[] { typeof(Color32) }));
+
+        // Setting TMP_Text.color lays the whole text out again, this only recolors the letters that no tag has colored
+        public static void SafeSetColor(this TMP_Text tmp, Color color)
+        {
+            if (tmp == null || tmp.color == color)
+                return;
+
+            if (!TryRecolor(tmp, color))
+                tmp.color = color;
+        }
+
+        private static bool TryRecolor(TMP_Text tmp, Color color)
+        {
+            const FontStyles lines = FontStyles.Underline | FontStyles.Strikethrough | FontStyles.Highlight;
+
+            Color32 from = tmp.color;
+            Color32 to = color;
+            TMP_TextInfo info = tmp.textInfo;
+            if (tmp.havePropertiesChanged || tmp.enableVertexGradient || from.a != to.a || info.characterCount == 0 || !tmp.isActiveAndEnabled)
+                return false;
+
+            // The color the text was built with tells its own letters from tagged ones, unless it is a color that tags use
+            Color32 built = colorStack(tmp).itemStack[0];
+            if (IsPrimary(built.r) && IsPrimary(built.g) && IsPrimary(built.b))
+                return false;
+
+            if (from.r != to.r || from.g != to.g || from.b != to.b)
+            {
+                Color32 vertex = convertToLinear(tmp) ? gammaToLinear(to) : to;
+                TMP_CharacterInfo[] characters = info.characterInfo;
+                for (int i = 0; i < info.characterCount; i++)
+                {
+                    ref TMP_CharacterInfo character = ref characters[i];
+                    if ((character.style & lines) != 0)
+                        return false;
+
+                    if (!character.isVisible)
+                        continue;
+
+                    if (character.elementType != TMP_TextElementType.Character)
+                        return false;
+
+                    if (character.color.r != built.r || character.color.g != built.g || character.color.b != built.b)
+                        continue;
+
+                    Color32[] colors = info.meshInfo[character.materialReferenceIndex].colors32;
+                    int index = character.vertexIndex;
+                    vertex.a = colors[index].a;
+                    colors[index] = colors[index + 1] = colors[index + 2] = colors[index + 3] = vertex;
+                }
+
+                tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+            }
+
+            fontColor(tmp) = color;
+            return true;
+        }
+
+        private static bool IsPrimary(byte channel) =>
+            channel == 0 || channel == 128 || channel == 255;
 
         public static void SafeSetFont(this TMP_Text tmp, TMP_FontAsset font)
         {
@@ -221,9 +290,17 @@ namespace iiMenu.Extensions
             if (tmp == null)
                 return;
 
+            // Reading fontMaterial measures the font again and marks the text as changed
+            Material shared = tmp.fontSharedMaterial;
+            if (shared != null && shared.shader == TmpShader)
+                return;
+
             var mat = tmp.fontMaterial;
             if (mat != null && mat.shader != TmpShader)
+            {
                 mat.shader = TmpShader;
+                Modules.Classes.OwnedAssets.Track(tmp.gameObject, mat);
+            }
         }
     }
 }

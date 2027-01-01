@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Extensions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -59,18 +60,29 @@ namespace iiMenu.Frontend.Colors
                     float time = Time.time / (Frontend.Settings.slowFadeColors ? 10f : 2f);
                     Color left = Color.HSVToRGB(time % 1f, 1f, 1f);
                     Color right = Color.HSVToRGB((time + 0.3f) % 1f, 1f, 1f);
-                    text.colorGradient = new VertexGradient(left, right, left, right);
+                    SetGradient(text, left, right);
                 }
                 else
                 {
                     Color first = colors.GetColor(0);
                     Color second = colors.GetColor(colors.colors.Length > 1 ? 1 : 0);
-                    text.colorGradient = new VertexGradient(first, second, first, second);
+                    SetGradient(text, first, second);
                 }
                 return;
             }
 
-            targetGraphic.color = colors.GetCurrentColor();
+            if (targetGraphic is TMP_Text label)
+                label.SafeSetColor(colors.GetCurrentColor());
+            else
+                targetGraphic.color = colors.GetCurrentColor();
+        }
+
+        private static void SetGradient(TMP_Text text, Color left, Color right)
+        {
+            // Setting a gradient rebuilds the text, even when it is the same one
+            VertexGradient current = text.colorGradient;
+            if (current.topLeft != left || current.topRight != right || current.bottomLeft != left || current.bottomRight != right)
+                text.colorGradient = new VertexGradient(left, right, left, right);
         }
 
         public MaskableGraphic targetGraphic;

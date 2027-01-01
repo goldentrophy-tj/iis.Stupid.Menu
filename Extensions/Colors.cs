@@ -33,21 +33,15 @@ namespace iiMenu.Extensions
         public static readonly Dictionary<string, Texture2D> cacheGradients = new Dictionary<string, Texture2D>();
         private static Gradient evaluationGradient;
 
-        private static Color Quantize(Color c, float step = 1f / 64f)
-        {
-            return new Color(
-                Mathf.Round(c.r / step) * step,
-                Mathf.Round(c.g / step) * step,
-                Mathf.Round(c.b / step) * step,
-                Mathf.Round(c.a / step) * step
-            );
-        }
-
         private static string GradientKey(GradientColorKey[] colors)
         {
-            var key = new System.Text.StringBuilder();
+            var key = new System.Text.StringBuilder(colors.Length * 5);
             foreach (var point in colors)
-                key.Append(Quantize(point.color)).Append('@').Append(point.time.ToString("F3")).Append(';');
+                key.Append((char)Mathf.RoundToInt(point.color.r * 64f))
+                    .Append((char)Mathf.RoundToInt(point.color.g * 64f))
+                    .Append((char)Mathf.RoundToInt(point.color.b * 64f))
+                    .Append((char)Mathf.RoundToInt(point.color.a * 64f))
+                    .Append((char)Mathf.RoundToInt(point.time * 1000f));
             return key.ToString();
         }
 
@@ -109,8 +103,23 @@ namespace iiMenu.Extensions
             return txt2d;
         }
 
-        public static string ColorToHex(Color color) =>
-            ColorUtility.ToHtmlStringRGB(color);
+        public static string ColorToHex(Color color)
+        {
+            Span<char> hex = stackalloc char[6];
+            WriteHex(hex, color);
+            return new string(hex);
+        }
+
+        internal static void WriteHex(Span<char> hex, Color color)
+        {
+            const string digits = "0123456789ABCDEF";
+            for (int i = 0; i < 3; i++)
+            {
+                int value = Mathf.Clamp(Mathf.RoundToInt(color[i] * 255f), 0, 255);
+                hex[i * 2] = digits[value >> 4];
+                hex[i * 2 + 1] = digits[value & 15];
+            }
+        }
 
         public static Color HexToColor(string hex)
         {

@@ -159,6 +159,7 @@ namespace iiMenu.Libraries.Interface
         private FontStyles changelogFontStyle;
         private bool changelogTextEnabled;
         private bool changelogUppercase, changelogLowercase;
+        private TextMeshPro changelogTitleText, changelogBodyText;
 
         private const string CodeOfConductHeading = "Environment Objects/LocalObjects_Prefab/TreeRoom/CodeOfConductHeadingText";
         private const string CodeOfConductBody = "Environment Objects/LocalObjects_Prefab/TreeRoom/COCBodyText_TitleData";
@@ -249,9 +250,10 @@ namespace iiMenu.Libraries.Interface
             MatchBoardText(body, description, true);
         }
 
-        private static void ApplyChangelogFont(TextMeshPro text)
+        private void ApplyChangelogFont(TextMeshPro text)
         {
-            text.SafeSetFontStyle(activeFontStyle);
+            if (boardStyleChanged)
+                text.SafeSetFontStyle(activeFontStyle);
             text.SafeSetFont(activeFont);
             FollowMenuSettings(text, -4f);
         }
@@ -276,11 +278,19 @@ namespace iiMenu.Libraries.Interface
                 return;
             }
 
-            if (changelogTitle == null)
+            if (changelogTitle == null && boardPass)
+            {
+                boardStyleChanged = true;
                 changelogTitle = CloneBoardText(CodeOfConductHeading);
+                changelogTitleText = changelogTitle != null ? changelogTitle.GetComponent<TextMeshPro>() : null;
+            }
 
-            if (changelogText == null)
+            if (changelogText == null && boardPass)
+            {
+                boardStyleChanged = true;
                 changelogText = CloneBoardText(CodeOfConductBody);
+                changelogBodyText = changelogText != null ? changelogText.GetComponent<TextMeshPro>() : null;
+            }
 
             if (changelogTitle == null || changelogText == null)
                 return;
@@ -294,20 +304,20 @@ namespace iiMenu.Libraries.Interface
             }
 
             Color changelogColor = CustomBoardTextEnabled ? textColors[0].GetCurrentColor() : Color.white;
-            foreach (GameObject textObject in new[] { changelogTitle, changelogText })
-            {
-                TextMeshPro text = textObject.GetComponent<TextMeshPro>();
-                if (text != null && text.color != changelogColor)
-                    text.color = changelogColor;
-            }
+            changelogTitleText.SafeSetColor(changelogColor);
+            changelogBodyText.SafeSetColor(changelogColor);
 
             bool styleChanged = changelogFont != activeFont || changelogFontStyle != activeFontStyle || changelogTextEnabled != CustomBoardTextEnabled || changelogUppercase != Frontend.Keyboard.uppercaseMode || changelogLowercase != Frontend.Keyboard.lowercaseMode;
             if (changelogShown && !changelogDirty && !styleChanged)
             {
-                ApplyChangelogFont(changelogTitle.GetComponent<TextMeshPro>());
-                ApplyChangelogFont(changelogText.GetComponent<TextMeshPro>());
-                changelogTitle.GetComponent<TextMeshPro>().SafeSetText(cachedChangelogTitle);
-                changelogText.GetComponent<TextMeshPro>().SafeSetText(cachedChangelog);
+                if (boardPass)
+                {
+                    ApplyChangelogFont(changelogTitleText);
+                    ApplyChangelogFont(changelogBodyText);
+                }
+
+                changelogTitleText.SafeSetText(cachedChangelogTitle);
+                changelogBodyText.SafeSetText(cachedChangelog);
                 return;
             }
 
@@ -318,8 +328,8 @@ namespace iiMenu.Libraries.Interface
             changelogUppercase = Frontend.Keyboard.uppercaseMode;
             changelogLowercase = Frontend.Keyboard.lowercaseMode;
 
-            TextMeshPro title = changelogTitle.GetComponent<TextMeshPro>();
-            TextMeshPro body = changelogText.GetComponent<TextMeshPro>();
+            TextMeshPro title = changelogTitleText;
+            TextMeshPro body = changelogBodyText;
 
             foreach (TextMeshPro text in new[] { title, body })
             {
@@ -342,25 +352,51 @@ namespace iiMenu.Libraries.Interface
         }
 
         private TMP_FontAsset archiveGorillaTagFont;
-        private float nextFontPass;
+        private float nextBoardPass;
+        private bool boardPass;
+        private int boardStyle;
+        private bool boardStyleChanged;
+        private int activeTexts;
 
+        private TextMeshPro motdHeadingText;
+        private TextMeshPro motdBodyText;
         private string cachedMotdHeading;
+        private string shownMotdHeading;
         private string cachedMotdBody;
         private bool hasFoundAllBoards;
 
-        public void ReloadBoards() =>
+        public void ReloadBoards()
+        {
             hasFoundAllBoards = false;
+            nextBoardPass = 0f;
+        }
+
+        private static int BoardStyle() =>
+            HashCode.Combine(
+                HashCode.Combine(activeFont, (int)activeFontStyle, CustomBoardFonts, CustomBoardsEnabled, outlineText, textOutlineAmount, outlineColor),
+                HashCode.Combine(Frontend.Keyboard.characterDistance, (int)Frontend.Classes.MenuRetroTheme.Active, redactText, underlineText, smallCapsText, strikethroughText),
+                HashCode.Combine(Frontend.Keyboard.uppercaseMode, Frontend.Keyboard.lowercaseMode, translate));
 
         private void RebuildMotdText()
         {
             cachedMotdHeading = FollowMenuSettings($"Thanks for using {(doCustomName ? Frontend.Core.FormatMenuName(customMenuName) : menuName)}!");
             cachedMotdBody = FollowMenuSettings(string.Format(motdTemplate, PluginInfo.Version, fullModAmount, PluginInfo.BetaBuild ? "Beta" : "Release", PluginInfo.BuildTimestamp, Backend.ServerData.onlineUsers));
             motdTextDirty = false;
+            shownMotdHeading = FollowMenuSettings(cachedMotdHeading);
         }
 
         public void Update()
         {
-            if (!hasFoundAllBoards)
+            int style = BoardStyle();
+            boardStyleChanged = style != boardStyle;
+            boardPass = boardStyleChanged || Time.unscaledTime >= nextBoardPass;
+            if (boardPass)
+            {
+                boardStyle = style;
+                nextBoardPass = Time.unscaledTime + 0.25f;
+            }
+
+            if (!hasFoundAllBoards && boardPass)
             {
                 try
                 {
@@ -435,56 +471,65 @@ namespace iiMenu.Libraries.Interface
             {
                 do
                 {
-                BoardMaterial.color = CustomBoardsEnabled ? backgroundColor.GetCurrentColor() : (Color)new Color32(0, 59, 4, 255);
+                Color boardColor = CustomBoardsEnabled ? backgroundColor.GetCurrentColor() : (Color)new Color32(0, 59, 4, 255);
+                if (BoardMaterial.color != boardColor)
+                    BoardMaterial.color = boardColor;
 
                 if (motdTitle == null)
                 {
+                    if (!boardPass) break;
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText");
                     if (motdObject == null) break;
                     motdTitle = CloneBoardText("Environment Objects/LocalObjects_Prefab/TreeRoom/motdHeadingText");
+                    motdHeadingText = motdTitle.GetComponent<TextMeshPro>();
+                    boardStyleChanged = true;
                     motdObject.SetActive(false);
                 }
 
-                TextMeshPro motdHeadingText = motdTitle.GetComponent<TextMeshPro>();
-                if (!textMeshPro.Contains(motdHeadingText))
-                    textMeshPro.Add(motdHeadingText);
-
                 if (motdTextDirty) RebuildMotdText();
 
-                motdHeadingText.richText = true;
-                motdHeadingText.SafeSetFontSize(100);
-                motdHeadingText.SafeSetText(cachedMotdHeading);
-                motdHeadingText.SafeSetFontStyle(activeFontStyle);
-                motdHeadingText.SafeSetFont(activeFont);
-                FollowMenuSettings(motdHeadingText, -4f);
+                // Color, spacing and outline of both texts are set with the other board texts below
+                if (boardPass)
+                {
+                    if (!textMeshPro.Contains(motdHeadingText))
+                        textMeshPro.Add(motdHeadingText);
 
-                motdHeadingText.SafeSetText(FollowMenuSettings(motdHeadingText.text));
+                    shownMotdHeading = FollowMenuSettings(cachedMotdHeading);
+                    motdHeadingText.richText = true;
+                    motdHeadingText.SafeSetFontSize(100);
+                    if (boardStyleChanged)
+                        motdHeadingText.SafeSetFontStyle(activeFontStyle);
+                    motdHeadingText.SafeSetFont(activeFont);
+                    motdHeadingText.overflowMode = TextOverflowModes.Overflow;
+                }
 
-                motdHeadingText.color = textColors[0].GetCurrentColor();
-                motdHeadingText.overflowMode = TextOverflowModes.Overflow;
+                motdHeadingText.SafeSetText(shownMotdHeading);
 
                 if (motdText == null)
                 {
+                    if (!boardPass) break;
                     GameObject motdObject = GetObject("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
                     if (motdObject == null) break;
                     if (CustomBoardsEnabled)
                         ColorBoardBehind("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
                     motdText = CloneBoardText("Environment Objects/LocalObjects_Prefab/TreeRoom/motdBodyText");
+                    motdBodyText = motdText.GetComponent<TextMeshPro>();
+                    boardStyleChanged = true;
                     motdObject.SetActive(false);
                 }
 
-                TextMeshPro motdBodyText = motdText.GetComponent<TextMeshPro>();
-                if (!textMeshPro.Contains(motdBodyText))
-                    textMeshPro.Add(motdBodyText);
+                if (boardPass)
+                {
+                    if (!textMeshPro.Contains(motdBodyText))
+                        textMeshPro.Add(motdBodyText);
 
-                motdBodyText.richText = true;
-                motdBodyText.SafeSetFontSize(100);
-                motdBodyText.color = textColors[0].GetCurrentColor();
-                motdBodyText.SafeSetFontStyle(activeFontStyle);
-                motdBodyText.SafeSetFont(activeFont);
-                FollowMenuSettings(motdBodyText, -4f);
+                    motdBodyText.richText = true;
+                    motdBodyText.SafeSetFontSize(100);
+                    if (boardStyleChanged)
+                        motdBodyText.SafeSetFontStyle(activeFontStyle);
+                    motdBodyText.SafeSetFont(activeFont);
+                }
 
-                if (motdTextDirty) RebuildMotdText();
                 motdBodyText.SafeSetText(cachedMotdBody);
                 } while (false);
             }
@@ -500,24 +545,29 @@ namespace iiMenu.Libraries.Interface
                 if (!CustomBoardsEnabled || !CustomBoardTextEnabled)
                     targetColor = Color.white;
 
+                int active = 0;
+                for (int i = 0; i < textMeshPro.Count; i++)
+                {
+                    TextMeshPro txt = textMeshPro[i];
+                    if (txt == null || !txt.isActiveAndEnabled) continue;
+
+                    active = active * 31 + i + 1;
+                    txt.SafeSetColor(targetColor);
+                }
+
                 // Font/spacing changes rebuild TMP meshes, so they run at 4Hz instead of every frame.
-                bool fontPass = CustomBoardFonts && Time.unscaledTime >= nextFontPass;
-                if (fontPass) nextFontPass = Time.unscaledTime + 0.25f;
+                if (!boardPass && active == activeTexts) return;
+                activeTexts = active;
 
                 foreach (TextMeshPro txt in textMeshPro)
                 {
                     if (txt == null || !txt.isActiveAndEnabled) continue;
-
-                    if (txt.color != targetColor)
-                        txt.color = targetColor;
 
                     if (!CustomBoardFonts)
                     {
                         FollowMenuSettings(txt);
                         continue;
                     }
-
-                    if (!fontPass) continue;
 
                     archiveGorillaTagFont ??= txt.font;
                     SetStockLocalizer(txt, false);
@@ -526,7 +576,9 @@ namespace iiMenu.Libraries.Interface
                         characterDistanceArchive[txt] = txt.characterSpacing;
 
                     // Pass 0 spacing directly: setting it afterwards fought FollowMenuSettings and rebuilt the mesh every frame.
-                    FollowMenuSettings(txt, 0f);
+                    bool motd = txt == motdHeadingText || txt == motdBodyText;
+                    FollowMenuSettings(txt, motd ? -4f : 0f);
+                    if (motd) continue;
 
                     txt.SafeSetFont(activeFont);
                     txt.SafeSetFontStyle(activeFontStyle);

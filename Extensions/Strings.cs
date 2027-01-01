@@ -127,11 +127,13 @@ namespace iiMenu.Extensions
             richtextGradientGradient.colorKeys = Colors;
 
             var sb = new System.Text.StringBuilder(input.Length * 24);
+            Span<char> hex = stackalloc char[6];
             for (int i = 0; i < input.Length; i++)
             {
                 char character = input[i];
                 Color characterColor = richtextGradientGradient.Evaluate((Time.time / 2f + i / 25f) % 1f);
-                sb.Append("<color=#").Append(ColorToHex(characterColor)).Append('>').Append(character).Append("</color>");
+                WriteHex(hex, characterColor);
+                sb.Append("<color=#").Append(hex).Append('>').Append(character).Append("</color>");
             }
             return sb.ToString();
         }
@@ -142,10 +144,12 @@ namespace iiMenu.Extensions
             richtextGradientGradient.colorKeys = Colors;
 
             var sb = new System.Text.StringBuilder(input.Length * 24);
+            Span<char> hex = stackalloc char[6];
             for (int i = 0; i < input.Length; i++)
             {
                 Color characterColor = richtextGradientGradient.Evaluate(input.Length <= 1 ? 0f : i / (float)(input.Length - 1));
-                sb.Append("<color=#").Append(ColorToHex(characterColor)).Append('>').Append(input[i]).Append("</color>");
+                WriteHex(hex, characterColor);
+                sb.Append("<color=#").Append(hex).Append('>').Append(input[i]).Append("</color>");
             }
             return sb.ToString();
         }

@@ -66,23 +66,37 @@ namespace iiMenu.Frontend.Colors
                 return;
             }
 
+            Material material = targetRenderer.sharedMaterial;
             if (!Frontend.Settings.dynamicGradients)
-                targetRenderer.sharedMaterial.color = colors.GetCurrentColor();
+            {
+                Color current = colors.GetCurrentColor();
+                if (Frontend.Settings.transparentMenu && ReferenceEquals(material, fadedMaterial))
+                {
+                    current.a = Frontend.Settings.menuAlpha;
+                    material.color = current;
+                    return;
+                }
+
+                material.color = current;
+            }
             else
             {
                 if (colors.IsFlat())
-                    targetRenderer.sharedMaterial.color = colors.GetColor(0);
+                    material.color = colors.GetColor(0);
                 else
                 {
-                    if (targetRenderer.sharedMaterial.shader.name != "Universal Render Pipeline/Unlit" && targetRenderer.sharedMaterial.mainTexture == null)
+                    if (material.mainTexture == null && material.shader.name != "Universal Render Pipeline/Unlit")
                         ApplyGradientMaterial();
                 }
             }
 
             if (!Frontend.Settings.transparentMenu) return;
-            Color color = targetRenderer.sharedMaterial.color;
+            material = targetRenderer.sharedMaterial;
+            Color color = material.color;
+            if (color.a == Frontend.Settings.menuAlpha && ReferenceEquals(material, fadedMaterial)) return;
             color.a = Frontend.Settings.menuAlpha;
-            targetRenderer.material.color = color;
+            fadedMaterial = targetRenderer.material;
+            fadedMaterial.color = color;
         }
 
         private void ApplyGradientMaterial()
@@ -129,6 +143,7 @@ namespace iiMenu.Frontend.Colors
             Update();
         }
 
+        private Material fadedMaterial;
         public Renderer targetRenderer;
         public ExtGradient colors;
         public bool? overrideTransparency;

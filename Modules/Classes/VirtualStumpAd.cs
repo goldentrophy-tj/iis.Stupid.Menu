@@ -35,6 +35,8 @@ namespace iiMenu.Modules.Classes
 
         private bool hasSetupFeaturedMapVideo;
         private VideoPlayer videoPlayer;
+        private RenderTexture videoTexture;
+        private Material videoMaterial;
 
         public static GameObject LoadingText;
         public static GameObject MapInfoText;
@@ -51,6 +53,8 @@ namespace iiMenu.Modules.Classes
         private void OnDisable()
         {
             hasSetupFeaturedMapVideo = false;
+            Destroy(videoTexture);
+            Destroy(videoMaterial);
             TextMeshPro featuredMapText = MapInfoText.GetComponent<TextMeshPro>();
             featuredMapText.text = oldText;
             MapInfoText.SetActive(false);
@@ -123,8 +127,9 @@ namespace iiMenu.Modules.Classes
 
                 MeshRenderer mr = featuredMapImage.GetOrAddComponent<MeshRenderer>();
 
-                Material videoMat = new Material(iiMenu.Extensions.GameObj.FindShader("Unlit/Texture"));
-                mr.material = videoMat;
+                Destroy(videoMaterial);
+                videoMaterial = new Material(iiMenu.Extensions.GameObj.FindShader("Unlit/Texture"));
+                mr.sharedMaterial = videoMaterial;
 
                 videoPlayer = featuredMapImage.GetOrAddComponent<VideoPlayer>();
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
@@ -136,9 +141,10 @@ namespace iiMenu.Modules.Classes
                     pendingPlayer.Play();
                 });
 
-                RenderTexture rt = new RenderTexture(512, 512, 0);
-                videoPlayer.targetTexture = rt;
-                mr.material.mainTexture = rt;
+                Destroy(videoTexture);
+                videoTexture = new RenderTexture(512, 512, 0);
+                videoPlayer.targetTexture = videoTexture;
+                videoMaterial.mainTexture = videoTexture;
 
                 if (oldLocalScale == Vector3.zero) oldLocalScale = featuredMapImage.transform.localScale;
                 featuredMapImage.transform.localScale = new Vector3(0.845f, 0.445f, 1f);

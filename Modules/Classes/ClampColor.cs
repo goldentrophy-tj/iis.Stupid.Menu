@@ -50,22 +50,26 @@ namespace iiMenu.Modules.Classes
             if (gameObjectRenderer.enabled == themeTransparent)
                 gameObjectRenderer.enabled = !themeTransparent;
 
-            Material sourceMaterial = targetRenderer.sharedMaterial;
-            if (gameObjectRenderer.sharedMaterial.shader != sourceMaterial.shader || gameObjectRenderer.sharedMaterial.renderQueue != sourceMaterial.renderQueue)
+            Material sourceMaterial = targetRenderer.sharedMaterial, ownMaterial = gameObjectRenderer.sharedMaterial;
+            if (ownMaterial.shader != sourceMaterial.shader || ownMaterial.renderQueue != sourceMaterial.renderQueue)
             {
                 if (copy != null)
                     Destroy(copy);
 
-                gameObjectRenderer.sharedMaterial = copy = new Material(sourceMaterial);
+                gameObjectRenderer.sharedMaterial = ownMaterial = copy = new Material(sourceMaterial);
             }
 
-            if (targetRenderer.sharedMaterial.mainTexture != null && gameObjectRenderer.sharedMaterial.mainTexture != targetRenderer.sharedMaterial.mainTexture)
-                gameObjectRenderer.sharedMaterial.mainTexture = targetRenderer.sharedMaterial.mainTexture;
+            Texture texture = sourceMaterial.mainTexture, ownTexture = ownMaterial.mainTexture;
+            if (texture != null && ownTexture != texture)
+                ownMaterial.mainTexture = ownTexture = texture;
 
-            gameObjectRenderer.sharedMaterial.mainTextureOffset = targetRenderer.sharedMaterial.mainTextureOffset;
-            gameObjectRenderer.sharedMaterial.mainTextureScale = targetRenderer.sharedMaterial.mainTextureScale;
+            if (ownTexture != null)
+            {
+                ownMaterial.mainTextureOffset = sourceMaterial.mainTextureOffset;
+                ownMaterial.mainTextureScale = sourceMaterial.mainTextureScale;
+            }
 
-            gameObjectRenderer.sharedMaterial.color = targetRenderer.sharedMaterial.color;
+            ownMaterial.color = sourceMaterial.color;
         }
 
         public void OnDestroy()
