@@ -61,6 +61,10 @@ namespace iiMenu.Modules.Classes
         private readonly Queue<string> notices = new Queue<string>();
         private readonly HashSet<string> noticed = new HashSet<string>();
         private int version;
+        private bool backlog;
+
+        /// <summary>Gets every chat message that is sent while we watch, off the main thread.</summary>
+        public Action<Message> Heard;
 
         public int Version => Volatile.Read(ref version);
 
@@ -416,11 +420,13 @@ namespace iiMenu.Modules.Classes
         {
             name = Clean(name, MaxName);
             text = Clean(text, MaxText);
-            Add(new Message
+            Message message = new Message
             {
                 source = source, id = id, userId = userId, name = name.Length > 0 ? name : "?", color = NameColor(color, name), badges = badges,
                 text = text.Length > 0 ? text : "(emoji)"
-            });
+            };
+            Add(message);
+            if (!(source == Source.YouTube && backlog)) Heard?.Invoke(message);
         }
 
         #endregion
@@ -463,6 +469,7 @@ namespace iiMenu.Modules.Classes
             string continuation = start.Groups[1].Value;
             page = null;
             bool first = true, read = false;
+            int answers = 0;
             string fallback = null;
             HashSet<string> seen = new HashSet<string>();
             Queue<string> order = new Queue<string>();
@@ -493,6 +500,8 @@ namespace iiMenu.Modules.Classes
 
                 SetStatus(Source.YouTube, null);
                 read = true;
+                // The first answer of each of the two chats holds messages from before we came
+                backlog = ++answers <= 2;
                 HandleYouTube(chat["actions"] as JArray, seen, order);
 
                 JObject next = (chat["continuations"]?[0] as JObject)?.First?.First as JObject;

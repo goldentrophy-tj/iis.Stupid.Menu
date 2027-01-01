@@ -48,6 +48,9 @@ namespace iiMenu.Modules
 
         internal static int StateVersion;
 
+        /// <summary>Turned on for a moment by an effect and not by you, so it is not saved as on.</summary>
+        internal bool borrowed;
+
         private bool _enabled;
         public bool enabled
         {
@@ -56,6 +59,7 @@ namespace iiMenu.Modules
             {
                 if (_enabled == value) return;
                 _enabled = value;
+                borrowed = false;
                 StateVersion++;
             }
         }

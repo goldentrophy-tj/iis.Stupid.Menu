@@ -200,7 +200,7 @@ namespace iiMenu.Backend
                 ? null
                 : new SavedButtonState
                 {
-                    enabled = b.enabled,
+                    enabled = b.enabled && !b.borrowed,
                     value = b.value,
                     rebindKey = b.rebindKey
                 };

@@ -21,6 +21,7 @@
 
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -49,6 +50,8 @@ namespace iiMenu.Modules.Classes
         private static TextMeshProUGUI label;
         private static int drawn = -1;
         private static float nextDraw;
+        private static Action<StreamChatClient.Message> listener;
+        private static bool panelOn;
 
         private static void LoadChannels()
         {
@@ -97,14 +100,33 @@ namespace iiMenu.Modules.Classes
         private static void Connect()
         {
             client?.Stop();
-            client = new StreamChatClient();
+            client = new StreamChatClient { Heard = message => listener?.Invoke(message) };
             client.Start(StreamChatClient.TwitchName(twitch), StreamChatClient.YouTubePath(youTube));
             drawn = -1;
         }
 
-        public static void Update()
+        /// <summary>Gives every new chat message to a mod, from another thread, with or without the panel. Null stops it.</summary>
+        public static void Listen(Action<StreamChatClient.Message> heard)
         {
-            if (References.MainCamera == null) return;
+            listener = heard;
+            if (heard == null && !panelOn) Stop();
+        }
+
+        /// <summary>Why no chat comes in, or null.</summary>
+        public static string Problem
+        {
+            get
+            {
+                if (client == null || twitch.Length + youTube.Length == 0) return "No chat channel is set.";
+                string problem = twitch.Length > 0 ? client.Status(StreamChatClient.Source.Twitch) : null;
+                if (problem != null) return $"Twitch: {problem}";
+                problem = youTube.Length > 0 ? client.Status(StreamChatClient.Source.YouTube) : null;
+                return problem != null ? $"YouTube: {problem}" : null;
+            }
+        }
+
+        public static void Keep()
+        {
             if (client == null)
             {
                 LoadChannels();
@@ -113,16 +135,23 @@ namespace iiMenu.Modules.Classes
                     Notifications.SendFormat("yellow", "STREAM CHAT", "Set a channel with Twitch Chat Channel or YouTube Chat Channel in the visual settings.");
             }
 
+            string notice = client.NextNotice();
+            if (notice != null)
+                Notifications.SendFormat("yellow", "STREAM CHAT", notice, 6000);
+        }
+
+        public static void Update()
+        {
+            if (References.MainCamera == null) return;
+            panelOn = true;
+            Keep();
+
             if (panel == null || !panel.Alive)
             {
                 panel = new HeadsetPanel("iiMenu_StreamChat", new Vector2(760f, 900f), new Vector2(-0.5f, -0.15f));
                 label = panel.AddText(TextAlignmentOptions.BottomLeft, true);
                 drawn = -1;
             }
-
-            string notice = client.NextNotice();
-            if (notice != null)
-                Notifications.SendFormat("yellow", "STREAM CHAT", notice, 6000);
 
             panel.Update(Place, Size, Opacity, HeadsetPanel.InHeadset && !OnDesktop);
 
@@ -166,10 +195,16 @@ namespace iiMenu.Modules.Classes
 
         public static void MoveHere() => panel?.ToFront();
 
-        public static void Disable()
+        private static void Stop()
         {
             client?.Stop();
             client = null;
+        }
+
+        public static void Disable()
+        {
+            panelOn = false;
+            if (listener == null) Stop();
             panel?.Destroy();
             panel = null;
             label = null;

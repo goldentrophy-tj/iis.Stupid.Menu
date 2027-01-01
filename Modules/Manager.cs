@@ -1840,6 +1840,11 @@ namespace iiMenu.Modules
                 new Module { name = "Phone", aliases = new[] { "Smartphone", "Snake", "2048", "Texting", "Minesweeper" }, enableMethod = ToyPhone.Enable, method = ToyPhone.UpdatePhone, disableMethod = ToyPhone.Disable, toolTip = "Gives you a small phone with a camera, music, games, notes and more. People in the room who have this mod on too see it, and you can text, call and play with them. Hold <color=green>grip</color> to pick it up and let go to throw it.", settings = "Change Phone Scale", legal = true},
                 new Module { name = "Bring Phone Here", method = ToyPhone.Summon, isTogglable = false, toolTip = "Brings your phone back to you.", legal = true},
 
+                new Module { name = "Challenge Mode", aliases = new[] { "Every Time I Get Tagged", "Faster Each Tag", "More Realistic Each Tag", "Random Effects" }, enableMethod = ChallengeMode.Enable, method = ChallengeMode.Update, disableMethod = ChallengeMode.Disable, toolTip = "Changes one more thing every time you get tagged, like your speed, your size or how real the game looks.", settings = "Change Challenge Style"},
+                new Module { name = "Undo Challenge Step", method = ChallengeMode.Undo, isTogglable = false, toolTip = "Takes back the last change of Challenge Mode."},
+                new Module { name = "Reset Challenge", aliases = new[] { "Restart Challenge" }, method = ChallengeMode.Reset, isTogglable = false, toolTip = "Ends every change of Challenge Mode and counts from zero again."},
+                new Module { name = "Stream Chat Control", aliases = new[] { "Twitch Plays", "Chat Votes", "Twitch Poll", "YouTube Poll", "Chat Picks Effects", "Crowd Control" }, enableMethod = ChatControl.Enable, method = ChatControl.Update, disableMethod = ChatControl.Disable, toolTip = "Lets viewers in Twitch or YouTube chat vote on the next effect you get. No account is needed.", settings = "Change Chat Control Mode"},
+
                 new Module { name = "Echolocation", enableMethod = Echolocation.Enable, method = Echolocation.Update, disableMethod = Echolocation.Disable, toolTip = "Turns your screen black like a bat. Players are highlighted, and the world around sounds or movement lights up for a moment.", settings = "Change Echolocation Mode"},
 
                 new Module { name = "Force Friend", enableMethod =() => Friending.forceFriendEnabled = true, method = Friending.ForceFriend, disableMethod =() => Friending.forceFriendEnabled = false, toolTip = "Instantly friends anyone standing at the friend machine with you, without them pressing the button."},
@@ -3610,6 +3615,23 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Phone Networking", enableMethod =() => PhoneNet.Disabled = true, disableMethod =() => PhoneNet.Disabled = false, toolTip = "Hides your phone from everyone and turns off texts, calls, photos and games with other people.", legal = true}
             },
 
+            ["Challenge Settings"] = new[]
+            {
+                new Module { name = "Exit Challenge Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu."},
+
+                ButtonHelper.Create("Change Challenge Style", () => ChallengeMode.StyleNames, 0, ChallengeMode.SetStyle, "Changes what Challenge Mode does every time."),
+                ButtonHelper.Create("Change Challenge Trigger", () => ChallengeMode.TriggerNames, 0, ChallengeMode.SetTrigger, "Changes when Challenge Mode goes one step further. Death needs Fortnite Health."),
+
+                ButtonHelper.Create("Change Chat Control Mode", () => ChatControl.ModeNames, 0, ChatControl.SetMode, "Votes lets all viewers choose together. Command runs the first !effect a viewer types."),
+                ButtonHelper.CreateNumeric("Change Chat Vote Choices", 3, 4, 4, v => ChatControl.Choices = v, v => v.ToString(), "Changes how many effects viewers can vote on."),
+                ButtonHelper.CreateNumeric("Change Chat Vote Time", 2, 12, 6, v => ChatControl.VoteTime = v * 5f, v => v * 5 + "s", "Changes how long viewers can vote."),
+                ButtonHelper.CreateNumeric("Change Chat Effect Time", 1, 20, 3, v => ChatControl.EffectTime = v * 15f, v => v * 15 + "s", "Changes how long an effect from chat stays on."),
+                ButtonHelper.CreateNumeric("Change Chat Cooldown", 1, 24, 4, v => ChatControl.PauseTime = v * 5f, v => v * 5 + "s", "Changes the time between two votes or commands."),
+
+                ButtonHelper.Create("Change Effect Board Place", () => HeadsetPanel.PlaceNames, EffectBoard.Place, v => EffectBoard.Place = v, "Changes where the effect board is in your headset. In the world you can grab it with <color=green>grip</color>."),
+                ButtonHelper.CreateNumeric("Change Effect Board Size", 4, 20, 8, v => EffectBoard.Size = v * 0.1f, v => v * 10 + "%", "Changes how big the effect board is in your headset."),
+                ButtonHelper.Create("Change Effect Board Corner", () => EffectBoard.CornerNames, EffectBoard.Corner, v => EffectBoard.Corner = v, "Changes where the effect board is on your computer screen and in recordings."),
+            }.Concat(ChallengeEffects.Switches()).ToArray(),
             ["Anime Pet Settings"] = new[]
             {
                 new Module { name = "Exit Anime Pet Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
@@ -4134,6 +4156,7 @@ namespace iiMenu.Modules
             {
                 new Module { name = "Exit Fun Settings", method =() => CurrentCategoryName = "Settings", isTogglable = false, toolTip = "Returns you back to the settings menu.", legal = true},
                 new Module { name = "Anime Pet Settings", method =() => CurrentCategoryName = "Anime Pet Settings", isTogglable = false, toolTip = "Opens the settings for Anime Pet.", legal = true},
+                new Module { name = "Challenge Settings", aliases = new[] { "Chat Control Settings", "Effect Settings" }, method =() => CurrentCategoryName = "Challenge Settings", isTogglable = false, toolTip = "Opens the settings for Challenge Mode and Stream Chat Control."},
                 new Module { name = "Phone Settings", method =() => CurrentCategoryName = "Phone Settings", isTogglable = false, toolTip = "Opens the settings for Phone.", legal = true},
                 new Module { name = "Haptic Suit Settings", aliases = new[] { "bHaptics Settings", "TactSuit Settings" }, method =() => CurrentCategoryName = "Haptic Suit Settings", isTogglable = false, toolTip = "Opens the settings for Haptic Suit.", legal = true},
 

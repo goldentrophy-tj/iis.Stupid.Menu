@@ -45,7 +45,7 @@ namespace iiMenu.Modules.Classes
         public readonly RectTransform view;
         private readonly GameObject root;
         private readonly Image back;
-        private readonly Vector2 size;
+        private Vector2 size;
         private readonly Vector2 frontOffset;
 
         private int place = -1;
@@ -55,6 +55,16 @@ namespace iiMenu.Modules.Classes
         private Quaternion grabRotation;
 
         public bool Alive => root != null;
+
+        public float Height
+        {
+            set
+            {
+                if (size.y == value) return;
+                size.y = value;
+                ((RectTransform)root.transform).sizeDelta = size;
+            }
+        }
 
         public HeadsetPanel(string name, Vector2 size, Vector2 frontOffset)
         {
