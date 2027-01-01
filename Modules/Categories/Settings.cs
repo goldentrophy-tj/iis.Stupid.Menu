@@ -2138,7 +2138,7 @@ namespace iiMenu.Modules.Categories
         private const string LastCategoryKey = "iiMenu_LastCategory";
 
         // These ask for a confirmation or hold temporary content, so reopening them directly would skip that
-        private static readonly string[] UnrememberedCategories = { "Temporary Category", "Legacy Mods", "Detected Mods", "Admin Mods", "Mod Givers" };
+        private static readonly string[] UnrememberedCategories = { "Temporary Category", "Legacy Mods", "Detected Mods", "Admin Mods", "Mod Givers", GoreMods.Category };
 
         public static void EnableRememberLastCategory()
         {

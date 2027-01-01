@@ -1,0 +1,46 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+// Builds Resources/Server/Gore/gore-v1. Put the files of this folder in Assets/Gore of an empty URP project, this one as
+// Assets/Editor/BuildGore.cs, and run: Unity -batchmode -quit -executeMethod BuildGore.Build
+public static class BuildGore
+{
+    public static void Build()
+    {
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
+        // Without a pipeline asset Unity strips every pass that is made for URP
+        if (GraphicsSettings.defaultRenderPipeline == null)
+        {
+            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(renderer, "Assets/GoreRenderer.asset");
+            var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            var settings = new SerializedObject(pipeline);
+            var renderers = settings.FindProperty("m_RendererDataList");
+            renderers.arraySize = 1;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(pipeline, "Assets/GorePipeline.asset");
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            AssetDatabase.SaveAssets();
+        }
+        Directory.CreateDirectory("Output");
+        string[] shaders = { "Assets/Gore/GoreFlesh.shader", "Assets/Gore/GoreSkin.shader", "Assets/Gore/GoreBlood.shader" };
+        var build = new AssetBundleBuild { assetBundleName = "gore-v1", assetNames = shaders };
+        if (BuildPipeline.BuildAssetBundles("Output", new[] { build }, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle | BuildAssetBundleOptions.StrictMode, BuildTarget.StandaloneWindows64) == null)
+            throw new Exception("Gore bundle build failed");
+        foreach (string path in shaders)
+            foreach (var message in ShaderUtil.GetShaderMessages(AssetDatabase.LoadAssetAtPath<Shader>(path)))
+                Debug.Log("GORE " + message.severity + " " + message.file + ":" + message.line + " " + message.message);
+        AssetBundle built = AssetBundle.LoadFromFile("Output/gore-v1");
+        foreach (string name in new[] { "GoreFlesh", "GoreSkin", "GoreBlood" })
+            if (built.LoadAsset<Shader>(name) == null || !built.LoadAsset<Shader>(name).isSupported)
+                throw new Exception(name + " does not work in the built bundle");
+        built.Unload(true);
+        Debug.Log("GORE_BUNDLE_OK");
+    }
+}

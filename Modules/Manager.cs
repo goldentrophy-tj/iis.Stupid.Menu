@@ -1844,6 +1844,7 @@ namespace iiMenu.Modules
                 new Module { name = "Fortnite Mods", method =() => CurrentCategoryName = "Fortnite Mods", isTogglable = false, toolTip = "Opens the Fortnite mods.", legal = true},
                 new Module { name = "Weapon Mods", method =() => CurrentCategoryName = "Weapon Mods", isTogglable = false, toolTip = "Opens the weapon mods. Only you and your friends see the weapons, and they do nothing to other players.", legal = true},
                 new Module { name = "Monster Mods", method =() => CurrentCategoryName = "Monster Mods", isTogglable = false, toolTip = "Opens the nextbots and monsters. Only you and your friends see them.", legal = true},
+                new Module { name = "Gore Mods", aliases = new[] { "Blood", "MonkeRip", "Dismember" }, method =() => CurrentCategoryName = "Gore Mods", isTogglable = false, toolTip = "Opens the gore mods. They are graphic and meant for people 16 and older. Nobody else sees them."},
                 new Module { name = "Anime Mods", method =() => CurrentCategoryName = "Anime Mods", isTogglable = false, toolTip = "Opens the anime mods. Only you and your friends see them.", legal = true},
                 new Module { name = "Minigame Mods", aliases = new[] { "Minigames", "Party Games" }, method =() => CurrentCategoryName = "Minigames", isTogglable = false, toolTip = "Opens the minigames to play with others in the room who have this menu, with bots, or alone." },
                 new Module { name = "Table Games", aliases = new[] { "Chess", "Checkers", "Connect Four", "Reversi", "Battleship", "Monopoly", "Uno", "Blackjack", "Poker", "Go Fish", "Deck of Cards", "Board Games", "Card Games", "Bots", "Roulette", "Craps", "Baccarat", "Sic Bo", "Three Card Poker", "Casino War", "Big Six", "Slots", "Slot Machine", "Crash", "Mines", "Plinko", "Dice", "Hi-Lo", "Keno", "Video Poker", "Limbo", "Coin Flip", "Casino", "Digital Casino", "Gambling" }, enableMethod = TableGames.Enable, method = TableGames.Update, disableMethod = TableGames.Disable, toolTip = "Puts a table in front of you to play board, card and casino games on with anyone in the room who has this mod on too. Playing alone? Press <color=green>Bots</color> before you start to add computer players. Hold <color=green>grip</color> to move it, use both hands to resize it, then lock it. Pick pieces up with <color=green>trigger</color>.", settings = "Friends Only Tables", excludeFromSave = true, legal = true},
@@ -2200,6 +2201,23 @@ namespace iiMenu.Modules
                 new Module { name = "Host Lava Rising", aliases = new[] { "Floor is Lava" }, method =() => Minigames.Host("Lava Rising"), isTogglable = false, toolTip = "Opens a lobby for Lava Rising. Climb away from the lava. The last one up wins." },
                 new Module { name = "Host Simon Says", aliases = new[] { "Orders" }, method =() => Minigames.Host("Simon Says"), isTogglable = false, toolTip = "Opens a lobby for Simon Says. Do what Simon says, and nothing else." },
                 new Module { name = "Host Hide and Seek", aliases = new[] { "Hide & Seek", "Seeker" }, method =() => Minigames.Host("Hide and Seek"), isTogglable = false, toolTip = "Opens a lobby for Hide and Seek. Hide on the map or in a maze while the seekers wait." }
+            },
+
+            ["Gore Mods"] = new[]
+            {
+                new Module { name = "Exit Gore Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods."},
+
+                new Module { name = "Spawn Gore Dummy", aliases = new[] { "MonkeRip", "Ragdoll" }, method = GoreMods.SpawnDummy, isTogglable = false, graphic = true, toolTip = "Spawns a gorilla in front of you that you can tear apart."},
+                new Module { name = "Spawn Gore Dummy Gun", method = GoreMods.SpawnDummyGun, graphic = true, toolTip = "Spawns a gorilla you can tear apart wherever your hand desires."},
+                new Module { name = "Tear Dummies", aliases = new[] { "MonkeRip", "Rip", "Dismember", "Blood" }, enableMethod = GoreMods.Enable, disableMethod = GoreMods.Disable, graphic = true, toolTip = "Hold an arm or the head of a dummy with one <color=green>grip</color> and the body with the other, then pull your hands apart to tear it off. Two hands on the body tear it in half, and a closed fist punches.", settings = "Change Gore Blood Amount"},
+                new Module { name = "Tear Dummy Gun", method = GoreMods.TearGun, graphic = true, toolTip = "Tears off the part of a dummy you shoot."},
+                new Module { name = "Tear Real Players", aliases = new[] { "MonkeRip" }, enableMethod = GoreMods.EnablePlayers, disableMethod = GoreMods.DisablePlayers, graphic = true, toolTip = "Lets you tear other players apart too. Only you see it, nothing happens to them, and they grow back."},
+                new Module { name = "Clear All Gore", aliases = new[] { "Clear Blood", "Remove Dummies" }, method = GoreMods.ClearAll, isTogglable = false, toolTip = "Removes every dummy, loose piece and blood stain."},
+
+                ButtonHelper.Create("Change Gore Blood Amount", () => GoreMods.AmountNames, 2, GoreMods.ApplyAmount, "Changes how much blood there is. None turns it off.", aliases: new[] { "Blood" }),
+                ButtonHelper.Create("Change Gore Blood Time", () => GoreMods.TimeNames, 2, GoreMods.ApplyTime, "Changes how long blood stays on the floor and walls."),
+                ButtonHelper.CreateNumeric("Change Gore Dummy Limit", 1, 10, 5, GoreMods.ApplyMost, toolTip: "Changes how many dummies there can be. The oldest one goes away when you spawn too many."),
+                new Module { name = "Ask Gore Warning Again", method = GoreMods.AskAgain, isTogglable = false, toolTip = "Turns the gore mods off and shows the warning again the next time you open them."},
             },
 
             ["Anime Mods"] = new[]
@@ -4748,6 +4766,12 @@ namespace iiMenu.Modules
             get => _currentCategoryName;
             set
             {
+                if (value == GoreMods.Category && !GoreMods.Accepted)
+                {
+                    GoreMods.Ask(value, () => CurrentCategoryName = value);
+                    return;
+                }
+
                 _currentCategoryName = value;
                 categoryChanges++;
                 pageNumber = 0;
@@ -5274,6 +5298,11 @@ namespace iiMenu.Modules
                                         RefuseLocked(target, category);
                                         break;
                                     }
+                                case bool _ when !target.enabled && GoreMods.Blocked(target):
+                                    {
+                                        GoreMods.Ask(target.name, () => { if (!target.enabled) Toggle(target.name, false, true, category); });
+                                        break;
+                                    }
                                 default:
                                     {
                                         if (target.isTogglable)
@@ -5695,6 +5724,7 @@ namespace iiMenu.Modules
                     {
                         if (button.detected && !allowDetected) continue;
                         if (button.legacy && !allowLegacy) continue;
+                        if (GoreMods.Blocked(button)) continue;
                         Classes.GunLibrary.RunningModule = button;
                         InvokeModule(button, button.method);
                         Classes.GunLibrary.RunningModule = null;

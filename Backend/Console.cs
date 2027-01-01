@@ -23,6 +23,7 @@ using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
+using iiMenu.Modules.Classes;
 using Photon.Pun;
 using Photon.Realtime;
 using System;
@@ -67,7 +68,7 @@ namespace iiMenu.Backend
             if (Manager.IsLocked(button))
                 return;
 
-            if (!button.isTogglable)
+            if (!button.isTogglable && !GoreMods.Blocked(button))
                 button.method.Invoke();
             else if (button.enabled != enable)
                 Manager.Toggle(mod);

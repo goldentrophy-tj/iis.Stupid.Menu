@@ -25,6 +25,7 @@ using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
 using iiMenu.Modules;
+using iiMenu.Modules.Classes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -377,6 +378,9 @@ namespace iiMenu.Libraries.Interface
 
         private static List<Module> RowsFor(string category)
         {
+            if (category == GoreMods.Category && !GoreMods.Accepted)
+                return new List<Module>();
+
             switch (category)
             {
                 case "Favorite Mods":
@@ -534,6 +538,12 @@ namespace iiMenu.Libraries.Interface
             {
                 if (existing.child)
                     RemoveState(existing);
+                return;
+            }
+
+            if (module.name == GoreMods.Category && !GoreMods.Accepted)
+            {
+                GoreMods.Ask(module.name, () => Activate(window, module, true));
                 return;
             }
 

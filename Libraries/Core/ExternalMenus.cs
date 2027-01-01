@@ -23,6 +23,7 @@ using BepInEx.Bootstrap;
 using iiMenu.Backend;
 using iiMenu.Core;
 using iiMenu.Modules;
+using iiMenu.Modules.Classes;
 using Module = iiMenu.Modules.Module;
 using System;
 using System.Collections;
@@ -275,7 +276,7 @@ namespace iiMenu.Libraries.Core
             Module module = list[index];
             string category = Manager.CurrentCategoryName;
 
-            if (module.isTogglable)
+            if (module.isTogglable || GoreMods.Blocked(module))
                 Manager.Toggle(module.name);
             else if (!Manager.IsLocked(module))
                 module.method?.Invoke();

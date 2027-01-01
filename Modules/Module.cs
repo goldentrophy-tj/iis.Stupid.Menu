@@ -84,6 +84,7 @@ namespace iiMenu.Modules
         public bool detected;
         public bool warning;
         public bool legacy;
+        public bool graphic;
         public bool legal;
         public bool master;
         public bool clientSided;
