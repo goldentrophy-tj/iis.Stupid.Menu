@@ -23,20 +23,32 @@ using GorillaExtensions;
 using GorillaLocomotion.Climbing;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
+using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
+using iiMenu.Patches.Netcode;
+using Photon.Pun;
+using Photon.Realtime;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+using UnityEngine.XR;
 using static iiMenu.Extensions.GameObj;
+using static iiMenu.Extensions.Players;
 using static iiMenu.Extensions.Random;
+using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
+using static iiMenu.Libraries.Networking.Serialization;
 using static iiMenu.Modules.Categories.Fun;
 using static iiMenu.Modules.Categories.Projectile;
 using static iiMenu.Modules.Classes.GunLibrary;
 using Manager = iiMenu.Modules.Manager;
 using Object = UnityEngine.Object;
+using Security = iiMenu.Core.Security;
 
 namespace iiMenu.Libraries.Holdables
 {
@@ -83,48 +95,65 @@ namespace iiMenu.Libraries.Holdables
             Notifications.SendFormat("red", "ERROR", message);
         }
 
-        private static readonly Dictionary<LckSocialCamera, GameObject> mockBalls = new Dictionary<LckSocialCamera, GameObject>();
-        private static Coroutine mockCoroutine;
+        private static readonly HashSet<LckSocialCamera> drivenCameras = new HashSet<LckSocialCamera>();
+        private static Coroutine releaseCoroutine;
 
-        private static void ShowMock(LckSocialCamera camera, bool active)
+        private static void ShowModel(LckSocialCamera camera, bool active)
         {
-            if (!mockBalls.TryGetValue(camera, out GameObject ball) || ball == null)
+            LCKSocialCameraFollower follower = camera.SocialCameraFollower;
+            if (follower == null || follower.gameObject.activeSelf == active)
+                return;
+
+            if (active)
             {
-                if (!active)
-                    return;
-
-                ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Object.Destroy(ball.GetComponent<Collider>());
-                ball.transform.SetParent(camera.transform, false);
-                ball.transform.localScale = Vector3.one * 0.1f;
-                mockBalls[camera] = ball;
+                follower.SetParentNull();
+                follower.gameObject.SetActive(true);
+                follower.SetNetworkController(camera);
             }
-
-            ball.SetActive(active);
-
-            if (active && mockCoroutine == null)
-                mockCoroutine = iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(HideMocks());
+            else
+            {
+                follower.RemoveNetworkController(camera);
+                follower.gameObject.SetActive(false);
+            }
         }
 
-        private static IEnumerator HideMocks()
+        private static IEnumerator ReleaseCameras()
         {
             while (Driven)
+            {
+                foreach (LckSocialCamera camera in drivenCameras)
+                    if (camera != null && camera.visible && camera.TryGetComponent(out ClampPosition _))
+                        drivenUntil = Time.time + 0.25f;
+
                 yield return null;
+            }
 
-            foreach (GameObject ball in mockBalls.Values)
-                if (ball != null)
-                    ball.SetActive(false);
+            // The game only puts its flags back while the real tablet is out
+            LckSocialCameraManager manager = ManagerRegistry.LckSocialCameraManager;
+            bool restored = manager != null && manager.isActiveAndEnabled;
 
-            mockCoroutine = null;
+            foreach (LckSocialCamera camera in drivenCameras)
+            {
+                ShowModel(camera, false);
+                if (camera != null && !restored)
+                    camera.visible = camera.recording = false;
+            }
+
+            drivenCameras.Clear();
+            releaseCoroutine = null;
         }
 
         public static void Drive(LckSocialCamera camera, bool active)
         {
-            ShowMock(camera, active);
+            ShowModel(camera, active);
 
             drivenUntil = Time.time + 0.25f;
+            drivenCameras.Add(camera);
+            releaseCoroutine ??= iiMenu.Libraries.Core.Coroutines.instance.StartCoroutine(ReleaseCameras());
+
             camera.visible = active;
             camera.recording = active;
+            camera.IsOnNeck = false;
 
             camera.m_CameraVisuals?.SetNetworkedVisualsActive(active);
             camera.m_CameraVisuals?.SetRecordingState(active);
@@ -153,6 +182,70 @@ namespace iiMenu.Libraries.Holdables
                 camera.transform.position = NewPointer.transform.position + Vector3.up;
             });
         }
+
+        private static void PlaceTablet(LckSocialCamera camera, VRRig rig)
+        {
+            Transform head = rig.headMesh.transform;
+            Vector3 eyes = head.TransformPoint(0f, 0.14f, 0.16f) + rig.LatestVelocity() * 0.5f;
+
+            camera.transform.rotation = head.rotation;
+            camera.transform.position = eyes - head.up * (0.036f * References.LocalRig.scaleFactor);
+        }
+
+        public static void TabletBlindGun()
+        {
+            GunLibrary.Target(rig =>
+            {
+                LckSocialCamera camera = GetSocialCamera(true);
+                if (camera == null) return;
+                Drive(camera, true);
+
+                PlaceTablet(camera, rig);
+            }, new GunSettings { locks = true });
+        }
+
+        public static void TabletBlindAll()
+        {
+            LckSocialCamera camera = GetSocialCamera(true);
+            if (camera == null)
+            {
+                ViewSerialization.OverrideSerialization = null;
+                return;
+            }
+            Drive(camera, true);
+
+            ViewSerialization.OverrideSerialization = () =>
+            {
+                if (camera == null)
+                    return true;
+
+                PhotonView view = camera.GetComponent<PhotonView>();
+                GorillaNetworkTransform networkTransform = camera.GetComponent<GorillaNetworkTransform>();
+                MassSerialize(true, new[] { view });
+
+                camera.transform.GetPositionAndRotation(out Vector3 archivePos, out Quaternion archiveRot);
+
+                foreach (NetPlayer player in ManagerRegistry.NetworkSystem.PlayerListOthers)
+                {
+                    VRRig rig = GetVRRigFromPlayer(player);
+                    if (rig == null)
+                        continue;
+
+                    PlaceTablet(camera, rig);
+
+                    // The receiver adds the distance since the last send as speed, which here is the distance between two players
+                    networkTransform.m_StoredPosition = camera.transform.position;
+                    SendSerialize(view, new RaiseEventOptions { TargetActors = new[] { player.ActorNumber } });
+                }
+
+                Security.RPCProtection();
+
+                camera.transform.SetPositionAndRotation(archivePos, archiveRot);
+                networkTransform.m_StoredPosition = archivePos;
+                return false;
+            };
+        }
+
         public static void CameraSpam()
         {
             if (rightGrab && Time.time > cameraSpamDelay)
@@ -199,11 +292,9 @@ namespace iiMenu.Libraries.Holdables
 
         public static void DisableCameraSpam()
         {
-            LckSocialCamera camera = GetSocialCamera(false);
-            if (camera == null) return;
-
-            if (camera.GetComponent<ClampPosition>() != null)
-                Object.Destroy(camera.GetComponent<ClampPosition>());
+            foreach (LckSocialCamera camera in drivenCameras)
+                if (camera != null)
+                    Object.Destroy(camera.GetComponent<ClampPosition>());
         }
 
         public static void PhysicalCamera()
@@ -211,13 +302,13 @@ namespace iiMenu.Libraries.Holdables
             LckSocialCamera camera = GetSocialCamera(false);
             if (camera == null) return;
 
-            if (!camera.visible)
+            if (!Driven || !camera.visible)
             {
                 camera.transform.position = References.RightHand.position;
                 camera.transform.rotation = References.RightHand.rotation;
-
-                Drive(camera, true);
             }
+
+            Drive(camera, true);
 
             if (!grabbingCamera)
             {
@@ -228,6 +319,7 @@ namespace iiMenu.Libraries.Holdables
                 {
                     grabbingCamera = true;
                     grabbingHand = canGrabLeft;
+                    Object.Destroy(camera.GetComponent<ClampPosition>());
                 }
             }
             else
@@ -348,11 +440,11 @@ namespace iiMenu.Libraries.Holdables
 
         public static void OrbitTablet()
         {
-            LckSocialCamera camera = GetSocialCamera(false);
+            LckSocialCamera camera = GetSocialCamera(true);
             if (camera == null) return;
             Drive(camera, true);
 
-            camera.transform.position = References.HeadCollider.transform.position + new Vector3(MathF.Cos(60f + (float)Time.frameCount / 30), 1, MathF.Sin(240f + (float)Time.frameCount / 30));
+            camera.transform.position = References.HeadCollider.transform.position + new Vector3(MathF.Cos(60f + (float)Time.frameCount / 30), 1, MathF.Sin(60f + (float)Time.frameCount / 30));
         }
 
         public static void CameraAura()
@@ -377,12 +469,12 @@ namespace iiMenu.Libraries.Holdables
 
         public static void BecomeCamera()
         {
-            References.LocalRig.enabled = false;
-            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
-
             LckSocialCamera camera = GetSocialCamera(false);
             if (camera == null) return;
             Drive(camera, true);
+
+            References.LocalRig.enabled = false;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
 
             camera.transform.position = References.BodyCollider.transform.position;
             camera.transform.rotation = References.HeadCollider.transform.rotation;
@@ -390,15 +482,171 @@ namespace iiMenu.Libraries.Holdables
 
         public static void BecomeTablet()
         {
-            References.LocalRig.enabled = false;
-            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
-
             LckSocialCamera camera = GetSocialCamera(true);
             if (camera == null) return;
             Drive(camera, true);
 
+            References.LocalRig.enabled = false;
+            References.LocalRig.transform.position = References.BodyCollider.transform.position - Vector3.up * 99999f;
+
             camera.transform.position = References.BodyCollider.transform.position;
             camera.transform.rotation = References.HeadCollider.transform.rotation;
+        }
+
+        private static VRRig watchedRig;
+        private static GameObject viewCanvas;
+        private static TextMeshProUGUI viewName;
+        private static Camera viewCamera;
+        private static RenderTexture viewTexture;
+        private static float viewDelay;
+
+        // This one follows the camera that films, even while only the tablet is visible
+        private static LckSocialCamera FilmingCamera(VRRig rig)
+        {
+            RigContainer container = rig == null || rig.IsLocal() ? null : rig.rigContainer;
+            if (container == null || container.LckCococamFollower == null || container.LCKTabletFollower == null)
+                return null;
+
+            LckSocialCamera camera = container.LckCococamFollower.m_networkController;
+            LckSocialCamera tablet = container.LCKTabletFollower.m_networkController;
+            return camera != null && (camera.visible || tablet != null && tablet.visible) ? camera : null;
+        }
+
+        public static void SpectateTablet()
+        {
+            if (FilmingCamera(watchedRig) == null)
+            {
+                watchedRig = null;
+                foreach (VRRig rig in ActiveRigs)
+                {
+                    if (FilmingCamera(rig) == null)
+                        continue;
+
+                    watchedRig = rig;
+                    break;
+                }
+            }
+
+            ShowView();
+        }
+
+        public static void SpectateTabletGun()
+        {
+            GunLibrary.Target(rig =>
+            {
+                if (FilmingCamera(rig) == null)
+                    CameraError("This player doesn't have their camera out.");
+
+                watchedRig = rig;
+                ShowView();
+            }, new GunSettings
+            {
+                locks = true,
+                onRelease = () =>
+                {
+                    if (!Manager.GetIndex("Spectate Tablet").enabled)
+                        DisableSpectateTablet();
+                }
+            });
+        }
+
+        private static void ShowView()
+        {
+            LckSocialCamera camera = FilmingCamera(watchedRig);
+            if (camera == null)
+            {
+                if (viewCanvas != null)
+                    viewCanvas.SetActive(false);
+                return;
+            }
+
+            if (viewCanvas == null)
+                BuildView();
+            viewCanvas.SetActive(true);
+
+            if (XRSettings.isDeviceActive)
+            {
+                Transform view = References.MainCamera.transform;
+                float scale = scaleWithPlayer ? References.Player.scale : 1f;
+                viewCanvas.transform.SetPositionAndRotation(view.position + view.rotation * new Vector3(0.32f, 0.17f, 1f) * scale, view.rotation);
+                viewCanvas.transform.localScale = Vector3.one * 0.0007f * scale;
+                viewCanvas.layer = viewCanvas.transform.GetChild(0).gameObject.layer = Manager.GetIndex("Hidden on Camera").enabled ? 19 : 5;
+                foreach (Transform part in viewCanvas.transform.GetChild(0))
+                    part.gameObject.layer = viewCanvas.layer;
+            }
+
+            if (Time.unscaledTime < viewDelay)
+                return;
+            viewDelay = Time.unscaledTime + 1f / 20f;
+
+            Visual.TabWrite(viewName, watchedRig.GetPlayer()?.NickName ?? "", false);
+
+            // Starts past the player's own head or camera model
+            viewCamera.nearClipPlane = (camera.visible ? 0.1f : 0.2f) * watchedRig.scaleFactor;
+            viewCamera.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
+            viewCamera.Render();
+        }
+
+        private static void BuildView()
+        {
+            viewTexture = new RenderTexture(384, 216, 16);
+            viewCamera = ToyPlayer.MakeCamera("iiMenu_TabletView", null, viewTexture);
+            viewCamera.orthographic = false;
+            viewCamera.ResetProjectionMatrix();
+            viewCamera.ResetAspect();
+            viewCamera.fieldOfView = 80f;
+            viewCamera.cullingMask &= ~((1 << 5) | (1 << 19));
+
+            viewCanvas = Important.DesktopCanvas("iiMenu_TabletViewCanvas");
+            Material material = new Material(FindShader("UI/Default"));
+            material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            OwnedAssets.Track(viewCanvas, material);
+
+            Image frame = new GameObject("Frame").AddComponent<Image>();
+            frame.transform.SetParent(viewCanvas.transform, false);
+            frame.material = material;
+            frame.color = backgroundColor.GetCurrentColor();
+            frame.rectTransform.sizeDelta = new Vector2(396f, 258f);
+
+            if (XRSettings.isDeviceActive)
+            {
+                viewCanvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                viewCanvas.GetComponent<RectTransform>().sizeDelta = frame.rectTransform.sizeDelta;
+            }
+            else
+            {
+                frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = frame.rectTransform.pivot = new Vector2(1f, 0f);
+                frame.rectTransform.anchoredPosition = new Vector2(-20f, 20f);
+            }
+
+            RawImage picture = new GameObject("Picture").AddComponent<RawImage>();
+            picture.transform.SetParent(frame.transform, false);
+            picture.material = material;
+            picture.texture = viewTexture;
+            picture.rectTransform.sizeDelta = new Vector2(384f, 216f);
+            picture.rectTransform.anchoredPosition = new Vector2(0f, 15f);
+            frame.raycastTarget = picture.raycastTarget = false;
+
+            viewName = Visual.TabText(frame.transform, 6f, 226f, 384f, 28f, 22f, TextAlignmentOptions.Center);
+            viewName.raycastTarget = false;
+        }
+
+        public static void DisableSpectateTablet()
+        {
+            watchedRig = null;
+            ToyPlayer.RemoveCamera(viewCamera);
+            viewCamera = null;
+
+            if (viewCanvas != null)
+                Object.Destroy(viewCanvas);
+            viewCanvas = null;
+
+            if (viewTexture != null)
+            {
+                viewTexture.Release();
+                Object.Destroy(viewTexture);
+            }
+            viewTexture = null;
         }
     }
 }
