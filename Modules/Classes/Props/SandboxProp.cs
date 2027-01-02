@@ -26,6 +26,7 @@ using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using static iiMenu.Modules.Classes.Toys.ToyKit;
 using Random = UnityEngine.Random;
@@ -124,8 +125,11 @@ namespace iiMenu.Modules.Classes.Props
         public static readonly List<SandboxProp> Mine = new List<SandboxProp>();
         private static readonly List<SandboxProp> everyone = new List<SandboxProp>();
         private static readonly Dictionary<int, Mesh> meshes = new Dictionary<int, Mesh>();
+        private static readonly Dictionary<int, ToyMesh> models = new Dictionary<int, ToyMesh>();
         private static readonly Queue<GameObject> pieces = new Queue<GameObject>();
         private static PhysicsMaterial bouncy, sprung;
+        private static Task lighting;
+        private static SandboxProp lightingFor;
         private static int builtFrame;
         private static float bouncedAt;
 
@@ -134,6 +138,10 @@ namespace iiMenu.Modules.Classes.Props
         private PropThing thing;
         private Rigidbody body;
         private Renderer look;
+        private MeshFilter filter;
+        private Mesh relit;
+        private ToyMesh model;
+        private Vector3 litUp = Vector3.up;
         private GameObject stand;
         private Light lamp;
         private ToyGrab grab;
@@ -158,7 +166,8 @@ namespace iiMenu.Modules.Classes.Props
             int key = kind * 2 + (lit ? 1 : 0);
             if (meshes.TryGetValue(key, out Mesh known) && known != null)
                 return known;
-            return Keep(key, PropDesign.All[kind].model(lit).Build());
+            ToyMesh model = models[key] = PropDesign.All[kind].model(lit).Turns();
+            return Keep(key, model.Build(true));
         }
 
         /// <summary>Like Shape, but makes no more than one new one in a frame. Gives null when it is not ready.</summary>
@@ -254,7 +263,8 @@ namespace iiMenu.Modules.Classes.Props
             GameObject made = new GameObject("iiMenu_" + design.name) { layer = ToyPlayer.PropLayer };
             made.transform.SetParent(ToyWorld.Root, false);
             made.transform.SetPositionAndRotation(position, rotation);
-            made.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshFilter filter = made.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
             MeshRenderer renderer = made.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = Lined;
             AddHulls(made, design, 0);
@@ -273,10 +283,12 @@ namespace iiMenu.Modules.Classes.Props
                 AddHulls(prop.stand, design, ~players);
             }
 
-            (prop.Kind, prop.design, prop.thing, prop.look, prop.health) = (kind, design, thing, renderer, design.health);
+            (prop.Kind, prop.design, prop.thing, prop.look, prop.health, prop.filter, prop.model) = (kind, design, thing, renderer, design.health, filter, models[kind * 2]);
             prop.body = made.AddComponent<Rigidbody>();
             prop.body.mass = design.mass;
             prop.body.maxAngularVelocity = 20f;
+            // The layer of the props ignores itself in the game
+            prop.body.includeLayers = ToyPlayer.PropMask;
             prop.body.collisionDetectionMode = CollisionDetectionMode.Continuous;
             prop.body.isKinematic = thing.actor != 0 || prop.IsFrozen;
             prop.body.interpolation = thing.actor != 0 ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
@@ -317,6 +329,7 @@ namespace iiMenu.Modules.Classes.Props
         private void OnDestroy()
         {
             grab.Release();
+            Destroy(relit);
             Mine.Remove(this);
             everyone.Remove(this);
             ToyWorld.Targets.Remove(this);
@@ -494,6 +507,7 @@ namespace iiMenu.Modules.Classes.Props
             else if (!Owned(center))
                 return;
             Effects();
+            Relight();
             Standing();
             if (Kind == PropDesign.Trampoline && Carries && !held)
                 Bounce();
@@ -674,7 +688,13 @@ namespace iiMenu.Modules.Classes.Props
                 if (mesh != null)
                 {
                     shownLit = lit;
-                    GetComponent<MeshFilter>().sharedMesh = mesh;
+                    filter.sharedMesh = mesh;
+                    model = models[Kind * 2 + (lit ? 1 : 0)];
+                    Destroy(relit);
+                    relit = null;
+                    litUp = Vector3.up;
+                    if (lightingFor == this)
+                        lightingFor = null;
                     if (lamp == null)
                     {
                         lamp = new GameObject("Bulb").AddComponent<Light>();
@@ -693,6 +713,27 @@ namespace iiMenu.Modules.Classes.Props
                 ToyWorld.Sparks(transform.TransformPoint(new Vector3(0.066f, 0.412f, 0f)), Vector3.up * 0.5f, new Color(1f, 0.8f, 0.35f), 3, 1.5f, 0.012f, 0.3f);
             else
                 ToyWorld.Puff(transform.TransformPoint(Vector3.up * 0.56f), transform.up * 4f, new Color(0.92f, 0.95f, 1f, 0.5f), 0.22f, 0.35f);
+        }
+
+        // The light is part of the mesh, so a prop that fell over needs its own. One at a time
+        private void Relight()
+        {
+            if (lighting != null && !lighting.IsCompleted)
+                return;
+            if (lightingFor == this)
+            {
+                lightingFor = null;
+                if (relit == null)
+                    filter.sharedMesh = relit = Instantiate(filter.sharedMesh);
+                model.Shade(relit);
+            }
+            Vector3 up = transform.InverseTransformDirection(Vector3.up);
+            if (lightingFor != null || Vector3.Dot(up, litUp) > 0.995f)
+                return;
+            litUp = up;
+            lightingFor = this;
+            ToyMesh lit = model;
+            lighting = Task.Run(() => lit.Relight(up));
         }
 
         private void Standing()

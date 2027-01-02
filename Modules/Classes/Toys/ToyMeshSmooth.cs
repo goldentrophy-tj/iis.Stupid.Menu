@@ -48,7 +48,8 @@ namespace iiMenu.Modules.Classes.Toys
         private ToyFinish finish = ToyFinish.Satin;
         private float line;
         private int ramp;
-        private bool plain;
+        private bool plain, turns;
+        private float[] shadows;
 
         /// <summary>Colors that go over into each other. Part picks a place between the first and the last of them.</summary>
         public ToyMesh Ramp(params Color32[] colors)
@@ -65,6 +66,25 @@ namespace iiMenu.Modules.Classes.Toys
             plain = true;
             return this;
         }
+
+        /// <summary>Remembers what Relight needs.</summary>
+        public ToyMesh Turns()
+        {
+            turns = true;
+            return this;
+        }
+
+        /// <summary>Lights the round shapes again for when this side of them is up. The slow part, for another thread.</summary>
+        public void Relight(Vector3 up)
+        {
+            Quaternion way = Quaternion.FromToRotation(up, Vector3.up);
+            for (int i = 0; i < soft.Count; i++)
+                if (!soft[i].glow)
+                    uvs[soft[i].vertex] = new Vector2(uvs[soft[i].vertex].x, ToyKit.Row(Lit(way * soft[i].normal, soft[i].finish, shadows[i])));
+        }
+
+        /// <summary>Gives an editable mesh the light of the last Relight.</summary>
+        public void Shade(Mesh mesh) => mesh.SetUVs(0, uvs);
 
         /// <summary>How the next round shapes shine, and how thick the dark line around them is.</summary>
         public ToyMesh With(ToyFinish finish, float line = -1f)
@@ -454,9 +474,12 @@ namespace iiMenu.Modules.Classes.Toys
         {
             if (soft.Count == 0)
                 return;
-            float[] shadows = plain ? new float[soft.Count] : Shadows();
+            shadows = plain ? new float[soft.Count] : Shadows();
             for (int i = 0; i < soft.Count; i++)
                 uvs[soft[i].vertex] = ToyKit.Tone(soft[i].color, soft[i].ramp, soft[i].glow ? 1f : Lit(soft[i].normal, soft[i].finish, shadows[i]));
+            if (turns)
+                return;
+            shadows = null;
             soft.Clear();
             softOf.Clear();
         }

@@ -111,6 +111,7 @@ namespace iiMenu.Modules.Classes.Toys
             prop.body = made.AddComponent<Rigidbody>();
             prop.body.interpolation = RigidbodyInterpolation.Interpolate;
             prop.body.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            prop.body.includeLayers = ToyPlayer.PropMask;
 
             switch (kind)
             {

@@ -276,7 +276,9 @@ namespace iiMenu.Modules.Classes.Toys
         public static Vector2 Shade(Color32 color, float light) => new Vector2(Column(color), (Dark + Mathf.RoundToInt(Mathf.Clamp01(light) * (Shades - 1)) + 0.5f) / Rows);
 
         /// <summary>Like Shade but without steps. Below 0 is deep shadow and above 1 it goes to white.</summary>
-        public static Vector2 Tone(Color32 color, int ramp, float light) => new Vector2(Place(color, ramp), (Dark + Mathf.Clamp(light * (Shades - 1), -Dark, Shades - 1f + Bright) + 0.5f) / Rows);
+        public static Vector2 Tone(Color32 color, int ramp, float light) => new Vector2(Place(color, ramp), Row(light));
+
+        public static float Row(float light) => (Dark + Mathf.Clamp(light * (Shades - 1), -Dark, Shades - 1f + Bright) + 0.5f) / Rows;
 
         public static Vector2 Ink(Color32 color, int ramp) => new Vector2(Place(color, ramp), (Rows - 0.5f) / Rows);
 
