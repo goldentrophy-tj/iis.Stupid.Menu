@@ -841,7 +841,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 else if (tile >= 0)
                     modeler.CutOut(VbTiles.Pixels(tile), tile, VbData.Item(VbBrewing.Id(id)).Handled ? Quaternion.Euler(0f, 0f, 45f) : Quaternion.identity, VbData.Item(VbBrewing.Id(id)).Handled ? new Vector2(4.25f, 4.25f) : new Vector2(8f, 8f));
                 else
-                    modeler.Model(VbWorld.Value((byte)id));
+                    modeler.Whole(VbData.Shown(VbBrewing.Id(id)));
                 made.parts = modeler.Upload(mesh);
                 mesh.RecalculateBounds();
                 itemMeshes[id] = made;
@@ -2027,6 +2027,25 @@ namespace iiMenu.Modules.Classes.Minecraft
                 Shape(value, place, light, tile, null);
         }
 
+        /// <summary>Like Model, but a bed is both of its halves, half as big.</summary>
+        public void Whole(ushort value)
+        {
+            VbBlock block = VbData.Blocks[VbWorld.Block(value)];
+            if (block.pair == null || block.shape != VbShape.Model)
+            {
+                Model(value);
+                return;
+            }
+            (Vector3Int other, ushort half) = block.pair(Vector3Int.zero, value);
+            Vector3 off = (Vector3)other * 0.5f;
+            int first = count;
+            Model(value);
+            int middle = count;
+            Model(half);
+            for (int i = first; i < count; i++)
+                vertices[i].position = (vertices[i].position / VbWorld.Cell + (i < middle ? -off : off) + Vector3.up * 0.22f) * (0.55f * VbWorld.Cell);
+        }
+
         public void Boxes(VbPart[] parts)
         {
             foreach (VbPart part in parts)
@@ -2141,7 +2160,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             float[] depth = new float[wide * wide];
             Array.Fill(depth, float.MinValue);
             Begin();
-            Model(value);
+            Whole(value);
             for (int part = 0; part < Parts; part++)
                 for (int i = 0; i < used[part]; i += 3)
                 {

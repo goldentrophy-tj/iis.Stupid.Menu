@@ -83,7 +83,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         public Vector3Int cell, against;
         /// <summary>Side is the one of against that they point at. Turn is where they look: 0 is +z, 1 is +x, 2 is -z, 3 is -x. Pitch is in degrees, down is above 0.</summary>
         public int side, turn;
-        public float pitch;
+        /// <summary>Yaw is where they look in degrees.</summary>
+        public float pitch, yaw;
         public Vector3 point;
     }
 
@@ -155,6 +156,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         public Func<Vector3Int, ushort, (Vector3Int cell, ushort value)> pair;
         /// <summary>What it drops, with the held item. Null is one of drop.</summary>
         public Func<Vector3Int, ushort, VbItem, IEnumerable<VbStack>> loot;
+        /// <summary>The item of this meta, for a block that comes in colors or woods. It drops that one too.</summary>
+        public Func<int, ushort> item;
         /// <summary>If this slot takes this item.</summary>
         public Func<int, VbItem, bool> holds;
 
@@ -186,6 +189,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         public string tab;
         /// <summary>The block it places, for an item that is not a block itself.</summary>
         public byte places;
+        /// <summary>This goes into the meta of the block it places: the color or the wood.</summary>
+        public byte meta;
         /// <summary>The player's own game asks if it does something on this cell. True is for a cell of the map and not a block.</summary>
         public Func<Vector3Int, bool, VbAsk> ask;
         /// <summary>The host does it.</summary>
@@ -381,6 +386,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             AddNether();
             AddEnd();
             AddEggs();
+            AddColors();
+            AddSigns();
             AddFire();
         }
 
@@ -397,6 +404,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         static partial void AddNether();
         static partial void AddEnd();
         static partial void AddEggs();
+        static partial void AddColors();
+        static partial void AddSigns();
         static partial void AddFire();
 
         /// <summary>The cell in front of someone with this turn.</summary>
@@ -429,6 +438,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
                     return item.id;
             return Blocks[block]?.drop ?? 0;
         }
+
+        /// <summary>Like ItemOf, in the right color or wood.</summary>
+        public static ushort ItemAt(ushort value) => Blocks[(byte)value]?.item?.Invoke(value >> 8) ?? ItemOf((byte)value);
+
+        /// <summary>The cell an item without a picture of its own is drawn as.</summary>
+        internal static ushort Shown(ushort id) => id >= Stick && Item(id) is VbItem item ? VbWorld.Value(item.places, item.meta) : id;
 
         /// <summary>If breaking it with this gives the drop.</summary>
         public static bool Harvests(VbBlock block, VbItem held) => !block.needsTool || held != null && held.tool == block.tool && held.tier >= block.tier;

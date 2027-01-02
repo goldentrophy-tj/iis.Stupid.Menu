@@ -542,7 +542,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             VbBlock block = VbData.Blocks[VbWorld.Block(value)];
             if (magic != 0 && Level(magic, VbSpell.SilkTouch) > 0 && Silky(block))
                 return new[] { new VbStack(block.id) };
-            IEnumerable<VbStack> drops = block.loot != null ? block.loot(cell, value, with) : block.drop != 0 ? new[] { new VbStack(block.drop) } : Array.Empty<VbStack>();
+            IEnumerable<VbStack> drops = block.loot != null ? block.loot(cell, value, with) : block.item != null ? new[] { new VbStack(block.item(value >> 8)) } : block.drop != 0 ? new[] { new VbStack(block.drop) } : Array.Empty<VbStack>();
             int fortune = magic == 0 ? 0 : Level(magic, VbSpell.Fortune);
             if (fortune == 0 || block.tool != VbTool.Pick || block.drop < VbData.Stick)
                 return drops;

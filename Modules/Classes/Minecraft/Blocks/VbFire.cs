@@ -58,6 +58,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             VbFire.Odds[Bookshelf] = VbFire.Odds[Lectern] = (30, 20);
             VbFire.Odds[Target] = (15, 20);
             VbFire.Odds[Wool] = (30, 60);
+            VbFire.Odds[Carpet] = (60, 20);
             VbFire.Odds[CoalBlock] = (5, 5);
             VbFire.Odds[Thatch] = (60, 20);
             VbFire.Odds[BlastKeg] = (15, 100);

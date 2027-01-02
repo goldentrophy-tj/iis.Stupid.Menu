@@ -57,6 +57,9 @@ namespace iiMenu.Modules.Classes.Minecraft
     {
         public VbStack[] slots;
         public float burn, cook;
+        /// <summary>A sign has no slots, but words and their color.</summary>
+        public string text;
+        public byte ink = 15;
     }
 
     public sealed class VbDrop
@@ -67,7 +70,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         public float age;
     }
 
-    public enum VbAct : byte { Break = 1, Place, Use, BoxPut, BoxTake, PickUp, Drop, HitMob, SpawnMob, Ignite, Scoop, Mine, Clear, Apply, Throw, UseMob, Trade, Vehicle }
+    public enum VbAct : byte { Break = 1, Place, Use, BoxPut, BoxTake, PickUp, Drop, HitMob, SpawnMob, Ignite, Scoop, Mine, Clear, Apply, Throw, UseMob, Trade, Vehicle, Write }
 
     /// <summary>Something a player wants to do to the world. The host runs it.</summary>
     public struct VbAction
@@ -80,6 +83,8 @@ namespace iiMenu.Modules.Classes.Minecraft
         public int id;
         public float amount;
         public Vector3 point, push;
+        /// <summary>Write: what the sign says.</summary>
+        public string text;
         /// <summary>The enchantments of the held item, for Break, Mine and HitMob.</summary>
         public ulong magic;
     }
@@ -487,6 +492,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                     return block?.use != null && block.use(touch) || VbData.Item(action.value)?.use is Func<VbTouch, bool> use && use(touch);
                 case VbAct.Vehicle:
                     return VbVehicles.Act(action, actor);
+                case VbAct.Write:
+                    return VbSigns.Write(cell, action.text);
                 case VbAct.Clear:
                     Clear();
                     return true;
@@ -597,7 +604,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (Boxes.TryGetValue(cell, out VbBox box))
                 return box;
             int slots = VbVehicles.IsBox(cell) ? CrateSlots : BlockAt(cell)?.slots ?? 0;
-            return slots == 0 || Boxes.Count >= MostBoxes ? null : Boxes[cell] = new VbBox { slots = new VbStack[slots] };
+            return slots == 0 && !VbSigns.Is(Block(Get(cell))) || Boxes.Count >= MostBoxes ? null : Boxes[cell] = new VbBox { slots = new VbStack[slots] };
         }
 
         public static void TellBox(Vector3Int cell) => BoxChanged?.Invoke(cell);

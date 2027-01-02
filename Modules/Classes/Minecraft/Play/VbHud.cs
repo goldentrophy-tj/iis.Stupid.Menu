@@ -404,7 +404,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static readonly (string name, ushort icon, bool up, int column)[] tabs =
         {
             ("Search Items", 0, true, LastColumn), ("Survival Inventory", VbData.Crate, false, LastColumn),
-            ("Building Blocks", VbData.Brick, true, 0), ("Natural Blocks", VbData.MossLoam, true, 1), ("Functional Blocks", VbData.Workbench, true, 2), ("Redstone Blocks", VbData.RedstoneDust, true, 3),
+            ("Building Blocks", VbData.Brick, true, 0), ("Colored Blocks", VbData.FirstWool + 9, true, 1), ("Natural Blocks", VbData.MossLoam, true, 2), ("Functional Blocks", VbData.Workbench, true, 3), ("Redstone Blocks", VbData.RedstoneDust, true, 4),
             ("Tools & Utilities", VbData.ToolId(4, VbTool.Pick), false, 0), ("Combat", VbData.ToolId(4, VbTool.Blade), false, 1), ("Food & Drinks", VbData.RoastMeat, false, 2), ("Ingredients", VbData.IronBar, false, 3), ("Spawn Eggs", VbData.SpawnEgg + (int)VbMobKind.Pig, false, 4)
         };
         private static readonly List<ushort> found = new List<ushort>();
@@ -927,7 +927,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
 
         private static void Find()
         {
-            catalogue ??= VbData.Items.Keys.Where(id => id != VbData.EnchantedBook && !VbBrewing.IsPotion(id) && VbData.Item(id).tab != "").OrderBy(id => id).Concat(Enumerable.Range(Brews, brews.Length).Select(id => (ushort)id)).Concat(Enumerable.Range(Books, VbMagic.Spells).Select(id => (ushort)id)).ToArray();
+            catalogue ??= VbData.Items.Keys.Where(id => id != VbData.EnchantedBook && !VbBrewing.IsPotion(id) && VbData.Item(id).tab != "").OrderBy(id => VbData.Blocks[VbData.Item(id).places]?.item != null ? VbData.Item(id).places : id).ThenBy(id => id).Concat(Enumerable.Range(Brews, brews.Length).Select(id => (ushort)id)).Concat(Enumerable.Range(Books, VbMagic.Spells).Select(id => (ushort)id)).ToArray();
             found.Clear();
             found.AddRange(catalogue.Where(id => tab == SearchTab ? NameOf(id).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 : TabOf(Stock(id).id) == tabs[tab].name));
             row = 0;
@@ -1130,6 +1130,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static readonly string[] toolShapes = { "aaa.b..b.", "aa.ab..b.", ".a..b..b.", ".a..a..b." }, wearShapes = { "aaaa.a...", "a.aaaaaaa", "a.aa.a..." };
         private static readonly Dictionary<ushort, string> shapes = new Dictionary<ushort, string>
         {
+            [VbData.Clay] = "aa.aa....", [VbData.Brick] = "aa.aa....",
             [VbData.Crate] = "aaaa.aaaa", [VbData.Jukebox] = "aaaabaaaa", [VbData.Campfire] = ".a.abaccc", [VbData.Lantern] = "aaaabaaaa", [VbData.ItemFrame] = "aaaabaaaa", [VbData.Bookshelf] = "aaabbbaaa", [VbData.Door] = "aa.aa.aa.", [VbData.Ladder] = "a.aaaaa.a", [VbData.Bucket] = "...a.a.a.", [VbData.Slinger] = ".aba.ba.a", [VbData.BlastKeg] = "abab.baba", [VbData.Bedroll] = "bbbaaa.b.", [VbData.Workbench] = "aaa.a..a.",
             [VbData.Snow] = "aa.aa....", [VbData.Shield] = "abaaaa.a.", [VbData.FishingRod] = "..a.aba.b", [VbData.Repeater] = "...abaccc", [VbData.Comparator] = ".a.abaccc", [VbData.TripwireHook] = "a..b..c..", [VbData.Target] = ".a.aba.a.", [VbData.RedstoneLamp] = ".a.aba.a.", [VbData.Observer] = "aaabbcaaa", [VbData.Piston] = "aaabcbbdb", [VbData.Dispenser] = "aaaabaaca", [VbData.Dropper] = "aaaa.aaba",
             [VbData.Hopper] = "a.aaba.a.", [VbData.IronDoor] = "aa.aa.aa.", [VbData.OakTrapdoor] = "aaaaaa...", [VbData.FenceGate] = "abaaba...", [VbData.NoteBlock] = "aaaabaaaa",
@@ -1146,7 +1147,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         {
             VbStack[] cells = new VbStack[wide * wide];
             VbItem item = recipe.makes.Item;
-            string shape = item.tool != VbTool.None ? toolShapes[(int)item.tool] : item.wear != VbWear.None ? wearShapes[(int)item.wear] : item.id == VbData.Bedroll && recipe.needs[0].id == VbData.Planks ? "bbbaaa..." : shapes.TryGetValue(item.id, out string own) ? own : null;
+            string shape = item.tool != VbTool.None ? toolShapes[(int)item.tool] : item.wear != VbWear.None ? wearShapes[(int)item.wear] : item.id == VbData.Bedroll && recipe.needs[0].id == VbData.Planks ? "bbbaaa..." : shapes.TryGetValue(item.id, out string own) ? own : item.places == VbData.Sign ? "aaaaaa.b." : recipe.needs.Length == 2 && recipe.needs[0].count == 8 ? "aaaabaaaa" : null;
             if (wide == 3 && shape != null && Fits(shape, recipe))
             {
                 for (int i = 0; i < cells.Length; i++)

@@ -349,6 +349,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             root = new GameObject("iiMenu_VbPlayer");
             root.transform.SetParent(ToyWorld.Root, false);
             VbMusicPlay.Enable(root.transform);
+            VbSignsPlay.Enable(root.transform);
             VbGearPlay.Enable(root.transform);
             VbBlasts.Enable();
             frameMaterial = new Material(ToyPlayer.SpriteShader);
@@ -372,6 +373,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return;
             on = Flying = false;
             VbMusicPlay.Disable();
+            VbSignsPlay.Disable();
             VbGearPlay.Disable();
             VbBlasts.Disable();
             // Someone who came later may have wrapped this one, then Receive passes everything on
@@ -449,6 +451,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             MoveShots(step);
             Drops();
             VbMusicPlay.Update();
+            VbSignsPlay.Update();
             VbGearPlay.Update(step);
             VbBlasts.Update();
             if (pouring && Time.time > pourAt + PourTime)
@@ -526,7 +529,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 found = new VbStack(VbData.ItemOf(map.block));
             }
             else if (look.any && !look.map)
-                found = VbWorld.Block(VbWorld.Get(look.cell)) == VbData.ItemFrame && VbWorld.Boxes.TryGetValue(look.cell, out VbBox box) && !box.slots[0].Empty ? box.slots[0].With(1) : new VbStack(VbData.ItemOf(VbWorld.Block(VbWorld.Get(look.cell))));
+                found = VbWorld.Block(VbWorld.Get(look.cell)) == VbData.ItemFrame && VbWorld.Boxes.TryGetValue(look.cell, out VbBox box) && !box.slots[0].Empty ? box.slots[0].With(1) : new VbStack(VbData.ItemAt(VbWorld.Get(look.cell)));
             if (!found.Empty && found.Item != null && VbBag.Pick(found, IsCreative))
                 ToyPlayer.Vibrate(false, 0.3f, 0.03f);
             return true;
@@ -1359,7 +1362,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (block.aim != null)
             {
                 int side = Array.IndexOf(VbWorld.Sides, cell - against);
-                ushort value = block.aim(new VbSpot { cell = cell, against = against, side = Mathf.Max(0, side), turn = Turn, pitch = Mathf.DeltaAngle(0f, ToyPlayer.Camera.eulerAngles.x), point = look.point });
+                ushort value = block.aim(new VbSpot { cell = cell, against = against, side = Mathf.Max(0, side), turn = Turn, yaw = ToyPlayer.Camera.eulerAngles.y, pitch = Mathf.DeltaAngle(0f, ToyPlayer.Camera.eulerAngles.x), point = look.point });
                 if (value == 0 || block.stays != null && !block.stays(cell, value))
                     return 0;
                 if (block.pair == null)
@@ -1395,10 +1398,13 @@ namespace iiMenu.Modules.Classes.Minecraft
             ushort value = ValueFor(VbData.Blocks[held.places != 0 ? held.places : held.id], look.before, look.cell);
             if (value == 0)
                 return;
+            value |= (ushort)(held.meta << 8);
             nextPlace = Time.time + RepeatPlace;
             VbStack stack = IsCreative ? default : VbBag.TakeHeld();
             ToyPlayer.Vibrate(false, 0.5f, 0.05f);
             VbWorld.Do(new VbAction { kind = VbAct.Place, cell = look.before, value = value, stack = stack, point = VbWorld.Middle(look.before) });
+            if (VbSigns.Is(VbWorld.Block(value)))
+                VbSignsPlay.Ask(look.before);
         }
 
         private static bool InSomeone(Vector3Int cell)

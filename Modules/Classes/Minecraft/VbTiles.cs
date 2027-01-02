@@ -303,7 +303,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             VbItem item = VbData.Item(id);
             if (item?.tile > 0)
                 return item.tile + other;
-            if (item == null || id < VbData.Stick)
+            if (item == null || id < VbData.Stick || item.meta != 0)
                 return -1;
             return Items + (item.tool != VbTool.None ? FirstTool + item.tier * Wide + (int)item.tool : item.wear != VbWear.None ? FirstArmour + item.tier * Wide + (int)item.wear : id - VbData.Stick);
         }
@@ -351,7 +351,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return null;
             int tile = ItemTile(id), size = tile >= 0 ? Size : 64;
             Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "iiMenu_VbIcon", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            texture.SetPixels32(tile >= 0 ? Pixels(tile) : VbMesh.Picture(VbWorld.Value((byte)id)));
+            texture.SetPixels32(tile >= 0 ? Pixels(tile) : VbMesh.Picture(VbData.Shown(VbBrewing.Id(id))));
             texture.Apply(false, true);
             return icons[id] = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
         }

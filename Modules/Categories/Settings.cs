@@ -961,7 +961,7 @@ namespace iiMenu.Modules.Categories
 
         public static void SpawnKeyboard()
         {
-            isKeyboardPc = isOnPC || toggleButtonActive && keyboardWithToggleButton;
+            isKeyboardPc = isOnPC || toggleButtonActive && keyboardWithToggleButton || !UnityEngine.XR.XRSettings.isDeviceActive;
             inTextInput = true;
             keyboardInput = CurrentPrompt?.Text ?? "";
             MoveCaret(keyboardInput.Length);

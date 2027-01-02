@@ -115,7 +115,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 case VbStuff.Brick when deep < 1.5f:
                     return VbData.Brick;
                 case VbStuff.Sand when deep < 2.2f:
-                    return VbData.Silt;
+                    return Soil(cell, VbData.Silt);
                 // What touches the surface is 0 deep. VbPit puts the grass below it
                 case VbStuff.Snow when deep < 0.25f:
                     return VbData.Snow;
@@ -124,7 +124,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 case VbStuff.Grass when deep < 1.6f + luck % 3 * 0.3f:
                 case VbStuff.Snow when deep < 1.6f + luck % 3 * 0.3f:
                 case VbStuff.Dirt when deep < 1.6f + luck % 3 * 0.3f:
-                    return VbData.Loam;
+                    return Soil(cell, VbData.Loam);
                 case VbStuff.Stone when deep < 0.5f:
                     return VbData.Rubble;
             }
@@ -140,6 +140,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                         return true;
             return false;
         }
+
+        /// <summary>Patches of clay, like those in Minecraft's sand and dirt.</summary>
+        private static byte Soil(Vector3Int cell, byte usual) => Hash(new Vector3Int(Mathf.FloorToInt(cell.x / 4f), Mathf.FloorToInt(cell.y / 2f), Mathf.FloorToInt(cell.z / 4f))) % 100 < 5 && Hash(cell) % 100 < 85 ? VbData.Clay : usual;
 
         private static byte Rock(float deep, Vector3Int cell, bool dark)
         {

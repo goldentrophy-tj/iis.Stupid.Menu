@@ -42,7 +42,7 @@ namespace iiMenu.Modules.Classes.Minecraft
     public static class VbNet
     {
         private const string Command = "minecraft";
-        private const byte Version = 8, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
+        private const byte Version = 9, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
         private const float Interval = 0.1f, StatusEvery = 2f, Silence = 12f, LookFor = 3f, SyncAgain = 10f, SyncWait = 25f, CheckEvery = 5f;
         private const int LargestPacket = 1400, FullPacket = 1000, PieceSize = 1000, MostQueued = 2000, MostActs = 200;
         private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250, OnlyDug = 1 << 15;
@@ -773,7 +773,7 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         private static void WriteAction(VbAction action)
         {
-            int has = (action.value != 0 ? 1 : 0) | (!action.stack.Empty ? 2 : 0) | (action.id != 0 ? 4 : 0) | (action.amount != 0f ? 8 : 0) | (action.point != default ? 16 : 0) | (action.push != default ? 32 : 0) | (action.magic != 0 ? 64 : 0);
+            int has = (action.value != 0 ? 1 : 0) | (!action.stack.Empty ? 2 : 0) | (action.id != 0 ? 4 : 0) | (action.amount != 0f ? 8 : 0) | (action.point != default ? 16 : 0) | (action.push != default ? 32 : 0) | (action.magic != 0 ? 64 : 0) | (!string.IsNullOrEmpty(action.text) ? 128 : 0);
             writing.Write((byte)action.kind);
             writing.Write((byte)has);
             WriteCell(action.cell);
@@ -791,13 +791,15 @@ namespace iiMenu.Modules.Classes.Minecraft
                 Write(action.push);
             if ((has & 64) != 0)
                 writing.Write(action.magic);
+            if ((has & 128) != 0)
+                VbSigns.WriteText(writing, action.text);
         }
 
         private static VbAction ReadAction(BinaryReader from)
         {
             VbAction action = new VbAction { kind = (VbAct)from.ReadByte() };
             int has = from.ReadByte();
-            if (action.kind < VbAct.Break || action.kind > VbAct.Vehicle || has > 127)
+            if (action.kind < VbAct.Break || action.kind > VbAct.Write)
                 throw new InvalidDataException("action");
             action.cell = ReadCell(from);
             if ((has & 1) != 0)
@@ -814,6 +816,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                 action.push = ReadPush(from);
             if ((has & 64) != 0 && !VbMagic.Real(new VbStack(action.value, 1, 0, action.magic = from.ReadUInt64())))
                 throw new InvalidDataException("enchantments");
+            if ((has & 128) != 0)
+                action.text = VbSigns.ReadText(from);
             return action;
         }
         #endregion
@@ -1369,6 +1373,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                     if (!world || !(VbWorld.BoxAt(cell) is VbBox there) || there.slots.Length != box.slots.Length)
                         return;
                     there.slots = box.slots;
+                    there.text = box.text;
+                    there.ink = box.ink;
                     there.burn = box.burn;
                     there.cook = box.cook;
                     VbWorld.TellBox(cell);
@@ -1657,6 +1663,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                     // Thrown potions break further away, where nothing else is
                     target |= (action.value == VbData.SplashPotion || action.value == VbData.LingeringPotion) && VbWorld.Open(VbWorld.Get(cell));
                     return (close || target && VbWorld.InReach(cell) && Near(head, VbWorld.Middle(cell), reach * 8f)) && action.id >= 0 && action.id < (target ? 16 : 6) && (action.stack.Empty || action.stack.id == action.value && action.stack.count == 1) && peer.places.Try(1f, 15f, 8f);
+                case VbAct.Write:
+                    return close && peer.places.Try(1f, 15f, 8f);
                 case VbAct.Scoop:
                     return close && action.stack.count == 1;
                 case VbAct.Throw:
@@ -1704,8 +1712,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             int meta = VbWorld.Meta(action.value);
             if (block == null || block.id == VbData.EndPortal || !free && block.hardness < 0f && block.shape != VbShape.Fluid || !peer.places.Try(1f, 15f, 8f))
                 return false;
-            int costs = block.shape != VbShape.Fluid ? block.id : block.id == VbData.Water ? VbData.WaterBucket : VbData.MagmaBucket;
-            if (action.stack.Empty ? !free : action.stack.id != costs && action.stack.Item?.places != block.id || action.stack.count != 1)
+            int costs = block.item != null ? block.item(meta) : block.shape != VbShape.Fluid ? block.id : block.id == VbData.Water ? VbData.WaterBucket : VbData.MagmaBucket;
+            if (action.stack.Empty ? !free : action.stack.id != costs && (block.item != null || action.stack.Item?.places != block.id) || action.stack.count != 1)
                 return false;
             switch (block.shape)
             {

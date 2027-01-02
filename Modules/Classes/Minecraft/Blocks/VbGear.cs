@@ -123,7 +123,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         internal static readonly ushort[] Flying =
         {
             0, VbData.FishingRod, VbData.Snowball, VbData.Egg, VbData.EnderPearl, VbData.FireworkRocket,
-            VbData.RawCod, VbData.RawSalmon, VbData.TropicalFish, VbData.Pufferfish, VbData.ArmourId(0, VbWear.Arms), VbData.Hide, VbData.Bone, VbData.String, VbData.FishingRod, VbData.Bowl, VbData.Stick, VbData.TripwireHook, VbData.Slinger, VbData.EnchantedBook
+            VbData.RawCod, VbData.RawSalmon, VbData.TropicalFish, VbData.Pufferfish, VbData.ArmourId(0, VbWear.Arms), VbData.Hide, VbData.Bone, VbData.String, VbData.FishingRod, VbData.Bowl, VbData.Stick, VbData.TripwireHook, VbData.Slinger, VbData.EnchantedBook, VbData.InkSac
         };
 
         /// <summary>The height of the map's own water at this point, or not a number. Set by the part that can look at the map.</summary>
@@ -243,9 +243,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         #endregion
 
         #region What is in the water
-        // What does not exist here is left out of each table: lily pads, rotten flesh, water bottles, ink sacs, name tags, saddles and nautilus shells
+        // What does not exist here is left out of each table: lily pads, rotten flesh, water bottles, name tags, saddles and nautilus shells
         private static readonly (ushort id, int weight)[] fish = { (VbData.RawCod, 60), (VbData.RawSalmon, 25), (VbData.TropicalFish, 2), (VbData.Pufferfish, 13) },
-            junk = { (VbData.ArmourId(0, VbWear.Arms), 10), (VbData.Hide, 10), (VbData.Bone, 10), (VbData.String, 5), (VbData.FishingRod, 2), (VbData.Bowl, 10), (VbData.Stick, 5), (VbData.TripwireHook, 10) },
+            junk = { (VbData.ArmourId(0, VbWear.Arms), 10), (VbData.Hide, 10), (VbData.Bone, 10), (VbData.String, 5), (VbData.FishingRod, 2), (VbData.Bowl, 10), (VbData.Stick, 5), (VbData.TripwireHook, 10), (VbData.InkSac, 1) },
             treasure = { (VbData.Slinger, 1), (VbData.FishingRod, 1), (VbData.EnchantedBook, 1) };
 
         internal static VbStack Catch(bool open)
@@ -256,7 +256,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             int pick = Dice.Next(table.Sum(one => one.weight)), at = 0;
             while ((pick -= table[at].weight) >= 0)
                 at++;
-            VbStack stack = new VbStack(table[at].id);
+            VbStack stack = new VbStack(table[at].id, table[at].id == VbData.InkSac ? 10 : 1);
             if (stack.id == VbData.EnchantedBook)
                 stack.magic = Enchanted(VbData.Book);
             else if (stack.id == VbData.Slinger)

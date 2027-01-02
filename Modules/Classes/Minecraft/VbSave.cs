@@ -39,7 +39,7 @@ namespace iiMenu.Modules.Classes.Minecraft
     /// <summary>Your worlds. Every map has its own ones, and the one that is open follows you from map to map.</summary>
     public static class VbSave
     {
-        public const byte Version = 3;
+        public const byte Version = 4;
         private const int Header = 4 + 1 + 4 + 32, MostRaw = VbWorld.MostChunks * (VbChunk.Cells * 4 + 6) + (16 << 20), MostBag = 1 << 16;
         private const float SaveEvery = 60f, MapSettles = 3f;
         private static readonly byte[] Magic = { (byte)'V', (byte)'O', (byte)'X', (byte)'B' };
@@ -513,6 +513,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                 {
                     // Chests had 24 slots once
                     box.slots.CopyTo(there.slots, 0);
+                    if (there.slots.Length == 0)
+                        (there.text, there.ink) = (box.text, box.ink);
                     there.burn = box.burn;
                     there.cook = box.cook;
                     VbWorld.TellBox(cell);
@@ -661,6 +663,12 @@ namespace iiMenu.Modules.Classes.Minecraft
         internal static void WriteBox(BinaryWriter to, VbBox box)
         {
             to.Write((byte)box.slots.Length);
+            if (box.slots.Length == 0)
+            {
+                to.Write(box.ink);
+                VbSigns.WriteText(to, box.text);
+                return;
+            }
             foreach (VbStack stack in box.slots)
                 VbWorld.WriteStack(to, stack);
             to.Write(box.burn);
@@ -670,7 +678,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         internal static VbBox ReadBox(BinaryReader from)
         {
             int count = from.ReadByte();
-            if (count < 1 || count > 54)
+            if (count == 0)
+                return new VbBox { slots = Array.Empty<VbStack>(), ink = from.ReadByte(), text = VbSigns.ReadText(from) };
+            if (count > 54)
                 throw new InvalidDataException("box");
             VbBox box = new VbBox { slots = new VbStack[count] };
             for (int i = 0; i < count; i++)
