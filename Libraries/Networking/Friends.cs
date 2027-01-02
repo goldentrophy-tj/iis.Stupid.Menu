@@ -1637,19 +1637,23 @@ namespace iiMenu.Libraries.Networking
                 }
             };
 
-            if (friend.online && friend.currentRoom != "")
+            if (friend.online && !string.IsNullOrEmpty(friend.currentRoom))
+            {
+                buttons.Add(new Module
+                {
+                    name = $"JoinFriend{friendTarget}",
+                    displayName = "Join Friend",
+                    method = () => Rooms.JoinRoom(instance.List.friends[friendTarget].currentRoom, JoinType.Solo),
+                    isTogglable = false,
+                    toolTip = $"Joins the user {friend.currentName}'s current room.",
+                    legal = true
+                });
+            }
+
+            if (friend.online)
             {
                 buttons.AddRange(new[]
                 {
-                    new Module
-                    {
-                        name = $"JoinFriend{friendTarget}",
-                        displayName = "Join Friend",
-                        method = () => Rooms.JoinRoom(instance.List.friends[friendTarget].currentRoom, JoinType.Solo),
-                        isTogglable = false,
-                        toolTip = $"Joins the user {friend.currentName}'s current room.",
-                        legal = true
-                    },
                     new Module
                     {
                         name = $"InviteFriend{friendTarget}",
@@ -1718,7 +1722,7 @@ namespace iiMenu.Libraries.Networking
                 legal = true
             });
 
-            if (friend.online && friend.currentRoom != "")
+            if (friend.online && !string.IsNullOrEmpty(friend.currentRoom))
             {
                 buttons.Add(new Module
                 {
