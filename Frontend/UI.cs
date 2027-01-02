@@ -311,10 +311,10 @@ namespace iiMenu.Frontend
         }
 
         public static bool IsMouseShooting() =>
-            Mouse.current.leftButton.isPressed;
+            Mouse.current != null && Mouse.current.leftButton.isPressed;
 
         public static bool IsMouseGripping() =>
-            Mouse.current.rightButton.isPressed;
+            Mouse.current != null && Mouse.current.rightButton.isPressed;
 
         public static Ray GetMouseRay() =>
             TPC.ScreenPointToRay(Mouse.current.position.ReadValue());

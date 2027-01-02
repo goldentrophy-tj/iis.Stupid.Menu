@@ -30,6 +30,7 @@ using iiMenu.Libraries.Interface;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Frontend.Settings;
@@ -124,8 +125,23 @@ namespace iiMenu.Modules.Classes
             return true;
         }
 
+        public static void RigDeactivated(RigContainer container)
+        {
+            if (!gunLocked || lockTarget != container?.Rig)
+                return;
+
+            foreach (Module module in heldGuns.Where(held => held.Value.locked).Select(held => held.Key).ToArray())
+                Release(module);
+
+            gunLocked = false;
+        }
+
         public static void Aim(Action<(RaycastHit Ray, GameObject NewPointer)> action, GunSettings settings = null)
         {
+            // Gripless guns never see grip let go, so there letting go of everything lets go of the target
+            if (GriplessGuns && !HardGunLocks && !Gripping && !GetGunInput(true) && RunningModule != null && heldGuns.TryGetValue(RunningModule, out var held) && held.locked)
+                Release(RunningModule);
+
             if (GetGunInput(false))
             {
                 TrackGunMod();
@@ -713,6 +729,10 @@ namespace iiMenu.Modules.Classes
             set => _giveGunTarget = value;
         }
 
+        private static bool Gripping => GiveGunTarget != null
+            ? (SwapGunHand ? GiveGunTarget.leftMiddle.calcT : GiveGunTarget.rightMiddle.calcT) > 0.5f
+            : (SwapGunHand ? leftGrab : rightGrab) || UI.IsMouseGripping();
+
         public static bool GetGunInput(bool isShooting)
         {
             if (Forced)
@@ -721,10 +741,10 @@ namespace iiMenu.Modules.Classes
             return GiveGunTarget != null
                 ? isShooting
                     ? TriggerlessGuns || (SwapGunHand ? GiveGunTarget.leftIndex.calcT > 0.5f : GiveGunTarget.rightIndex.calcT > 0.5f)
-                    : GriplessGuns || (SwapGunHand ? GiveGunTarget.leftMiddle.calcT > 0.5f : GiveGunTarget.rightMiddle.calcT > 0.5f)
+                    : GriplessGuns || Gripping
                 : isShooting
                 ? TriggerlessGuns || (SwapGunHand ? leftTrigger > 0.5f : rightTrigger > 0.5f) || UI.IsMouseShooting()
-                : GriplessGuns || (SwapGunHand ? leftGrab : rightGrab) || (HardGunLocks && gunLocked && !rightSecondary) || UI.IsMouseGripping();
+                : GriplessGuns || Gripping || (HardGunLocks && gunLocked && !rightSecondary);
         }
 
         public static Vector3 GetGunDirection(Transform transform)

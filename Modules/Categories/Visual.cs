@@ -2735,6 +2735,7 @@ namespace iiMenu.Modules.Categories
                 {
                     if (gunLocked)
                     {
+                        gunLocked = false;
                         Notifications.information.Remove("Name");
                         Notifications.information.Remove("Color");
                         Notifications.information.Remove("ID");

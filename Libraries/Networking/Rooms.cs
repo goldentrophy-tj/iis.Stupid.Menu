@@ -256,6 +256,7 @@ namespace iiMenu.Libraries.Networking
 
             ManagerRegistry.NetworkSystem.OnPlayerJoined += OnPlayerJoin;
             ManagerRegistry.NetworkSystem.OnPlayerLeft += OnPlayerLeave;
+            VRRigCache.OnRigDeactivated += Modules.Classes.GunLibrary.RigDeactivated;
         }
 
         public static void Shutdown()
@@ -267,6 +268,7 @@ namespace iiMenu.Libraries.Networking
 
             ManagerRegistry.NetworkSystem.OnPlayerJoined -= OnPlayerJoin;
             ManagerRegistry.NetworkSystem.OnPlayerLeft -= OnPlayerLeave;
+            VRRigCache.OnRigDeactivated -= Modules.Classes.GunLibrary.RigDeactivated;
         }
     }
 }
