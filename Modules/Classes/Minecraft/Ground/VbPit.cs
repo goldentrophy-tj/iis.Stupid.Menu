@@ -64,7 +64,7 @@ namespace iiMenu.Modules.Classes
         public static float Edge(int cell, bool high) => high ? (cell + 1) * VbWorld.Cell + VbCutter.More : cell * VbWorld.Cell - VbCutter.More;
 
         #region Blocks
-        /// <summary>What the map is made of in this cell. 0 when it is so far behind everything that nobody may dig there. Only ask for cells that are known to be ground, or have a surface in them.</summary>
+        /// <summary>What the map is made of in this cell. 0 when it is so far behind everything that only a hole next to it makes it ground. Only ask for cells that are known to be ground, or have a surface in them.</summary>
         public byte BlockOf(Vector3Int cell)
         {
             if (blocks.TryGetValue(cell, out byte block))
@@ -517,12 +517,12 @@ namespace iiMenu.Modules.Classes
             return by != 0 ? by : a.v2.CompareTo(b.v2);
         }
 
-        /// <summary>A face always needs a block, also where digging ends.</summary>
+        /// <summary>A face always needs a block, and what you can see you can dig.</summary>
         private byte Covering(Vector3Int cell, Vector3 point)
         {
             byte block = BlockOf(cell);
             if (block == 0)
-                block = shell.Around(point, out VbSource source, out float near, out _) ? VbStuffs.Block(source.stuff, near, cell) : VbData.Basalt;
+                blocks[cell] = block = shell.Around(point, out VbSource source, out float near, out _) ? VbStuffs.Block(source.stuff, near, cell) : VbData.Basalt;
             return block;
         }
         #endregion
