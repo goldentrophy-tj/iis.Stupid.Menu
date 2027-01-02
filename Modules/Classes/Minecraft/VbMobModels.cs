@@ -42,6 +42,8 @@ namespace iiMenu.Modules.Classes
         public VbMobEnd end;
         /// <summary>Names of pictures in the mobs folder. What is on the eyes one glows over the skin.</summary>
         public string skin, eyes;
+        /// <summary>As bright as its picture, in any light.</summary>
+        public bool bright;
         /// <summary>Two looks on the same bones: one it can wear instead of this one, and one that is drawn over it.</summary>
         public VbMobLook other, over;
         /// <summary>Glows through whatever is behind it. The whole picture is one pattern that can be moved over the boxes.</summary>
@@ -156,7 +158,7 @@ namespace iiMenu.Modules.Classes
             this.delta = delta;
             this.clock = clock;
             look.pose?.Invoke(this);
-            Color there = VbMesh.LightAt(at + Vector3.up * (look.height * size * 0.5f));
+            Color there = look.bright ? Color.white : VbMesh.LightAt(at + Vector3.up * (look.height * size * 0.5f));
             light = light.a == 0f ? there : Color.Lerp(light, there, 1f - Mathf.Exp(-10f * delta));
             VbMobModels.Paint(this, lives && (flash || pose == VbMobPose.Dying) ? light * VbMobModels.Red : light);
 
@@ -182,7 +184,8 @@ namespace iiMenu.Modules.Classes
         internal static readonly VbMobLook[] Looks =
         {
             VbCow.Look, VbChicken.Look, VbPig.Look, VbZombie.Look, VbSkeleton.Look, VbCreeper.Look, VbSpider.Look, VbPhantom.Look,
-            VbWither.Look, VbEnderDragon.Look, VbArrow.Look, VbWitherSkull.Look, VbFangs.Look, VbThrown.Look, VbVillager.Look, VbWolf.Look, VbSheep.Look
+            VbWither.Look, VbEnderDragon.Look, VbArrow.Look, VbWitherSkull.Look, VbFangs.Look, VbThrown.Look, VbVillager.Look, VbWolf.Look, VbSheep.Look,
+            VbBlaze.Look, VbGhast.Look, VbPiglin.Look, VbMagmaCube.Look, VbWitherSkeleton.Look, VbFireball.Look, VbEnderman.Look, VbEndCrystal.Look, VbEnderEye.Look
         };
         private static readonly Dictionary<VbMobKind, Stack<VbMobModel>> spare = new Dictionary<VbMobKind, Stack<VbMobModel>>();
         private static readonly Dictionary<VbMobLook, Shape> shapes = new Dictionary<VbMobLook, Shape>();

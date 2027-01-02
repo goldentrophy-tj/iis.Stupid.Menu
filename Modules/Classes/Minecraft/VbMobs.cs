@@ -28,7 +28,7 @@ using UnityEngine;
 namespace iiMenu.Modules.Classes
 {
     /// <summary>The order is in packets. Arrow, WitherSkull and Fangs are what some of them throw or grow, and travel the same way.</summary>
-    public enum VbMobKind : byte { Cow, Chicken, Pig, Zombie, Skeleton, Creeper, Spider, Phantom, Wither, EnderDragon, Arrow, WitherSkull, Fangs, Thrown, Villager, Wolf, Sheep }
+    public enum VbMobKind : byte { Cow, Chicken, Pig, Zombie, Skeleton, Creeper, Spider, Phantom, Wither, EnderDragon, Arrow, WitherSkull, Fangs, Thrown, Villager, Wolf, Sheep, Blaze, Ghast, Piglin, MagmaCube, WitherSkeleton, Fireball, Enderman, EndCrystal, EnderEye }
     public enum VbMobPose : byte { Calm, Windup, Strike, Climb, Rooted, Dig, Hide, Swell, Feed, Open, Sweep, Tired, Dying, Shake }
     public enum VbMobSide : byte { Passive, Hostile, Boss, Thing }
 
@@ -40,7 +40,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>The size of the body, which is next to its boxes in the Mobs folder.</summary>
         public float radius, height;
         /// <summary>Null for the ones without a voice of their own.</summary>
-        public readonly string idle, hurt, die;
+        public string idle, hurt, die;
 
         public VbMobSort(string voice = null)
         {
@@ -78,7 +78,16 @@ namespace iiMenu.Modules.Classes
             new VbMobSort { name = "Thrown", side = VbMobSide.Thing, health = 255f },
             new VbMobSort("villager") { name = "Villager", side = VbMobSide.Passive, health = 20f, speed = 1f },
             new VbMobSort("wolf") { name = "Wolf", side = VbMobSide.Passive, health = 8f, speed = 2.4f, damage = 4f },
-            new VbMobSort("sheep") { name = "Sheep", side = VbMobSide.Passive, health = 8f, speed = 0.7f, weight = 2f }
+            new VbMobSort("sheep") { name = "Sheep", side = VbMobSide.Passive, health = 8f, speed = 0.7f, weight = 2f },
+            new VbMobSort("blaze") { name = "Blaze", side = VbMobSide.Hostile, health = 16f, speed = 1.4f, damage = 4f },
+            new VbMobSort("ghast") { name = "Ghast", side = VbMobSide.Hostile, health = 10f, speed = 1.3f, weight = 3f },
+            new VbMobSort("zombified_piglin") { name = "Zombified Piglin", side = VbMobSide.Passive, health = 18f, speed = 2.2f, damage = 4f },
+            new VbMobSort("magma_cube") { name = "Magma Cube", side = VbMobSide.Hostile, health = 14f, speed = 2.2f, damage = 4f },
+            new VbMobSort("wither_skeleton") { name = "Wither Skeleton", side = VbMobSide.Hostile, health = 16f, speed = 2f, damage = 5f },
+            new VbMobSort { name = "Fireball", side = VbMobSide.Thing, damage = 5f },
+            new VbMobSort("enderman") { name = "Enderman", side = VbMobSide.Hostile, health = 40f, speed = 2.6f, damage = 5f, step = 1.1f },
+            new VbMobSort { name = "End Crystal", side = VbMobSide.Thing, health = 1f },
+            new VbMobSort { name = "Eye of Ender", side = VbMobSide.Thing }
         };
     }
 
@@ -138,8 +147,11 @@ namespace iiMenu.Modules.Classes
         public Vector3 head;
         /// <summary>Creatures live near them but leave them alone.</summary>
         public bool creative;
-        public VbTarget(int actor, Vector3 head, bool creative = false)
+        /// <summary>Where it looks, zero when nobody knows.</summary>
+        public Vector3 look;
+        public VbTarget(int actor, Vector3 head, bool creative = false, Vector3 look = default)
         {
+            this.look = look;
             this.actor = actor;
             this.head = head;
             this.creative = creative;
@@ -157,6 +169,8 @@ namespace iiMenu.Modules.Classes
         public VbMobPose Pose { get; internal set; }
         public bool Gone { get; internal set; }
         public bool Dying => Pose == VbMobPose.Dying;
+        /// <summary>If it can be hit. Of the things only crystals can.</summary>
+        internal bool Solid => Sort.side != VbMobSide.Thing || Kind == VbMobKind.EndCrystal;
         public Vector3 Center => Position + Vector3.up * (Sort.height * 0.5f);
         public Vector3 Forward => new Vector3(Mathf.Sin(Facing * Mathf.Deg2Rad), 0f, Mathf.Cos(Facing * Mathf.Deg2Rad));
         public float Health01 => Sort.health <= 0f ? 1f : Mathf.Clamp01(Health / Most);
@@ -196,11 +210,18 @@ namespace iiMenu.Modules.Classes
             fromFacing = Mathf.LerpAngle(fromFacing, toFacing, t);
             to = Position;
             toFacing = Facing;
-            if ((to - from).sqrMagnitude > 16f)
+            if ((to - from).sqrMagnitude > (Kind == VbMobKind.Enderman ? 1f : 16f))
+            {
+                if (Kind == VbMobKind.Enderman)
+                    VbEnd.Blinked(from, to);
                 from = to;
+            }
             shownAt = VbMobs.Clock;
             gap = Mathf.Clamp(seconds, 0.05f, 0.35f);
         }
+
+        /// <summary>The middle of it where it is drawn.</summary>
+        internal Vector3 Shown => Vector3.Lerp(from, to, Mathf.Clamp01((VbMobs.Clock - shownAt) / gap)) + Vector3.up * (Sort.height * 0.5f);
 
         internal void Draw(float delta)
         {
@@ -215,14 +236,14 @@ namespace iiMenu.Modules.Classes
                 drawnPose = Pose;
                 drawnPoseAt = VbMobs.Clock;
                 talkAt = VbMobs.Clock + VbMobs.Roll(2f, 12f);
-                if (Kind == VbMobKind.WitherSkull)
-                    VbSounds.Play("mob_wither_shoot", Position, 0.8f);
+                if (Kind == VbMobKind.WitherSkull || Kind == VbMobKind.Fireball)
+                    VbSounds.Play(Kind == VbMobKind.Fireball ? "fireball" : "mob_wither_shoot", Position, 0.8f);
             }
             if (Sort.idle != null && VbMobs.Clock > talkAt)
             {
                 talkAt = VbMobs.Clock + VbMobs.Roll(7f, 20f);
                 if (!Dying && (Position - ToyPlayer.Head).sqrMagnitude < 400f)
-                    VbSounds.Play(Angry ? "mob_wolf_growl" : Sort.idle, Center, 0.5f);
+                    VbSounds.Play(Angry && Kind == VbMobKind.Wolf ? "mob_wolf_growl" : Sort.idle, Center, 0.5f);
             }
             float t = Mathf.Clamp01((VbMobs.Clock - shownAt) / gap);
             Vector3 at = Vector3.Lerp(from, to, t), way = (to - from) / gap;
@@ -261,6 +282,8 @@ namespace iiMenu.Modules.Classes
                 case VbMobPose.Dying:
                     if (Kind == VbMobKind.Arrow)
                         VbSounds.Play("arrow_hit", Position, 0.7f);
+                    else if (Kind == VbMobKind.EnderEye)
+                        VbSounds.Play("fizz", Position, 0.5f);
                     else if (Sort.side != VbMobSide.Thing)
                         VbSounds.Play(Sort.die ?? "boss_roar", Center);
                     if (Kind == VbMobKind.EnderDragon)
@@ -499,7 +522,7 @@ namespace iiMenu.Modules.Classes
         internal static Action AddMe = () =>
         {
             if (ToyPlayer.Ready && VbPlayer.Alive)
-                Targets.Add(new VbTarget(VbWorld.Me(), ToyPlayer.Head, VbPlayer.Creative || VbPlayer.Hidden));
+                Targets.Add(new VbTarget(VbWorld.Me(), ToyPlayer.Head, VbPlayer.Creative || VbPlayer.Hidden, ToyPlayer.Forward));
         };
 
         private static void Remove(int index)
@@ -581,7 +604,7 @@ namespace iiMenu.Modules.Classes
             distance = reach;
             foreach (VbMob mob in All)
             {
-                if (mob.Dying || mob.Sort.side == VbMobSide.Thing)
+                if (mob.Dying || !mob.Solid && !mob.Returns)
                     continue;
                 float half = Mathf.Max(0f, mob.Sort.height * 0.5f - mob.Sort.radius), along = Mathf.Clamp(Vector3.Dot(mob.Center - from, way), 0f, distance);
                 Vector3 off = from + way * along - mob.Center;
@@ -626,8 +649,17 @@ namespace iiMenu.Modules.Classes
         public static bool Hit(VbAction action, int actor)
         {
             VbMob mob = Find(action.id);
-            if (mob == null || mob.Sort.side == VbMobSide.Thing || !Fine(action.push) || !Fine(action.amount) || action.amount <= 0f)
+            if (mob?.Returns == true)
+            {
+                foreach (VbTarget one in Targets)
+                    if (one.actor == actor)
+                        return mob.Return(one.head);
                 return false;
+            }
+            if (mob == null || !mob.Solid || !Fine(action.push) || !Fine(action.amount) || action.amount <= 0f)
+                return false;
+            if (mob.Kind == VbMobKind.Enderman && action.value == VbData.Slinger)
+                return mob.Dodge(actor);
             if (!mob.Hit(Mathf.Min(action.amount, 40f), Vector3.ClampMagnitude(action.push, 12f), actor, action.magic))
                 return false;
             Rally(actor, mob);
@@ -646,7 +678,7 @@ namespace iiMenu.Modules.Classes
         private static bool Use(VbAction action, int actor) => Find(action.id) is VbMob mob && (action.kind == VbAct.Trade ? mob.Trade(action, actor) : mob.Use(action, actor));
 
         /// <summary>The damage that the enchantments of a blade do more to this kind.</summary>
-        internal static float Edge(ulong magic, VbMobKind kind) => VbMagic.Edge(magic, kind == VbMobKind.Zombie || kind == VbMobKind.Skeleton || kind == VbMobKind.Phantom || kind == VbMobKind.Wither, kind == VbMobKind.Spider);
+        internal static float Edge(ulong magic, VbMobKind kind) => VbMagic.Edge(magic, kind == VbMobKind.Zombie || kind == VbMobKind.Skeleton || kind == VbMobKind.Phantom || kind == VbMobKind.Wither || kind == VbMobKind.Piglin || kind == VbMobKind.WitherSkeleton, kind == VbMobKind.Spider);
 
         internal static void Bite(int actor, float damage, string cause, Vector3 push) => HurtPlayer?.Invoke(actor, damage, cause, push);
         internal static void Tell(VbMob mob, byte what) => Struck?.Invoke(mob, what);
@@ -812,6 +844,12 @@ namespace iiMenu.Modules.Classes
             {
                 float angle = Roll(0f, Mathf.PI * 2f), far = Roll(10f, 26f);
                 VbTarget near = Targets[Dice.Next(Targets.Count)];
+                if (VbRealm.Of(near.head) is VbRealm realm)
+                {
+                    if (!SpawnIn(realm, near.head, hostile < HostileCap, passive < PassiveCap))
+                        continue;
+                    return;
+                }
                 bool tired = VbTime.Tired(near.actor);
                 Vector3 at = near.head + new Vector3(Mathf.Sin(angle) * far, Roll(-3f, 5f), Mathf.Cos(angle) * far);
                 if (!Floor(at, 0f, 14f, out float y))
@@ -828,6 +866,36 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        private static bool SpawnIn(VbRealm realm, Vector3 head, bool hostile, bool passive)
+        {
+            float angle = Roll(0f, Mathf.PI * 2f), far = Roll(10f, 26f);
+            Vector3 at = head + new Vector3(Mathf.Sin(angle) * far, Roll(-3f, 5f), Mathf.Cos(angle) * far);
+            VbNether nether = realm as VbNether;
+            bool fort = nether != null && Chance(0.5f);
+            if (fort)
+            {
+                at = nether.OnBridge(Dice);
+                far = Vector3.Distance(at, head);
+                if (far < 9f || far > 30f)
+                    return false;
+            }
+            if (!Floor(at, 0f, 14f, out at.y) || NearestPlayer(at) < 9f || !Fits(at, 1.45f) || VbWorld.Get(VbWorld.CellAt(at + Vector3.up * 0.1f)) != 0)
+                return false;
+            VbMobKind kind = nether == null ? hostile ? VbMobKind.Enderman : VbMobKind.Fangs : PickNether(VbWorld.Block(VbWorld.Get(VbWorld.CellAt(at + Vector3.down * 0.1f))), nether.Burns(at), hostile, passive, (float)Dice.NextDouble());
+            if (kind == VbMobKind.Ghast)
+                at.y += 4f;
+            return kind != VbMobKind.Fangs && (kind != VbMobKind.Ghast || Count(kind) < 2 && VbMob.Room(at)) && (kind != VbMobKind.Blaze || Count(kind) < 4) && Spawn(kind, at) != null;
+        }
+
+        /// <summary>Fangs stands for nothing.</summary>
+        internal static VbMobKind PickNether(byte ground, bool blazes, bool hostile, bool passive, float which)
+        {
+            if (ground == VbData.NetherBricks)
+                return !hostile ? VbMobKind.Fangs : blazes ? VbMobKind.Blaze : which < 0.7f ? VbMobKind.WitherSkeleton : VbMobKind.Fangs;
+            VbMobKind kind = ground == VbData.SoulSand ? which < 0.35f ? VbMobKind.Skeleton : which < 0.6f ? VbMobKind.Ghast : VbMobKind.Fangs : which < 0.45f ? VbMobKind.Piglin : which < 0.6f ? VbMobKind.MagmaCube : which < 0.75f ? VbMobKind.Ghast : VbMobKind.Fangs;
+            return (kind == VbMobKind.Piglin ? passive : hostile) ? kind : VbMobKind.Fangs;
+        }
+
         /// <summary>Hostile ones want the dark: night or a roof, and no lamp near. Phantoms only come out of the night sky to who did not sleep. Fangs stands for nothing.</summary>
         internal static VbMobKind PickKind(bool night, bool covered, bool tired, float lamp, bool hostile, bool passive, float luck, float which)
         {
@@ -835,6 +903,9 @@ namespace iiMenu.Modules.Classes
             {
                 if (!tired || !night || covered)
                     which *= 0.87f;
+                // Few, but this is where pearls come from
+                if (luck < 0.04f)
+                    return VbMobKind.Enderman;
                 return which < 0.32f ? VbMobKind.Zombie : which < 0.54f ? VbMobKind.Spider : which < 0.71f ? VbMobKind.Creeper : which < 0.87f ? VbMobKind.Skeleton : VbMobKind.Phantom;
             }
             if (passive && luck > (covered ? 0.9f : night ? 0.85f : 0.55f))
@@ -858,7 +929,7 @@ namespace iiMenu.Modules.Classes
         private byte stage;
 
         private float PoseTime => VbMobs.Now - poseAt;
-        internal bool Flies => Kind == VbMobKind.Phantom || Kind == VbMobKind.EnderDragon;
+        internal bool Flies => Kind == VbMobKind.Phantom || Kind == VbMobKind.EnderDragon || Kind == VbMobKind.Blaze || Kind == VbMobKind.Ghast;
         /// <summary>Bosses get angrier: 0, 1 or 2.</summary>
         public int Phase => PhaseOf(Health01);
         internal static int PhaseOf(float health) => health > 0.66f ? 0 : health > 0.33f ? 1 : 2;
@@ -892,7 +963,7 @@ namespace iiMenu.Modules.Classes
 
         internal bool Hit(float damage, Vector3 push, int actor, ulong magic)
         {
-            if (Dying || Gone || Sort.side == VbMobSide.Thing || VbMobs.Now < safeUntil)
+            if (Dying || Gone || !Solid || VbMobs.Now < safeUntil)
                 return false;
             looting = magic == 0 || Sort.side == VbMobSide.Boss ? 0 : VbMagic.Level(magic, VbSpell.Looting);
             if (VbMagic.Burn(magic) is float burn && burn > 0f)
@@ -903,7 +974,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>No actor for falls, fire and explosions, which also ignore the short time it is safe after a hit.</summary>
         internal bool Hurt(float damage, Vector3 push, int? actor, VbMob by = null)
         {
-            if (Dying || Gone || Sort.side == VbMobSide.Thing || damage <= 0f || actor != null && VbMobs.Now < safeUntil)
+            if (Dying || Gone || !Solid || damage <= 0f || actor != null && VbMobs.Now < safeUntil)
                 return false;
             float before = Health;
             Health -= damage * Taken(Kind, Pose);
@@ -929,7 +1000,9 @@ namespace iiMenu.Modules.Classes
                         seenAt = VbMobs.Now;
                     }
                 }
-            if (Kind == VbMobKind.Wolf)
+            if (Kind == VbMobKind.Enderman && actor != null)
+                Dodge(actor.Value);
+            if (Kind == VbMobKind.Wolf || Kind == VbMobKind.Piglin)
             {
                 Mark(SitMark, false);
                 if (by != null)
@@ -966,6 +1039,27 @@ namespace iiMenu.Modules.Classes
                 return;
             switch (Kind)
             {
+                case VbMobKind.Blaze:
+                    Drop(VbData.BlazeRod, 0, 1);
+                    break;
+                case VbMobKind.Ghast:
+                    Drop(VbData.GhastTear, 0, 1);
+                    Drop(VbData.BlastPowder, 0, 2);
+                    break;
+                case VbMobKind.Piglin:
+                    Drop(VbData.RottenFlesh, 0, 1);
+                    Drop(VbData.GoldNugget, 0, 1);
+                    if (VbMobs.Dice.Next(1000) < 25 + 10 * looting)
+                        VbWorld.AddDrop(new VbStack(VbData.GoldIngot), Center);
+                    break;
+                case VbMobKind.MagmaCube:
+                    Drop(VbData.MagmaCream, 0, 1);
+                    Split();
+                    break;
+                case VbMobKind.WitherSkeleton:
+                    Drop(VbData.Ember, 0, 1);
+                    Drop(VbData.Bone, 0, 2);
+                    break;
                 case VbMobKind.Sheep:
                     Drop(VbData.Mutton, 1, 2);
                     if (!Shorn)
@@ -1002,6 +1096,9 @@ namespace iiMenu.Modules.Classes
                     break;
                 case VbMobKind.Phantom:
                     Drop(VbData.PhantomMembrane, 0, 1);
+                    break;
+                case VbMobKind.Enderman:
+                    Drop(VbData.EnderPearl, 0, 1);
                     break;
                 case VbMobKind.Wither:
                 case VbMobKind.EnderDragon:
@@ -1049,6 +1146,8 @@ namespace iiMenu.Modules.Classes
                 return;
             if (Dying)
             {
+                if (Kind == VbMobKind.EndCrystal && stage == 0)
+                    Burst();
                 if (PoseTime > DyingTime)
                     Gone = true;
                 else if (Sort.side != VbMobSide.Thing && Sort.side != VbMobSide.Boss)
@@ -1089,6 +1188,12 @@ namespace iiMenu.Modules.Classes
                     case VbMobKind.Villager: TickVillager(seconds); break;
                     case VbMobKind.Wolf: TickWolf(seconds); break;
                     case VbMobKind.Sheep: TickSheep(seconds); break;
+                    case VbMobKind.Blaze: TickBlaze(seconds); break;
+                    case VbMobKind.Ghast: TickGhast(seconds); break;
+                    case VbMobKind.Piglin: TickPiglin(seconds); break;
+                    case VbMobKind.MagmaCube: TickMagmaCube(seconds); break;
+                    case VbMobKind.WitherSkeleton: TickZombie(seconds); break;
+                    case VbMobKind.Enderman: TickEnderman(seconds); break;
                 }
             if (Gone || Dying || Kind == VbMobKind.Wither)
                 return;
@@ -1110,7 +1215,7 @@ namespace iiMenu.Modules.Classes
         private void Look()
         {
             bool boss = Sort.side == VbMobSide.Boss;
-            float near = float.MaxValue, best = boss ? 50f : hunting ? 24f : 15f;
+            float near = float.MaxValue, best = boss ? 50f : Kind == VbMobKind.Ghast ? 32f : Kind == VbMobKind.Enderman ? StareFar : hunting ? 24f : 15f;
             bool found = false;
             if (prey != null && (prey.Gone || prey.Dying || (prey.Position - Position).sqrMagnitude > 400f))
             {
@@ -1124,7 +1229,7 @@ namespace iiMenu.Modules.Classes
                 float away = Vector3.Distance(one.head, Position);
                 near = Mathf.Min(near, away);
                 float score = hunting && one.actor == target.actor ? away * 0.7f : away;
-                if (one.creative || Sort.side == VbMobSide.Passive && (!Angry || one.actor != grudge) || score >= best || !boss && !VbMobs.Sees(Position + Vector3.up * (Sort.height * 0.85f), one.head))
+                if (one.creative || (Sort.side == VbMobSide.Passive || Kind == VbMobKind.Enderman) && (!Angry || one.actor != grudge) || score >= best || !boss && !VbMobs.Sees(Position + Vector3.up * (Sort.height * 0.85f), one.head))
                     continue;
                 best = score;
                 target = one;
@@ -1174,11 +1279,17 @@ namespace iiMenu.Modules.Classes
             if (VbMobs.Now < burnAt)
                 return;
             burnAt = VbMobs.Now + 1f;
+            if (Fireproof)
+            {
+                if (Kind == VbMobKind.Blaze && around == VbData.Water)
+                    Hurt(1f, Vector3.zero, null);
+                return;
+            }
             if (around == VbData.Magma)
                 Hurt(4f, Vector3.zero, null);
             else if (around == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(value)))
                 Hurt(1f, Vector3.zero, null);
-            else if ((Kind == VbMobKind.Zombie || Kind == VbMobKind.Skeleton || Kind == VbMobKind.Phantom) && !VbMobs.Night && around != VbData.Water && !VbMobs.Covered(Position + Vector3.up * Sort.height))
+            else if ((Kind == VbMobKind.Zombie || Kind == VbMobKind.Skeleton || Kind == VbMobKind.Phantom) && !VbMobs.Night && around != VbData.Water && VbRealm.Of(Position) == null && !VbMobs.Covered(Position + Vector3.up * Sort.height))
                 Hurt(2f, Vector3.zero, null);
             else if (VbMobs.Now < fireUntil)
                 Hurt(1f, Vector3.zero, null);
@@ -1200,6 +1311,8 @@ namespace iiMenu.Modules.Classes
             else if (!floor)
                 return false;
             if (!blind && VbPaths.Hot(new Vector3(ahead.x, y, ahead.z)) && !VbPaths.Hot(Position))
+                return false;
+            if (Kind != VbMobKind.MagmaCube && VbWorld.Block(VbWorld.Get(VbWorld.CellAt(new Vector3(ahead.x, y + 0.2f, ahead.z)))) == VbData.Magma && VbWorld.Block(VbWorld.Get(VbWorld.CellAt(Position + Vector3.up * 0.2f))) != VbData.Magma)
                 return false;
             float rise = Mathf.Max(0f, y - Position.y);
             if (!VbMobs.Fits(new Vector3(ahead.x, Mathf.Max(y, Position.y), ahead.z), Sort.height))
@@ -2045,6 +2158,7 @@ namespace iiMenu.Modules.Classes
         {
             int phase = Phase;
             Vector3 head = hunting ? target.head : home + Vector3.up;
+            Heal(seconds);
             switch (Pose)
             {
                 case VbMobPose.Calm:
@@ -2122,6 +2236,13 @@ namespace iiMenu.Modules.Classes
                 TickThrown();
                 return;
             }
+            if (Kind == VbMobKind.EndCrystal)
+                return;
+            if (Kind == VbMobKind.EnderEye)
+            {
+                TickEnderEye(seconds);
+                return;
+            }
             float age = VbMobs.Now - bornAt;
             if (Kind == VbMobKind.Fangs)
             {
@@ -2145,23 +2266,23 @@ namespace iiMenu.Modules.Classes
             {
                 Vector3 off = one.head + Vector3.down * 0.15f - Position;
                 float along = Mathf.Clamp(Vector3.Dot(off, way / length), 0f, length);
-                if (stop || one.creative || (off - way / length * along).sqrMagnitude > 0.16f)
+                if (stop || one.creative || returned || (off - way / length * along).sqrMagnitude > 0.16f)
                     continue;
-                if (Kind == VbMobKind.Arrow)
+                if (Kind == VbMobKind.Arrow || Kind == VbMobKind.Fireball && Baby)
                     Strike(one, Sort.damage, 2f);
                 way = way / length * along;
                 stop = true;
             }
-            for (int i = 0; !stop && Kind == VbMobKind.Arrow && i < VbMobs.All.Count; i++)
+            for (int i = 0; !stop && (Kind == VbMobKind.Arrow || Kind == VbMobKind.Fireball) && i < VbMobs.All.Count; i++)
             {
                 VbMob mob = VbMobs.All[i];
-                if (mob == shooter || mob.Dying || mob.Sort.side == VbMobSide.Thing)
+                if (mob == shooter || mob.Dying || !mob.Solid)
                     continue;
                 float along = Mathf.Clamp(Vector3.Dot(mob.Center - Position, way / length), 0f, length);
                 Vector3 off = mob.Center - Position - way / length * along;
                 if (Mathf.Abs(off.y) > mob.Sort.height * 0.5f + 0.15f || Flat(off).magnitude > mob.Sort.radius + 0.15f)
                     continue;
-                mob.Hurt(Sort.damage, way / length * 2f, null, shooter);
+                mob.Hurt(returned && mob.Kind == VbMobKind.Ghast ? 1000f : mob.Fireproof && Kind == VbMobKind.Fireball ? 0f : Sort.damage, way / length * 2f, null, shooter);
                 if (mob.Kind == VbMobKind.Creeper && mob.Dying && shooter?.Kind == VbMobKind.Skeleton)
                     mob.Drop((ushort)(VbData.FirstDisc + VbMobs.Dice.Next(VbMusic.FromCreepers)), 1, 1);
                 way = way / length * along;
@@ -2184,7 +2305,7 @@ namespace iiMenu.Modules.Classes
             if (!stop)
                 return;
             Die(false);
-            if (Kind == VbMobKind.WitherSkull)
+            if (Kind == VbMobKind.WitherSkull || Returns)
                 VbWorld.Explode(Position, 1.6f, Sort.damage);
         }
         #endregion

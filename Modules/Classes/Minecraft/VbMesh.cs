@@ -142,6 +142,8 @@ namespace iiMenu.Modules.Classes
             VbWorld.Lit += OnLit;
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+            VbRealm.Built = at => dirty.Add(at);
+            VbRealm.Freed = OnFreed;
             foreach (Vector3Int at in VbWorld.Chunks.Keys)
                 dirty.Add(at);
             foreach (VbDrop drop in VbWorld.Drops.Values)
@@ -153,6 +155,8 @@ namespace iiMenu.Modules.Classes
             if (!enabled)
                 return;
             enabled = false;
+            VbRealm.Free();
+            VbRealm.Built = VbRealm.Freed = _ => { };
             VbWorld.MapSolid = _ => false;
             VbWorld.Changed -= OnChanged;
             VbWorld.Cleared -= OnCleared;
@@ -219,6 +223,37 @@ namespace iiMenu.Modules.Classes
             Crack(default, 0f);
         }
 
+        /// <summary>A chunk of a realm is far away now.</summary>
+        private static void OnFreed(Vector3Int at)
+        {
+            dirty.Remove(at);
+            lazy.Remove(at);
+            foreach (VbMesher mesher in meshers)
+                if (mesher.state != VbMesher.State.Free && mesher.at == at)
+                {
+                    mesher.Wait();
+                    mesher.state = VbMesher.State.Free;
+                }
+            if (shown.TryGetValue(at, out Shown chunk))
+                Remove(chunk);
+            shown.Remove(at);
+        }
+
+        /// <summary>You can stand there: everything around this place is drawn and solid.</summary>
+        internal static bool There(Vector3 point)
+        {
+            Vector3Int from = VbWorld.ChunkOf(VbWorld.CellAt(point) - Vector3Int.one * 6), to = VbWorld.ChunkOf(VbWorld.CellAt(point) + Vector3Int.one * 6);
+            for (int x = from.x; x <= to.x; x++)
+                for (int y = from.y; y <= to.y; y++)
+                    for (int z = from.z; z <= to.z; z++)
+                    {
+                        Vector3Int at = new Vector3Int(x, y, z);
+                        if (VbRealm.Of(at * VbChunk.Size) != null && (!VbRealm.Ready(at) || dirty.Contains(at) && !shown.ContainsKey(at) || Array.Exists(meshers, mesher => mesher.state != VbMesher.State.Free && mesher.at == at && !(shown.TryGetValue(at, out Shown chunk) && Array.Exists(chunk.solids, solid => solid != null && solid.sharedMesh != null)))))
+                            return false;
+                    }
+            return true;
+        }
+
         private static void Remove(Shown chunk)
         {
             foreach (Mesh shape in chunk.shapes)
@@ -250,9 +285,11 @@ namespace iiMenu.Modules.Classes
                 Color now = DayLight();
                 if (now != day)
                 {
+                    float before = day.a;
                     day = now;
                     foreach (Vector3Int at in shown.Keys)
-                        lazy.Add(at);
+                        if (at.x < VbRealm.Edge / VbChunk.Size || now.a != before)
+                            lazy.Add(at);
                     VbGround.Relight();
                 }
             }
@@ -543,6 +580,8 @@ namespace iiMenu.Modules.Classes
         private static Color DayAt(Vector3 point)
         {
             Vector3Int chunk = VbWorld.ChunkOf(VbWorld.CellAt(point));
+            if (VbRealm.Of(point) is VbRealm realm)
+                return realm.Light;
             return VbGround.Tone(chunk) is Color[] tones ? VbGlow.At(tones, point / VbWorld.Cell - chunk * VbChunk.Size) : day;
         }
 
@@ -559,11 +598,11 @@ namespace iiMenu.Modules.Classes
         {
             if (!VbGround.Light.TryGetValue(cell, out ushort light))
                 light = shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : (ushort)15;
-            return Math.Max(light & 15, light >> 4 & 15);
+            return Math.Max(cell.x < VbRealm.Edge ? light & 15 : 0, light >> 4 & 15);
         }
 
         /// <summary>The light of the sky alone.</summary>
-        internal static int SkyLevel(Vector3Int cell) => (VbGround.Light.TryGetValue(cell, out ushort light) ? light : shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : 15) & 15;
+        internal static int SkyLevel(Vector3Int cell) => cell.x >= VbRealm.Edge ? 0 : (VbGround.Light.TryGetValue(cell, out ushort light) ? light : shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : 15) & 15;
 
         /// <summary>Makes an item model as bright as the place it is at.</summary>
         public static void Tint(GameObject model, Vector3 at)
@@ -614,7 +653,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>True when the map itself is in this cell: a wall goes through it, or its ground is higher than most of the cell.</summary>
         public static bool MapSolid(Vector3Int cell)
         {
-            if (VbWorld.IsDug(cell))
+            if (cell.x >= VbRealm.Edge || VbWorld.IsDug(cell))
                 return false;
             // What is under a hole is only known when the hole is open. Until then it is ground
             if (VbWorld.IsDug(cell + Vector3Int.up) && !VbGround.Light.ContainsKey(cell + Vector3Int.up))
@@ -1200,6 +1239,7 @@ namespace iiMenu.Modules.Classes
         private int[] joined = new int[3072];
         private int count;
         private Color day;
+        private bool even;
         private Color[] tones;
         private Task task;
 
@@ -1236,6 +1276,18 @@ namespace iiMenu.Modules.Classes
         {
             at = chunk;
             day = light;
+            VbRealm realm = VbRealm.Of(chunk * VbChunk.Size);
+            even = realm != null;
+            tones = null;
+            if (even)
+            {
+                day = realm.Light;
+                for (int i = 0; i < 27; i++)
+                    chunks[i] = VbRealm.Look(at + new Vector3Int(i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1));
+                state = State.Meshing;
+                task = Task.Run(Build);
+                return;
+            }
             tones = VbGround.Tone(chunk);
             for (int y = 0; y < 7; y++)
                 for (int z = 0; z < 3; z++)
@@ -1261,14 +1313,28 @@ namespace iiMenu.Modules.Classes
         {
             Begin();
             VbChunk middle = chunks[13];
-            if (middle == null)
+            if (middle == null || even && Hidden())
+            {
+                Array.Clear(lightOut, 0, lightOut.Length);
                 return;
+            }
             Read();
             Light();
             Faces();
             Others(middle);
             Walls();
             Seal();
+        }
+
+        /// <summary>Most of a realm is all air or all rock.</summary>
+        private bool Hidden()
+        {
+            if (Array.TrueForAll(chunks[13].cells, value => value == 0))
+                return true;
+            foreach (int i in new[] { 13, 12, 14, 10, 16, 4, 22 })
+                if (chunks[i] != null && !Array.TrueForAll(chunks[i].cells, value => opaque[(byte)value]))
+                    return false;
+            return true;
         }
 
         private void Seal()
@@ -1381,7 +1447,17 @@ namespace iiMenu.Modules.Classes
         {
             int lit = 0, last = lampsIn;
             bool dark = false;
-            for (int z = 0; z < Wide; z++)
+            if (even)
+            {
+                // The middle of a sea of lava lights nothing
+                last = 0;
+                for (int i = 0; i < lampsIn; i++)
+                    if (!Alike(queue[i]))
+                        queue[last++] = queue[i];
+                for (int i = 0; i < Cells; i++)
+                    sky[i] = wall[i] ? (byte)0 : (byte)15;
+            }
+            for (int z = even ? Wide : 0; z < Wide; z++)
             {
                 for (int x = 0; x < Wide; x++)
                     covered[x] = Covered(x - Pad, z - Pad);
@@ -1437,7 +1513,8 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            Ground();
+            if (!even)
+                Ground();
             for (int i = 0; i < VbChunk.Cells; i++)
             {
                 int from = At(i & 15, i >> 4 & 15, i >> 8);
@@ -1445,6 +1522,14 @@ namespace iiMenu.Modules.Classes
                 if (lamps8[cells[from]] != 0 && lamps.Count < 24 && (sky[from + Wide] | warm[from + Wide]) != 0)
                     lamps.Add(at * VbChunk.Size + new Vector3Int(i & 15, i >> 4 & 15, i >> 8));
             }
+        }
+
+        private bool Alike(int cell)
+        {
+            foreach (int step in around)
+                if (cell + step >= 0 && cell + step < Cells && cells[cell + step] != cells[cell])
+                    return false;
+            return true;
         }
 
         /// <summary>The blocks count as if they stood under the open sky. Where the map was dug it is known better.</summary>
@@ -1971,7 +2056,7 @@ namespace iiMenu.Modules.Classes
                     Add(b, seen, light, right, low, tile >= 0 ? tile : layer);
                     Add(c, seen, light, right, high, tile >= 0 ? tile : layer);
                     Add(d, seen, light, left, high, tile >= 0 ? tile : layer);
-                    Quad(tile >= 0 || box.blend ? 3 : box.clear ? 4 : 0, side, first, first + 1, first + 2, first + 3, false);
+                    Quad(tile < 0 && box.flows ? 2 : tile >= 0 || box.blend ? 3 : box.clear ? 4 : 0, side, first, first + 1, first + 2, first + 3, false);
                 }
                 if (solid == null || box.soft)
                     continue;

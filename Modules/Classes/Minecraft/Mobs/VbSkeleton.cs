@@ -35,7 +35,7 @@ namespace iiMenu.Modules.Classes
             radius = 0.22f, height = 1f, side = 0.19f
         };
 
-        private static void Build(VbMobModels.Shape m)
+        internal static void Bones(VbMobModels.Shape m)
         {
             m.Bone("body", 0f, 12f, 0f);
             m.Box(16, 16, new Vector3(-4f, 12f, -2f), new Vector3(8f, 12f, 4f));
@@ -49,6 +49,11 @@ namespace iiMenu.Modules.Classes
             m.Box(0, 16, new Vector3(1f, 0f, -1f), new Vector3(2f, 12f, 2f));
             m.Bone("left leg", -2f, 12f, 0f);
             m.Box(0, 16, new Vector3(-3f, 0f, -1f), new Vector3(2f, 12f, 2f), mirror: true);
+        }
+
+        private static void Build(VbMobModels.Shape m)
+        {
+            Bones(m);
             // The bow shoots to the top left of its picture, which is the way the arm points
             Vector3 right = new Vector3(0f, 0.64f, 0.64f), down = new Vector3(0f, 0.64f, -0.64f);
             for (int i = 0; i < Bows; i++)

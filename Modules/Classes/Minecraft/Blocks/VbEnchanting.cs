@@ -512,7 +512,7 @@ namespace iiMenu.Modules.Classes
             foreach (VbStack stack in worn)
                 if (!stack.Empty && stack.magic != 0)
                     points += Level(stack.magic, VbSpell.Protection) + (cause == "Fire" || cause == "Lava" ? Level(stack.magic, VbSpell.FireProtection) * 2 : cause == "Blast" ? Level(stack.magic, VbSpell.BlastProtection) * 2 :
-                        cause == "Arrow" || cause == "Wither Skull" ? Level(stack.magic, VbSpell.ProjectileProtection) * 2 : cause == "Fall" ? Level(stack.magic, VbSpell.FeatherFalling) * 3 : 0);
+                        cause == "Arrow" || cause == "Wither Skull" || cause == "Fireball" ? Level(stack.magic, VbSpell.ProjectileProtection) * 2 : cause == "Fall" ? Level(stack.magic, VbSpell.FeatherFalling) * 3 : 0);
             return 1f - Math.Min(points, 20) / 25f;
         }
 

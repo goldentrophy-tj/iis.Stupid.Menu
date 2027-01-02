@@ -46,7 +46,7 @@ namespace iiMenu.Modules.Classes
         internal int Job => Marks >> JobShift & 15;
         internal int Level => (Marks >> LevelShift & 7) + 1;
         /// <summary>The health it has when nothing hurt it.</summary>
-        internal float Most => Kind == VbMobKind.Wolf && Tame ? 40f : Sort.health;
+        internal float Most => Kind == VbMobKind.Wolf && Tame ? 40f : Kind == VbMobKind.MagmaCube && Baby ? 4f : Sort.health;
         internal static bool Sane(VbMobKind kind, int marks) => (marks >> JobShift & 15) < VbVillage.Jobs.Length && (marks >> LevelShift & 7) < VbVillage.Levels.Length && (marks & 1 << 15) == 0 && (kind == VbMobKind.Villager || marks >> JobShift == 0);
 
         private bool Has(int mark) => (Marks & mark) != 0;

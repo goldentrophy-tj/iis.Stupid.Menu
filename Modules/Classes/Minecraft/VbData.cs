@@ -41,8 +41,8 @@ namespace iiMenu.Modules.Classes
         public int[] tiles;
         /// <summary>For each side left, top, right and bottom in pixels of the picture. Null or all 0 takes the part of the picture where the side is.</summary>
         public Vector4[] uv;
-        /// <summary>Glow is always bright. Clear has holes where the picture is clear. Blend is see-through. Soft has nothing to touch. Even is as bright on its sides as on top, like plants.</summary>
-        public bool glow, clear, blend, soft, even;
+        /// <summary>Glow is always bright. Clear has holes where the picture is clear. Blend is see-through. Soft has nothing to touch. Flows is see-through and moves like water. Even is as bright on its sides as on top, like plants.</summary>
+        public bool glow, clear, blend, soft, even, flows;
 
         public VbPart(float x0, float y0, float z0, float x1, float y1, float z1, params int[] tiles)
         {
@@ -377,6 +377,8 @@ namespace iiMenu.Modules.Classes
             AddVehicles();
             AddGear();
             AddVillage();
+            AddNether();
+            AddEnd();
         }
 
         static partial void AddShapes();
@@ -389,6 +391,8 @@ namespace iiMenu.Modules.Classes
         static partial void AddVehicles();
         static partial void AddGear();
         static partial void AddVillage();
+        static partial void AddNether();
+        static partial void AddEnd();
 
         /// <summary>The cell in front of someone with this turn.</summary>
         public static Vector3Int Ahead(int turn) => turn == 0 ? new Vector3Int(0, 0, 1) : turn == 1 ? new Vector3Int(1, 0, 0) : turn == 2 ? new Vector3Int(0, 0, -1) : new Vector3Int(-1, 0, 0);

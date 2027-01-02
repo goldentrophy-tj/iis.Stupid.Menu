@@ -48,6 +48,7 @@ namespace iiMenu.Modules.Classes
             VbVillagePlay.Enable();
             VbRedstoneShow.Enable();
             VbMobs.Enable();
+            VbEndPlay.Enable();
             VbVehiclesPlay.Enable();
             VbSave.Enable();
             if (!VbNet.Off)
@@ -56,10 +57,13 @@ namespace iiMenu.Modules.Classes
 
         public static void Disable()
         {
+            VbNetherPlay.Disable();
+            VbTravel.Disable();
             VbNet.Disable();
             VbSave.Disable();
             On = false;
             VbVehiclesPlay.Disable();
+            VbEndPlay.Disable();
             VbMobs.Disable();
             VbRedstoneShow.Disable();
             VbVillagePlay.Disable();
@@ -91,6 +95,9 @@ namespace iiMenu.Modules.Classes
             }
             VbMobs.Update();
             VbPlayer.Update();
+            VbTravel.Update();
+            VbNetherPlay.Update();
+            VbEndPlay.Update();
             VbVehiclesPlay.Update();
             VbGround.Update();
             VbMesh.Update();

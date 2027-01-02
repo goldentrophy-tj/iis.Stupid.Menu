@@ -121,6 +121,8 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<Vector3Int, VbChunk> jobChunks = new Dictionary<Vector3Int, VbChunk>();
         private static readonly HashSet<Vector3Int> jobChanged = new HashSet<Vector3Int>();
         private static readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>();
+        private static List<(Vector3Int at, int turn)> holds, jobHolds, heldHolds;
+        private static int holdsAt;
         private static readonly List<Vector3Int> jobGlows = new List<Vector3Int>();
         private static readonly List<Drawn> jobLit = new List<Drawn>();
         private static readonly Dictionary<(int scene, int map), VbPaper> papers = new Dictionary<(int, int), VbPaper>();
@@ -208,6 +210,7 @@ namespace iiMenu.Modules.Classes
             Tones = new Dictionary<Vector3Int, Color[]>();
             repaint = false;
             pit = null;
+            holds = heldHolds = null;
         }
 
         /// <summary>Makes the map whole again.</summary>
@@ -254,6 +257,7 @@ namespace iiMenu.Modules.Classes
                 if (site.source.first < 0)
                     site.known = false;
             jobNew.Clear();
+            jobHolds = null;
             foreach (Site site in jobSites)
                 site.known &= site.corners != null && !site.reading;
             Close();
@@ -384,6 +388,17 @@ namespace iiMenu.Modules.Classes
                 scenery[hit.collider] = can = Scenery(hit.collider);
             }
             return can;
+        }
+
+        /// <summary>The first of these places that a stronghold fits into, -1 for none. False while it is not known yet, so ask again with the same list.</summary>
+        internal static bool Test(List<(Vector3Int at, int turn)> places, out int first)
+        {
+            first = holdsAt;
+            if (heldHolds == places)
+                return true;
+            if (jobHolds != places)
+                holds = places;
+            return false;
         }
 
         private static readonly Dictionary<Collider, bool> scenery = new Dictionary<Collider, bool>();
@@ -613,7 +628,7 @@ namespace iiMenu.Modules.Classes
             {
                 PutBack();
                 foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                    for (int i = 0; chunk.holes > 0 && i < VbChunk.Cells; i++)
+                    for (int i = 0; chunk.holes > 0 && chunk.x < VbRealm.Edge / VbChunk.Size && i < VbChunk.Cells; i++)
                         if (chunk.Dug(i))
                             dig.Add(chunk.CellOf(i));
             }
@@ -628,7 +643,7 @@ namespace iiMenu.Modules.Classes
             {
                 case State.Idle:
                     // Everything that is there has to be found first, or a wall would be missing
-                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count > 0 || relight || recheck || repaint) && VbTiles.Ready)
+                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count > 0 || holds != null || relight || recheck || repaint) && VbTiles.Ready)
                         Begin();
                     break;
                 case State.Choosing:
@@ -702,6 +717,7 @@ namespace iiMenu.Modules.Classes
                 return true;
             Logs.LogError(error);
             Close();
+            jobHolds = null;
             Next(State.Idle);
             return false;
         }
@@ -721,6 +737,7 @@ namespace iiMenu.Modules.Classes
             dig.Clear();
             asked.Clear();
             blasts.Clear();
+            (jobHolds, holds) = (holds, null);
             jobLight = relight || jobDig.Count > 0;
             jobAgain = recheck && Light.Count > 0;
             relight = recheck = false;
@@ -755,6 +772,13 @@ namespace iiMenu.Modules.Classes
             foreach ((Vector3 center, float far) in jobBlasts)
                 foreach ((Vector3Int cell, _) in VbWorld.Ball(center, far))
                     near.Add(cell);
+            if (jobHolds != null)
+                foreach ((Vector3Int at, int turn) in jobHolds)
+                {
+                    near.Add(at + VbEnd.Turned(VbEnd.Low, turn));
+                    near.Add(at + VbEnd.Turned(VbEnd.High, turn));
+                    near.Add(at + Vector3Int.up * VbStronghold.Most);
+                }
             if (jobAgain)
             {
                 near.UnionWith(pit.dug);
@@ -990,6 +1014,7 @@ namespace iiMenu.Modules.Classes
                         meshers[jobWalls++].Pit(pit, chunk, cells, jobDay, newTones != null ? newTones.GetValueOrDefault(chunk) : Tones.GetValueOrDefault(chunk));
                     }
             }
+            holdsAt = jobHolds?.FindIndex(one => VbStronghold.Fits(pit.shell, one.at, one.turn)) ?? -1;
             jobAnswers.Clear();
             foreach (Vector3Int cell in jobAsked)
             {
@@ -1064,6 +1089,7 @@ namespace iiMenu.Modules.Classes
         private static void Worked()
         {
             Close();
+            (heldHolds, jobHolds) = (jobHolds ?? heldHolds, null);
             if (answers.Count > 400 || jobDig.Count > 0 || jobAgain)
                 answers.Clear();
             foreach ((Vector3Int cell, Answer answer) in jobAnswers)

@@ -2155,6 +2155,12 @@ namespace iiMenu.Modules
                 new Module { name = "Spawn Creeper", method =() => VbGame.SpawnMob(VbMobKind.Creeper), isTogglable = false, toolTip = "Spawns a Creeper in front of you.", legal = true},
                 new Module { name = "Spawn Spider", method =() => VbGame.SpawnMob(VbMobKind.Spider), isTogglable = false, toolTip = "Spawns a Spider in front of you.", legal = true},
                 new Module { name = "Spawn Phantom", method =() => VbGame.SpawnMob(VbMobKind.Phantom), isTogglable = false, toolTip = "Spawns a Phantom in front of you.", legal = true},
+                new Module { name = "Spawn Blaze", method =() => VbGame.SpawnMob(VbMobKind.Blaze), isTogglable = false, toolTip = "Spawns a Blaze in front of you.", legal = true},
+                new Module { name = "Spawn Ghast", method =() => VbGame.SpawnMob(VbMobKind.Ghast), isTogglable = false, toolTip = "Spawns a Ghast in front of you.", legal = true},
+                new Module { name = "Spawn Zombified Piglin", method =() => VbGame.SpawnMob(VbMobKind.Piglin), isTogglable = false, toolTip = "Spawns a Zombified Piglin in front of you.", legal = true},
+                new Module { name = "Spawn Magma Cube", method =() => VbGame.SpawnMob(VbMobKind.MagmaCube), isTogglable = false, toolTip = "Spawns a Magma Cube in front of you.", legal = true},
+                new Module { name = "Spawn Wither Skeleton", method =() => VbGame.SpawnMob(VbMobKind.WitherSkeleton), isTogglable = false, toolTip = "Spawns a Wither Skeleton in front of you.", legal = true},
+                new Module { name = "Spawn Enderman", method =() => VbGame.SpawnMob(VbMobKind.Enderman), isTogglable = false, toolTip = "Spawns an Enderman in front of you.", legal = true},
                 new Module { name = "Spawn Wither", aliases = new[] { "Boss Fight" }, method =() => VbGame.SpawnMob(VbMobKind.Wither), isTogglable = false, toolTip = "Starts the Wither boss fight in front of you.", legal = true},
                 new Module { name = "Spawn Ender Dragon", aliases = new[] { "Boss Fight" }, method =() => VbGame.SpawnMob(VbMobKind.EnderDragon), isTogglable = false, toolTip = "Starts the Ender Dragon boss fight in front of you.", legal = true},
                 new Module { name = "Remove Minecraft Creatures", method = VbMobs.Clear, isTogglable = false, toolTip = "Removes every creature and boss of Minecraft.", legal = true}

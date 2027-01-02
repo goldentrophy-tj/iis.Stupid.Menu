@@ -35,7 +35,7 @@ namespace iiMenu.Modules.Classes
         public const int Size = 16;
         private const int Wide = 16, High = 8, Items = Wide * High;
         /// <summary>Where the 256 cells of each page start. Every one is a picture of 256x256 with tiles and items.</summary>
-        internal const int Ores = 256, Redstone = 512, Plants = 768, Mechanics = 1024, Mechanics2 = 1280, Layers = 1536;
+        internal const int Ores = 256, Redstone = 512, Plants = 768, Mechanics = 1024, Mechanics2 = 1280, Nether = 1536, End = 1792, Layers = 2048;
 
         // Cells are counted from the top left, 16 in a row
         internal const int Loam = 0, Moss = 1, MossSide = 2, Shale = 3, Rubble = 4, Basalt = 5, Silt = 6, Bark = 7, Rings = 8, Planks = 9, Fronds = 10, Glass = 11, Brick = 12, ThatchSide = 13, ThatchTop = 14,
@@ -70,7 +70,7 @@ namespace iiMenu.Modules.Classes
         internal const int HudSize = 256;
         private const string HudFile = "Images/Mods/Minecraft/hud.png";
 
-        private static readonly string[] files = { "Images/Mods/Minecraft/blocks.png", "Images/Mods/Minecraft/items.png", "Images/Mods/Minecraft/ores.png", "Images/Mods/Minecraft/redstone.png", "Images/Mods/Minecraft/plants.png", "Images/Mods/Minecraft/mechanics.png", "Images/Mods/Minecraft/mechanics2.png" };
+        private static readonly string[] files = { "Images/Mods/Minecraft/blocks.png", "Images/Mods/Minecraft/items.png", "Images/Mods/Minecraft/ores.png", "Images/Mods/Minecraft/redstone.png", "Images/Mods/Minecraft/plants.png", "Images/Mods/Minecraft/mechanics.png", "Images/Mods/Minecraft/mechanics2.png", "Images/Mods/Minecraft/nether.png", "Images/Mods/Minecraft/end.png" };
         private const int Steps = 5;
         private static Color32[][] small;
         private static readonly Color32[][] tiles = new Color32[Layers][];

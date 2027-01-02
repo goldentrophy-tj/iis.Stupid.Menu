@@ -36,7 +36,7 @@ namespace iiMenu.Modules.Classes
     /// <summary>Your worlds. Every map has its own ones, and the one that is open follows you from map to map.</summary>
     public static class VbSave
     {
-        public const byte Version = 1;
+        public const byte Version = 2;
         private const int Header = 4 + 1 + 4 + 32, MostRaw = 16 << 20, MostBag = 1 << 16;
         private const float SaveEvery = 60f, MapSettles = 3f;
         private static readonly byte[] Magic = { (byte)'V', (byte)'O', (byte)'X', (byte)'B' };
@@ -47,6 +47,8 @@ namespace iiMenu.Modules.Classes
             public readonly List<(Vector3Int cell, VbBox box)> boxes = new List<(Vector3Int, VbBox)>();
             public readonly List<VbDrop> drops = new List<VbDrop>();
             public byte[] bag, mobs;
+            /// <summary>What its realms grow from. Older worlds have none yet.</summary>
+            public int? seed;
             public List<VbVehicle> vehicles = new List<VbVehicle>();
         }
 
@@ -176,7 +178,7 @@ namespace iiMenu.Modules.Classes
             if (now < lookAt)
                 return;
             lookAt = now + 0.5f;
-            string found = FindMap();
+            string found = VbRealm.Of(ToyPlayer.Head) != null ? null : FindMap();
             if (found == null || found == Map)
             {
                 nextMap = null;
@@ -410,7 +412,7 @@ namespace iiMenu.Modules.Classes
             foreach (string one in new[] { file, file + ".bak" })
                 try
                 {
-                    Open(Parse(Unpack(File.ReadAllBytes(one))), name, withBag);
+                    Open(Read(one), name, withBag);
                     if (one != file)
                         Say(true, $"{name} was damaged, so its backup is open.");
                     return true;
@@ -433,6 +435,8 @@ namespace iiMenu.Modules.Classes
         {
             VbMobs.Clear();
             VbWorld.Clear();
+            if (world.seed.HasValue)
+                VbRealm.Sow(world.seed.Value);
             foreach (VbChunk chunk in world.chunks)
                 Fill(chunk);
             foreach ((Vector3Int cell, VbBox box) in world.boxes)
@@ -464,8 +468,8 @@ namespace iiMenu.Modules.Classes
                 for (int i = 0; i < VbChunk.Cells; i++)
                 {
                     if (chunk.Dug(i))
-                        VbWorld.SetDug(chunk.CellOf(i), true);
-                    if (chunk.cells[i] != 0)
+                        VbWorld.SetWhole(chunk.CellOf(i), chunk.Whole(i));
+                    else if (chunk.cells[i] != 0)
                         VbWorld.Set(chunk.CellOf(i), chunk.cells[i]);
                 }
             }
@@ -531,6 +535,7 @@ namespace iiMenu.Modules.Classes
         {
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter to = new BinaryWriter(stream);
+            to.Write(VbRealm.Seed);
             to.Write((ushort)VbWorld.Chunks.Count);
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
                 to.Write(Encode(chunk));
@@ -597,11 +602,13 @@ namespace iiMenu.Modules.Classes
             return new Vector3(Number(from, -most, most), Number(from, -most, most), Number(from, -most, most));
         }
 
-        private static World_ Parse(byte[] raw)
+        private static World_ Parse(byte[] raw, byte version = Version)
         {
             World_ world = new World_();
             using MemoryStream stream = new MemoryStream(raw);
             using BinaryReader from = new BinaryReader(stream);
+            if (version > 1)
+                world.seed = from.ReadInt32();
             int chunks = from.ReadUInt16(), filled = 0;
             HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
             for (int i = 0; i < chunks; i++)
@@ -678,6 +685,12 @@ namespace iiMenu.Modules.Classes
             return to.ToArray();
         }
 
+        private static World_ Read(string file)
+        {
+            byte[] bytes = File.ReadAllBytes(file);
+            return Parse(Unpack(bytes), bytes[4]);
+        }
+
         private static byte[] Unpack(byte[] file)
         {
             if (file.Length < 5 || !file.Take(4).SequenceEqual(Magic))
@@ -750,7 +763,7 @@ namespace iiMenu.Modules.Classes
             {
                 byte[] whole = File.ReadAllBytes(file);
                 if (written == null || !whole.AsSpan().SequenceEqual(written))
-                    Parse(Unpack(whole));
+                    Parse(Unpack(whole), whole[4]);
                 return true;
             }
             catch (NewerException)

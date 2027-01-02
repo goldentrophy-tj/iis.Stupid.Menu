@@ -89,7 +89,7 @@ namespace iiMenu.Modules.Classes
             VbGear.MapWater = MapWater;
             VbGear.Gliding = () => Gliding;
             VbGear.Launch = (at, actor) => VbThrown.Spawn(VbGear.Rocket, actor, at, new Vector3(Random.Range(-0.02f, 0.02f), 0.05f, Random.Range(-0.02f, 0.02f)) * VbGear.Unit) != null;
-            foreach (ushort id in new[] { VbData.FishingRod, VbData.Snowball, VbData.Egg, VbData.EnderPearl, VbData.FireworkRocket })
+            foreach (ushort id in new[] { VbData.FishingRod, VbData.Snowball, VbData.Egg, VbData.EnderPearl, VbData.FireworkRocket, VbData.EnderEye })
                 VbData.Item(id).cast = () => Cast(id);
             lineMaterial = new Material(ToyPlayer.SpriteShader);
         }

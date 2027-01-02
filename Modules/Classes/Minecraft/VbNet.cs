@@ -38,7 +38,7 @@ namespace iiMenu.Modules.Classes
     public static class VbNet
     {
         private const string Command = "minecraft";
-        private const byte Version = 2, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
+        private const byte Version = 3, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
         private const float Interval = 0.1f, StatusEvery = 2f, Silence = 12f, LookFor = 3f, SyncAgain = 10f, SyncWait = 25f, CheckEvery = 5f;
         private const int LargestPacket = 1400, FullPacket = 1000, PieceSize = 1000, MostQueued = 2000, MostActs = 200;
         private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250;
@@ -230,8 +230,8 @@ namespace iiMenu.Modules.Classes
             sum = 0;
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
                 for (int i = 0; i < VbChunk.Cells; i++)
-                    if (chunk.cells[i] != 0)
-                        sum ^= Mix(chunk.CellOf(i), chunk.cells[i]);
+                    if (chunk.cells[i] != 0 || chunk.Dug(i))
+                        sum ^= Mix(chunk.CellOf(i), chunk.cells[i]) ^ Before(chunk.CellOf(i), chunk.Dug(i));
         }
 
         public static void Update()
@@ -278,6 +278,9 @@ namespace iiMenu.Modules.Classes
             mixed = (mixed ^ mixed >> 27) * 0x94d049bb133111eb;
             return mixed ^ mixed >> 31;
         }
+
+        /// <summary>What the events of a cell leave in the sum besides what is there now: what its realm had, or that the map was dug.</summary>
+        private static ulong Before(Vector3Int cell, bool dug) => VbRealm.Of(cell) is VbRealm realm ? Mix(cell, realm.At(cell.x, cell.y, cell.z)) : dug ? Mix(cell, VbWorld.DugBit) : 0;
 
         private static void NewRoom(string name)
         {
@@ -414,13 +417,15 @@ namespace iiMenu.Modules.Classes
 
         internal static VRRig RigOf(int actor) => peers.TryGetValue(actor, out Peer peer) && HeadOf(peer, out _, out _) ? peer.rig : null;
 
+        private static Vector3 LookOf(Peer peer) => peer.rig.headMesh.transform.forward;
+
         private static void AddPlayers(List<VbTarget> to)
         {
             if (state != State.Hosting)
                 return;
             foreach (Peer peer in peers.Values)
                 if (peer.hunted && Following(peer) && HeadOf(peer, out Vector3 head, out _))
-                    to.Add(new VbTarget(peer.actor, head));
+                    to.Add(new VbTarget(peer.actor, head, false, LookOf(peer)));
         }
 
         /// <summary>Everyone else in the world you host.</summary>
@@ -1038,7 +1043,11 @@ namespace iiMenu.Modules.Classes
                     syncBoxes.Enqueue(cell);
                 foreach (int id in VbWorld.Drops.Keys)
                     syncDrops.Enqueue(id);
-                Raise(new[] { Version, Data, (byte)Part.SyncStart }, syncTo, true);
+                StartPacket();
+                Begin(Part.SyncStart);
+                writing.Write(VbRealm.Seed);
+                Pack();
+                Raise(packet.ToArray(), syncTo, true);
                 return true;
             }
             int[] to = syncTo.Where(actor => peers.TryGetValue(actor, out Peer peer) && peer.OnMap && peer.host == Host).ToArray();
@@ -1221,8 +1230,9 @@ namespace iiMenu.Modules.Classes
             switch (part)
             {
                 case Part.SyncStart:
+                    int seed = from.ReadInt32();
                     if (host)
-                        StartWorld();
+                        StartWorld(seed);
                     return;
                 case Part.Piece:
                 {
@@ -1444,7 +1454,7 @@ namespace iiMenu.Modules.Classes
                 peer.live = false;
         }
 
-        private static void StartWorld()
+        private static void StartWorld(int seed)
         {
             VbSave.StartVisit();
             state = State.Syncing;
@@ -1454,6 +1464,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Hosting = false;
             VbMobs.Clear();
             VbWorld.Clear();
+            VbRealm.Sow(seed);
         }
 
         private static void ReadBlob()
@@ -1592,7 +1603,7 @@ namespace iiMenu.Modules.Classes
         {
             VbBlock block = VbData.Blocks[VbWorld.Block(action.value)];
             int meta = VbWorld.Meta(action.value);
-            if (block == null || !peer.places.Try(1f, 15f, 8f))
+            if (block == null || block.id == VbData.EndPortal || !free && block.hardness < 0f && block.shape != VbShape.Fluid || !peer.places.Try(1f, 15f, 8f))
                 return false;
             int costs = block.shape != VbShape.Fluid ? block.id : block.id == VbData.Water ? VbData.WaterBucket : VbData.MagmaBucket;
             if (action.stack.Empty ? !free : action.stack.id != costs && action.stack.Item?.places != block.id || action.stack.count != 1)

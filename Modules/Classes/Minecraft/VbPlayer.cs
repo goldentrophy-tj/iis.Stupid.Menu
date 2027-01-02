@@ -727,7 +727,7 @@ namespace iiMenu.Modules.Classes
                 digWith = with;
             }
             float time = IsCreative ? 0.2f : VbData.DigTime(block, held, VbBag.Held.magic) / Body.DigSpeed;
-            if (block.hardness < 0f || time < 0f)
+            if (block.hardness < 0f && !IsCreative || time < 0f)
                 return;
             dug += seconds / Mathf.Max(time, 0.05f);
             string kind = VbSounds.Kind(block);
@@ -1130,6 +1130,11 @@ namespace iiMenu.Modules.Classes
                     VbHud.Toggle();
                     return true;
                 case VbData.Bedroll:
+                    if (VbRealm.Of(cell) != null)
+                    {
+                        VbHud.Say("You can not sleep here");
+                        return true;
+                    }
                     Home = cell;
                     if (VbTime.On && VbTime.CanSleep)
                         Apply(VbAsk.Yes, cell, held);
@@ -1467,6 +1472,8 @@ namespace iiMenu.Modules.Classes
             if (actor != VbWorld.Me())
                 return;
             Hurt(damage, cause, push);
+            if (cause == "Fireball")
+                Body.Burning = Mathf.Max(Body.Burning, 5f);
             Prick(cause);
         }
 
@@ -1546,6 +1553,12 @@ namespace iiMenu.Modules.Classes
         {
             Body = VbBody.After(Body);
             safeUntil = Time.time + 3f;
+            GoHome();
+        }
+
+        /// <summary>To your bed, or to where you came from in another world, or to some place near.</summary>
+        internal static void GoHome()
+        {
             Vector3 scale = Vector3.up * (0.7f * ToyPlayer.Scale);
             if (Home.HasValue && VbWorld.Block(VbWorld.Get(Home.Value)) == VbData.Bedroll)
             {
@@ -1555,7 +1568,9 @@ namespace iiMenu.Modules.Classes
             if (Home.HasValue)
                 VbHud.Say("Your bed is gone");
             Home = null;
-            if (FindPlace(out Vector3 place))
+            if (VbTravel.In != null)
+                VbTravel.Home();
+            else if (FindPlace(out Vector3 place))
                 LocalPlayer.TeleportPlayer(place);
         }
 
@@ -1641,7 +1656,7 @@ namespace iiMenu.Modules.Classes
 
         private static bool LadderAt(Vector3 point)
         {
-            if (VbWorld.Chunks.Count == 0)
+            if (VbWorld.Chunks.Count == 0 && VbTravel.In == null)
                 return false;
             foreach (Vector3 off in near)
                 if (VbWorld.Block(VbWorld.Get(VbWorld.CellAt(point + off * (0.12f * ToyPlayer.Scale)))) == VbData.Ladder)
@@ -1660,7 +1675,7 @@ namespace iiMenu.Modules.Classes
                 References.Rigidbody.linearVelocity = VbGearPlay.Glide(step);
                 return;
             }
-            if (!Alive || VbWorld.Chunks.Count == 0 || VbVehiclesPlay.Riding)
+            if (!Alive || VbWorld.Chunks.Count == 0 && VbTravel.In == null || VbVehiclesPlay.Riding)
             {
                 climbing[0] = climbing[1] = stroked[0] = stroked[1] = false;
                 Float(false);

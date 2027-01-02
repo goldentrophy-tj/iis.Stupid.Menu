@@ -57,6 +57,8 @@ namespace iiMenu.Modules.Classes
         {
             if (!VbMobs.Fine(action.push) || !VbMobs.Fine(action.point))
                 return false;
+            if (action.value == VbData.EnderEye)
+                return (VbWorld.Creative || !action.stack.Empty) && VbRealm.Of(action.point) == null && VbMobs.Spawn(VbMobKind.EnderEye, action.point) is VbMob eye && eye.Seek(VbEnd.Hold(action.point));
             int what = Array.IndexOf(VbGear.Flying, action.value, 1, VbGear.FirstCatch - 1);
             if (what < 0 || what != VbGear.Bobber && !VbWorld.Creative && action.stack.Empty)
                 return false;

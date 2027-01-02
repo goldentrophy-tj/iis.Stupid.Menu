@@ -168,8 +168,9 @@ namespace iiMenu.Modules.Classes
         private static readonly VbChunk[] recent = new VbChunk[64];
         private static int Recent(Vector3Int at) => (at.x & 3) | (at.y & 3) << 2 | (at.z & 3) << 4;
 
-        public static ushort Get(Vector3Int cell) => Near(cell).cells is ushort[] cells ? cells[VbChunk.Index(cell)] : (ushort)0;
+        public static ushort Get(Vector3Int cell) => Near(cell) is VbChunk chunk ? chunk.cells == null ? (ushort)0 : chunk.cells[VbChunk.Index(cell)] : VbRealm.Of(cell).Now(cell);
 
+        /// <summary>Null for a chunk of a realm that is not made yet.</summary>
         private static VbChunk Near(Vector3Int cell)
         {
             int x = cell.x, y = cell.y, z = cell.z;
@@ -177,9 +178,23 @@ namespace iiMenu.Modules.Classes
             if (chunk == null || chunk.x != x >> 4 || chunk.y != y >> 4 || chunk.z != z >> 4)
             {
                 Vector3Int at = ChunkOf(cell);
-                recent[Recent(at)] = chunk = Chunks.TryGetValue(at, out chunk) ? chunk : new VbChunk(at, null);
+                if (x >= VbRealm.Edge && VbRealm.Of(cell) != null)
+                {
+                    if ((chunk = VbRealm.Look(at)) == null)
+                        return null;
+                }
+                else if (!Chunks.TryGetValue(at, out chunk))
+                    chunk = new VbChunk(at, null);
+                recent[Recent(at)] = chunk;
             }
             return chunk;
+        }
+
+        /// <summary>The chunk of a realm is not there any more.</summary>
+        internal static void Forget(Vector3Int at)
+        {
+            if (recent[Recent(at)]?.at == at)
+                recent[Recent(at)] = null;
         }
 
         /// <summary>Only for the host and for what the host said. False when it is outside or there are too many blocks.</summary>
@@ -187,6 +202,8 @@ namespace iiMenu.Modules.Classes
         {
             if (!InReach(cell) || value != 0 && VbData.Blocks[Block(value)] == null)
                 return false;
+            if (cell.x >= VbRealm.Edge && VbRealm.Of(cell) is VbRealm realm)
+                return Set(realm, cell, value);
             Vector3Int at = ChunkOf(cell);
             if (!Chunks.TryGetValue(at, out VbChunk chunk))
             {
@@ -219,6 +236,12 @@ namespace iiMenu.Modules.Classes
             }
             if (chunk.filled + chunk.holes == 0)
                 Chunks.Remove(at);
+            After(cell, before, value);
+            return true;
+        }
+
+        private static void After(Vector3Int cell, ushort before, ushort value)
+        {
             if (Block(before) != Block(value))
             {
                 if (Boxes.Remove(cell))
@@ -228,15 +251,45 @@ namespace iiMenu.Modules.Classes
             if (Hosting && awake)
                 Tell(cell);
             Changed?.Invoke(cell, before, value);
+        }
+
+        /// <summary>Only what is not as it was made is kept, and what was taken away counts as well.</summary>
+        private static bool Set(VbRealm realm, Vector3Int cell, ushort value)
+        {
+            ushort before = Get(cell);
+            if (before == value)
+                return true;
+            Vector3Int at = ChunkOf(cell);
+            int index = VbChunk.Index(cell);
+            bool has = value != realm.At(cell.x, cell.y, cell.z), had = Chunks.TryGetValue(at, out VbChunk chunk) && (chunk.cells[index] != 0 || chunk.Dug(index));
+            if (has && !had && Count >= MostBlocks || chunk == null && Chunks.Count >= MostChunks)
+                return false;
+            chunk ??= Chunks[at] = new VbChunk(at);
+            ushort old = chunk.cells[index], now = has ? value : (ushort)0;
+            chunk.cells[index] = now;
+            chunk.filled += (now == 0 ? 0 : 1) - (old == 0 ? 0 : 1);
+            Fluids += (IsFluid(now) ? 1 : 0) - (IsFluid(old) ? 1 : 0);
+            Count += (has ? 1 : 0) - (had ? 1 : 0);
+            if (chunk.Dug(index) != (has && value == 0))
+            {
+                chunk.dug ??= new ulong[VbChunk.Cells / 64];
+                chunk.dug[index >> 6] ^= 1ul << (index & 63);
+                chunk.holes += value == 0 ? 1 : -1;
+            }
+            if (chunk.filled + chunk.holes == 0)
+                Chunks.Remove(at);
+            if (VbRealm.Look(at) is VbChunk shown)
+                shown.cells[index] = value;
+            After(cell, before, value);
             return true;
         }
 
-        public static bool IsDug(Vector3Int cell) => Near(cell).Dug(VbChunk.Index(cell));
+        public static bool IsDug(Vector3Int cell) => cell.x >= VbRealm.Edge ? (GetWhole(cell) & DugBit) != 0 : Near(cell).Dug(VbChunk.Index(cell));
 
         /// <summary>Only for the host and for what the host said. Takes the map away in this cell or puts it back.</summary>
         public static bool SetDug(Vector3Int cell, bool now)
         {
-            if (!InReach(cell))
+            if (!InReach(cell) || VbRealm.Of(cell) != null)
                 return false;
             Vector3Int at = ChunkOf(cell);
             if (!Chunks.TryGetValue(at, out VbChunk chunk))
@@ -269,7 +322,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>A cell the way saves and packets have it: the block and if the map was dug away.</summary>
         public static ushort GetWhole(Vector3Int cell) => Chunks.TryGetValue(ChunkOf(cell), out VbChunk chunk) ? chunk.Whole(VbChunk.Index(cell)) : (ushort)0;
 
-        public static bool SetWhole(Vector3Int cell, ushort whole) => SetDug(cell, (whole & DugBit) != 0) & Set(cell, (ushort)(whole & ~DugBit));
+        public static bool SetWhole(Vector3Int cell, ushort whole) => cell.x >= VbRealm.Edge && VbRealm.Of(cell) is VbRealm realm ? Set(cell, whole == 0 ? realm.At(cell.x, cell.y, cell.z) : (ushort)(whole & ~DugBit))
+            : SetDug(cell, (whole & DugBit) != 0) & Set(cell, (ushort)(whole & ~DugBit));
 
         private static bool IsOpaque(ushort value) => value != 0 && VbData.Blocks[Block(value)].Opaque;
         private static bool IsFluid(ushort value) => value != 0 && VbData.Blocks[Block(value)].shape == VbShape.Fluid;
@@ -288,6 +342,7 @@ namespace iiMenu.Modules.Classes
             plans.Clear();
             planned.Clear();
             Count = Fluids = DugCount = 0;
+            VbRealm.Sow(dice.Next());
             Cleared?.Invoke();
         }
 
@@ -330,7 +385,7 @@ namespace iiMenu.Modules.Classes
             switch (action.kind)
             {
                 case VbAct.Break:
-                    if (block == null || block.hardness < 0f)
+                    if (block == null || block.hardness < 0f && (!Creative || block.shape == VbShape.Fluid))
                         return false;
                     Break(cell, !Creative && VbData.Harvests(block, VbData.Item(action.value)), VbData.Item(action.value), action.magic);
                     return true;
@@ -405,6 +460,11 @@ namespace iiMenu.Modules.Classes
                 return false;
             if (block.shape == VbShape.Fluid && Fluids >= MostFluid)
                 return false;
+            if (block.id == VbData.Water && VbRealm.Of(cell) is VbNether)
+            {
+                VbSounds.Play("fizz", Middle(cell));
+                return true;
+            }
             if (block.stays != null && !block.stays(cell, value))
                 return false;
             if (block.pair != null)

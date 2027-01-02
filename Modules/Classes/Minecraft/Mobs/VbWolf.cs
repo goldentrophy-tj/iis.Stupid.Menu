@@ -123,7 +123,7 @@ namespace iiMenu.Modules.Classes
             if (Owns(actor))
                 return;
             foreach (VbMob wolf in VbMobs.All)
-                if (wolf == this || !Tame && wolf.Kind == VbMobKind.Wolf && !wolf.Tame && !wolf.Baby && (wolf.Position - Position).sqrMagnitude < PackReach * PackReach)
+                if (wolf == this || !Tame && wolf.Kind == Kind && !wolf.Tame && !wolf.Baby && (wolf.Position - Position).sqrMagnitude < PackReach * PackReach * (Kind == VbMobKind.Wolf ? 1f : 6f))
                 {
                     wolf.grudge = actor;
                     wolf.angryUntil = VbMobs.Now + VbMobs.Roll(20f, 39f);

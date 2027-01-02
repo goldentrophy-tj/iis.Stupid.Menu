@@ -68,6 +68,17 @@ namespace iiMenu.Modules.Classes
             { "click", 1 }, { "click_wood", 1 }, { "piston_out", 0 }, { "piston_in", 0 }, { "iron_door_open", 4 }, { "iron_door_close", 4 }, { "iron_trapdoor_open", 4 }, { "iron_trapdoor_close", 4 }, { "trapdoor", 5 }, { "gate", 2 }, { "bell_ring", 2 },
             { "note_harp", 1 }, { "note_basedrum", 1 }, { "note_snare", 1 }, { "note_hat", 1 }, { "note_bass", 1 }, { "note_flute", 1 }, { "note_bell", 1 }, { "note_guitar", 1 }, { "note_chime", 1 }, { "note_xylophone", 1 }, { "note_iron_xylophone", 1 }, { "note_cow_bell", 1 }, { "note_didgeridoo", 1 }, { "note_bit", 1 }, { "note_banjo", 1 }, { "note_pling", 1 }
         };
+        // What the server has no file of sounds like something else. A file with that name in the folder is used instead
+        private static readonly Dictionary<string, (string name, float pitch)> others = new Dictionary<string, (string, float)>
+        {
+            { "portal_trigger", ("teleport", 0.5f) }, { "portal", ("teleport", 0.4f) }, { "portal_travel", ("teleport", 0f) }, { "end_portal", ("totem", 0f) }, { "eye_place", ("frame_add", 0f) }, { "fireball", ("mob_wither_shoot", 0f) },
+            { "mob_blaze_idle", ("campfire", 0f) }, { "mob_blaze_hurt", ("mob_creeper_hurt", 0f) }, { "mob_blaze_die", ("mob_creeper_die", 0f) },
+            { "mob_ghast_idle", ("mob_phantom_idle", 0f) }, { "mob_ghast_hurt", ("mob_phantom_hurt", 0f) }, { "mob_ghast_die", ("mob_phantom_die", 0f) },
+            { "mob_zombified_piglin_idle", ("mob_pig_idle", 0f) }, { "mob_zombified_piglin_hurt", ("mob_pig_hurt", 0f) }, { "mob_zombified_piglin_die", ("mob_pig_die", 0f) },
+            { "mob_magma_cube_hurt", ("dig_soft", 0f) }, { "mob_magma_cube_die", ("break_soft", 0f) },
+            { "mob_wither_skeleton_idle", ("mob_skeleton_idle", 0f) }, { "mob_wither_skeleton_hurt", ("mob_skeleton_hurt", 0f) }, { "mob_wither_skeleton_die", ("mob_skeleton_die", 0f) },
+            { "mob_enderman_teleport", ("teleport", 0f) }
+        };
         private sealed class Sound
         {
             public readonly List<AudioClip> clips = new List<AudioClip>();
@@ -220,6 +231,11 @@ namespace iiMenu.Modules.Classes
             if (root == null)
                 return;
             Sound sound = Find(name);
+            if (sound == null && others.TryGetValue(name, out (string name, float pitch) other))
+            {
+                sound = Find(other.name);
+                pitch = other.pitch;
+            }
             if (sound == null && name.StartsWith("mob_"))
                 sound = name.EndsWith("_hurt") ? Find("mob_hurt") : name.EndsWith("_die") ? Find("mob_die") : null;
             if (sound == null)
