@@ -335,9 +335,11 @@ namespace iiMenu.Modules.Classes
                 return;
             }
             dig.Add(cell);
+            if (VbWorld.Filling)
+                return;
             if (VbWorld.Hosting)
                 blown.Add((cell, 0, 0f));
-            // More at once is a world that loads
+            // More at once is a blast
             if (dig.Count > 4)
                 return;
             byte block = answers.TryGetValue(cell, out Answer answer) && answer.block != 0 ? answer.block : VbData.Shale;

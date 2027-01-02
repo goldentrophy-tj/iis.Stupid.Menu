@@ -458,12 +458,20 @@ namespace iiMenu.Modules.Classes
         /// <summary>For a chunk that is not there yet. Much faster than VbWorld.Apply.</summary>
         internal static void Fill(VbChunk chunk)
         {
-            for (int i = 0; i < VbChunk.Cells; i++)
+            VbWorld.Filling = true;
+            try
             {
-                if (chunk.Dug(i))
-                    VbWorld.SetDug(chunk.CellOf(i), true);
-                if (chunk.cells[i] != 0)
-                    VbWorld.Set(chunk.CellOf(i), chunk.cells[i]);
+                for (int i = 0; i < VbChunk.Cells; i++)
+                {
+                    if (chunk.Dug(i))
+                        VbWorld.SetDug(chunk.CellOf(i), true);
+                    if (chunk.cells[i] != 0)
+                        VbWorld.Set(chunk.CellOf(i), chunk.cells[i]);
+                }
+            }
+            finally
+            {
+                VbWorld.Filling = false;
             }
         }
 

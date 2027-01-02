@@ -129,6 +129,8 @@ namespace iiMenu.Modules.Classes
         public static event Action Cleared;
         /// <summary>The map was dug away in a cell, or is whole there again.</summary>
         public static event Action<Vector3Int, bool> DugChanged;
+        /// <summary>A world is being opened or sent, so nothing that changes now is seen or heard.</summary>
+        internal static bool Filling;
         public static event Action<Vector3Int> BoxChanged;
         public static event Action<VbDrop> DropAdded;
         /// <summary>Id and who took it, 0 for nobody.</summary>

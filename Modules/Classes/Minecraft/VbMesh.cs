@@ -300,7 +300,7 @@ namespace iiMenu.Modules.Classes
             bool same = VbWorld.Block(before) == VbWorld.Block(now);
             if (!same && ++changes > 300)
                 return;
-            if (heard.Count < 8 && (!same || VbWorld.Block(now) is byte id && (id == VbData.Door || id == VbData.Piston || id == VbData.StickyPiston)))
+            if (!VbWorld.Filling && heard.Count < 8 && (!same || VbWorld.Block(now) is byte id && (id == VbData.Door || id == VbData.Piston || id == VbData.StickyPiston)))
                 heard.Add((cell, before, now));
             for (int i = 0; i < 8; i++)
                 dirty.Add(VbWorld.ChunkOf(cell + new Vector3Int((i & 1) * 2 - 1, (i & 2) - 1, (i >> 2) * 2 - 1)));
