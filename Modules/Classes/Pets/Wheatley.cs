@@ -71,6 +71,12 @@ namespace iiMenu.Modules.Classes
 
         public override bool Purrs => false;
         public override bool HasHandles => true;
+        // No mouth, so it carries the ball on its lower handle
+        public override Vector3 Mouth(out Quaternion way)
+        {
+            way = body != null ? body.rotation : holder.rotation;
+            return body != null ? body.TransformPoint(new Vector3(0f, -0.075f, 0.1f)) : holder.position;
+        }
 
         public override bool Grab(Vector3 hand, float reach, out Vector3 hold, out Quaternion pose)
         {

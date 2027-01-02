@@ -43,7 +43,8 @@ namespace iiMenu.Modules.Classes
             public bool stuck, hadAnchor, waiting;
             public int owner;
             public ushort id;
-            public float age, holeAge, beepAt, trailAt, pullAt;
+            public float age, holeAge, beepAt, trailAt, pullAt, burnUntil;
+            public Quaternion anchorTurn;
         }
 
         private static readonly List<Shot> shots = new List<Shot>();
@@ -124,7 +125,9 @@ namespace iiMenu.Modules.Classes
 
             ToyShotSpec spec = weapon.shot;
             GameObject visual;
-            if (weapon.fire == ToyFire.Throw)
+            if (spec.arrow > 0)
+                KeepArrows(owner);
+            if (weapon.fire == ToyFire.Throw || spec.arrow > 0)
             {
                 ToyMesh mesh = new ToyMesh();
                 weapon.build(mesh);
@@ -198,6 +201,11 @@ namespace iiMenu.Modules.Classes
                 }
 
                 shot.age += delta;
+                if (shot.spec.arrow > 0 && shot.owner >= 0 && (shot.age >= shot.spec.fuse || shot.anchor != null && shot.anchor.TryGetComponent(out ToyProp prop) && prop.Hidden))
+                {
+                    Remove(i);
+                    continue;
+                }
                 // Nobody says where a shot of a minigame ended, so it ends by itself
                 if (shot.owner < 0 && shot.age >= shot.spec.fuse)
                 {
@@ -242,11 +250,20 @@ namespace iiMenu.Modules.Classes
                         shot.velocity = Vector3.zero;
                     }
                     else
+                    {
                         shot.position = shot.anchor.TransformPoint(shot.anchorPoint);
+                        if (shot.spec.arrow > 0)
+                            shot.visual.transform.rotation = shot.anchor.rotation * shot.anchorTurn;
+                    }
                 }
 
                 Transform visual = shot.visual.transform;
                 visual.position = shot.position;
+                if (shot.spec.arrow > 0)
+                {
+                    Arrow(shot, visual);
+                    continue;
+                }
                 if (shot.spec.trail)
                 {
                     if (shot.velocity != Vector3.zero)
@@ -299,6 +316,11 @@ namespace iiMenu.Modules.Classes
             shot.position += way * Mathf.Max(0f, hit.distance - 0.005f);
             IToyTarget target = ToyWorld.TargetOf(hit.collider);
 
+            if (shot.spec.arrow > 0)
+            {
+                StickArrow(shot, hit, target, way);
+                return true;
+            }
             if (shot.spec.sticky)
             {
                 shot.stuck = true;
@@ -327,6 +349,68 @@ namespace iiMenu.Modules.Classes
                 shot.velocity = Vector3.zero;
             return true;
         }
+
+        #region Arrows
+
+        private const int MostArrows = 16, MostRopes = 3;
+
+        /// <summary>The oldest arrows go when there are too many.</summary>
+        private static void KeepArrows(int owner)
+        {
+            int count = 0;
+            for (int i = shots.Count - 1; i >= 0; i--)
+                if (shots[i].owner == owner && shots[i].spec.arrow > 0 && ++count >= MostArrows)
+                    Remove(i);
+        }
+
+        private static void StickArrow(Shot shot, RaycastHit hit, IToyTarget target, Vector3 way)
+        {
+            float speed = shot.velocity.magnitude;
+            shot.stuck = true;
+            shot.position = hit.point + way * (0.05f * shot.visual.transform.localScale.x);
+            shot.visual.transform.SetPositionAndRotation(shot.position, Quaternion.LookRotation(way));
+            shot.hadAnchor = target != null;
+            shot.anchor = target != null ? hit.collider.transform : null;
+            if (target != null)
+            {
+                shot.anchorPoint = shot.anchor.InverseTransformPoint(shot.position);
+                shot.anchorTurn = Quaternion.Inverse(shot.anchor.rotation) * shot.visual.transform.rotation;
+            }
+            ToyWorld.Play("thud", shot.position, 0.5f, 1.5f, share: Share(shot));
+            ToyWorld.Sparks(hit.point, hit.normal, new Color(0.9f, 0.8f, 0.6f), 4, 2f, 0.014f, 0.3f);
+            if (shot.spec.arrow == 2)
+            {
+                shot.burnUntil = shot.age + 5f;
+                ToyWorld.Light(hit.point, hit.normal, new Color(1f, 0.55f, 0.2f, 0.7f), 1.4f, 0.6f, true);
+            }
+            else if (shot.spec.arrow == 3 && target == null)
+            {
+                int ropes = 0;
+                for (int i = shots.Count - 1; i >= 0; i--)
+                    if (shots[i].owner == shot.owner && shots[i].spec.arrow == 3 && shots[i].stuck && ++ropes > MostRopes)
+                        shots[i].age = Mathf.Max(shots[i].age, shots[i].spec.fuse);
+                ToyRopes.Hang(shot.visual, shot.position - way * (0.5f * shot.visual.transform.localScale.x));
+            }
+            if (shot.owner == 0)
+                target?.Hit(new ToyHit { point = hit.point, push = way * Mathf.Min(speed * 0.1f, 3f), damage = shot.weapon.damage * Mathf.Min(speed / 30f, 1.3f) });
+        }
+
+        private static void Arrow(Shot shot, Transform visual)
+        {
+            if (!shot.stuck && shot.velocity.sqrMagnitude > 0.01f)
+                visual.rotation = Quaternion.LookRotation(shot.velocity);
+            if (shot.spec.arrow != 2 || shot.stuck && shot.age > shot.burnUntil || Time.time < shot.trailAt)
+                return;
+            shot.trailAt = Time.time + (shot.stuck ? 0.06f : 0.03f);
+            Vector3 at = shot.position - visual.forward * 0.05f;
+            ToyWorld.Puff(at, Vector3.up * 0.7f + Random.insideUnitSphere * 0.15f, new Color(1f, Random.Range(0.35f, 0.7f), 0.15f, 0.9f), shot.stuck ? 0.16f : 0.11f, 0.3f);
+            if (!shot.stuck || shot.owner != 0 || shot.anchor == null || Time.time < shot.pullAt)
+                return;
+            shot.pullAt = Time.time + 0.5f;
+            ToyWorld.TargetOf(shot.anchor.GetComponent<Collider>())?.Hit(new ToyHit { point = shot.position, damage = 7f });
+        }
+
+        #endregion
 
         private static bool PullHole(Shot shot, float delta)
         {

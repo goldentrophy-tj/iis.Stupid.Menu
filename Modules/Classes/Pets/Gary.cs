@@ -26,6 +26,7 @@ namespace iiMenu.Modules.Classes.Pets
 {
     public sealed class Gary : SculptedPet
     {
+        protected override Vector3 MouthAt => new Vector3(0f, 0.04f, 0.17f);
         private static readonly Vector3 StalkAt = V(0.026f, 0.04f, 0.098f);
 
         private Transform shell, foot;

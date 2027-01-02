@@ -52,7 +52,7 @@ namespace iiMenu.Modules.Classes
         private RenderTexture scopeTexture;
         private Material scopeMaterial;
         private float kick, nextShot, reloadUntil, spin, warm, scopeAt, thrownAt = -1f;
-        private bool triggerHeld, primaryHeld, secondaryHeld, armed;
+        private bool triggerHeld, primaryHeld, secondaryHeld, gripHeld, armed;
         private int ammo;
         private Vector3 lastStart, lastEnd, handVelocity, lastHand;
         private readonly float[] struck = new float[8];
@@ -60,7 +60,16 @@ namespace iiMenu.Modules.Classes
         private int nextStruck;
         private float clangAt, swingAt, beamSentAt;
 
-        private ToyHolder(bool isLeft) => this.isLeft = isLeft;
+        private readonly ToyFlight flight;
+        private readonly ToyBow.Draw draw;
+        private ToyBow bow;
+
+        private ToyHolder(bool isLeft)
+        {
+            this.isLeft = isLeft;
+            flight = new ToyFlight(isLeft);
+            draw = new ToyBow.Draw(isLeft);
+        }
 
         /// <summary>True when a shield is held between a point and the player.</summary>
         public static bool ShieldBlocks(Vector3 from) => left.Blocks(from) || right.Blocks(from);
@@ -111,6 +120,7 @@ namespace iiMenu.Modules.Classes
             ToyProp.Clear();
             ToyTank.Remove();
             ToyShots.Disable();
+            ToyRopes.Forget();
             ToyWorld.Drop(User);
         }
 
@@ -122,10 +132,14 @@ namespace iiMenu.Modules.Classes
             left.Frame(LeftWeapon - 1, chosen => LeftWeapon = chosen + 1);
             right.Frame(RightWeapon - 1, chosen => RightWeapon = chosen + 1);
             ToyTank.Update();
+            ToyRopes.Update();
         }
 
         private void Remove()
         {
+            flight.Remove();
+            draw.Stop();
+            bow = null;
             built = -1;
             armed = false;
             warm = spin = 0f;
@@ -161,6 +175,8 @@ namespace iiMenu.Modules.Classes
                 spinner = turning.Make("Spin", model.transform);
                 spinner.transform.localPosition = weapon.spinAt;
             }
+            if (weapon.fire == ToyFire.Bow)
+                ToyBow.Dress(model);
 
             if (weapon.fire != ToyFire.Beam && weapon.sound != "hum")
                 return;
@@ -179,6 +195,7 @@ namespace iiMenu.Modules.Classes
             thrownAt = -1f;
 
             MakeModel(weapon, out model, out spinner, out loop);
+            model.TryGetComponent(out bow);
 
             if (weapon.magazine > 0)
             {
@@ -193,7 +210,7 @@ namespace iiMenu.Modules.Classes
                 counter.color = weapon.color;
             }
 
-            if (weapon.fire == ToyFire.Melee)
+            if (weapon.fire == ToyFire.Melee || weapon.fire == ToyFire.Return)
             {
                 GameObject tip = new GameObject("Trail");
                 tip.transform.SetParent(model.transform, false);
@@ -263,8 +280,23 @@ namespace iiMenu.Modules.Classes
             primaryHeld = primary;
             secondaryHeld = secondary;
 
+            if (flight.Out)
+            {
+                if (built != index && index >= 0 || index < 0)
+                    flight.Remove();
+                else
+                {
+                    FlyBack(hand, rotation, scale, delta, pressed || holding && !gripHeld);
+                    gripHeld = holding;
+                    return;
+                }
+            }
+            gripHeld = holding;
+
             if (!holding)
             {
+                if (draw.Drawn)
+                    draw.Stop();
                 if (model != null && model.activeSelf)
                 {
                     if (armed)
@@ -293,7 +325,7 @@ namespace iiMenu.Modules.Classes
             bool reloading = Time.time < reloadUntil;
             float dip = reloading ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((reloadUntil - Time.time) / weapon.reload)) * 38f : 0f;
             kick = Mathf.Lerp(kick, 0f, 1f - Mathf.Exp(-14f * delta));
-            float tilt = weapon.fire == ToyFire.Melee ? -48f : 0f;
+            float tilt = weapon.fire == ToyFire.Melee || weapon.fire == ToyFire.Return && !weapon.comesBack ? -48f : 0f;
             model.transform.localScale = Vector3.one * scale;
             model.transform.SetPositionAndRotation(hand - rotation * Vector3.forward * (kick * 0.022f * scale), rotation * Quaternion.Euler(tilt + dip - kick * 5f, 0f, 0f));
 
@@ -321,6 +353,19 @@ namespace iiMenu.Modules.Classes
                 case ToyFire.Shield:
                     Swing(delta, scale);
                     break;
+                case ToyFire.Return:
+                    armed |= pressed;
+                    if (released && armed)
+                    {
+                        Throw(hand, rotation, scale);
+                        model.SetActive(false);
+                        return;
+                    }
+                    Swing(delta, scale);
+                    break;
+                case ToyFire.Bow:
+                    draw.Update(bow, hand, rotation, trigger, primaryPressed, scale, delta);
+                    break;
                 case ToyFire.Throw:
                     HoldThrowable(hand, rotation, scale, pressed, released, primaryPressed);
                     break;
@@ -340,7 +385,7 @@ namespace iiMenu.Modules.Classes
 
             RenderScope();
             if (model.transform.localScale.x > 0.001f)
-                ToyNet.Hold(isLeft ? 0 : 1, (byte)index, model.transform, loop != null ? loop.isPlaying : trigger && !reloading);
+                ToyNet.Hold(isLeft ? 0 : 1, (byte)index, model.transform, loop != null ? loop.isPlaying : weapon.fire == ToyFire.Bow ? draw.Drawn : trigger && !reloading);
         }
 
         private void RenderScope()
@@ -605,7 +650,31 @@ namespace iiMenu.Modules.Classes
             armed = false;
             thrownAt = Time.time;
             ToyWorld.Play("swing", hand, 0.4f);
+            if (weapon.fire == ToyFire.Return)
+            {
+                flight.Throw(weapon, model.transform, handVelocity, scale);
+                return;
+            }
             ToyShots.Launch(weapon, hand, rotation, Vector3.ClampMagnitude(handVelocity * 1.35f, 26f), scale);
+        }
+
+        private void FlyBack(Vector3 hand, Quaternion rotation, float scale, float delta, bool calls)
+        {
+            if (model.activeSelf)
+                model.SetActive(false);
+            if (calls && !flight.Returning)
+            {
+                flight.Call();
+                ToyPlayer.Vibrate(isLeft, 0.5f, 0.08f);
+            }
+            if (!flight.Fly(hand, rotation, scale, delta))
+            {
+                ToyNet.Flying(isLeft ? 0 : 1, (byte)built, flight.Model);
+                return;
+            }
+            kick = 1.5f;
+            ToyWorld.Play("pat", hand, 0.9f, 0.7f);
+            ToyPlayer.Vibrate(isLeft, 1.8f, 0.09f);
         }
 
         private void Swing(float delta, float scale)
@@ -620,7 +689,7 @@ namespace iiMenu.Modules.Classes
                 loop.volume = Mathf.Clamp01(0.15f + speed * 0.05f) * ToyWorld.Volume;
                 loop.pitch = 1f + Mathf.Clamp(speed * 0.04f, 0f, 0.7f);
             }
-            else if (speed > 5f && Time.time > swingAt && weapon.fire == ToyFire.Melee)
+            else if (speed > 5f && Time.time > swingAt && weapon.fire != ToyFire.Shield)
             {
                 swingAt = Time.time + 0.35f;
                 ToyWorld.Play("swing", end, Mathf.Clamp01(speed * 0.05f), weapon.pitch);
@@ -653,7 +722,7 @@ namespace iiMenu.Modules.Classes
                     }
                 }
 
-                if (weapon.fire == ToyFire.Melee && speed > 3f && Time.time > clangAt && Physics.Linecast(start, end, out RaycastHit wall, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
+                if (weapon.fire != ToyFire.Shield && speed > 3f && Time.time > clangAt && Physics.Linecast(start, end, out RaycastHit wall, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
                 {
                     clangAt = Time.time + 0.3f;
                     ToyWorld.Play(weapon.name == "Bat" ? "thud" : "clang", wall.point, 0.45f, weapon.name == "Frying Pan" ? 0.8f : 1.4f);

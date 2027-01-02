@@ -1290,7 +1290,7 @@ namespace iiMenu.Modules.Categories
             petGrown = pet == null || !pet.Alive ? PetPerch.Fit(PetPerch.Spot, PetScale) : PetPerch.Grow(petGrown, PetScale);
             float size = PetSize, near = Mathf.Max(Scale, size);
             Vector3 beside = head + (way * 0.8f + Vector3.Cross(Vector3.up, way) * 0.6f) * (PetDistance * Scale + near - Scale);
-            if (pet == null || !pet.Alive || !petHeld && !AnimeNet.Lent && PetPerch.Spot == 0 && PetHabit != 2 && PetAway(head) > (10f + 2f * PetDistance) * near || petStuck > 1.5f)
+            if (pet == null || !pet.Alive || !petHeld && !AnimeNet.Lent && PetPerch.Spot == 0 && PetHabit != 2 && !PetFetch.Busy && PetAway(head) > (10f + 2f * PetDistance) * near || petStuck > 1.5f)
             {
                 petStuck = 0f;
                 if (!Ground(beside, 8f * Scale, out Vector3 spot) && !Ground(head, 8f * Scale, out spot))
@@ -1356,25 +1356,26 @@ namespace iiMenu.Modules.Categories
                 petRoamAt = Time.time + Random.Range(4f, 10f);
                 petStuck = 0f;
             }
-            Vector3 goal = hungry ? gold.Position : PetHabit == 2 ? pet.Position : PetHabit == 1 ? petRoam : beside;
+            Vector3? chase = hungry ? (Vector3?)null : PetFetch.Goal(pet, size, petStuck > 0.6f);
+            Vector3 goal = hungry ? gold.Position : chase ?? (PetHabit == 2 ? pet.Position : PetHabit == 1 ? petRoam : beside);
             Portals.Portal portal = Portals.Shortcut(pet.Position, goal, out _);
             if (portal != null)
                 goal = portal.position;
             Vector3 flat = Vector3.ProjectOnPlane(goal - pet.Position, Vector3.up);
             float away = flat.magnitude / Scale;
             Vector3 at = pet.Position, middle = at + Vector3.up * (0.2f * size);
-            bool reached = !hungry && Mathf.Min(Vector3.Distance(HandAt(true), middle), Vector3.Distance(HandAt(false), middle)) < 0.45f * near;
+            bool reached = !hungry && !chase.HasValue && Mathf.Min(Vector3.Distance(HandAt(true), middle), Vector3.Distance(HandAt(false), middle)) < 0.45f * near;
             Vector3 look = Vector3.ProjectOnPlane(head - at, Vector3.up);
             if (hungry && portal == null && away < 0.22f)
             {
                 AnimeFx.Play(AnimeMoment.Love, at + Vector3.up * (0.45f * size), Quaternion.identity, near);
                 AnimeFx.Remove(ref gold);
             }
-            else if (!reached && (portal != null || away > (hungry ? 0.2f : 1.1f) || petMoves && away > 0.25f))
+            else if (!reached && (portal != null || away > (hungry || chase.HasValue ? 0.2f : 1.1f) || petMoves && away > 0.25f))
             {
                 petMoves = true;
                 look = flat;
-                Vector3 step = flat.normalized * (Mathf.Min(away * 1.6f + 0.8f, PetHabit == 1 && !hungry ? 1.2f : 7f) * PetSpeed * Scale * Time.deltaTime);
+                Vector3 step = flat.normalized * (Mathf.Min(away * 1.6f + 0.8f, PetHabit == 1 && !hungry && !chase.HasValue ? 1.2f : 7f) * PetSpeed * Scale * Time.deltaTime);
                 petWay = step / Mathf.Max(Time.deltaTime, 0.001f);
                 if (PetThroughPortal(step + Vector3.down * 0.01f, 0.25f * size, portal != null && away < 0.35f * size / Scale ? portal : null))
                     return;
@@ -1392,6 +1393,7 @@ namespace iiMenu.Modules.Categories
 
             Quaternion turn = look.sqrMagnitude > 0.001f ? Quaternion.Slerp(pet.Rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * Time.deltaTime)) : pet.Rotation;
             pet.Set(at, turn, size);
+            PetFetch.Follow(pet, size);
             RubPet(size);
         }
 

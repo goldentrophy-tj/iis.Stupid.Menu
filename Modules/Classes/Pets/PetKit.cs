@@ -93,6 +93,15 @@ namespace iiMenu.Modules.Classes
         protected virtual int Look => age < landedAt + 0.3f && hit > 0.3f ? 1 : air > 0.5f ? 0 : happy || cuddled > 0.5f ? 2 : sleep > 0.5f || Mathf.Repeat(age, 3.7f) < 0.13f ? 1 : 0;
         protected virtual float StepRate => 6f + pace * 4f;
 
+        /// <summary>For bodies where the face is not on the head: the place of the mouth when it stands.</summary>
+        protected virtual Vector3 MouthAt => Vector3.zero;
+        public override Vector3 Mouth(out Quaternion way)
+        {
+            if (MouthAt == Vector3.zero)
+                return Lips(faceRenderer, holder, out way);
+            way = holder.rotation;
+            return holder.TransformPoint(MouthAt);
+        }
         public override Vector3 Scruff => (chest != null ? chest : holder).TransformPoint(ScruffPoint);
 
         protected MeshRenderer Add(Part part, Transform parent)

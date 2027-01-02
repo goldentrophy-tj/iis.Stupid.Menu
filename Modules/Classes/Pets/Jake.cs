@@ -26,6 +26,7 @@ namespace iiMenu.Modules.Classes.Pets
 {
     public sealed class Jake : TwoLegPet
     {
+        protected override Vector3 MouthAt => new Vector3(0f, 0.165f, 0.092f);
         private readonly MeshRenderer[] balls = new MeshRenderer[2];
 
         public Jake(Transform holder) : base(holder) { }

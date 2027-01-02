@@ -26,6 +26,7 @@ namespace iiMenu.Modules.Classes.Pets
 {
     public sealed class Mimikyu : SculptedPet
     {
+        protected override Vector3 MouthAt => new Vector3(0f, 0.145f, 0.08f);
         private static readonly Vector3 Neck = V(0f, 0.118f, 0f);
 
         private Transform cloth, head, skull, tail, stiff, limp;

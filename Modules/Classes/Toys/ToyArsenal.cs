@@ -26,12 +26,14 @@ using static iiMenu.Modules.Classes.ToyKit;
 
 namespace iiMenu.Modules.Classes
 {
-    public enum ToyFire { Bullet, Shot, Beam, Rail, Arc, Melee, Throw, Shield }
+    public enum ToyFire { Bullet, Shot, Beam, Rail, Arc, Melee, Throw, Shield, Return, Bow }
 
     public sealed class ToyShotSpec
     {
         public float speed = 20f, gravity = 1f, size = 0.05f, blast, fuse = 8f, bounce = -1f;
         public bool sticky, remote, hole, nuke, trail;
+        /// <summary>0 is no arrow, then the kinds of ToyBow plus one.</summary>
+        public byte arrow;
     }
 
     /// <summary>One line of the weapon table. +Z is where it points, +Y is up and the fist is at zero.</summary>
@@ -41,7 +43,7 @@ namespace iiMenu.Modules.Classes
         public ToyFire fire;
         public float damage, rate = 4f, spread, reload = 1.2f, kick = 1f, warmup, pitch;
         public int magazine, pellets = 1;
-        public bool auto;
+        public bool auto, comesBack;
         public Color color = new Color(1f, 0.8f, 0.4f);
         public Vector3 muzzle, bladeStart, bladeEnd, spinAt, scopeAt;
         public float bladeRadius = 0.06f;
@@ -271,7 +273,51 @@ namespace iiMenu.Modules.Classes
                 name = "Knife", fire = ToyFire.Melee, sound = "swing", pitch = 1.3f, damage = 40, bladeStart = V(0, 0, 0.06f), bladeEnd = V(0, 0.01f, 0.3f), color = new Color(0.9f, 0.95f, 1f, 0.5f),
                 build = m => m.Tube(V(0, 0, -0.08f), V(0, 0, 0.05f), 0.015f, 0.014f, DarkWood, 8).Box(V(0, 0, 0.055f), V(0.022f, 0.07f, 0.014f), Gray).Box(V(0, 0, -0.082f), V(0.032f, 0.034f, 0.012f), Gray)
                     .Plate(new[] { P(0.06f, -0.02f), P(0.22f, -0.02f), P(0.28f, -0.004f), P(0.31f, 0.018f), P(0.06f, 0.018f) }, 0.005f, Silver).Plate(new[] { P(0.07f, -0.02f), P(0.22f, -0.02f), P(0.28f, -0.004f), P(0.22f, -0.012f), P(0.07f, -0.012f) }, 0.006f, White)
-            }
+            },
+            // Friends and saved settings know these by their place, so only add new ones at the end
+            new ToyWeapon
+            {
+                name = "Throwing Hammer", fire = ToyFire.Return, sound = "swing", pitch = 0.7f, damage = 85, bladeStart = V(0, -0.09f, 0.3f), bladeEnd = V(0, 0.09f, 0.3f), bladeRadius = 0.11f, color = new Color(0.55f, 0.85f, 1f, 0.4f),
+                build = m =>
+                {
+                    m.Tube(V(0, 0, -0.1f), V(0, 0, 0.24f), 0.015f, 0.016f, DarkWood, 10).Ball(V(0, 0, -0.11f), V(0.022f, 0.022f, 0.018f), Silver, 6, 10);
+                    for (int i = 0; i < 7; i++)
+                        m.Tube(V(0, 0, -0.08f + i * 0.026f), V(0, 0, -0.066f + i * 0.026f), 0.0185f, 0.0185f, i % 2 == 0 ? Rgb(122, 74, 46) : Rgb(94, 56, 36), 10);
+                    m.Box(V(0, 0, 0.3f), V(0.1f, 0.17f, 0.105f), Rgb(128, 138, 152)).Box(V(0, 0, 0.3f), V(0.108f, 0.03f, 0.113f), Rgb(84, 92, 106));
+                    foreach (float side in new[] { -1f, 1f })
+                        m.At(V(0, side * 0.085f, 0.3f), V(side > 0 ? -90f : 90f, 0, 0)).Box(V(0, 0, 0.012f), V(0.116f, 0.12f, 0.024f), Silver).Box(V(0, 0, 0.032f), V(0.116f, 0.12f, 0.018f), Silver, 0.72f, 0.72f);
+                    foreach (float side in new[] { -1f, 1f })
+                        m.At(V(side * 0.0555f, 0, 0.3f)).Box(Vector3.zero, V(0.002f, 0.008f, 0.07f), Cyan, glow: true).Box(V(0, 0.034f, 0), V(0.01f, 0.008f, 0.05f), Cyan, glow: true).Box(V(0, -0.034f, 0), V(0.01f, 0.008f, 0.05f), Cyan, glow: true);
+                    m.At(Vector3.zero).Tube(V(0, 0, 0.352f), V(0, 0, 0.368f), 0.022f, 0.018f, DarkWood, 10);
+                }
+            },
+            new ToyWeapon
+            {
+                name = "Boomerang", fire = ToyFire.Return, comesBack = true, sound = "swing", pitch = 1.4f, damage = 45, bladeStart = V(0, 0, 0.05f), bladeEnd = V(0, 0, 0.3f), bladeRadius = 0.09f, color = new Color(1f, 0.75f, 0.35f, 0.35f),
+                build = m =>
+                {
+                    Vector2[] shape = new Vector2[24];
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float along = i / 11f, bend = (along - 0.5f) * 2f, wide = 0.033f * Mathf.Min(1f, Mathf.Sqrt(Mathf.Max(0.04f, (1f - Mathf.Abs(bend)) * 7f))) + 0.008f * (1f - Mathf.Abs(bend));
+                        Vector2 middle = P(0.145f + bend * 0.19f, 0.15f - 0.17f * Mathf.Sqrt(bend * bend + 0.05f));
+                        Vector2 way = P(0.19f, -0.17f * bend / Mathf.Sqrt(bend * bend + 0.05f)).normalized, across = P(-way.y, way.x);
+                        shape[i] = middle + across * wide;
+                        shape[23 - i] = middle - across * wide;
+                    }
+                    for (int i = 0; i < 11; i++)
+                    {
+                        Color32 color = i == 2 || i == 8 ? Red : i == 1 || i == 9 ? White : i == 5 ? Yellow : Rgb(196, 128, 62);
+                        Vector3 T(Vector2 p, float high) => V(p.y - 0.06f, high, p.x);
+                        Vector2 a = shape[i], b = shape[i + 1], c = shape[22 - i], d = shape[23 - i];
+                        Vector2 e = (a + d) * 0.5f, f = (b + c) * 0.5f;
+                        foreach (float side in new[] { -1f, 1f })
+                            m.Quad(T(a, 0), T(b, 0), T(f, side * 0.009f), T(e, side * 0.009f), color).Quad(T(e, side * 0.009f), T(f, side * 0.009f), T(b, 0), T(a, 0), color)
+                                .Quad(T(d, 0), T(c, 0), T(f, side * 0.009f), T(e, side * 0.009f), color).Quad(T(e, side * 0.009f), T(f, side * 0.009f), T(c, 0), T(d, 0), color);
+                    }
+                }
+            },
+            new ToyWeapon { name = "Bow", fire = ToyFire.Bow, sound = "twang", damage = 70, color = new Color(1f, 0.95f, 0.8f, 0.4f), build = ToyBow.Build }
         };
 
         public static readonly string[] Names = All.Select(weapon => weapon.name).Prepend("None").ToArray();

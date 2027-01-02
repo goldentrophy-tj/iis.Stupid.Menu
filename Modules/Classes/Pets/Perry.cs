@@ -26,6 +26,7 @@ namespace iiMenu.Modules.Classes.Pets
 {
     public sealed class Perry : FourLegPet
     {
+        protected override Vector3 MouthAt => new Vector3(0f, 0.095f, 0.16f);
         private Transform hat;
         private readonly MeshRenderer[] balls = new MeshRenderer[2];
 

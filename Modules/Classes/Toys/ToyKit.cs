@@ -149,7 +149,8 @@ namespace iiMenu.Modules.Classes
             return this;
         }
 
-        public Mesh Build()
+        /// <summary>Editable keeps the points, for a mesh that bends.</summary>
+        public Mesh Build(bool editable = false)
         {
             Mesh mesh = new Mesh { name = "iiMenu_Toy" };
             if (vertices.Count > 65000)
@@ -158,7 +159,7 @@ namespace iiMenu.Modules.Classes
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
+            mesh.UploadMeshData(!editable);
             return mesh;
         }
 

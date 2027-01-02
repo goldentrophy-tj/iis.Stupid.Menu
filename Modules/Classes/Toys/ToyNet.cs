@@ -42,13 +42,14 @@ namespace iiMenu.Modules.Classes
         private const int MostHunters = 20, MostProps = 40, MostShots = 30, MostAnime = 12, MostPackets = 30, MostBlasts = 12, LargestPacket = 8192;
         public const byte TankGun = 252, Lamp = 253, TankShell = 254;
 
-        private enum Part : byte { Hello = 1, Hunter, HunterGone, Prop, PropGone, Held, Tank, Fired, Shot, ShotEnded, Explosion, Hit, Caught, Struck, Anime, AnimeGone, AnimeMoment }
+        private enum Part : byte { Hello = 1, Hunter, HunterGone, Prop, PropGone, Held, Tank, Fired, Shot, ShotEnded, Explosion, Hit, Caught, Struck, Anime, AnimeGone, AnimeMoment, Flying }
 
         private sealed class HeldToy
         {
             public GameObject model, spinner;
             public AudioSource loop;
             public ToyLamp lamp;
+            public ToyBow bow;
             public byte code;
             public bool on;
             public float seenAt;
@@ -82,7 +83,7 @@ namespace iiMenu.Modules.Classes
             public int packets, blasts;
             public readonly Dictionary<ushort, ToyHunter> hunters = new Dictionary<ushort, ToyHunter>();
             public readonly Dictionary<ushort, ToyProp> props = new Dictionary<ushort, ToyProp>();
-            public readonly HeldToy[] held = new HeldToy[3];
+            public readonly HeldToy[] held = new HeldToy[3], flying = new HeldToy[2];
             public FriendTank tank;
             public int moments;
             public readonly Dictionary<ushort, AnimeThing> anime = new Dictionary<ushort, AnimeThing>();
@@ -101,7 +102,7 @@ namespace iiMenu.Modules.Classes
 
         private static readonly Dictionary<int, Friend> friends = new Dictionary<int, Friend>();
         private static readonly Dictionary<(int owner, bool prop, ushort id), ToyHit> hits = new Dictionary<(int, bool, ushort), ToyHit>();
-        private static readonly Pose[] poses = { new Pose(), new Pose(), new Pose() };
+        private static readonly Pose[] poses = { new Pose(), new Pose(), new Pose() }, flights = { new Pose(), new Pose() };
         private static readonly MemoryStream certain = new MemoryStream(), loose = new MemoryStream();
         private static readonly BinaryWriter actions = new BinaryWriter(certain), states = new BinaryWriter(loose);
         private static readonly List<ushort> old = new List<ushort>();
@@ -176,7 +177,7 @@ namespace iiMenu.Modules.Classes
             int index = Array.IndexOf(ToyArsenal.All, weapon);
             actions.Write((byte)Part.Shot);
             actions.Write(id);
-            actions.Write(index >= 0 ? (byte)index : TankShell);
+            actions.Write(index >= 0 ? (byte)index : weapon.shot.arrow > 0 ? (byte)(ToyBow.FirstCode + weapon.shot.arrow - 1) : TankShell);
             Write(actions, position);
             Write(actions, rotation);
             SmallVector(actions, velocity);
@@ -271,6 +272,15 @@ namespace iiMenu.Modules.Classes
             pose.at = Time.unscaledTime;
         }
 
+        /// <summary>Call every frame while a thrown weapon of this hand is out.</summary>
+        public static void Flying(int slot, byte code, Transform model)
+        {
+            if (!Sharing)
+                return;
+            Pose pose = flights[slot];
+            (pose.code, pose.at, pose.position, pose.rotation) = (code, Time.unscaledTime, model.position, model.rotation);
+        }
+
         private static Transform HandOf(VRRig rig, int slot) => slot == 1 ? rig.rightHandTransform : rig.leftHandTransform;
 
         private static void Send()
@@ -312,6 +322,18 @@ namespace iiMenu.Modules.Classes
                     states.Write(HuntMe);
                     break;
                 }
+            }
+
+            // Old versions do not know this one and skip what comes after it, so it is the last of the things
+            foreach (Pose pose in flights)
+            {
+                if (Time.unscaledTime > pose.at + 0.15f)
+                    continue;
+                states.Write((byte)Part.Flying);
+                states.Write((byte)(pose == flights[0] ? 0 : 1));
+                states.Write(pose.code);
+                Write(states, pose.position);
+                Write(states, pose.rotation);
             }
 
             if (certain.Length + loose.Length == 0)
@@ -462,6 +484,9 @@ namespace iiMenu.Modules.Classes
                 }
                 case Part.Held:
                     ReadHeld(friend, reader);
+                    return true;
+                case Part.Flying:
+                    ReadFlying(friend, reader);
                     return true;
                 case Part.Tank:
                     ReadTank(friend, reader);
@@ -646,6 +671,7 @@ namespace iiMenu.Modules.Classes
                 }
                 else
                     ToyHolder.MakeModel(ToyArsenal.All[code], out held.model, out held.spinner, out held.loop);
+                held.model.TryGetComponent(out held.bow);
                 held.model.transform.SetParent(HandOf(friend.rig, slot), false);
                 held.model.transform.localPosition = position;
                 held.model.transform.localRotation = rotation;
@@ -654,6 +680,30 @@ namespace iiMenu.Modules.Classes
             held.position = position;
             held.rotation = rotation;
             held.seenAt = Time.unscaledTime;
+        }
+
+        private static void ReadFlying(Friend friend, BinaryReader reader)
+        {
+            int slot = reader.ReadByte();
+            byte code = reader.ReadByte();
+            Vector3 position = ReadPoint(reader);
+            Quaternion rotation = ReadRotation(reader);
+            if (slot >= friend.flying.Length || code >= ToyArsenal.All.Length || ToyArsenal.All[code].fire != ToyFire.Return)
+                return;
+            HeldToy flying = friend.flying[slot];
+            if (flying == null || flying.model == null || flying.code != code)
+            {
+                flying?.Remove();
+                World();
+                friend.flying[slot] = flying = new HeldToy { code = code };
+                ToyHolder.MakeModel(ToyArsenal.All[code], out flying.model, out flying.spinner, out flying.loop);
+                flying.model.transform.SetPositionAndRotation(position, rotation);
+                flying.model.transform.localScale = Vector3.one * Mathf.Clamp(friend.rig.scaleFactor, 0.05f, 6f);
+            }
+            flying.on = ToyArsenal.All[code].comesBack;
+            flying.position = position;
+            flying.rotation = rotation;
+            flying.seenAt = Time.unscaledTime;
         }
 
         private static void ReadTank(Friend friend, BinaryReader reader)
@@ -765,7 +815,7 @@ namespace iiMenu.Modules.Classes
             finally { HitMarks.Skip = false; }
         }
 
-        private static ToyWeapon WeaponOf(byte code) => code == TankShell ? ToyTank.Shell : code < ToyArsenal.All.Length ? ToyArsenal.All[code] : null;
+        private static ToyWeapon WeaponOf(byte code) => code == TankShell ? ToyTank.Shell : code >= ToyBow.FirstCode && code < ToyBow.FirstCode + ToyBow.Arrows.Length ? ToyBow.Arrows[code - ToyBow.FirstCode] : code < ToyArsenal.All.Length ? ToyArsenal.All[code] : null;
 
         #endregion
 
@@ -843,11 +893,23 @@ namespace iiMenu.Modules.Classes
                     else if (!held.on && held.loop.isPlaying)
                         held.loop.Stop();
                 }
+                if (held.bow != null)
+                    held.bow.Guess(held.on, Time.deltaTime);
                 if (held.lamp == null)
                     continue;
                 if (held.lamp.On != held.on)
                     held.lamp.On = held.on;
                 held.lamp.Update();
+            }
+
+            foreach (HeldToy flying in friend.flying)
+            {
+                if (flying == null || flying.model == null)
+                    continue;
+                Transform model = flying.model.transform;
+                model.position = Vector3.Lerp(model.position, flying.position, blend);
+                // It spins too fast to follow, so a boomerang spins on its own here
+                model.rotation = flying.on ? model.rotation * Quaternion.Euler(0f, 1300f * Time.deltaTime, 0f) : Quaternion.Slerp(model.rotation, flying.rotation, blend);
             }
 
             FriendTank tank = friend.tank;
@@ -911,6 +973,13 @@ namespace iiMenu.Modules.Classes
                         friend.held[i] = null;
                     }
 
+                for (int i = 0; i < friend.flying.Length; i++)
+                    if (friend.flying[i] != null && Time.unscaledTime > friend.flying[i].seenAt + 0.5f)
+                    {
+                        friend.flying[i].Remove();
+                        friend.flying[i] = null;
+                    }
+
                 old.Clear();
                 foreach (KeyValuePair<ushort, AnimeThing> pair in friend.anime)
                     if (!pair.Value.Alive || Time.unscaledTime > pair.Value.SeenAt + 1f)
@@ -964,6 +1033,11 @@ namespace iiMenu.Modules.Classes
             {
                 friend.held[i]?.Remove();
                 friend.held[i] = null;
+            }
+            for (int i = 0; i < friend.flying.Length; i++)
+            {
+                friend.flying[i]?.Remove();
+                friend.flying[i] = null;
             }
             foreach (AnimeThing one in friend.anime.Values)
             {

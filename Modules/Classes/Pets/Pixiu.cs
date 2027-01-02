@@ -43,6 +43,28 @@ namespace iiMenu.Modules.Classes
         public virtual float RibsTilt => -56f;
         public virtual float ScruffTilt => -84f;
         public virtual bool Purrs => true;
+        /// <summary>Where it holds a ball, in the world.</summary>
+        public abstract Vector3 Mouth(out Quaternion way);
+        private Vector3 lips;
+        /// <summary>Finds the mouth on a head: the front of its lower half.</summary>
+        protected Vector3 Lips(MeshRenderer head, Transform holder, out Quaternion way)
+        {
+            way = holder.rotation;
+            if (head == null)
+                return holder.TransformPoint(new Vector3(0f, 0.15f, 0.12f));
+            way = head.transform.rotation;
+            if (lips == Vector3.zero)
+            {
+                Mesh mesh = head.GetComponent<MeshFilter>().sharedMesh;
+                Bounds box = mesh.bounds;
+                float low = box.min.y + box.size.y * 0.3f, band = box.size.y * 0.09f, side = box.size.x * 0.12f, front = float.MinValue;
+                foreach (Vector3 point in mesh.vertices)
+                    if (Mathf.Abs(point.x - box.center.x) < side && Mathf.Abs(point.y - low) < band)
+                        front = Mathf.Max(front, point.z);
+                lips = new Vector3(box.center.x, low, front == float.MinValue ? box.max.z : front + 0.012f);
+            }
+            return head.transform.TransformPoint(lips);
+        }
         public virtual bool HasHandles => false;
         /// <summary>Finds the handle at a hand. The hold is where that is on a carried pet, and the pose is how the pet is turned right now.</summary>
         public virtual bool Grab(Vector3 hand, float reach, out Vector3 hold, out Quaternion pose)
@@ -106,6 +128,7 @@ namespace iiMenu.Modules.Classes
         private readonly List<MeshRenderer> painted = new List<MeshRenderer>();
         private Color tint = Color.white;
 
+        public override Vector3 Mouth(out Quaternion way) => Lips(faceRenderer, holder, out way);
         public override Vector3 Scruff => head != null ? head.parent.TransformPoint(ScruffPoint) : holder.TransformPoint(ScruffPoint);
 
         public override void Paint(Color color)
