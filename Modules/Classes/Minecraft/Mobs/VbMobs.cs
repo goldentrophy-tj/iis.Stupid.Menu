@@ -31,7 +31,7 @@ using UnityEngine;
 namespace iiMenu.Modules.Classes.Minecraft.Mobs
 {
     /// <summary>The order is in packets. Arrow, WitherSkull and Fangs are what some of them throw or grow, and travel the same way.</summary>
-    public enum VbMobKind : byte { Cow, Chicken, Pig, Zombie, Skeleton, Creeper, Spider, Phantom, Wither, EnderDragon, Arrow, WitherSkull, Fangs, Thrown, Villager, Wolf, Sheep, Blaze, Ghast, Piglin, MagmaCube, WitherSkeleton, Fireball, Enderman, EndCrystal, EnderEye }
+    public enum VbMobKind : byte { Cow, Chicken, Pig, Zombie, Skeleton, Creeper, Spider, Phantom, Wither, EnderDragon, Arrow, WitherSkull, Fangs, Thrown, Villager, Wolf, Sheep, Blaze, Ghast, Piglin, MagmaCube, WitherSkeleton, Fireball, Enderman, EndCrystal, EnderEye, SnowGolem, IronGolem, Cat, Slime }
     public enum VbMobPose : byte { Calm, Windup, Strike, Climb, Rooted, Dig, Hide, Swell, Feed, Open, Sweep, Tired, Dying, Shake }
     public enum VbMobSide : byte { Passive, Hostile, Boss, Thing }
 
@@ -92,7 +92,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             new VbMobSort { name = "Fireball", side = VbMobSide.Thing, damage = 5f },
             new VbMobSort("enderman") { name = "Enderman", side = VbMobSide.Hostile, health = 40f, speed = 2.6f, damage = 5f, step = 1.1f },
             new VbMobSort { name = "End Crystal", side = VbMobSide.Thing, health = 1f },
-            new VbMobSort { name = "Eye of Ender", side = VbMobSide.Thing }
+            new VbMobSort { name = "Eye of Ender", side = VbMobSide.Thing },
+            new VbMobSort("snow_golem") { name = "Snow Golem", side = VbMobSide.Passive, health = 4f, speed = 1.5f, idle = null },
+            new VbMobSort("iron_golem") { name = "Iron Golem", side = VbMobSide.Passive, health = 100f, speed = 2.2f, damage = 14.5f, resists = 1f, idle = null },
+            new VbMobSort("cat") { name = "Cat", side = VbMobSide.Passive, health = 10f, speed = 2.4f },
+            new VbMobSort("slime") { name = "Slime", side = VbMobSide.Hostile, health = 16f, speed = 2f, damage = 4f, idle = null }
         };
     }
 
@@ -167,7 +171,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
     {
         public readonly ushort Id;
         public readonly VbMobKind Kind;
-        public readonly VbMobSort Sort;
+        public VbMobSort Sort => Kind == VbMobKind.Slime ? slimes[Halved] : sort;
+        private readonly VbMobSort sort;
         public float Health { get; internal set; }
         public Vector3 Position { get; internal set; }
         public float Facing { get; internal set; }
@@ -184,7 +189,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         {
             Id = id;
             Kind = kind;
-            Sort = VbMobSort.All[(int)kind];
+            sort = VbMobSort.All[(int)kind];
             Health = Sort.health;
             Position = home = goal = from = to = at;
             Facing = fromFacing = toFacing = facing;
@@ -248,7 +253,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             {
                 talkAt = VbMobs.Clock + VbMobs.Roll(7f, 20f);
                 if (!Dying && (Position - ToyPlayer.Head).sqrMagnitude < 400f)
-                    VbSounds.Play(Angry && Kind == VbMobKind.Wolf ? "mob_wolf_growl" : Sort.idle, Center, 0.5f);
+                    VbSounds.Play(Angry && Kind == VbMobKind.Wolf ? "mob_wolf_growl" : Kind == VbMobKind.Cat && Tame && VbMobs.Chance(0.25f) ? "mob_cat_purr" : Sort.idle, Center, 0.5f);
             }
             float t = Mathf.Clamp01((VbMobs.Clock - shownAt) / gap);
             Vector3 at = Vector3.Lerp(from, to, t), way = (to - from) / gap;
@@ -298,7 +303,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     VbSounds.Play("fuse", Center, 0.8f);
                     break;
                 case VbMobPose.Strike:
-                    VbSounds.Play(Kind == VbMobKind.Fangs ? "fangs" : Kind == VbMobKind.Skeleton ? "mob_skeleton_shoot" : "swing", Center, 0.7f);
+                    VbSounds.Play(Kind == VbMobKind.Fangs ? "fangs" : Kind == VbMobKind.Skeleton ? "mob_skeleton_shoot" : Kind == VbMobKind.IronGolem ? "mob_iron_golem_attack" : "swing", Center, 0.7f);
                     break;
                 case VbMobPose.Dig:
                     VbSounds.Play("dig_soft", Position, 0.5f);
@@ -332,7 +337,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
     }
 
     /// <summary>The creatures of Minecraft. The host runs them ten times a second, everyone else only shows what it says.</summary>
-    public static class VbMobs
+    public static partial class VbMobs
     {
         public const float Step = 0.1f;
         public const int MostClient = 96, MostThings = 40;
@@ -379,6 +384,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             VbWorld.MobSpawn = SpawnFor;
             VbWorld.MobUse = Use;
             VbWorld.Throws = VbThrown.Throw;
+            VbPumpkin.Golem = (iron, feet, facing) => Spawn(iron ? VbMobKind.IronGolem : VbMobKind.SnowGolem, feet, facing) != null;
             VbWorld.Changed += OnChanged;
             VbWorld.Cleared += OnCleared;
             VbWorld.Exploded += OnExploded;
@@ -404,6 +410,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             on = false;
             Clear();
             VbWorld.MobHit = VbWorld.MobSpawn = VbWorld.MobUse = VbWorld.Throws = (_, __) => false;
+            VbPumpkin.Golem = (_, __, ___) => false;
             VbWorld.Changed -= OnChanged;
             VbWorld.Cleared -= OnCleared;
             VbWorld.Exploded -= OnExploded;
@@ -547,7 +554,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         internal static Action AddMe = () =>
         {
             if (ToyPlayer.Ready && VbPlayer.Alive)
-                Targets.Add(new VbTarget(VbWorld.Me(), ToyPlayer.Head, VbPlayer.Creative || VbPlayer.Hidden, ToyPlayer.Forward));
+                Targets.Add(new VbTarget(VbWorld.Me(), ToyPlayer.Head, VbPlayer.Creative || VbPlayer.Hidden, VbPumpkin.Mine ? default : ToyPlayer.Forward));
         };
 
         private static void Remove(int index)
@@ -663,6 +670,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 lastId++;
             while (lastId == 0 || IndexOf(lastId) >= 0);
             VbMob mob = new VbMob(lastId, kind, at, facing);
+            mob.Vary();
             All.Add(mob);
             return mob;
         }
@@ -672,6 +680,19 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         {
             if (Spawn(VbMobKind.Arrow, from, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg) is VbMob arrow)
                 arrow.Launch(way * 11f + Vector3.up * 0.55f);
+        }
+
+        internal static VbMob Nearest(VbMobKind kind, Vector3 at, float far)
+        {
+            VbMob best = null;
+            far *= far;
+            foreach (VbMob mob in All)
+                if (mob.Kind == kind && !mob.Dying && (mob.Position - at).sqrMagnitude is float away && away < far)
+                {
+                    far = away;
+                    best = mob;
+                }
+            return best;
         }
 
         private static bool SpawnFor(VbAction action, int actor) =>
@@ -892,12 +913,23 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 if (NearestPlayer(at) < 9f || !Fits(at, 1.45f) || !VbWorld.Open(VbWorld.Get(VbWorld.CellAt(at + Vector3.up * 0.1f))) || VbWorld.Get(VbWorld.CellAt(at + Vector3.up * 0.1f)) != 0)
                     continue;
                 bool covered = Covered(at + Vector3.up * 1.5f);
-                VbMobKind kind = PickKind(Night, covered, tired, LampLight(at), hostile < HostileCap, passive < PassiveCap, (float)Dice.NextDouble(), (float)Dice.NextDouble());
+                VbMobKind kind = Local(VbWorld.CellAt(at), covered, hostile < HostileCap, passive < PassiveCap) ?? PickKind(Night, covered, tired, LampLight(at), hostile < HostileCap, passive < PassiveCap, (float)Dice.NextDouble(), (float)Dice.NextDouble());
                 if (kind == VbMobKind.Fangs)
                     continue;
                 Spawn(kind, at);
                 return;
             }
+        }
+
+        /// <summary>One chunk in ten has slimes under the ground, and others have cats.</summary>
+        internal static bool HasSlimes(Vector3Int cell) => VbRealm.Hash(cell.x >> 4, 0, cell.z >> 4, 60) % 10 == 0;
+        internal static bool HasCats(Vector3Int cell) => VbRealm.Hash(cell.x >> 4, 0, cell.z >> 4, 61) % 10 == 0;
+
+        private static VbMobKind? Local(Vector3Int cell, bool covered, bool hostile, bool passive)
+        {
+            if (covered && hostile && HasSlimes(cell) && Count(VbMobKind.Slime) < 4 && Chance(0.3f))
+                return VbMobKind.Slime;
+            return !covered && passive && HasCats(cell) && Count(VbMobKind.Cat) < 3 && Chance(0.2f) ? VbMobKind.Cat : (VbMobKind?)null;
         }
 
         private static bool SpawnIn(VbRealm realm, Vector3 head, bool hostile, bool passive)
@@ -1067,7 +1099,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             }
             else if (Sort.side == VbMobSide.Passive)
             {
-                Mark(LoveMark, false);
+                Mark(LoveMark | SitMark, false);
                 scaredUntil = VbMobs.Now + 6f;
                 SetPose(VbMobPose.Calm);
             }
@@ -1110,6 +1142,24 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     Drop(VbData.MagmaCream, 0, 1);
                     Split();
                     break;
+                case VbMobKind.Slime:
+                    if (Halved == 2)
+                        Drop(VbData.Slimeball, 0, 2);
+                    else
+                        Halve();
+                    break;
+                case VbMobKind.Cat:
+                    Drop(VbData.String, 0, 2);
+                    break;
+                case VbMobKind.SnowGolem:
+                    looting = 0;
+                    Drop(VbData.Snowball, 0, 15);
+                    break;
+                case VbMobKind.IronGolem:
+                    looting = 0;
+                    Drop(VbData.IronBar, 3, 5);
+                    Drop(VbData.Poppy, 0, 2);
+                    break;
                 case VbMobKind.WitherSkeleton:
                     Drop(VbData.Ember, 0, 1);
                     Drop(VbData.Bone, 0, 2);
@@ -1124,10 +1174,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     Drop(VbData.RawMeat, 1, 3);
                     break;
                 case VbMobKind.Chicken:
-                    Drop(VbData.Tuft, 1, 3);
+                    Drop(VbData.Tuft, 0, 2);
+                    Drop(VbData.RawChicken, 1, 1);
                     break;
                 case VbMobKind.Pig:
-                    Drop(VbData.RawMeat, 1, 2);
+                    Drop(VbData.RawPorkchop, 1, 3);
                     Drop(VbData.Truffle, 0, 1);
                     break;
                 case VbMobKind.Zombie:
@@ -1178,7 +1229,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             Vector3 push = way.normalized * power + Vector3.up * (power * 0.4f);
             if (prey != null && who.actor == -prey.Id)
             {
-                prey.Hurt(damage, push, null, this);
+                if (Kind == VbMobKind.IronGolem)
+                    Fling(prey);
+                else
+                    prey.Hurt(damage, push, null, this);
                 return;
             }
             VbMobs.Bite(who.actor, damage, Sort.name, push);
@@ -1250,6 +1304,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     case VbMobKind.MagmaCube: TickMagmaCube(seconds); break;
                     case VbMobKind.WitherSkeleton: TickZombie(seconds); break;
                     case VbMobKind.Enderman: TickEnderman(seconds); break;
+                    case VbMobKind.SnowGolem: TickSnowGolem(seconds); break;
+                    case VbMobKind.IronGolem: TickIronGolem(seconds); break;
+                    case VbMobKind.Cat: TickCat(seconds); break;
+                    case VbMobKind.Slime: TickSlime(seconds); break;
                 }
             if (Gone || Dying || Kind == VbMobKind.Wither)
                 return;
@@ -1278,7 +1336,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         private void Look()
         {
             bool boss = Sort.side == VbMobSide.Boss;
-            float near = float.MaxValue, best = boss ? 50f : Kind == VbMobKind.Ghast ? 32f : Kind == VbMobKind.Enderman ? StareFar : hunting ? 24f : 15f;
+            float near = float.MaxValue, best = boss ? 50f : Kind == VbMobKind.Ghast ? 32f : Kind == VbMobKind.Enderman ? StareFar : Golem ? 8f : hunting ? 24f : 15f;
             bool found = false;
             if (prey != null && (prey.Gone || prey.Dying || (prey.Position - Position).sqrMagnitude > 400f))
             {
@@ -1300,10 +1358,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             }
             if (found)
                 prey = null;
-            if (Kind == VbMobKind.Zombie)
+            if (Preys)
                 foreach (VbMob mob in VbMobs.All)
                 {
-                    float away = mob.Kind != VbMobKind.Villager || mob.Dying ? best : Vector3.Distance(mob.Center, Position) * (prey == mob ? 0.7f : 1f);
+                    float away = mob.Dying || !Wants(mob) ? best : Vector3.Distance(mob.Center, Position) * (prey == mob ? 0.7f : 1f);
                     if (away >= best || !VbMobs.Sees(Position + Vector3.up * (Sort.height * 0.85f), mob.Center))
                         continue;
                     best = away;
@@ -1323,7 +1381,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             if (VbMobs.Targets.Count == 0)
                 return;
             bool stray = Sort.side == VbMobSide.Hostile && !hunting && near > 16f && !VbMobs.Night && VbMobs.Now > bornAt + 20f;
-            if (near > (boss ? 90f : 60f) && !Tame && Kind != VbMobKind.Villager || stray && VbMobs.Chance(0.02f))
+            if (near > (boss ? 90f : 60f) && !Tame && !Golem && Kind != VbMobKind.Villager || stray && VbMobs.Chance(0.02f))
                 Gone = true;
         }
 
@@ -1411,7 +1469,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 Position = new Vector3(Position.x, y, Position.z);
                 grounded = true;
                 flung = false;
-                if (fall > 11f)
+                if (fall > 11f && !Golem && Kind != VbMobKind.Cat)
                     Hurt(fall - 11f, Vector3.zero, null);
                 fall = 0f;
                 return;
@@ -1855,6 +1913,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             }
             if (sees && away < 1.7f && VbMobs.Now > nextAct)
                 SetPose(VbMobPose.Swell);
+            else if (FearsCats(3f) && Flees(1.2f, seconds))
+                return;
             else if (hunting)
             {
                 if (!Seek(target.head, Sort.speed, seconds, 3f))
@@ -2032,6 +2092,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             if (Pose == VbMobPose.Strike && PoseTime > 0.5f)
                 SetPose(VbMobPose.Calm);
             bool dive = hunting && VbMobs.Now > restUntil;
+            if (dive && FearsCats(8f))
+            {
+                restUntil = VbMobs.Now + 1f;
+                dive = false;
+            }
             float wave = VbMobs.Now * 0.8f + Id;
             Vector3 around = (hunting ? target.head : home) + new Vector3(Mathf.Sin(wave) * 3.5f, 2.4f + Mathf.Sin(wave * 1.7f) * 0.5f, Mathf.Cos(wave) * 3.5f);
             Fly(dive ? target.head + Vector3.down * 0.4f : around, dive ? Sort.speed * 1.5f : Sort.speed * 0.6f, 7f, seconds);

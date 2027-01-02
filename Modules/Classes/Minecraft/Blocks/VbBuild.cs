@@ -191,6 +191,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
                 case VbData.StoneStairs:
                     return (meta >> 4 & 3) == (turn ^ 2);
                 case VbData.Pumpkin:
+                case VbData.CarvedPumpkin:
+                case VbData.JackOLantern:
                 case VbData.Melon:
                     return false;
             }

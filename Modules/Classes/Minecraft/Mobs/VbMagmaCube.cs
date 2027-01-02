@@ -62,12 +62,14 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
     public sealed partial class VbMob
     {
         // Waits, and jumps with a lot of room between
-        private void TickMagmaCube(float seconds)
+        private void TickMagmaCube(float seconds) => Hop(seconds, Baby ? 2f : Sort.damage, hunting ? 0.6f : 1.5f, hunting ? 1.2f : 4f, Baby ? 3.6f : 4.6f);
+
+        private void Hop(float seconds, float damage, float least, float most, float jump)
         {
-            if (hunting && VbMobs.Now > restUntil && Touches(target.head, 0.15f) && VbMobs.Sees(Center, target.head))
+            if (damage > 0f && hunting && VbMobs.Now > restUntil && Touches(target.head, 0.15f) && VbMobs.Sees(Center, target.head))
             {
                 restUntil = VbMobs.Now + 1f;
-                Strike(target, Baby ? 2f : Sort.damage, 4f);
+                Strike(target, damage, 4f);
             }
             if (!grounded)
             {
@@ -76,11 +78,13 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             }
             if (VbMobs.Now < nextAct)
                 return;
-            nextAct = VbMobs.Now + (hunting ? VbMobs.Roll(0.6f, 1.2f) : VbMobs.Roll(1.5f, 4f));
+            nextAct = VbMobs.Now + VbMobs.Roll(least, most);
             goal = hunting ? Flat(target.head - Position).normalized : Turned(Vector3.forward, VbMobs.Roll(0f, 360f));
             Face(goal, 360f);
-            fall = Baby ? -3.6f : -4.6f;
+            fall = -jump;
             grounded = false;
+            if (Kind == VbMobKind.Slime)
+                VbSounds.Play("mob_slime_jump", Position, 0.4f * Scale(Kind, Marks) + 0.1f);
         }
 
         private void Split()

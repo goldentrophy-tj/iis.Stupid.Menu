@@ -55,7 +55,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
 
         private sealed class Wearer
         {
-            public GameObject shield;
+            public GameObject shield, pumpkin;
             public readonly GameObject[] wings = new GameObject[2];
             public Vector3 turn, last, speed;
             public bool seen;
@@ -122,6 +122,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             armed = offShown = 0;
             guard = 0f;
             VbGear.Mine = 0;
+            VbPumpkin.Mine = false;
             waters = Array.Empty<WaterVolume>();
             watersAt = 0f;
         }
@@ -144,6 +145,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static void Drop(Wearer one)
         {
             Kill(one.shield);
+            Kill(one.pumpkin);
             Kill(one.wings[0]);
             Kill(one.wings[1]);
         }
@@ -168,6 +170,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             Flying();
             Shielding();
             VbGear.Mine = !VbPlayer.Alive ? VbGear.Dead : (VbBag.Worn[(int)VbWear.Chest].id != VbData.Elytra ? 0 : Gliding ? WingsOut : WingsOn) + 3 * (VbBag.Held.id == VbData.Shield ? Raised ? 4 : 2 : VbBag.Off[0].id == VbData.Shield ? Raised ? 3 : 1 : 0);
+            VbPumpkin.Mine = VbPlayer.Alive && VbBag.Worn[(int)VbWear.Head].id == VbData.CarvedPumpkin;
             Wearers(step);
             Other();
             Totem();
@@ -615,7 +618,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             if (VbGear.Mine > 0 && VbGear.Mine != VbGear.Dead)
                 Wear(-1, References.LocalRig, VbGear.Mine, step);
             foreach (KeyValuePair<int, int> one in VbGear.Others)
-                if (one.Value > 0 && one.Value != VbGear.Dead && VbNet.RigOf(one.Key) is VRRig rig && rig != null)
+                if ((one.Value > 0 || VbPumpkin.Others.Contains(one.Key)) && one.Value != VbGear.Dead && VbNet.RigOf(one.Key) is VRRig rig && rig != null)
                     Wear(one.Key, rig, one.Value, step);
             int gone = 0;
             foreach (KeyValuePair<int, Wearer> one in wearers)
@@ -655,6 +658,20 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             {
                 Kill(one.shield);
                 one.shield = null;
+            }
+
+            if (actor >= 0 && VbPumpkin.Others.Contains(actor) && rig.headMesh != null)
+            {
+                Transform head = rig.headMesh.transform;
+                one.pumpkin ??= VbMesh.PartModel(root, new VbPart(0f, 0f, 0f, 16f, 16f, 16f, VbPlants.PumpkinSide, VbPlants.PumpkinSide, VbPlants.PumpkinTop, VbPlants.PumpkinTop, VbPlants.PumpkinSide, VbPumpkin.CarvedFace));
+                one.pumpkin.transform.SetPositionAndRotation(head.position + head.up * (0.04f * scale), head.rotation * Quaternion.Euler(0f, 180f, 0f));
+                one.pumpkin.transform.localScale = Vector3.one * (0.7f * scale);
+                VbMesh.Tint(one.pumpkin, head.position);
+            }
+            else if (one.pumpkin != null)
+            {
+                Kill(one.pumpkin);
+                one.pumpkin = null;
             }
 
             if (wings == 0)

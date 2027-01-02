@@ -72,7 +72,22 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         internal int Level => (Marks >> LevelShift & 7) + 1;
         /// <summary>The health it has when nothing hurt it.</summary>
         internal float Most => Kind == VbMobKind.Wolf && Tame ? 40f : Kind == VbMobKind.MagmaCube && Baby ? 4f : Sort.health;
-        internal static bool Sane(VbMobKind kind, int marks) => (marks >> JobShift & 15) < VbVillage.Jobs.Length && (marks >> LevelShift & 7) < VbVillage.Levels.Length && (marks & 1 << 15) == 0 && (kind == VbMobKind.Villager || marks >> JobShift == 0);
+        internal static bool Sane(VbMobKind kind, int marks)
+        {
+            int more = marks >> JobShift;
+            switch (kind)
+            {
+                case VbMobKind.Villager: return (more & 15) < VbVillage.Jobs.Length && marks >> LevelShift < VbVillage.Levels.Length;
+                case VbMobKind.Cat: return more < VbCat.Coats.Length && (marks & (AngryMark | ShornMark | 128)) == 0;
+                case VbMobKind.Slime: return more < 3 && (marks & 255) == 0;
+                case VbMobKind.SnowGolem: return (marks & ~ShornMark) == 0;
+                case VbMobKind.IronGolem: return marks == 0;
+                default: return more == 0;
+            }
+        }
+
+        /// <summary>How big it is next to a grown one.</summary>
+        internal static float Scale(VbMobKind kind, int marks) => kind == VbMobKind.Slime ? 1f / (1 << (marks >> JobShift & 3)) : (marks & BabyMark) != 0 ? 0.5f : 1f;
 
         private bool Has(int mark) => (Marks & mark) != 0;
         private void Mark(int mark, bool on) => Marks = (ushort)(on ? Marks | mark : Marks & ~mark);
@@ -80,7 +95,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         private VbMob mate;
         private float loveUntil, calmAt, grownAt, together, kinAt;
 
-        private bool Breeds => Kind == VbMobKind.Cow || Kind == VbMobKind.Pig || Kind == VbMobKind.Chicken || Kind == VbMobKind.Sheep || Kind == VbMobKind.Wolf;
+        private bool Breeds => Kind == VbMobKind.Cow || Kind == VbMobKind.Pig || Kind == VbMobKind.Chicken || Kind == VbMobKind.Sheep || Tames;
+        private bool Tames => Kind == VbMobKind.Wolf || Kind == VbMobKind.Cat;
 
         private bool Eats(ushort id)
         {
@@ -91,6 +107,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 case VbMobKind.Pig: return VbVillage.Roots(id);
                 case VbMobKind.Chicken: return VbVillage.Seeds(id);
                 case VbMobKind.Wolf: return Tame && VbVillage.Meat(id);
+                case VbMobKind.Cat: return Tame && VbCat.Likes(id);
                 default: return false;
             }
         }
@@ -112,12 +129,17 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 hint = Job == 0 ? null : "Trade";
                 return Job == 0 ? VbAsk.No : VbAsk.Yes;
             }
-            if (Kind == VbMobKind.Sheep && held?.name == "Shears")
+            if ((Kind == VbMobKind.Sheep || Kind == VbMobKind.SnowGolem) && held?.name == "Shears")
             {
                 hint = Shorn || Baby ? null : "Shear";
                 return Shorn || Baby ? VbAsk.No : VbAsk.Wears;
             }
-            if (Kind == VbMobKind.Wolf && !Tame && id == VbData.Bone && !Angry)
+            if (Kind == VbMobKind.IronGolem && id == VbData.IronBar && Health < Most)
+            {
+                hint = "Repair";
+                return VbAsk.Takes;
+            }
+            if (!Tame && (Kind == VbMobKind.Wolf && id == VbData.Bone && !Angry || Kind == VbMobKind.Cat && VbCat.Likes(id)))
             {
                 hint = "Tame";
                 return VbAsk.Takes;
@@ -127,7 +149,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 hint = "Feed";
                 return VbAsk.Takes;
             }
-            if (Kind != VbMobKind.Wolf || !Tame)
+            if (!Tames || !Tame)
                 return VbAsk.No;
             hint = Sits ? "Stand up" : "Sit";
             return VbAsk.Yes;
@@ -142,7 +164,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             switch (Ask(held, out _))
             {
                 case VbAsk.Takes:
-                    return (VbWorld.Creative || action.stack.id == action.value && action.stack.count == 1) && (held.id == VbData.SpawnEgg + (int)Kind ? Bear(Position) : Kind == VbMobKind.Wolf && !Tame ? Befriend(actor) : Feed(held));
+                    return (VbWorld.Creative || action.stack.id == action.value && action.stack.count == 1) && (held.id == VbData.SpawnEgg + (int)Kind ? Bear(Position) : Kind == VbMobKind.IronGolem ? Repair() : Tames && !Tame ? Befriend(actor) : Feed(held));
                 case VbAsk.Wears:
                     Shear();
                     return true;
@@ -160,9 +182,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
 
         private bool Feed(VbItem food)
         {
-            if (Kind == VbMobKind.Wolf && Health < Most)
+            if (Tames && Health < Most)
             {
-                Health = Mathf.Min(Most, Health + food.food * 2f);
+                Health = Mathf.Min(Most, Health + food.food * (Kind == VbMobKind.Cat ? 1f : 2f));
                 VbSounds.Play("eat", Center, 0.5f);
                 return true;
             }
@@ -184,7 +206,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         {
             Mark(ShornMark, true);
             VbSounds.Play("shear", Center, 0.8f);
-            Drop(VbData.Wool, 1, 3);
+            if (Kind == VbMobKind.SnowGolem)
+                VbWorld.AddDrop(new VbStack(VbData.CarvedPumpkin), Center + Vector3.up * (Sort.height * 0.4f));
+            else
+                Drop(VbData.Wool, 1, 3);
         }
 
         /// <summary>Growing up, staying with the grown ones, and finding someone when it is in love. True while it is busy with that.</summary>
@@ -239,14 +264,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 one.mate = null;
                 one.calmAt = VbMobs.Now + RestTime;
             }
-            Bear((Position + other.Position) * 0.5f);
+            Bear((Position + other.Position) * 0.5f, VbMobs.Chance(0.5f) ? other : this);
             return true;
         }
 
-        private bool Bear(Vector3 at)
+        private bool Bear(Vector3 at, VbMob like = null)
         {
             if (!(VbMobs.Spawn(Kind, at, Facing) is VbMob child))
                 return false;
+            if (Kind == VbMobKind.Cat)
+                child.Marks = (ushort)((like ?? this).Coat << JobShift);
             child.Mark(BabyMark, true);
             child.grownAt = VbMobs.Now + GrowTime;
             if (Tame)

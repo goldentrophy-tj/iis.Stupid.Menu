@@ -63,6 +63,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             { "mob_villager_idle", 3 }, { "mob_villager_hurt", 4 }, { "mob_villager_die", 1 }, { "mob_villager_yes", 3 }, { "mob_villager_no", 3 },
             { "mob_wolf_idle", 3 }, { "mob_wolf_hurt", 3 }, { "mob_wolf_die", 1 }, { "mob_wolf_growl", 3 }, { "mob_wolf_shake", 1 },
             { "mob_sheep_idle", 3 }, { "mob_sheep_hurt", 3 }, { "mob_sheep_die", 3 }, { "shear", 1 },
+            { "mob_cat_idle", 4 }, { "mob_cat_purr", 1 }, { "mob_cat_hurt", 2 }, { "mob_cat_die", 1 },
             { "till", 4 }, { "bonemeal", 5 }, { "compost", 4 }, { "berries", 2 },
             { "mob_skeleton_shoot", 1 }, { "arrow_hit", 4 }, { "fangs", 1 },
             { "bobber_cast", 1 }, { "bobber_reel", 3 }, { "bobber_splash", 1 }, { "throw", 1 }, { "elytra", 1 }, { "rocket", 1 }, { "shield_block", 5 }, { "totem", 1 }, { "flint", 1 }, { "teleport", 2 },
@@ -79,7 +80,9 @@ namespace iiMenu.Modules.Classes.Minecraft
             { "mob_zombified_piglin_idle", ("mob_pig_idle", 0f) }, { "mob_zombified_piglin_hurt", ("mob_pig_hurt", 0f) }, { "mob_zombified_piglin_die", ("mob_pig_die", 0f) },
             { "mob_magma_cube_hurt", ("dig_soft", 0f) }, { "mob_magma_cube_die", ("break_soft", 0f) },
             { "mob_wither_skeleton_idle", ("mob_skeleton_idle", 0f) }, { "mob_wither_skeleton_hurt", ("mob_skeleton_hurt", 0f) }, { "mob_wither_skeleton_die", ("mob_skeleton_die", 0f) },
-            { "mob_enderman_teleport", ("teleport", 0f) }
+            { "mob_enderman_teleport", ("teleport", 0f) },
+            { "mob_slime_hurt", ("dig_soft", 0f) }, { "mob_slime_die", ("break_soft", 0f) }, { "mob_slime_jump", ("dig_soft", 0.8f) }, { "mob_snow_golem_hurt", ("dig_snow", 0f) }, { "mob_snow_golem_die", ("break_snow", 0f) },
+            { "mob_iron_golem_hurt", ("iron_door_close", 0f) }, { "mob_iron_golem_die", ("anvil_break", 0f) }, { "mob_iron_golem_attack", ("iron_door_open", 0.7f) }, { "mob_iron_golem_repair", ("anvil_use", 0f) }, { "pumpkin_carve", ("dig_wood", 0f) }
         };
         private sealed class Sound
         {

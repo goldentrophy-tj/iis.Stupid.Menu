@@ -20,6 +20,7 @@
  */
 
 using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -117,6 +118,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return true;
             asleep.Clear();
             rested.Clear();
+            VbMobs.Morning();
             VbWorld.Slept = (VbWorld.Slept + Mathf.CeilToInt((Day - Ticks) / 20f)) % Length;
             return true;
         }

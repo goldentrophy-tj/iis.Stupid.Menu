@@ -348,8 +348,8 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         public static void PressWorn(int part)
         {
-            if (Carried.Empty || (int)Carried.Item.wear == part)
-                Press(ref Worn[part], false);
+            if (Carried.Empty || (int)Carried.Item.wear == part && (Worn[part].Empty || Carried.count == 1 && (Carried.Item.stack == 1 || Worn[part].id != Carried.id)))
+                Press(ref Worn[part], Carried.count > 1);
         }
 
         public static void PressOff()

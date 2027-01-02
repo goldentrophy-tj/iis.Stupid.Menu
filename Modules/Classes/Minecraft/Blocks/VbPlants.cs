@@ -757,7 +757,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
                 for (int kind = 0; kind < VbTrees.Kinds; kind++)
                     Add(0.3f, VbTrees.Leaf(kind), (ushort)(VbData.OakSapling + kind));
                 Add(0.5f, VbData.Cactus, VbData.MelonSlice, VbData.SugarCane, VbData.TallGrass);
-                Add(0.65f, VbData.Apple, VbData.Beetroot, VbData.Carrot, VbData.CocoaBeans, VbData.Dandelion, VbData.Poppy, VbData.Cornflower, VbData.OxeyeDaisy, VbData.AzureBluet, VbData.Truffle, VbData.RedMushroom, VbData.Melon, VbData.NetherWart, VbData.Potato, VbData.Pumpkin, VbData.Wheat);
+                Add(0.65f, VbData.Apple, VbData.Beetroot, VbData.Carrot, VbData.CocoaBeans, VbData.Dandelion, VbData.Poppy, VbData.Cornflower, VbData.OxeyeDaisy, VbData.AzureBluet, VbData.Truffle, VbData.RedMushroom, VbData.Melon, VbData.NetherWart, VbData.Potato, VbData.Pumpkin, VbData.CarvedPumpkin, VbData.JackOLantern, VbData.Wheat);
                 Add(1f, VbData.Cake, VbData.PumpkinPie);
                 Add(0.85f, VbData.BakedPotato, VbData.Bread, VbData.Cookie, VbData.Thatch);
             }

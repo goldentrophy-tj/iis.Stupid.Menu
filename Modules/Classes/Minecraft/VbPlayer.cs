@@ -728,7 +728,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                     case VbData.Bedroll: return Home == look.cell ? null : "Wake up here";
                     case VbData.BlastKeg: return Lights(held) ? "Light" : null;
                 }
-            return VbBrewingPlay.Drinks(held) ? "Hold to drink" : held != null && held.food > 0 && Food < VbBody.Most - 0.5f ? "Hold to eat" : held != null && held.wear != VbWear.None ? "Wear" : null;
+            return VbBrewingPlay.Drinks(held) ? "Hold to drink" : held != null && held.food > 0 && Food < VbBody.Most - 0.5f ? "Hold to eat" : held != null && held.wear != VbWear.None && !Placeable(held) ? "Wear" : null;
         }
 
         private static bool Lights(VbItem held) => held != null && (held.id == VbData.Torch || held.id == VbData.Ember || held.id == VbData.Flint || held.id == VbData.FlintAndSteel);
@@ -1259,7 +1259,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 }
                 if (held.cast != null && held.cast())
                     return;
-                if (held.wear != VbWear.None)
+                if (held.wear != VbWear.None && !Placeable(held))
                 {
                     if (VbBag.WearHeldArmour())
                         VbSounds.Play("pickup", ToyPlayer.Head, 0.7f);

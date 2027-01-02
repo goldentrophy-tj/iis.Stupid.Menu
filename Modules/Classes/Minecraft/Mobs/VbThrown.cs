@@ -276,7 +276,13 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     default:
                         bool stops = Go(velocity * 0.05f, out VbMob struck) || ticks > 1200;
                         if (struck != null && Flown != VbGear.Pearl)
-                            struck.Bump(Flat(velocity).normalized * VbGear.HitPush, Owner);
+                        {
+                            Vector3 push = Flat(velocity).normalized * VbGear.HitPush;
+                            if (Flown == VbGear.Snow && struck.Kind == VbMobKind.Blaze)
+                                struck.Hurt(3f, push, Owner);
+                            else
+                                struck.Bump(push, Owner);
+                        }
                         velocity = velocity * (float.IsNaN(VbGear.Surface(Position)) ? 0.99f : 0.8f) + Vector3.down * (0.03f * VbGear.Unit);
                         if (stops)
                             End();

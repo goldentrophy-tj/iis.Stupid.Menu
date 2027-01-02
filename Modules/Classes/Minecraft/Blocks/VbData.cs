@@ -396,6 +396,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             AddBuild();
             AddHome();
             AddFire();
+            AddCreatures();
         }
 
         static partial void AddShapes();
@@ -416,6 +417,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         static partial void AddBuild();
         static partial void AddHome();
         static partial void AddFire();
+        static partial void AddCreatures();
 
         /// <summary>The cell in front of someone with this turn.</summary>
         public static Vector3Int Ahead(int turn) => turn == 0 ? new Vector3Int(0, 0, 1) : turn == 1 ? new Vector3Int(1, 0, 0) : turn == 2 ? new Vector3Int(0, 0, -1) : new Vector3Int(-1, 0, 0);

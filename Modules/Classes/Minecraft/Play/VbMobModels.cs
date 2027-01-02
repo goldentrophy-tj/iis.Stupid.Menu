@@ -50,6 +50,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         public VbMobLook other, over;
         /// <summary>Glows through whatever is behind it. The whole picture is one pattern that can be moved over the boxes.</summary>
         public bool shine;
+        /// <summary>As see-through as its picture.</summary>
+        public bool blend;
         /// <summary>A picture 16 pixels high that goes under the skin, for what it holds.</summary>
         public string held;
         /// <summary>A picture that is painted over the skin.</summary>
@@ -138,7 +140,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             pitch = Mathf.Lerp(pitch, wantPitch, soft);
             bank = Mathf.Lerp(bank, wantBank, soft * 0.5f);
             root.SetPositionAndRotation(at, Quaternion.Euler(pitch, facing, bank));
-            float wanted = (marks & VbMob.BabyMark) != 0 ? 0.5f : 1f;
+            float wanted = VbMob.Scale(kind, marks);
             if (wanted != size)
             {
                 size = wanted;
@@ -187,7 +189,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         {
             VbCow.Look, VbChicken.Look, VbPig.Look, VbZombie.Look, VbSkeleton.Look, VbCreeper.Look, VbSpider.Look, VbPhantom.Look,
             VbWither.Look, VbEnderDragon.Look, VbArrow.Look, VbWitherSkull.Look, VbFangs.Look, VbThrown.Look, VbVillager.Look, VbWolf.Look, VbSheep.Look,
-            VbBlaze.Look, VbGhast.Look, VbPiglin.Look, VbMagmaCube.Look, VbWitherSkeleton.Look, VbFireball.Look, VbEnderman.Look, VbEndCrystal.Look, VbEnderEye.Look
+            VbBlaze.Look, VbGhast.Look, VbPiglin.Look, VbMagmaCube.Look, VbWitherSkeleton.Look, VbFireball.Look, VbEnderman.Look, VbEndCrystal.Look, VbEnderEye.Look,
+            VbSnowGolem.Look, VbIronGolem.Look, VbCat.Look, VbSlime.Look
         };
         private static readonly Dictionary<VbMobKind, Stack<VbMobModel>> spare = new Dictionary<VbMobKind, Stack<VbMobModel>>();
         private static readonly Dictionary<VbMobLook, Shape> shapes = new Dictionary<VbMobLook, Shape>();
@@ -458,6 +461,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
                 material.SetFloat("_Cull", 0f);
                 if (look.shine)
                     Shine(material);
+                if (look.blend)
+                    Blend(material);
                 materials = new[] { material };
                 if (look.eyes != null)
                 {
@@ -480,6 +485,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             {
                 material.SetFloat("_DstBlend", (float)BlendMode.One);
                 material.SetFloat("_ZWrite", 0f);
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+
+            private static void Blend(Material material)
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 material.renderQueue = (int)RenderQueue.Transparent;
             }
 
@@ -674,7 +689,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
                         {
                             int i = (tall - 1 - y) * wide + x;
                             Color32 color = pixels[i];
-                            shown[i] = new Color32((byte)(color.r * face.shade), (byte)(color.g * face.shade), (byte)(color.b * face.shade), 255);
+                            shown[i] = new Color32((byte)(color.r * face.shade), (byte)(color.g * face.shade), (byte)(color.b * face.shade), look.blend ? color.a : (byte)255);
                         }
                 cloth.SetPixels32(shown);
                 cloth.Apply(false);

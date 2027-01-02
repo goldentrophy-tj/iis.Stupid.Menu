@@ -53,8 +53,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static Canvas canvas;
         private static Material uiMaterial, textMaterial;
         private static RectTransform low, middle, high;
-        private static VbPaint stack, center, boss;
-        private static int style, lastSlot, stackShown, centerShown, bossShown, aboveShown, health, healthBefore, blinkUntil;
+        private static VbPaint stack, center, boss, mask;
+        private static int style, lastSlot, stackShown, centerShown, bossShown, maskShown, aboveShown, health, healthBefore, blinkUntil;
         private static string message, deathText;
         private static float messageUntil, nameUntil, iconsAt, hurtAt;
         private static bool on, moving;
@@ -174,6 +174,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             spare.SetActive(false);
             facing = ToyPlayer.Camera.rotation;
 
+            mask = vr ? null : new VbPaint(Group("Mask", 0.5f, 0f), 1f, uiMaterial, textMaterial);
             low = Group("Low", vr ? 0.5f : 0f, vr ? -327f : 0f);
             middle = Group("Middle", 0.5f, 0f);
             high = Group("High", vr ? 0.5f : 1f, vr ? 320f : 0f);
@@ -181,7 +182,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             stack = new VbPaint(low, unit, uiMaterial, textMaterial);
             center = new VbPaint(middle, unit, uiMaterial, textMaterial);
             boss = new VbPaint(high, unit, uiMaterial, textMaterial);
-            stackShown = centerShown = bossShown = 0;
+            stackShown = centerShown = bossShown = maskShown = 0;
         }
 
         private static RectTransform Group(string name, float anchor, float y)
@@ -223,6 +224,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
                 iconsAt = Time.time + 1f;
                 stackShown = 0;
             }
+            RefreshMask();
             RefreshStack(parts);
             RefreshEffects(parts);
             stack.Shine();
@@ -344,6 +346,26 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             if (want != null)
                 stack.Text(want == hint ? (VbPlayer.Vr ? "Right grip: " : "Right click: ") + want : want, 0f, -72f, white);
             stack.End();
+        }
+
+        // What you see out of a pumpkin: 1 is a bit darker and 2 is dark
+        private static readonly string[] pumpkin = { "2222222222222222", "2221112222111222", "2210001221000122", "2100000110000012", "2100000000000012", "2210000000000122", "2100000000000012", "2211000000001122", "2222222222222222" };
+
+        private static void RefreshMask()
+        {
+            if (mask == null || !Changed(ref maskShown, VbPumpkin.Mine ? Mix(Screen.width, Screen.height) : 1))
+                return;
+            mask.Begin();
+            float wide = Screen.width / (float)Zoom, tall = Screen.height / (float)Zoom, across = wide / 16f, down = tall / pumpkin.Length;
+            for (int y = 0; VbPumpkin.Mine && y < pumpkin.Length; y++)
+                for (int x = 0, run; x < 16; x += run)
+                {
+                    for (run = 1; x + run < 16 && pumpkin[y][x + run] == pumpkin[y][x];)
+                        run++;
+                    if (pumpkin[y][x] != '0')
+                        mask.Fill(x * across - wide * 0.5f, y * down - tall * 0.5f, run * across, down, new Color32(18, 10, 2, (byte)((pumpkin[y][x] - '0') * 60)));
+                }
+            mask.End();
         }
 
         private static readonly Vector2[] around = { Vector2.left, Vector2.right, Vector2.up, Vector2.down };
@@ -1259,7 +1281,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             else if (item.wear != VbWear.None)
             {
                 tip.Add(("When on Body:", grey));
-                tip.Add(($" +{item.armour} Armor", blue));
+                if (item.armour > 0)
+                    tip.Add(($" +{item.armour} Armor", blue));
             }
         }
         #endregion

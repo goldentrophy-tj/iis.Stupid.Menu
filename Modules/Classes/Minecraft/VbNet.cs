@@ -429,6 +429,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             answers.Remove(actor);
             asks.Remove(actor);
             VbGear.Others.Remove(actor);
+            VbPumpkin.Others.Remove(actor);
             if (!peers.TryGetValue(actor, out Peer peer))
                 return;
             if (peer.live && state == State.Hosting)
@@ -456,7 +457,7 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         internal static VRRig RigOf(int actor) => peers.TryGetValue(actor, out Peer peer) && HeadOf(peer, out _, out _) ? peer.rig : null;
 
-        private static Vector3 LookOf(Peer peer) => peer.rig.headMesh.transform.forward;
+        private static Vector3 LookOf(Peer peer) => VbPumpkin.Others.Contains(peer.actor) ? default : peer.rig.headMesh.transform.forward;
 
         private static void AddPlayers(List<VbTarget> to)
         {
@@ -914,13 +915,16 @@ namespace iiMenu.Modules.Classes.Minecraft
             PackData(now);
         }
 
+        /// <summary>Goes along with the slept seconds, which are always less: this player wears a pumpkin.</summary>
+        private const int Masked = 1 << 15;
+
         private static bool PackStatus(float now, out bool news)
         {
             Begin(Part.Status);
             writing.Write((byte)((state >= State.Guest ? 1 : 0) | (state == State.Hosting ? 2 : 0) | (VbWorld.Creative ? 4 : 0) | (VbGame.On && VbPlayer.Alive && !VbPlayer.IsCreative && !VbPlayer.Hidden ? 8 : 0) | VbGear.Mine << 4));
             writing.Write(map);
             writing.Write(Host);
-            writing.Write((ushort)VbWorld.Slept);
+            writing.Write((ushort)(VbWorld.Slept | (VbPumpkin.Mine ? Masked : 0)));
             news = statusAt == 0f || !message.GetBuffer().AsSpan(0, (int)message.Length).SequenceEqual(sentStatus);
             if (!news && now < statusAt)
                 return false;
@@ -1529,6 +1533,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             uint where = from.ReadUInt32();
             int host = from.ReadInt32();
             ushort slept = from.ReadUInt16(), seq = from.ReadUInt16();
+            bool masked = (slept & Masked) != 0;
+            slept = (ushort)(slept & ~Masked);
             if (slept >= 1200)
                 throw new InvalidDataException("status");
             if (peer.knownStatus && !Newer(seq, peer.statusSeq))
@@ -1550,6 +1556,10 @@ namespace iiMenu.Modules.Classes.Minecraft
             peer.hunted = (flags & 8) != 0;
             bool died = flags >> 4 == VbGear.Dead && VbGear.Others.TryGetValue(peer.actor, out int had) && had != VbGear.Dead;
             VbGear.Others[peer.actor] = flags >> 4;
+            if (masked)
+                VbPumpkin.Others.Add(peer.actor);
+            else
+                VbPumpkin.Others.Remove(peer.actor);
             if (died && peer.OnMap)
             {
                 VbGear.Died(peer.actor);

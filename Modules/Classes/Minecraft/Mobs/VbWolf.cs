@@ -176,21 +176,26 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                     Face(target.head - Position);
                 return;
             }
-            if (Tame)
-                foreach (VbTarget one in VbMobs.Targets)
-                {
-                    if (!Owns(one.actor))
-                        continue;
-                    float far = Vector3.Distance(one.head, Position);
-                    if (far > LeapFrom && Beside(one.head))
-                        return;
-                    follows = far > (follows ? FollowTo + 1f : FollowFrom);
-                    if (!follows)
-                        break;
+            if (!Tame || !Follows(seconds))
+                Wander(Sort.speed * 0.4f, seconds);
+        }
+
+        /// <summary>Stays near who it belongs to. False when it is near enough.</summary>
+        private bool Follows(float seconds)
+        {
+            foreach (VbTarget one in VbMobs.Targets)
+            {
+                if (!Owns(one.actor))
+                    continue;
+                float far = Vector3.Distance(one.head, Position);
+                if (far > LeapFrom && Beside(one.head))
+                    return true;
+                follows = far > (follows ? FollowTo + 1f : FollowFrom);
+                if (follows)
                     Seek(one.head, Sort.speed, seconds, 3f);
-                    return;
-                }
-            Wander(Sort.speed * 0.4f, seconds);
+                return follows;
+            }
+            return false;
         }
 
         private bool Beside(Vector3 head)
