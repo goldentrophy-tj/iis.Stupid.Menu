@@ -101,6 +101,9 @@ namespace iiMenu.Modules.Classes
 
         private static readonly Dictionary<Vector3Int, Answer> answers = new Dictionary<Vector3Int, Answer>();
         private static readonly List<Vector3Int> asked = new List<Vector3Int>(), dig = new List<Vector3Int>();
+        private static readonly List<(Vector3 center, float reach)> blasts = new List<(Vector3, float)>();
+        /// <summary>Blown away, but still to be seen until the next job is done.</summary>
+        private static readonly List<(Vector3Int cell, byte block, float reach)> blown = new List<(Vector3Int, byte, float)>();
         private static readonly Dictionary<Vector3Int, Wall> walls = new Dictionary<Vector3Int, Wall>();
         private static readonly HashSet<Collider> wallColliders = new HashSet<Collider>();
         private static readonly List<VbMesher> meshers = new List<VbMesher>();
@@ -111,6 +114,8 @@ namespace iiMenu.Modules.Classes
         private static readonly List<Site> jobSites = new List<Site>(), jobNew = new List<Site>(), jobSolids = new List<Site>();
         private static readonly List<Drawn> jobDrawn = new List<Drawn>(), jobSkins = new List<Drawn>();
         private static readonly List<(Vector3Int cell, Answer answer)> jobAnswers = new List<(Vector3Int, Answer)>();
+        private static readonly List<(Vector3 center, float reach)> jobBlasts = new List<(Vector3, float)>();
+        private static readonly List<(Vector3Int cell, byte block, float reach)> jobBlown = new List<(Vector3Int, byte, float)>();
         private static readonly List<VbSkin> jobCuts = new List<VbSkin>();
         private static readonly Dictionary<Vector3Int, VbChunk> jobChunks = new Dictionary<Vector3Int, VbChunk>();
         private static readonly HashSet<Vector3Int> jobChanged = new HashSet<Vector3Int>();
@@ -153,7 +158,7 @@ namespace iiMenu.Modules.Classes
             return null;
         }
 
-        public static bool Busy => dig.Count > 0 || wanted.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
+        public static bool Busy => dig.Count + blasts.Count > 0 || wanted.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
 
         #region On and off
         public static void Enable()
@@ -163,6 +168,7 @@ namespace iiMenu.Modules.Classes
             enabled = true;
             VbWorld.DugChanged += OnDug;
             VbWorld.Changed += OnChanged;
+            VbWorld.Exploded += OnExploded;
             VbWorld.Cleared += PutBack;
             VbWorld.MapHas = MapHas;
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -177,6 +183,7 @@ namespace iiMenu.Modules.Classes
             PutBack();
             VbWorld.DugChanged -= OnDug;
             VbWorld.Changed -= OnChanged;
+            VbWorld.Exploded -= OnExploded;
             VbWorld.Cleared -= PutBack;
             VbWorld.MapHas = (_, __) => false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -222,6 +229,8 @@ namespace iiMenu.Modules.Classes
             walls.Clear();
             wallColliders.Clear();
             dig.Clear();
+            blasts.Clear();
+            blown.Clear();
             answers.Clear();
             Light = new Dictionary<Vector3Int, ushort>();
             Walls = new HashSet<Vector3Int>();
@@ -332,6 +341,12 @@ namespace iiMenu.Modules.Classes
             byte block = answers.TryGetValue(cell, out Answer answer) && answer.block != 0 ? answer.block : VbData.Shale;
             VbSounds.Play("break_" + VbSounds.Kind(VbData.Blocks[block]), VbWorld.Middle(cell), 0.8f);
             VbMesh.Shatter(cell, VbWorld.Value(block));
+        }
+
+        private static void OnExploded(Vector3 center, float reach, float damage)
+        {
+            if (VbWorld.Hosting)
+                blasts.Add((center, reach));
         }
 
         private static void OnChanged(Vector3Int cell, ushort before, ushort now)
@@ -607,7 +622,7 @@ namespace iiMenu.Modules.Classes
             {
                 case State.Idle:
                     // Everything that is there has to be found first, or a wall would be missing
-                    if (walk.Count == 0 && (dig.Count + asked.Count + wanted.Count > 0 || relight || recheck || repaint) && VbTiles.Ready)
+                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count > 0 || relight || recheck || repaint) && VbTiles.Ready)
                         Begin();
                     break;
                 case State.Choosing:
@@ -695,8 +710,11 @@ namespace iiMenu.Modules.Classes
             jobDrawn.Clear();
             jobDig.AddRange(dig);
             jobAsked.AddRange(asked);
+            jobBlasts.Clear();
+            jobBlasts.AddRange(blasts);
             dig.Clear();
             asked.Clear();
+            blasts.Clear();
             jobLight = relight || jobDig.Count > 0;
             jobAgain = recheck && Light.Count > 0;
             relight = recheck = false;
@@ -728,6 +746,9 @@ namespace iiMenu.Modules.Classes
         {
             HashSet<Vector3Int> near = new HashSet<Vector3Int>(jobDig), cut = new HashSet<Vector3Int>(jobDig);
             near.UnionWith(jobAsked);
+            foreach ((Vector3 center, float far) in jobBlasts)
+                foreach ((Vector3Int cell, _) in VbWorld.Ball(center, far))
+                    near.Add(cell);
             if (jobAgain)
             {
                 near.UnionWith(pit.dug);
@@ -962,6 +983,11 @@ namespace iiMenu.Modules.Classes
                 byte block = pit.dug.Contains(cell) ? (byte)0 : pit.BlockOf(cell);
                 jobAnswers.Add((cell, new Answer { block = block, cover = block == 0 ? null : pit.Cover(cell) }));
             }
+            jobBlown.Clear();
+            foreach ((Vector3 center, float reach) in jobBlasts)
+                foreach ((Vector3Int cell, float power) in VbWorld.Ball(center, reach))
+                    if (!pit.dug.Contains(cell) && pit.BlockOf(cell) is byte block && block != 0 && VbWorld.Weak(block, power))
+                        jobBlown.Add((cell, block, reach));
         }
 
         /// <summary>On the other thread: how bright the map is in the chunks that were asked for, and in all of them when the time of day is another one.</summary>
@@ -1029,6 +1055,16 @@ namespace iiMenu.Modules.Classes
                 answers.Clear();
             foreach ((Vector3Int cell, Answer answer) in jobAnswers)
                 answers[cell] = answer;
+            foreach ((Vector3Int cell, byte block, float reach) in jobBlown)
+            {
+                if (!VbWorld.Hosting || VbWorld.IsDug(cell) || !VbWorld.Open(VbWorld.Get(cell)))
+                    continue;
+                answers[cell] = new Answer { block = block };
+                if (VbWorld.SetDug(cell, true))
+                    blown.Add((cell, block, reach));
+                else
+                    answers.Remove(cell);
+            }
             bakes.Clear();
             if (newTones != null)
                 Tones = newTones;
@@ -1101,6 +1137,12 @@ namespace iiMenu.Modules.Classes
             Walls = newWalls;
             VbMesh.MapChanged(jobChanged);
             Next(State.Idle);
+            // Not while another hole is still closed, or things would fall through its floor
+            if (blown.Count == 0 || dig.Count > 0)
+                return;
+            if (VbWorld.Hosting)
+                VbWorld.Crumble(blown);
+            blown.Clear();
         }
 
         private static void Show(VbMesher mesher)

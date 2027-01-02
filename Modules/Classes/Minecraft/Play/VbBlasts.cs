@@ -143,7 +143,7 @@ namespace iiMenu.Modules.Classes
                     Cloud(blast.center, wide);
                 else
                     for (int n = 0; n < 6; n++)
-                        Cloud(blast.center + new Vector3(Random.value - Random.value, Random.value - Random.value, Random.value - Random.value) * wide, wide * (1f - blast.turn / 16f));
+                        Cloud(blast.center + new Vector3(Random.value - Random.value, Random.value - Random.value, Random.value - Random.value) * wide, 4f * VbWorld.Cell * (1f - blast.turn / 16f));
                 if (++blast.turn >= 8)
                     blasts.RemoveAt(i);
             }

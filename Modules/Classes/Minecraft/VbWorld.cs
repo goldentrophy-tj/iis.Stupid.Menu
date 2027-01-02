@@ -548,6 +548,11 @@ namespace iiMenu.Modules.Classes
         #region Drops
         public static VbDrop AddDrop(VbStack stack, Vector3 position)
         {
+            if (heap != null)
+            {
+                Heap(stack);
+                return null;
+            }
             if (Drops.Count >= MostDrops || stack.Empty)
                 return null;
             Vector3Int cell = CellAt(position);
@@ -736,26 +741,98 @@ namespace iiMenu.Modules.Classes
             return true;
         }
 
-        /// <summary>Breaks what is near, weaker the harder it is, and sets off other kegs.</summary>
+        /// <summary>Breaks what is near, weaker the harder it is, and sets off other kegs. VbGround does the same to the map.</summary>
         public static void Explode(Vector3 center, float reach, float damage)
+        {
+            List<Vector3Int> broken = new List<Vector3Int>();
+            heap = new List<VbStack>();
+            try
+            {
+                foreach ((Vector3Int cell, float power) in Ball(center, reach))
+                    if (Block(Get(cell)) == VbData.BlastKeg)
+                        Ignite(cell, 0.4f);
+                    else if (Weak(Block(Get(cell)), power))
+                    {
+                        broken.Add(cell);
+                        Break(cell, Keeps(reach));
+                    }
+            }
+            finally
+            {
+                Spill(broken);
+            }
+            Exploded?.Invoke(center, reach, damage);
+        }
+
+        /// <summary>Host only. The map was blown away in these cells: what it was made of drops, and what stood on it falls.</summary>
+        internal static void Crumble(List<(Vector3Int cell, byte block, float reach)> blown)
+        {
+            List<Vector3Int> cells = blown.ConvertAll(one => one.cell);
+            HashSet<Vector3Int> hole = new HashSet<Vector3Int>(cells);
+            heap = new List<VbStack>();
+            try
+            {
+                foreach ((Vector3Int cell, byte block, float reach) in blown)
+                {
+                    if (!Creative && Keeps(reach))
+                        foreach (VbStack stack in VbMagic.Loot(cell, block, null, 0))
+                            Heap(stack);
+                    Tell(cell);
+                    Loosen(cell, true);
+                }
+                Hear();
+            }
+            finally
+            {
+                Spill(cells);
+            }
+            foreach (VbDrop drop in new List<VbDrop>(Drops.Values))
+                if (hole.Contains(CellAt(drop.position) + Vector3Int.down))
+                {
+                    RemoveDrop(drop.id, 0);
+                    AddDrop(drop.stack, drop.position).age = drop.age;
+                }
+        }
+
+        internal static IEnumerable<(Vector3Int cell, float power)> Ball(Vector3 center, float reach)
         {
             Vector3Int middle = CellAt(center);
             int size = Mathf.CeilToInt(reach);
             for (int x = -size; x <= size; x++)
                 for (int y = -size; y <= size; y++)
                     for (int z = -size; z <= size; z++)
-                    {
-                        Vector3Int cell = middle + new Vector3Int(x, y, z);
-                        float power = reach - Mathf.Sqrt(x * x + y * y + z * z);
-                        VbBlock block = BlockAt(cell);
-                        if (power <= 0f || block == null || block.hardness < 0f)
-                            continue;
-                        if (block.id == VbData.BlastKeg)
-                            Ignite(cell, 0.4f);
-                        else if (power * 2.5f >= block.hardness)
-                            Break(cell, (x * 7 + y * 13 + z * 29 & 3) == 0);
-                    }
-            Exploded?.Invoke(center, reach, damage);
+                        if (reach - Mathf.Sqrt(x * x + y * y + z * z) is float power && power > 0f)
+                            yield return (middle + new Vector3Int(x, y, z), power);
+        }
+
+        internal static bool Weak(byte block, float power) => VbData.Blocks[block] is VbBlock one && one.hardness >= 0f && power * 2.5f >= one.hardness;
+
+        // Like in Minecraft, TNT leaves everything and smaller blasts only a part
+        private static bool Keeps(float reach) => reach >= 4f || dice.NextDouble() * reach < 1.0;
+
+        // While there is one, everything that drops is gathered here to full stacks
+        private static List<VbStack> heap;
+
+        private static void Heap(VbStack stack)
+        {
+            if (stack.Empty)
+                return;
+            for (int i = 0; i < heap.Count && !stack.Empty; i++)
+                if (heap[i].Stacks(stack) && Math.Min(stack.count, stack.Item.stack - heap[i].count) is int moved && moved > 0)
+                {
+                    heap[i] = heap[i].With(heap[i].count + moved);
+                    stack = stack.With(stack.count - moved);
+                }
+            if (!stack.Empty)
+                heap.Add(stack);
+        }
+
+        private static void Spill(List<Vector3Int> cells)
+        {
+            List<VbStack> all = heap;
+            heap = null;
+            foreach (VbStack stack in all)
+                AddDrop(stack, Middle(cells[dice.Next(cells.Count)]));
         }
 
         /// <summary>Tells the fluids around here to look if they have to move.</summary>
