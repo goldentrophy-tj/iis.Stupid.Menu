@@ -277,7 +277,10 @@ namespace iiMenu.Libraries.Core
 
             historyIndex = (historyIndex + 1) % history.Length;
             history[historyIndex] = (transform.position - lastPosition) / delta;
-            averaged = history.Aggregate(Vector3.zero, (sum, velocity) => sum + velocity) / history.Length;
+            averaged = Vector3.zero;
+            foreach (Vector3 velocity in history)
+                averaged += velocity;
+            averaged /= history.Length;
             lastPosition = transform.position;
 
             bool colliding = left.colliding || right.colliding;
@@ -318,13 +321,8 @@ namespace iiMenu.Libraries.Core
             Unstick(player, left, headPosition, headPosition + pose.leftHand);
             Unstick(player, right, headPosition, headPosition + pose.rightHand);
 
-            foreach (Hand hand in new[] { left, right })
-            {
-                hand.wasColliding = hand.colliding;
-                hand.wasSliding = hand.sliding;
-                hand.last = hand.position;
-                hand.visual.position = hand.position;
-            }
+            Finish(left);
+            Finish(right);
             anyWasSliding = sliding;
 
             if (didAJump || colliding || sliding)
@@ -376,6 +374,14 @@ namespace iiMenu.Libraries.Core
             }
             else
                 hand.position = target;
+        }
+
+        private static void Finish(Hand hand)
+        {
+            hand.wasColliding = hand.colliding;
+            hand.wasSliding = hand.sliding;
+            hand.last = hand.position;
+            hand.visual.position = hand.position;
         }
 
         private void Slide(bool leftSliding, bool rightSliding, Pose pose)

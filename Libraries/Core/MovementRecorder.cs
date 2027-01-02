@@ -334,7 +334,9 @@ namespace iiMenu.Libraries.Core
             if (file == null || tracks.Count == 0)
                 return;
 
-            counted.Remove(Path.GetFileName(file));
+            // Only read back again if the save fails part way
+            string name = Path.GetFileName(file);
+            bool known = counted.Remove(name, out long samples);
             try
             {
                 using BinaryWriter writer = new BinaryWriter(new FileStream(file, FileMode.Append));
@@ -347,9 +349,12 @@ namespace iiMenu.Libraries.Core
                     writer.Write(true);
                     writer.Write(pair.Value.samples);
                     pair.Value.data.WriteTo(writer.BaseStream);
+                    samples += pair.Value.samples;
                 }
 
                 tracks.Clear();
+                if (known)
+                    counted[name] = samples;
             }
             catch (Exception e)
             {
