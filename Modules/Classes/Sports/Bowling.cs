@@ -144,10 +144,7 @@ namespace iiMenu.Modules.Classes
         {
             if (pinMesh != null)
                 return;
-            ToyMesh pin = new ToyMesh();
-            for (int i = 0; i + 1 < profile.Length; i++)
-                pin.Tube(Vector3.up * profile[i].y, Vector3.up * profile[i + 1].y, profile[i].x, profile[i + 1].x, i == 6 || i == 8 ? ToyKit.Rgb(206, 40, 44) : ToyKit.Rgb(244, 242, 234), 16, caps: i == 0);
-            pinMesh = pin.Build();
+            pinMesh = ToyModels.BowlingPin(profile).Build();
 
             List<Vector3> points = new List<Vector3>();
             foreach (Vector2 ring in new[] { profile[0], profile[3], profile[4], profile[9], profile[11] })
@@ -157,17 +154,18 @@ namespace iiMenu.Modules.Classes
             pinHull.SetVertices(points);
             pinHull.SetTriangles(Enumerable.Range(0, points.Count - 2).SelectMany(i => new[] { i, i + 1, i + 2 }).ToArray(), 0);
 
-            ToyMesh ball = new ToyMesh().Ball(Vector3.zero, Vector3.one * BallRadius, ToyKit.Rgb(38, 84, 190), 14, 22);
-            foreach (Vector3 hole in new[] { new Vector3(-0.014f, 0f, 0.016f), new Vector3(0.014f, 0f, 0.016f), new Vector3(0f, 0f, -0.028f) })
-                ball.Tube(new Vector3(hole.x, BallRadius * 0.9f, hole.z), new Vector3(hole.x, BallRadius * 0.995f, hole.z), 0.0115f, 0.0115f, ToyKit.Rgb(16, 20, 34), 10);
-            ballMesh = ball.Build();
+            ballMesh = ToyModels.BowlingBall(BallRadius).Build();
         }
 
         private void Build()
         {
             MakeMeshes();
             for (int i = 0; i < 11; i++)
-                things[i] = Part(i == Ball ? "Ball" : "Pin", root.transform, i == Ball ? ballMesh : pinMesh, ToyKit.Solid).transform;
+            {
+                MeshRenderer thing = Part(i == Ball ? "Ball" : "Pin", root.transform, i == Ball ? ballMesh : pinMesh, ToyKit.Solid);
+                thing.sharedMaterials = ToyKit.Lined;
+                things[i] = thing.transform;
+            }
             aim = new ToyMesh().Box(Vector3.forward, new Vector3(0.03f, 0.004f, 2f), ToyKit.Rgb(255, 214, 60), glow: true).Make("Aim", root.transform).transform;
             aim.gameObject.SetActive(false);
 
@@ -192,26 +190,8 @@ namespace iiMenu.Modules.Classes
             if (lane != null)
                 Object.Destroy(lane.gameObject);
             built = length;
-            Color32 wood = ToyKit.Rgb(222, 178, 116), darker = ToyKit.Rgb(210, 164, 102), dark = ToyKit.Rgb(52, 54, 62), side = ToyKit.Rgb(96, 62, 42);
-            ToyMesh mesh = new ToyMesh();
-            float end = length + Deep;
-            for (int i = 0; i < 13; i++)
-                mesh.Box(new Vector3((i - 6f) * Wide / 13f, -0.03f, (end - 1.4f) * 0.5f), new Vector3(Wide / 13f, 0.06f, end + 1.4f), i % 2 == 0 ? wood : darker);
-            foreach (float way in new[] { -1f, 1f })
-            {
-                float x = way * (Wide + Gutter) * 0.5f;
-                mesh.Box(new Vector3(x, -0.055f, end * 0.5f), new Vector3(Gutter, 0.01f, end), dark);
-                mesh.Box(new Vector3(way * (Wide * 0.5f + Gutter + 0.03f), -0.01f, end * 0.5f), new Vector3(0.06f, 0.1f, end), side);
-                mesh.Box(new Vector3(way * (Wide * 0.5f + Gutter + 0.03f), 0.3f, length + Deep * 0.5f - 0.15f), new Vector3(0.06f, 0.6f, Deep + 0.3f), side);
-                for (int i = 0; i < 4; i++)
-                    mesh.Tri(new Vector3(way * (0.11f + i * 0.11f) - 0.02f, 0.001f, length * 0.33f - i * 0.14f), new Vector3(way * (0.11f + i * 0.11f), 0.001f, length * 0.33f - i * 0.14f + 0.13f), new Vector3(way * (0.11f + i * 0.11f) + 0.02f, 0.001f, length * 0.33f - i * 0.14f), ToyKit.Rgb(120, 66, 36));
-            }
-            mesh.Box(new Vector3(0f, 0.001f, 0f), new Vector3(Wide, 0.003f, 0.03f), ToyKit.Rgb(30, 30, 34));
-            mesh.Box(new Vector3(0f, 0.34f, end + 0.3f), new Vector3(Wide + Gutter * 2f + 0.12f, 0.8f, 0.04f), dark);
-            mesh.Box(new Vector3(0f, 0.7f, length - 0.1f), new Vector3(Wide + Gutter * 2f + 0.12f, 0.34f, 0.05f), ToyKit.Rgb(38, 84, 190));
-            mesh.Tube(new Vector3(Rack.x, 0f, Rack.z), new Vector3(Rack.x, Rack.y - BallRadius - 0.01f, Rack.z), 0.05f, 0.04f, dark, 12);
-            mesh.Tube(new Vector3(Rack.x, Rack.y - BallRadius - 0.01f, Rack.z), new Vector3(Rack.x, Rack.y - BallRadius * 0.6f, Rack.z), 0.05f, 0.1f, side, 14);
-            lane = mesh.Make("Lane", root.transform).transform;
+            lane = ToyModels.Lane(Wide, Gutter, length, Deep).Make("Lane", root.transform).transform;
+            ToyModels.BallStand(Rack, BallRadius).Make("Stand", lane);
         }
 
         protected override void Draw()

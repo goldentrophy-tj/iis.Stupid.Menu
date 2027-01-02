@@ -35,8 +35,8 @@ namespace iiMenu.Modules.Classes
         public static float Size = 1f;
 
         private static GameObject root;
-        private static Transform frame, glass;
-        private static Material frameMaterial, picture;
+        private static Transform glass;
+        private static Material picture;
         private static RenderTexture texture;
         private static Camera camera;
         private static float drawnAt, bright, yaw;
@@ -69,27 +69,46 @@ namespace iiMenu.Modules.Classes
             camera.ResetAspect();
             Object.DontDestroyOnLoad(camera.gameObject);
 
-            frameMaterial = new Material(ToyPlayer.UnlitShader) { color = new Color32(24, 24, 28, 255) };
             // Left and right are swapped like in a real mirror
             picture = new Material(ToyPlayer.UnlitShader) { mainTexture = texture, mainTextureScale = new Vector2(-1f, 1f), mainTextureOffset = new Vector2(1f, 0f), color = Color.black };
 
-            GameObject back = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(back.GetComponent<Collider>());
-            frame = back.transform;
-            frame.SetParent(root.transform, false);
-            frame.localPosition = new Vector3(0f, 0f, 0.007f);
-            frame.localScale = new Vector3(Wide + 0.014f, Tall + 0.014f, 0.01f);
-            back.GetComponent<Renderer>().sharedMaterial = frameMaterial;
+            ToyModels.CarMirror(Wide, Tall).Make("Frame", root.transform);
 
-            GameObject front = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(front.GetComponent<Collider>());
+            GameObject front = new GameObject("Glass");
             glass = front.transform;
             glass.SetParent(root.transform, false);
             glass.localScale = new Vector3(Wide, Tall, 1f);
-            front.GetComponent<Renderer>().sharedMaterial = picture;
+            Mesh shape = Rounded(Wide, Tall, Tall * 0.33f);
+            front.AddComponent<MeshFilter>().sharedMesh = shape;
+            MeshRenderer look = front.AddComponent<MeshRenderer>();
+            look.sharedMaterial = picture;
+            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            look.receiveShadows = false;
 
-            foreach (Object asset in new Object[] { texture, frameMaterial, picture })
+            foreach (Object asset in new Object[] { texture, picture, shape })
                 OwnedAssets.Track(root, asset);
+        }
+
+        /// <summary>A flat picture with round corners, one wide and one tall like a quad.</summary>
+        private static Mesh Rounded(float wide, float tall, float corner)
+        {
+            const int steps = 10;
+            Vector3[] points = new Vector3[steps * 4];
+            Vector2[] uvs = new Vector2[points.Length];
+            int[] triangles = new int[(points.Length - 2) * 3];
+            for (int i = 0; i < points.Length; i++)
+            {
+                int part = i / steps;
+                float angle = -(part + i % steps / (steps - 1f)) * Mathf.PI * 0.5f;
+                points[i] = new Vector3(((part == 0 || part == 3 ? 0.5f : -0.5f) * (wide - corner * 2f) + Mathf.Cos(angle) * corner) / wide, ((part > 1 ? 0.5f : -0.5f) * (tall - corner * 2f) + Mathf.Sin(angle) * corner) / tall, 0f);
+                uvs[i] = new Vector2(points[i].x + 0.5f, points[i].y + 0.5f);
+                if (i < 2) continue;
+                triangles[(i - 2) * 3 + 1] = i - 1;
+                triangles[(i - 2) * 3 + 2] = i;
+            }
+            Mesh mesh = new Mesh { name = "iiMenu_Mirror", vertices = points, uv = uvs, triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void Frame()

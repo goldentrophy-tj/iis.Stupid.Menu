@@ -204,22 +204,8 @@ namespace iiMenu.Modules.Classes
         private static void Build()
         {
             ToyWorld.Use(User);
-            model = new ToyMesh()
-                .Tube(new Vector3(0f, 0f, 0.0005f), new Vector3(0f, 0f, 0.012f), 0.026f, 0.023f, darkBrass, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.012f), new Vector3(0f, 0f, 0.02f), 0.023f, 0.017f, brass, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.02f), new Vector3(0f, 0f, 0.12f), 0.017f, 0.017f, brass, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.115f), new Vector3(0f, 0f, 0.125f), 0.0225f, 0.0225f, darkBrass, 24)
-                .Tube(new Vector3(0f, 0f, 0.125f), new Vector3(0f, 0f, 0.225f), 0.021f, 0.021f, leather, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.275f), new Vector3(0f, 0f, 0.35f), 0.0255f, 0.0255f, leather, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.35f), new Vector3(0f, 0f, 0.375f), 0.029f, 0.031f, brass, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.349f), new Vector3(0f, 0f, 0.35f), 0.0255f, 0.029f, darkBrass, 24, caps: false)
-                .Tube(new Vector3(0f, 0f, 0.365f), new Vector3(0f, 0f, 0.3655f), 0.03f, 0.03f, glass, 24)
-                .Make("iiMenu_Spyglass", ToyWorld.Root);
-
-            ToyMesh grip = new ToyMesh().Tube(new Vector3(0f, 0f, 0.225f), new Vector3(0f, 0f, 0.275f), 0.0265f, 0.0265f, darkBrass, 24);
-            for (int i = 0; i < 18; i++)
-                grip.At(Vector3.zero, new Vector3(0f, 0f, i * 20f)).Box(new Vector3(0.027f, 0f, RingAt), new Vector3(0.004f, 0.0045f, 0.04f), brass);
-            ring = grip.Make("Ring", model.transform);
+            model = ToyModels.Spyglass().Make("iiMenu_Spyglass", ToyWorld.Root);
+            ring = ToyModels.SpyglassRing().Make("Ring", model.transform);
 
             texture = new RenderTexture(768, 768, 24) { name = "iiMenu_Spyglass", antiAliasing = 2 };
             camera = ToyPlayer.MakeCamera("iiMenu_SpyglassCamera", ToyWorld.Root, texture);

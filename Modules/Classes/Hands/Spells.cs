@@ -369,17 +369,6 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        private static GameObject MakeWand()
-        {
-            Color32 wood = ToyKit.Rgb(92, 58, 34), dark = ToyKit.Rgb(54, 33, 20), tip = ToyKit.Rgb(190, 235, 255);
-            return new ToyMesh()
-                .Tube(new Vector3(0f, 0f, -0.05f), new Vector3(0f, 0f, 0.05f), 0.011f, 0.01f, dark)
-                .Ball(new Vector3(0f, 0f, -0.055f), Vector3.one * 0.014f, wood)
-                .Tube(new Vector3(0f, 0f, 0.05f), new Vector3(0f, 0f, 0.058f), 0.014f, 0.013f, wood)
-                .Tube(new Vector3(0f, 0f, 0.058f), new Vector3(0f, 0.004f, 0.16f), 0.008f, 0.0065f, wood)
-                .Tube(new Vector3(0f, 0.004f, 0.16f), new Vector3(0f, 0f, WandLength), 0.0065f, 0.0035f, wood)
-                .Ball(new Vector3(0f, 0f, WandLength), Vector3.one * 0.006f, tip, 5, 8, true)
-                .Make("iiMenu_Wand", ToyWorld.Root);
-        }
+        private static GameObject MakeWand() => ToyModels.Wand(WandLength).Make("iiMenu_Wand", ToyWorld.Root);
     }
 }

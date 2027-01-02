@@ -31,7 +31,7 @@ using Random = UnityEngine.Random;
 namespace iiMenu.Modules.Classes
 {
     /// <summary>Builds flat shaded low poly meshes. Colors and their shading sit in one shared palette texture, so every toy uses the same material.</summary>
-    public sealed class ToyMesh
+    public sealed partial class ToyMesh
     {
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Vector2> uvs = new List<Vector2>();
@@ -155,12 +155,17 @@ namespace iiMenu.Modules.Classes
         /// <summary>Editable keeps the points, for a mesh that bends.</summary>
         public Mesh Build(bool editable = false)
         {
+            Outline();
+            Bake();
             Mesh mesh = new Mesh { name = "iiMenu_Toy" };
             if (vertices.Count > 65000)
                 mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uvs);
+            mesh.subMeshCount = hull == null ? 1 : 2;
             mesh.SetTriangles(triangles, 0);
+            if (hull != null)
+                mesh.SetTriangles(hull, 1);
             mesh.RecalculateBounds();
             mesh.UploadMeshData(!editable);
             return mesh;
@@ -173,7 +178,10 @@ namespace iiMenu.Modules.Classes
             Mesh mesh = Build();
             made.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = made.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = ToyKit.Solid;
+            if (hull == null)
+                renderer.sharedMaterial = ToyKit.Solid;
+            else
+                renderer.sharedMaterials = ToyKit.Lined;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             OwnedAssets.Track(made, mesh);
@@ -183,34 +191,73 @@ namespace iiMenu.Modules.Classes
 
     public static class ToyKit
     {
-        private const int Colors = 256, Shades = 16;
+        private const int Colors = 1024, Shades = 16, Dark = 6, Bright = 8, Rows = 32, Steps = 24;
         private static readonly Dictionary<int, int> colorIndex = new Dictionary<int, int>();
+        private static readonly Dictionary<string, int> ramps = new Dictionary<string, int>();
+        private static int used;
         private static readonly Dictionary<string, AudioClip[]> sounds = new Dictionary<string, AudioClip[]>();
         private static Texture2D palette, dot, rounded;
-        private static Material solid, glow, soft, sprite;
+        private static Material solid, lines, glow, soft, sprite;
         private static Sprite roundedSprite;
         private static Mesh quad;
         private static bool paletteChanged;
 
         public static Color32 Rgb(int r, int g, int b) => new Color32((byte)r, (byte)g, (byte)b, 255);
 
-        public static Vector2 Shade(Color32 color, float light)
+        private static float Column(Color32 color)
         {
             _ = Solid;
             int key = color.r << 16 | color.g << 8 | color.b;
             if (!colorIndex.TryGetValue(key, out int column))
             {
-                column = colorIndex.Count % Colors;
+                column = used++ % Colors;
                 colorIndex[key] = column;
-                for (int row = 0; row < Shades; row++)
-                {
-                    float strength = Mathf.Lerp(0.42f, 1f, row / (Shades - 1f));
-                    palette.SetPixel(column, row, (Color)color * new Color(strength, strength, Mathf.Min(1f, strength * 1.06f), 1f));
-                }
-                paletteChanged = true;
+                Fill(column, color);
             }
-            return new Vector2((column + 0.5f) / Colors, (Mathf.RoundToInt(Mathf.Clamp01(light) * (Shades - 1)) + 0.5f) / Shades);
+            return (column + 0.5f) / Colors;
         }
+
+        private static void Fill(int column, Color color)
+        {
+            for (int row = 0; row < Rows; row++)
+            {
+                float strength = row >= Dark + Shades + Bright ? 0.2f : row < Dark ? Mathf.Lerp(0.14f, 0.42f, row / (float)Dark) : Mathf.Lerp(0.42f, 1f, Mathf.Min(1f, (row - Dark) / (Shades - 1f)));
+                Color paint = color * new Color(strength, strength, Mathf.Min(1f, strength * 1.06f), 1f);
+                if (row >= Dark + Shades && row < Dark + Shades + Bright)
+                    paint = Color.Lerp(paint, Color.white, (row - Dark - Shades + 1f) / Bright * 0.92f);
+                palette.SetPixel(column, row, paint);
+            }
+            paletteChanged = true;
+        }
+
+        /// <summary>Columns next to each other that go from one color to the next. Returns the first.</summary>
+        public static int Ramp(Color32[] colors)
+        {
+            _ = Solid;
+            string key = string.Join("-", colors.Select(color => color.r << 16 | color.g << 8 | color.b));
+            if (ramps.TryGetValue(key, out int first))
+                return first;
+            if (used % Colors + Steps > Colors)
+                used += Colors - used % Colors;
+            first = ramps[key] = used % Colors;
+            used += Steps;
+            for (int i = 0; i < Steps; i++)
+            {
+                float at = i / (Steps - 1f) * (colors.Length - 1);
+                int color = Mathf.Min((int)at, colors.Length - 2);
+                Fill(first + i, Color.Lerp(colors[color], colors[color + 1], at - color));
+            }
+            return first;
+        }
+
+        private static float Place(Color32 color, int ramp) => color.a == 255 ? Column(color) : (ramp + 0.5f + color.a / 254f * (Steps - 1)) / Colors;
+
+        public static Vector2 Shade(Color32 color, float light) => new Vector2(Column(color), (Dark + Mathf.RoundToInt(Mathf.Clamp01(light) * (Shades - 1)) + 0.5f) / Rows);
+
+        /// <summary>Like Shade but without steps. Below 0 is deep shadow and above 1 it goes to white.</summary>
+        public static Vector2 Tone(Color32 color, int ramp, float light) => new Vector2(Place(color, ramp), (Dark + Mathf.Clamp(light * (Shades - 1), -Dark, Shades - 1f + Bright) + 0.5f) / Rows);
+
+        public static Vector2 Ink(Color32 color, int ramp) => new Vector2(Place(color, ramp), (Rows - 0.5f) / Rows);
 
         public static Material Solid
         {
@@ -219,13 +266,32 @@ namespace iiMenu.Modules.Classes
                 if (solid == null)
                 {
                     colorIndex.Clear();
-                    palette = new Texture2D(Colors, Shades, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                    ramps.Clear();
+                    used = 0;
+                    palette = new Texture2D(Colors, Rows, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
                     solid = new Material(ToyPlayer.UnlitShader) { color = Color.white, mainTexture = palette };
                     solid.SetFloat("_Cull", 0f);
                 }
                 return solid;
             }
         }
+
+        /// <summary>For the dark line around round shapes.</summary>
+        public static Material Line
+        {
+            get
+            {
+                if (lines == null)
+                {
+                    lines = new Material(Solid);
+                    lines.SetFloat("_Cull", 1f);
+                }
+                return lines;
+            }
+        }
+
+        /// <summary>For a mesh with a dark line around it, on a renderer of your own.</summary>
+        public static Material[] Lined => new[] { Solid, Line };
 
         public static void Flush()
         {
@@ -331,11 +397,11 @@ namespace iiMenu.Modules.Classes
                     Object.Destroy(clip);
             sounds.Clear();
             colorIndex.Clear();
-            foreach (Object asset in new Object[] { roundedSprite, solid, glow, soft, sprite, palette, dot, rounded, quad })
+            foreach (Object asset in new Object[] { roundedSprite, solid, lines, glow, soft, sprite, palette, dot, rounded, quad })
                 if (asset != null)
                     Object.Destroy(asset);
             roundedSprite = null;
-            solid = glow = soft = sprite = null;
+            solid = lines = glow = soft = sprite = null;
             palette = dot = rounded = null;
             quad = null;
             paletteChanged = false;

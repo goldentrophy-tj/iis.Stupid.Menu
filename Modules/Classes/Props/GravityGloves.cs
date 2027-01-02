@@ -74,13 +74,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>A plate with a small engine on the back of the hand, and a ring in the palm.</summary>
         public static GameObject Model(Transform parent, out Renderer ring)
         {
-            Color32 cloth = Rgb(52, 56, 62), metal = Rgb(150, 156, 164), copper = Rgb(196, 118, 62), wire = Rgb(214, 62, 48);
-            ToyMesh mesh = new ToyMesh().Box(new Vector3(0f, 0.034f, -0.015f), new Vector3(0.062f, 0.012f, 0.085f), cloth, 0.85f).Box(new Vector3(0f, 0.043f, -0.02f), new Vector3(0.044f, 0.01f, 0.055f), metal, 0.9f, 0.8f)
-                .Tube(new Vector3(0f, 0.046f, -0.02f), new Vector3(0f, 0.056f, -0.02f), 0.017f, 0.015f, copper, 12).Tube(new Vector3(0f, 0.056f, -0.02f), new Vector3(0f, 0.0575f, -0.02f), 0.01f, 0.01f, Rgb(120, 226, 255), 12, true)
-                .Tube(new Vector3(0f, 0f, -0.085f), new Vector3(0f, 0f, -0.06f), 0.042f, 0.041f, cloth, 12, false, false).Tube(new Vector3(0f, 0f, -0.078f), new Vector3(0f, 0f, -0.07f), 0.044f, 0.044f, copper, 12, false, false);
-            foreach (float x in new[] { -0.02f, 0.02f })
-                mesh.Tube(new Vector3(x, 0.041f, 0.02f), new Vector3(x * 0.9f, 0.032f, 0.056f), 0.006f, 0.005f, metal).Tube(new Vector3(x, 0.046f, -0.045f), new Vector3(x * 1.3f, 0.03f, -0.072f), 0.003f, 0.003f, wire, 6);
-            GameObject made = mesh.Make("iiMenu_Glove", parent);
+            GameObject made = ToyModels.Glove().Make("iiMenu_Glove", parent);
             ring = Quad("Ring", made.transform, Glow);
             ring.transform.localPosition = new Vector3(0f, 0.06f, -0.02f);
             ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);

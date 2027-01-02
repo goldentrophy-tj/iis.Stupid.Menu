@@ -63,24 +63,18 @@ namespace iiMenu.Modules.Classes
         {
             if (whole[0] != null)
                 return;
-            Color32 white = ToyKit.Rgb(255, 255, 255), dark = ToyKit.Rgb(26, 28, 34);
             for (int i = 0; i < 2; i++)
             {
-                ToyMesh block = new ToyMesh().Box(Vector3.zero, Vector3.one * (Half * 2f - 0.02f), handColors[i]);
-                foreach (float x in new[] { -1f, 1f })
-                    foreach (float y in new[] { -1f, 1f })
-                        block.Box(new Vector3(x * Half, y * Half, 0f) * 0.95f, new Vector3(0.022f, 0.022f, Half * 2f), dark).Box(new Vector3(x * Half, 0f, y * Half) * 0.95f, new Vector3(0.022f, Half * 2f, 0.022f), dark).Box(new Vector3(0f, x * Half, y * Half) * 0.95f, new Vector3(Half * 2f, 0.022f, 0.022f), dark);
-                // The arrow points the way to cut
-                float front = -Half - 0.004f;
-                whole[i] = block.Tri(new Vector3(-0.075f, 0.01f, front), new Vector3(0f, 0.085f, front), new Vector3(0.075f, 0.01f, front), white, true).Box(new Vector3(0f, -0.035f, front), new Vector3(0.034f, 0.09f, 0.002f), white, glow: true).Build();
-                left[i] = new ToyMesh().Box(new Vector3(-Half * 0.5f, 0f, 0f), new Vector3(Half - 0.01f, Half * 2f, Half * 2f), handColors[i]).Box(new Vector3(-0.003f, 0f, 0f), new Vector3(0.006f, Half * 2f, Half * 2f), white, glow: true).Build();
-                right[i] = new ToyMesh().Box(new Vector3(Half * 0.5f, 0f, 0f), new Vector3(Half - 0.01f, Half * 2f, Half * 2f), handColors[i]).Box(new Vector3(0.003f, 0f, 0f), new Vector3(0.006f, Half * 2f, Half * 2f), white, glow: true).Build();
+                whole[i] = ToyModels.RhythmBlock(Half, handColors[i], 0).Build();
+                left[i] = ToyModels.RhythmBlock(Half, handColors[i], -1).Build();
+                right[i] = ToyModels.RhythmBlock(Half, handColors[i], 1).Build();
             }
         }
 
         private static Transform Copy(string name, Mesh mesh, Transform parent)
         {
             MeshRenderer renderer = ToyKit.Quad(name, parent, ToyKit.Solid);
+            renderer.sharedMaterials = ToyKit.Lined;
             renderer.GetComponent<MeshFilter>().sharedMesh = mesh;
             return renderer.transform;
         }
@@ -110,7 +104,10 @@ namespace iiMenu.Modules.Classes
                 model.transform.SetParent(root, true);
                 Color32 color = handColors[hand];
                 bool energy = weapon.name == "Energy Sword";
-                new ToyMesh().Tube(energy ? weapon.bladeStart : Vector3.forward * 0.055f, energy ? weapon.bladeEnd : Vector3.forward * 0.085f, energy ? 0.022f : 0.032f, energy ? 0.019f : 0.032f, color, 10, true).Make("Color", model.transform);
+                if (energy)
+                    new ToyMesh().Tube(weapon.bladeStart, weapon.bladeEnd, 0.022f, 0.019f, color, 24, true).Make("Color", model.transform);
+                else
+                    new ToyMesh().With(ToyFinish.Gloss, 0.0012f).Torus(Vector3.forward * 0.07f, Vector3.forward, 0.027f, 0.009f, color, 0.016f).Make("Color", model.transform);
                 GameObject tip = new GameObject("Trail");
                 tip.transform.SetParent(model.transform, false);
                 tip.transform.localPosition = Vector3.Lerp(weapon.bladeStart, weapon.bladeEnd, 0.85f);
@@ -177,16 +174,7 @@ namespace iiMenu.Modules.Classes
                 MakeMeshes();
                 thing = new MusicThing("iiMenu_RhythmBlades", own, false, new Vector3(0f, -0.52f, 0.5f), new Vector3(0.06f, 0.01f, 0.01f), 0.5f, 2f);
                 root = thing.root;
-                ToyMesh mesh = new ToyMesh();
-                Color32 rail = ToyKit.Rgb(74, 80, 96), line = ToyKit.Rgb(122, 132, 156);
-                const float floor = -0.82f, end = HitAt + Speed * Ahead;
-                mesh.Box(new Vector3(0f, floor - 0.02f, (HitAt + end) * 0.5f), new Vector3(1.3f, 0.02f, end - HitAt + 0.4f), ToyKit.Rgb(24, 26, 33));
-                for (int i = 0; i < 2; i++)
-                    mesh.Box(new Vector3(i == 0 ? -0.67f : 0.67f, floor, (HitAt + end) * 0.5f), new Vector3(0.03f, 0.05f, end - HitAt + 0.4f), handColors[i], glow: true);
-                for (int i = 1; i < 4; i++)
-                    mesh.Box(new Vector3((i - 2) * 0.3f, floor - 0.008f, (HitAt + end) * 0.5f), new Vector3(0.008f, 0.006f, end - HitAt), rail);
-                mesh.Box(new Vector3(0f, floor, HitAt), new Vector3(1.3f, 0.012f, 0.03f), line, glow: true);
-                track = mesh.Make("Track", root).transform;
+                track = ToyModels.RhythmTrack(-0.82f, HitAt, HitAt + Speed * Ahead, handColors[0], handColors[1]).Make("Track", root).transform;
                 track.gameObject.SetActive(false);
                 speaker = ToyWorld.Speaker("Song", root);
                 speaker.transform.localPosition = new Vector3(0f, 0f, 1.5f);

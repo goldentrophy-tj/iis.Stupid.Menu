@@ -424,18 +424,12 @@ namespace iiMenu.Modules.Classes
 
         private static void Take(Sprayer sprayer, bool left)
         {
-            Color32 dark = new Color32(52, 56, 64, 255), light = new Color32(205, 210, 216, 255);
-            sprayer.holder = new ToyMesh()
-                .Tube(new Vector3(0f, 0f, -0.05f), new Vector3(0f, 0f, 0.1f), 0.022f, 0.022f, light, 12)
-                .Tube(new Vector3(0f, 0f, 0.1f), new Vector3(0f, 0f, 0.15f), 0.022f, 0.012f, dark, 12)
-                .Tube(new Vector3(0f, 0f, 0.15f), new Vector3(0f, 0f, 0.165f), 0.017f, 0.017f, light, 12)
-                .Tube(new Vector3(0f, 0.018f, 0.03f), new Vector3(0f, 0.035f, 0.03f), 0.016f, 0.016f, dark, 10)
-                .Make("iiMenu_Gel sprayer", ToyWorld.Root);
+            sprayer.holder = ToyModels.Sprayer().Make("iiMenu_Gel sprayer", ToyWorld.Root);
             sprayer.nozzle = new GameObject("Nozzle").transform;
             sprayer.nozzle.SetParent(sprayer.holder.transform, false);
             sprayer.nozzle.localPosition = new Vector3(0f, 0f, 0.18f);
-            GameObject tank = new ToyMesh().Ball(Vector3.zero, Vector3.one * 0.038f, new Color32(255, 255, 255, 255), 8, 14).Make("Tank", sprayer.holder.transform);
-            tank.transform.localPosition = new Vector3(0f, 0.065f, 0.03f);
+            GameObject tank = ToyModels.Tank().Make("Tank", sprayer.holder.transform);
+            tank.transform.localPosition = new Vector3(0f, 0.073f, 0.03f);
             sprayer.tank = tank.GetComponent<MeshRenderer>();
             sprayer.hiss = ToyWorld.Speaker("Hiss", sprayer.holder.transform);
             sprayer.hiss.loop = true;

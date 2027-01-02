@@ -56,22 +56,7 @@ namespace iiMenu.Modules.Classes
             body.transform.localPosition = MiniDefuse.BombAt;
         }
 
-        public static GameObject MakeBody(Transform parent)
-        {
-            Color32 steel = new Color32(120, 128, 144, 255), red = new Color32(196, 56, 50, 255), band = new Color32(36, 40, 50, 255);
-            ToyMesh mesh = new ToyMesh()
-                .Box(new Vector3(0f, 0f, 0.1f), new Vector3(1.1f, 0.8f, 0.17f), case1)
-                .Box(new Vector3(0f, 0.43f, 0.1f), new Vector3(0.5f, 0.05f, 0.05f), steel)
-                .Box(new Vector3(-0.23f, 0.41f, 0.1f), new Vector3(0.04f, 0.08f, 0.05f), steel)
-                .Box(new Vector3(0.23f, 0.41f, 0.1f), new Vector3(0.04f, 0.08f, 0.05f), steel);
-            for (int i = 0; i < 4; i++)
-            {
-                float y = -0.28f + i * 0.185f;
-                mesh.Tube(new Vector3(-0.5f, y, 0.27f), new Vector3(0.5f, y, 0.27f), 0.085f, 0.085f, red, 14).Tube(new Vector3(-0.53f, y, 0.27f), new Vector3(-0.5f, y, 0.27f), 0.06f, 0.06f, steel, 12).Tube(new Vector3(0.5f, y, 0.27f), new Vector3(0.53f, y, 0.27f), 0.06f, 0.06f, steel, 12);
-            }
-            mesh.Box(new Vector3(-0.28f, 0f, 0.27f), new Vector3(0.07f, 0.78f, 0.19f), band).Box(new Vector3(0.28f, 0f, 0.27f), new Vector3(0.07f, 0.78f, 0.19f), band);
-            return mesh.Make("Bomb", parent);
-        }
+        public static GameObject MakeBody(Transform parent) => ToyModels.DefuseBomb().Make("Bomb", parent);
 
         protected override void Update()
         {

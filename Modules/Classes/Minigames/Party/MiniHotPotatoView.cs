@@ -32,18 +32,7 @@ namespace iiMenu.Modules.Classes
 
         public HotPotatoView(MiniHotPotato mode) => this.mode = mode;
 
-        public static GameObject MakeBomb(Transform parent)
-        {
-            Color32 dark = new Color32(44, 46, 58, 255), steel = new Color32(120, 126, 142, 255), cord = new Color32(206, 176, 120, 255), red = new Color32(232, 62, 48, 255);
-            return new ToyMesh()
-                .Ball(Vector3.zero, Vector3.one * 0.13f, dark, 12, 18)
-                .Ball(new Vector3(-0.05f, 0.055f, -0.082f), new Vector3(0.03f, 0.024f, 0.014f), new Color32(214, 220, 236, 255), 5, 8, true)
-                .Tube(new Vector3(0f, 0.11f, 0f), new Vector3(0f, 0.16f, 0f), 0.05f, 0.045f, steel, 12)
-                .Tube(new Vector3(0f, -0.018f, 0f), new Vector3(0f, 0.018f, 0f), 0.134f, 0.134f, red, 20)
-                .Tube(new Vector3(0f, 0.15f, 0f), new Vector3(0.022f, 0.2f, 0f), 0.011f, 0.011f, cord, 6)
-                .Tube(new Vector3(0.022f, 0.2f, 0f), new Vector3(0.062f, 0.225f, 0f), 0.011f, 0.009f, cord, 6)
-                .Make("Bomb", parent);
-        }
+        public static GameObject MakeBomb(Transform parent) => ToyModels.PotatoBomb().Make("Bomb", parent);
 
         protected override void Build()
         {

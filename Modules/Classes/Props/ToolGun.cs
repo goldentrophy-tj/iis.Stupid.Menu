@@ -66,21 +66,7 @@ namespace iiMenu.Modules.Classes
 
         #region Looks
 
-        public static GameObject GunModel()
-        {
-            Color32 shell = Rgb(238, 240, 244), dark = Rgb(48, 52, 60), blue = Rgb(70, 190, 255), orange = Rgb(255, 148, 46);
-            ToyMesh mesh = new ToyMesh().At(new Vector3(0f, -0.02f, -0.01f), new Vector3(14f, 0f, 0f)).Box(Vector3.zero, new Vector3(0.034f, 0.11f, 0.046f), dark).At(Vector3.zero)
-                .Box(new Vector3(0f, 0.055f, 0.05f), new Vector3(0.056f, 0.062f, 0.17f), shell, 0.86f, 0.86f).Box(new Vector3(0f, 0.088f, 0.03f), new Vector3(0.03f, 0.012f, 0.1f), orange)
-                .Box(new Vector3(0f, 0.055f, -0.045f), new Vector3(0.048f, 0.052f, 0.03f), dark).Box(new Vector3(0f, 0.055f, -0.0615f), new Vector3(0.036f, 0.034f, 0.004f), blue, glow: true)
-                .Tube(new Vector3(0f, 0.055f, 0.13f), new Vector3(0f, 0.055f, 0.24f), 0.013f, 0.013f, dark, 12);
-            for (int i = 0; i < 4; i++)
-                mesh.Tube(new Vector3(0f, 0.055f, 0.148f + i * 0.022f), new Vector3(0f, 0.055f, 0.157f + i * 0.022f), 0.024f - i * 0.002f, 0.024f - i * 0.002f, i % 2 == 0 ? orange : blue, 14, i % 2 == 1);
-            for (int i = 0; i < 3; i++)
-                mesh.At(new Vector3(0f, 0.055f, 0.235f), new Vector3(0f, 0f, i * 120f)).Box(new Vector3(0f, 0.022f, 0.012f), new Vector3(0.008f, 0.012f, 0.05f), shell, 1f, 0.5f);
-            mesh.At(Vector3.zero).Ball(new Vector3(0f, 0.055f, 0.25f), Vector3.one * 0.012f, blue, 6, 10, true).Box(new Vector3(0f, 0.005f, 0.045f), new Vector3(0.008f, 0.024f, 0.01f), orange)
-                .Box(new Vector3(0f, -0.005f, 0.035f), new Vector3(0.008f, 0.006f, 0.06f), dark);
-            return mesh.Make("iiMenu_ToolGun", ToyWorld.Root);
-        }
+        public static GameObject GunModel() => ToyModels.ToolGun().Make("iiMenu_ToolGun", ToyWorld.Root);
 
         #endregion
 

@@ -68,11 +68,11 @@ namespace iiMenu.Modules.Classes
             public Unit(bool own)
             {
                 thing = new MusicThing("iiMenu_Boombox", own, true, new Vector3(0f, Height * 0.5f + 0.02f, 0f), new Vector3(Width * 0.5f, Height * 0.5f + 0.04f, Depth * 0.5f), 0.5f, 4f);
-                Model().Make("Body", thing.root);
+                ToyModels.Boombox(Width, Height, Depth).Make("Body", thing.root);
                 for (int i = 0; i < 2; i++)
                 {
-                    cones[i] = new ToyMesh().Tube(Vector3.zero, new Vector3(0f, 0f, 0.012f), 0.058f, 0.03f, ToyKit.Rgb(58, 62, 72), 20, caps: false).Ball(new Vector3(0f, 0f, 0.01f), new Vector3(0.024f, 0.024f, 0.012f), ToyKit.Rgb(200, 205, 214), 6, 14).Make("Cone", thing.root).transform;
-                    cones[i].localPosition = new Vector3(i == 0 ? -0.145f : 0.145f, 0.085f, -Depth * 0.5f - 0.005f);
+                    cones[i] = ToyModels.BoomboxCone().Make("Cone", thing.root).transform;
+                    cones[i].localPosition = new Vector3(i == 0 ? -0.145f : 0.145f, 0.085f, -Depth * 0.5f - 0.0025f);
                 }
                 speaker = ToyWorld.Speaker("Music", thing.root);
                 speaker.transform.localPosition = Vector3.up * Height * 0.5f;
@@ -94,18 +94,6 @@ namespace iiMenu.Modules.Classes
                 panel.volume = 0.5f;
             }
 
-            public static ToyMesh Model()
-            {
-                Color32 body = ToyKit.Rgb(44, 47, 56), trim = ToyKit.Rgb(226, 84, 52), metal = ToyKit.Rgb(186, 192, 202), dark = ToyKit.Rgb(24, 25, 30);
-                ToyMesh mesh = new ToyMesh().Box(new Vector3(0f, Height * 0.5f, 0f), new Vector3(Width, Height, Depth), body).Box(new Vector3(0f, Height * 0.5f, 0f), new Vector3(Width + 0.008f, 0.012f, Depth + 0.004f), trim)
-                    .Box(new Vector3(0f, 0.008f, 0f), new Vector3(Width + 0.006f, 0.016f, Depth + 0.006f), dark).Box(new Vector3(0f, Height - 0.008f, 0f), new Vector3(Width + 0.006f, 0.016f, Depth + 0.006f), dark);
-                foreach (float x in new[] { -0.145f, 0.145f })
-                    mesh.Tube(new Vector3(x, 0.085f, -Depth * 0.5f), new Vector3(x, 0.085f, -Depth * 0.5f - 0.006f), 0.072f, 0.068f, metal, 24).Tube(new Vector3(x, 0.085f, -Depth * 0.5f - 0.005f), new Vector3(x, 0.085f, -Depth * 0.5f - 0.0065f), 0.06f, 0.06f, dark, 24);
-                foreach (float x in new[] { -0.17f, 0.17f })
-                    mesh.Box(new Vector3(x, Height + 0.025f, 0f), new Vector3(0.018f, 0.055f, 0.026f), metal);
-                return mesh.Tube(new Vector3(-0.178f, Height + 0.05f, 0f), new Vector3(0.178f, Height + 0.05f, 0f), 0.012f, 0.012f, metal, 10)
-                    .Tube(new Vector3(0.19f, Height, 0.04f), new Vector3(0.26f, Height + 0.26f, 0.04f), 0.003f, 0.002f, metal, 6).Ball(new Vector3(0.26f, Height + 0.26f, 0.04f), Vector3.one * 0.006f, metal, 5, 6);
-            }
 
             /// <summary>Takes the song with this hash when it is on this PC.</summary>
             public void Load(ulong wanted, bool own)

@@ -146,71 +146,12 @@ namespace iiMenu.Modules.Classes
 
         private void PlaneLook()
         {
-            Color32 red = new Color32(214, 48, 42, 255), white = new Color32(242, 240, 232, 255), blue = new Color32(40, 78, 150, 255), dark = new Color32(40, 42, 48, 255), metal = new Color32(176, 182, 190, 255), glass = new Color32(120, 180, 205, 255);
-            ToyMesh mesh = new ToyMesh()
-                .Tube(new Vector3(0f, 0f, 0.14f), new Vector3(0f, 0.005f, 0.29f), 0.058f, 0.046f, red, 12)
-                .Tube(new Vector3(0f, 0f, 0.14f), new Vector3(0f, 0.005f, -0.06f), 0.058f, 0.056f, white, 12)
-                .Tube(new Vector3(0f, 0.005f, -0.06f), new Vector3(0f, 0.03f, -0.36f), 0.056f, 0.018f, white, 12)
-                .Tube(new Vector3(0f, 0.005f, -0.062f), new Vector3(0f, 0.009f, -0.1f), 0.0575f, 0.0525f, red, 12)
-                .Tube(new Vector3(0f, 0.005f, 0.29f), new Vector3(0f, 0.005f, 0.305f), 0.046f, 0.03f, dark, 12);
-            // Cabin under the wing
-            mesh.Box(new Vector3(0f, 0.07f, 0.055f), new Vector3(0.078f, 0.075f, 0.13f), glass, 0.86f, 0.55f);
-            mesh.Box(new Vector3(0f, 0.07f, -0.025f), new Vector3(0.078f, 0.075f, 0.03f), white);
-            // The wing in two halves that go up a little, with red tips and a stripe
-            for (int side = -1; side < 2; side += 2)
-            {
-                float Up(float out_) => 0.11f + out_ * 0.05f;
-                void Slice(float from, float to, float chordFrom, float chordTo, Color32 color)
-                {
-                    Vector3 P(float x, float chord, float along, float thick) => new Vector3(side * x, Up(x) + thick, 0.055f + chord * along);
-                    Vector3[] outline = { new Vector3(0.5f, 0f), new Vector3(0.32f, 0.011f), new Vector3(0f, 0.013f), new Vector3(-0.5f, 0.001f), new Vector3(0f, -0.005f), new Vector3(0.35f, -0.006f) };
-                    for (int i = 0; i < outline.Length; i++)
-                    {
-                        Vector3 a = outline[i], b = outline[(i + 1) % outline.Length];
-                        Vector3 one = P(from, chordFrom, a.x, a.y), two = P(from, chordFrom, b.x, b.y), three = P(to, chordTo, b.x, b.y), four = P(to, chordTo, a.x, a.y);
-                        if (side < 0)
-                            mesh.Quad(one, two, three, four, color);
-                        else
-                            mesh.Quad(one, four, three, two, color);
-                        if (to < 0.43f)
-                            continue;
-                        Vector3 tip = P(to, chordTo, 0f, 0.004f);
-                        if (side < 0)
-                            mesh.Tri(tip, four, three, color);
-                        else
-                            mesh.Tri(tip, three, four, color);
-                    }
-                }
-                Slice(0f, 0.27f, 0.15f, 0.145f, white);
-                Slice(0.27f, 0.3f, 0.145f, 0.143f, blue);
-                Slice(0.3f, 0.43f, 0.143f, 0.11f, red);
-                mesh.Tube(new Vector3(side * 0.045f, -0.02f, 0.06f), new Vector3(side * 0.2f, 0.115f, 0.06f), 0.005f, 0.005f, metal, 6);
-                mesh.Tube(new Vector3(side * 0.03f, -0.045f, 0.1f), new Vector3(side * 0.09f, -0.105f, 0.11f), 0.006f, 0.006f, metal, 6);
-                mesh.Tube(new Vector3(side * 0.078f, -0.105f, 0.11f), new Vector3(side * 0.104f, -0.105f, 0.11f), 0.032f, 0.032f, dark, 14);
-                mesh.Tube(new Vector3(side * 0.077f, -0.105f, 0.11f), new Vector3(side * 0.1055f, -0.105f, 0.11f), 0.014f, 0.014f, metal, 10);
-                // Tail wing
-                Vector3 In(float z) => new Vector3(0f, 0.038f, z);
-                Vector3 Out(float z) => new Vector3(side * 0.15f, 0.042f, z);
-                for (int face = -1; face < 2; face += 2)
-                {
-                    Vector3 lift = Vector3.up * (face * 0.004f);
-                    Vector3[] flat = { In(-0.25f) + lift, In(-0.37f) + lift, Out(-0.365f) + lift, Out(-0.29f) + lift };
-                    if (face * side > 0)
-                        mesh.Quad(flat[3], flat[2], flat[1], flat[0], red);
-                    else
-                        mesh.Quad(flat[0], flat[1], flat[2], flat[3], red);
-                }
-            }
-            mesh.Plate(new[] { new Vector2(-0.25f, 0.03f), new Vector2(-0.37f, 0.03f), new Vector2(-0.385f, 0.15f), new Vector2(-0.33f, 0.155f) }, 0.008f, red);
-            mesh.Tube(new Vector3(0f, 0.02f, -0.34f), new Vector3(0f, -0.03f, -0.36f), 0.004f, 0.004f, metal, 6).Tube(new Vector3(-0.006f, -0.035f, -0.36f), new Vector3(0.006f, -0.035f, -0.36f), 0.014f, 0.014f, dark, 10);
-            mesh.Make("Plane", transform);
+            ToyModels.Plane().Make("Plane", transform);
 
             propeller = new GameObject("Propeller").transform;
             propeller.SetParent(transform, false);
             propeller.localPosition = new Vector3(0f, 0.005f, 0.315f);
-            new ToyMesh().Tube(new Vector3(0f, 0f, -0.012f), new Vector3(0f, 0f, 0.03f), 0.022f, 0.004f, red, 10)
-                .Box(new Vector3(0f, 0.065f, 0f), new Vector3(0.022f, 0.12f, 0.006f), dark)
-                .Box(new Vector3(0f, -0.065f, 0f), new Vector3(0.022f, 0.12f, 0.006f), dark).Make("Blades", propeller);
+            ToyModels.Propeller().Make("Blades", propeller);
         }
 
         private bool Touches(Vector3 from, Vector3 way, float reach, out Vector3 point, out Vector3 normal)

@@ -294,28 +294,7 @@ namespace iiMenu.Modules.Classes
             new ToyWeapon
             {
                 name = "Boomerang", fire = ToyFire.Return, comesBack = true, sound = "swing", pitch = 1.4f, damage = 45, bladeStart = V(0, 0, 0.05f), bladeEnd = V(0, 0, 0.3f), bladeRadius = 0.09f, color = new Color(1f, 0.75f, 0.35f, 0.35f),
-                build = m =>
-                {
-                    Vector2[] shape = new Vector2[24];
-                    for (int i = 0; i < 12; i++)
-                    {
-                        float along = i / 11f, bend = (along - 0.5f) * 2f, wide = 0.033f * Mathf.Min(1f, Mathf.Sqrt(Mathf.Max(0.04f, (1f - Mathf.Abs(bend)) * 7f))) + 0.008f * (1f - Mathf.Abs(bend));
-                        Vector2 middle = P(0.145f + bend * 0.19f, 0.15f - 0.17f * Mathf.Sqrt(bend * bend + 0.05f));
-                        Vector2 way = P(0.19f, -0.17f * bend / Mathf.Sqrt(bend * bend + 0.05f)).normalized, across = P(-way.y, way.x);
-                        shape[i] = middle + across * wide;
-                        shape[23 - i] = middle - across * wide;
-                    }
-                    for (int i = 0; i < 11; i++)
-                    {
-                        Color32 color = i == 2 || i == 8 ? Red : i == 1 || i == 9 ? White : i == 5 ? Yellow : Rgb(196, 128, 62);
-                        Vector3 T(Vector2 p, float high) => V(p.y - 0.06f, high, p.x);
-                        Vector2 a = shape[i], b = shape[i + 1], c = shape[22 - i], d = shape[23 - i];
-                        Vector2 e = (a + d) * 0.5f, f = (b + c) * 0.5f;
-                        foreach (float side in new[] { -1f, 1f })
-                            m.Quad(T(a, 0), T(b, 0), T(f, side * 0.009f), T(e, side * 0.009f), color).Quad(T(e, side * 0.009f), T(f, side * 0.009f), T(b, 0), T(a, 0), color)
-                                .Quad(T(d, 0), T(c, 0), T(f, side * 0.009f), T(e, side * 0.009f), color).Quad(T(e, side * 0.009f), T(f, side * 0.009f), T(c, 0), T(d, 0), color);
-                    }
-                }
+                build = m => ToyModels.Boomerang(m)
             },
             new ToyWeapon { name = "Bow", fire = ToyFire.Bow, sound = "twang", damage = 70, color = new Color(1f, 0.95f, 0.8f, 0.4f), build = ToyBow.Build }
         };

@@ -102,23 +102,13 @@ namespace iiMenu.Modules.Classes
         {
             for (int i = 0; i < 6; i++)
             {
-                balls[i] = new ToyMesh().Ball(Vector3.zero, Vector3.one * GolfBall.Radius, colors[i], 10, 16).Make("Golf Ball", root.transform).transform;
+                balls[i] = ToyModels.GolfBall(GolfBall.Radius, colors[i]).Make("Golf Ball", root.transform).transform;
                 balls[i].gameObject.SetActive(false);
             }
-            tee = new ToyMesh().Box(Vector3.up * 0.004f, new Vector3(0.5f, 0.008f, 0.36f), ToyKit.Rgb(60, 148, 82)).Box(new Vector3(-0.25f, 0.02f, 0f), new Vector3(0.03f, 0.04f, 0.36f), ToyKit.Rgb(226, 226, 220)).Box(new Vector3(0.25f, 0.02f, 0f), new Vector3(0.03f, 0.04f, 0.36f), ToyKit.Rgb(226, 226, 220)).Make("Tee", root.transform).transform;
-            ToyMesh flag = new ToyMesh();
-            const float wide = GolfBall.Cup;
-            for (int i = 0; i < 24; i++)
-            {
-                Vector3 a = Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward, b = Quaternion.Euler(0f, i * 15f + 15f, 0f) * Vector3.forward, up = Vector3.up * 0.006f;
-                flag.Tri(up, a * wide + up, b * wide + up, ToyKit.Rgb(12, 14, 14), true);
-                flag.Quad(a * wide + up, a * (wide + 0.012f) + up, b * (wide + 0.012f) + up, b * wide + up, ToyKit.Rgb(240, 240, 236), true);
-            }
-            flag.Tube(new Vector3(0f, 0f, wide), new Vector3(0f, 1.5f, wide), 0.01f, 0.008f, ToyKit.Rgb(236, 236, 230), 8);
-            flag.Tri(new Vector3(0f, 1.5f, wide), new Vector3(0.36f, 1.38f, wide), new Vector3(0f, 1.24f, wide), ToyKit.Rgb(226, 52, 48), true);
-            cup = flag.Make("Cup", root.transform).transform;
-            putter = new ToyMesh().Box(new Vector3(0.045f, 0.022f, 0f), new Vector3(0.13f, 0.04f, 0.035f), ToyKit.Rgb(70, 76, 88)).Box(new Vector3(0.045f, 0.022f, 0.018f), new Vector3(0.12f, 0.03f, 0.004f), ToyKit.Rgb(206, 212, 220)).Make("Putter", root.transform).transform;
-            shaft = new ToyMesh().Tube(Vector3.zero, Vector3.forward * 0.8f, 0.007f, 0.007f, ToyKit.Rgb(196, 200, 208), 8).Tube(Vector3.forward * 0.8f, Vector3.forward * 1.04f, 0.014f, 0.016f, ToyKit.Rgb(36, 38, 44), 8).Make("Shaft", root.transform).transform;
+            tee = ToyModels.GolfTee().Make("Tee", root.transform).transform;
+            cup = ToyModels.GolfCup(GolfBall.Cup).Make("Cup", root.transform).transform;
+            putter = ToyModels.Putter().Make("Putter", root.transform).transform;
+            shaft = ToyModels.PutterShaft().Make("Shaft", root.transform).transform;
             aim = new ToyMesh().Box(Vector3.forward * 0.5f, new Vector3(0.03f, 0.004f, 1f), ToyKit.Rgb(255, 214, 60), glow: true).Make("Aim", root.transform).transform;
             sign = new GameObject("Sign").AddComponent<TextMeshPro>();
             sign.transform.SetParent(root.transform, false);

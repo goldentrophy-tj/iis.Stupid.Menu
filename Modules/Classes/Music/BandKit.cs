@@ -23,6 +23,7 @@ using iiMenu.Core;
 using iiMenu.Modules.Categories.Sound;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
 using TMPro;
@@ -207,29 +208,12 @@ namespace iiMenu.Modules.Classes
 
             private void BuildDrums(Vector3 handle)
             {
-                ToyMesh stand = new ToyMesh();
-                stand.Tube(new Vector3(0f, -0.14f, 0.12f), new Vector3(0f, -0.14f, 0.36f), 0.2f, 0.2f, red, 24).Tube(new Vector3(0f, -0.14f, 0.11f), new Vector3(0f, -0.14f, 0.13f), 0.21f, 0.21f, steel, 24).Tube(new Vector3(0f, -0.14f, 0.35f), new Vector3(0f, -0.14f, 0.37f), 0.21f, 0.21f, steel, 24)
-                    .Tube(new Vector3(0f, -0.14f, 0.1f), new Vector3(0f, -0.14f, 0.112f), 0.19f, 0.19f, skin, 24);
-                foreach (Pad pad in pads)
-                    stand.Tube(pad.at + new Vector3(0f, pad.metal ? -0.004f : -0.05f, 0.01f), new Vector3(pad.at.x * 0.96f, -0.36f, pad.at.z + 0.02f), 0.008f, 0.008f, steel, 6);
-                Handle(stand, handle).Make("Stand", thing.root);
-
+                ToyModels.DrumStand(handle, pads.Select(pad => (pad.at, pad.metal))).Make("Stand", thing.root);
                 for (int i = 0; i < pads.Length; i++)
                 {
                     Pad pad = pads[i];
-                    ToyMesh mesh = new ToyMesh();
-                    if (pad.metal)
-                    {
-                        mesh.Tube(Vector3.zero, Vector3.up * 0.012f, pad.radius, pad.radius * 0.3f, brass, 28, caps: false).Tube(Vector3.up * 0.012f, Vector3.up * 0.026f, pad.radius * 0.28f, pad.radius * 0.08f, brass, 20).Ball(Vector3.up * 0.032f, Vector3.one * 0.01f, dark, 5, 8);
-                        if (pad.drum == MusicSynth.Drum.Hat)
-                            mesh.Tube(Vector3.down * 0.02f, Vector3.down * 0.008f, pad.radius * 0.3f, pad.radius, ToyKit.Rgb(200, 152, 58), 28, caps: false);
-                    }
-                    else
-                    {
-                        float deep = pad.drum == MusicSynth.Drum.FloorTom ? 0.2f : pad.drum == MusicSynth.Drum.Snare ? 0.075f : pad.drum == MusicSynth.Drum.Kick ? 0.03f : 0.12f;
-                        mesh.Tube(Vector3.down * deep, Vector3.zero, pad.radius, pad.radius, pad.drum == MusicSynth.Drum.Kick ? dark : red, 24).Tube(Vector3.down * 0.012f, Vector3.up * 0.003f, pad.radius * 1.04f, pad.radius * 1.04f, steel, 24)
-                            .Tube(Vector3.up * 0.002f, Vector3.up * 0.005f, pad.radius * 0.96f, pad.radius * 0.96f, pad.drum == MusicSynth.Drum.Kick ? orange : skin, 24);
-                    }
+                    float deep = pad.drum == MusicSynth.Drum.FloorTom ? 0.2f : pad.drum == MusicSynth.Drum.Snare ? 0.075f : pad.drum == MusicSynth.Drum.Kick ? 0.03f : 0.12f;
+                    ToyMesh mesh = pad.metal ? ToyModels.Cymbal(pad.radius, pad.drum == MusicSynth.Drum.Hat) : ToyModels.Drum(pad.radius, deep, pad.drum == MusicSynth.Drum.Kick);
                     parts[i] = mesh.Make(pad.drum.ToString(), thing.root).transform;
                     parts[i].localPosition = pad.at;
                     parts[i].localRotation = Quaternion.Euler(pad.tilt);
@@ -237,30 +221,16 @@ namespace iiMenu.Modules.Classes
 
                 for (int i = 0; i < 2; i++)
                 {
-                    sticks[i] = new ToyMesh().Tube(Vector3.back * 0.06f, Vector3.forward * (StickLength - 0.05f), 0.009f, 0.007f, wood, 8).Tube(Vector3.forward * (StickLength - 0.05f), Vector3.forward * (StickLength - 0.02f), 0.007f, 0.004f, wood, 8)
-                        .Ball(Vector3.forward * (StickLength - 0.01f), new Vector3(0.008f, 0.008f, 0.013f), skin, 5, 8).Make("Stick", ToyWorld.Root).transform;
+                    sticks[i] = ToyModels.Drumstick(StickLength).Make("Stick", ToyWorld.Root).transform;
                     sticks[i].gameObject.SetActive(false);
                 }
             }
-
-            private static ToyMesh Handle(ToyMesh mesh, Vector3 at) =>
-                mesh.Tube(at + Vector3.left * 0.06f, at + Vector3.right * 0.06f, 0.013f, 0.013f, orange, 10).Box(at + new Vector3(-0.06f, 0f, 0.02f), new Vector3(0.012f, 0.012f, 0.04f), dark).Box(at + new Vector3(0.06f, 0f, 0.02f), new Vector3(0.012f, 0.012f, 0.04f), dark);
 
             private static readonly Vector3 rodFrom = new Vector3(0.24f, 0f, 0f), rodTo = new Vector3(0.24f, 0.46f, 0f), loopAt = new Vector3(-0.34f, 0.02f, 0f);
 
             private void BuildTheremin(Vector3 handle)
             {
-                ToyMesh mesh = new ToyMesh().Box(new Vector3(0f, -0.02f, 0f), new Vector3(0.44f, 0.11f, 0.17f), brown).Box(new Vector3(0f, 0.037f, 0f), new Vector3(0.45f, 0.008f, 0.18f), ToyKit.Rgb(82, 44, 24)).Box(new Vector3(0f, -0.02f, -0.086f), new Vector3(0.36f, 0.07f, 0.004f), ToyKit.Rgb(214, 178, 120));
-                for (int i = 0; i < 4; i++)
-                    mesh.Tube(new Vector3(-0.12f + i * 0.08f, -0.02f, -0.088f), new Vector3(-0.12f + i * 0.08f, -0.02f, -0.102f), 0.014f, 0.012f, dark, 12);
-                mesh.Tube(rodFrom, rodTo, 0.006f, 0.006f, steel, 8).Ball(rodTo, Vector3.one * 0.009f, steel, 5, 8).Tube(new Vector3(0.2f, 0f, 0f), rodFrom, 0.008f, 0.008f, steel, 8);
-                Vector3 Ring(int i) => loopAt + new Vector3(Mathf.Cos(i * Mathf.PI / 8f) * 0.1f, 0f, Mathf.Sin(i * Mathf.PI / 8f) * 0.06f);
-                for (int i = 0; i < 16; i++)
-                    mesh.Tube(Ring(i), Ring(i + 1), 0.006f, 0.006f, steel, 6);
-                mesh.Tube(new Vector3(0f, -0.08f, 0f), new Vector3(0f, -0.5f, 0f), 0.016f, 0.016f, steel, 10);
-                for (int i = 0; i < 3; i++)
-                    mesh.Tube(new Vector3(0f, -0.46f, 0f), new Vector3(Mathf.Sin(i * 2.094f) * 0.2f, -0.56f, Mathf.Cos(i * 2.094f) * 0.2f), 0.01f, 0.008f, steel, 8);
-                Transform body = Handle(mesh, handle).Make("Body", thing.root).transform;
+                Transform body = ToyModels.Theremin(handle, rodFrom, rodTo, loopAt).Make("Body", thing.root).transform;
                 if (LeftHanded && own)
                     body.localScale = new Vector3(-1f, 1f, 1f);
             }
@@ -268,19 +238,10 @@ namespace iiMenu.Modules.Classes
             // Along +Z is the neck, +Y is where the strings are and +X is the side of the low string of a right handed player
             private void BuildGuitar()
             {
-                ToyMesh mesh = new ToyMesh().Ball(new Vector3(0f, -0.02f, -0.12f), new Vector3(0.15f, 0.028f, 0.13f), red, 8, 24).Ball(new Vector3(0f, -0.02f, 0.06f), new Vector3(0.115f, 0.027f, 0.11f), red, 8, 24).Box(new Vector3(0f, -0.008f, -0.02f), new Vector3(0.16f, 0.026f, 0.16f), red)
-                    .Box(new Vector3(0f, 0.008f, -0.02f), new Vector3(0.1f, 0.006f, 0.24f), ToyKit.Rgb(240, 236, 226)).Box(new Vector3(0f, 0.013f, -0.14f), new Vector3(0.085f, 0.014f, 0.022f), steel)
-                    .Box(new Vector3(0f, 0.004f, 0.44f), new Vector3(0.05f, 0.022f, 0.66f), brown, 0.86f).Box(new Vector3(0f, 0f, 0.84f), new Vector3(0.06f, 0.018f, 0.14f), red, 1.1f);
-                foreach (float z in new[] { -0.07f, 0.03f })
-                    mesh.Box(new Vector3(0f, 0.012f, z), new Vector3(0.082f, 0.01f, 0.026f), dark);
-                for (int i = 0; i < 7; i++)
-                    mesh.Box(new Vector3(0f, 0.016f, Zone(i) + (NeckEnd - NeckStart) / 14f), new Vector3(0.05f, 0.003f, 0.004f), steel);
-                for (int i = 0; i < 6; i++)
-                    mesh.Tube(new Vector3(i % 2 == 0 ? 0.028f : -0.028f, 0f, 0.8f + i * 0.02f), new Vector3(i % 2 == 0 ? 0.05f : -0.05f, 0f, 0.8f + i * 0.02f), 0.006f, 0.006f, steel, 6);
-                mesh.Make("Body", thing.root);
+                ToyModels.Guitar(Enumerable.Range(0, 7).Select(i => Zone(i) + (NeckEnd - NeckStart) / 14f).ToArray()).Make("Body", thing.root);
                 for (int i = 0; i < 6; i++)
                 {
-                    strings[i] = new ToyMesh().Box(Vector3.zero, new Vector3(0.0022f - i * 0.0002f, 0.0022f, 0.9f), ToyKit.Rgb(226, 228, 234)).Make("String", thing.root).transform;
+                    strings[i] = new ToyMesh().With(ToyFinish.Metal).Rod(Vector3.back * 0.45f, Vector3.forward * 0.45f, 0.0013f - i * 0.00013f, 0.0013f - i * 0.00013f, ToyKit.Rgb(226, 228, 234), 0f, 8).Make("String", thing.root).transform;
                     strings[i].localPosition = new Vector3(StringAt(i), 0.022f, 0.31f);
                 }
                 if (!own)

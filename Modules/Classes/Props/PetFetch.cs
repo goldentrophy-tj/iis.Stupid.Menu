@@ -56,20 +56,7 @@ namespace iiMenu.Modules.Classes
 
         #region Looks
 
-        public static GameObject BallModel()
-        {
-            Color32 felt = Rgb(206, 232, 62), seam = Rgb(244, 246, 236);
-            ToyMesh mesh = new ToyMesh().Ball(Vector3.zero, Vector3.one * Radius, felt, 12, 18);
-            // The seam of a tennis ball
-            Vector3 Seam(float t)
-            {
-                float a = t * Mathf.PI * 2f;
-                return new Vector3(0.74f * Mathf.Cos(a) + 0.26f * Mathf.Cos(3f * a), 0.74f * Mathf.Sin(a) - 0.26f * Mathf.Sin(3f * a), 0.877f * Mathf.Sin(2f * a)).normalized * (Radius * 1.005f);
-            }
-            for (int i = 0; i < 48; i++)
-                mesh.Tube(Seam(i / 48f), Seam((i + 1.2f) / 48f), 0.0019f, 0.0019f, seam, 5, caps: false);
-            return mesh.Make("iiMenu_Ball", ToyWorld.Root);
-        }
+        public static GameObject BallModel() => ToyModels.TennisBall(Radius).Make("iiMenu_Ball", ToyWorld.Root);
 
         public static GameObject DotModel()
         {

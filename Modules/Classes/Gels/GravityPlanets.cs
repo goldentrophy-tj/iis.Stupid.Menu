@@ -334,73 +334,10 @@ namespace iiMenu.Modules.Classes
 
         #region Looks
 
-        private static readonly Color32[][] colors =
-        {
-            new[] { new Color32(96, 168, 74, 255), new Color32(112, 186, 84, 255), new Color32(82, 148, 66, 255), new Color32(66, 132, 196, 255) },
-            new[] { new Color32(168, 168, 172, 255), new Color32(184, 184, 188, 255), new Color32(152, 152, 158, 255), new Color32(118, 118, 126, 255) },
-            new[] { new Color32(222, 190, 132, 255), new Color32(232, 204, 148, 255), new Color32(208, 172, 114, 255), new Color32(186, 138, 84, 255) },
-            new[] { new Color32(196, 226, 242, 255), new Color32(216, 238, 250, 255), new Color32(172, 210, 234, 255), new Color32(120, 176, 220, 255) },
-            new[] { new Color32(70, 60, 62, 255), new Color32(84, 72, 72, 255), new Color32(58, 50, 54, 255), new Color32(255, 124, 34, 255) }
-        };
-
         private static GameObject Model(Vector3 at, float radius, byte style)
         {
             System.Random random = new System.Random(Mathf.RoundToInt(at.x * 7f) ^ Mathf.RoundToInt(at.z * 131f) ^ style);
-            float Roll(float low, float high) => low + (float)random.NextDouble() * (high - low);
-            Vector3 Way() => new Vector3(Roll(-1f, 1f), Roll(-1f, 1f), Roll(-1f, 1f) + 0.001f).normalized;
-
-            // Lakes, craters, dunes or lava, as round spots that overlap
-            (Vector3 way, float size)[] spots = new (Vector3, float)[style == 1 ? 14 : 9];
-            for (int i = 0; i < spots.Length; i++)
-                spots[i] = (Way(), Roll(0.14f, style == 1 ? 0.3f : 0.42f));
-            bool Spot(Vector3 way)
-            {
-                foreach ((Vector3 middle, float size) in spots)
-                {
-                    float away = Vector3.Angle(way, middle) * Mathf.Deg2Rad;
-                    if (away < size && (style != 4 || away > size - 0.13f))
-                        return true;
-                }
-                return false;
-            }
-
-            ToyMesh mesh = new ToyMesh();
-            Color32[] paint = colors[style];
-            void Face(Vector3 a, Vector3 b, Vector3 c, int deeper)
-            {
-                if (deeper > 0)
-                {
-                    Vector3 ab = (a + b).normalized, bc = (b + c).normalized, ca = (c + a).normalized;
-                    Face(a, ab, ca, deeper - 1);
-                    Face(ab, b, bc, deeper - 1);
-                    Face(ca, bc, c, deeper - 1);
-                    Face(ab, bc, ca, deeper - 1);
-                    return;
-                }
-                bool spot = Spot((a + b + c).normalized);
-                mesh.Tri(a * radius, b * radius, c * radius, spot ? paint[3] : paint[random.Next(3)], spot && style == 4);
-            }
-            float golden = (1f + Mathf.Sqrt(5f)) * 0.5f;
-            Vector3[] p = { new Vector3(-1, golden, 0), new Vector3(1, golden, 0), new Vector3(-1, -golden, 0), new Vector3(1, -golden, 0), new Vector3(0, -1, golden), new Vector3(0, 1, golden), new Vector3(0, -1, -golden), new Vector3(0, 1, -golden), new Vector3(golden, 0, -1), new Vector3(golden, 0, 1), new Vector3(-golden, 0, -1), new Vector3(-golden, 0, 1) };
-            int[] faces = { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
-            for (int i = 0; i < faces.Length; i += 3)
-                Face(p[faces[i]].normalized, p[faces[i + 1]].normalized, p[faces[i + 2]].normalized, 3);
-
-            // Small things on the ground that hands go through
-            for (int i = 0; i < 16; i++)
-            {
-                Vector3 way = Way(), foot = way * (radius - 0.03f);
-                float tall = Roll(0.25f, 0.55f) * Mathf.Clamp(radius / 3.5f, 0.6f, 1.4f);
-                if (Spot(way))
-                    continue;
-                if (style == 0)
-                    mesh.Tube(foot, foot + way * (tall * 0.4f), 0.04f, 0.035f, new Color32(112, 78, 52, 255), 6).Tube(foot + way * (tall * 0.35f), foot + way * tall, tall * 0.34f, 0f, new Color32(52, 122, 62, 255), 7).Tube(foot + way * (tall * 0.7f), foot + way * (tall * 1.3f), tall * 0.25f, 0f, new Color32(64, 138, 70, 255), 7);
-                else if (style == 3)
-                    mesh.Tube(foot, foot + (way + Way() * 0.3f).normalized * tall, tall * 0.16f, 0f, new Color32(150, 206, 240, 255), 5);
-                else
-                    mesh.Ball(foot, Vector3.one * (tall * 0.25f), paint[2], 3, 5);
-            }
-            GameObject made = mesh.Make("iiMenu_Planet", ToyWorld.Root);
+            GameObject made = ToyModels.Planet(radius, style, random).Make("iiMenu_Planet", ToyWorld.Root);
             made.transform.position = at;
             return made;
         }
