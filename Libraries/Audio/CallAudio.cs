@@ -389,8 +389,12 @@ namespace iiMenu.Libraries.Audio
             if (talking)
             {
                 // The decoder itself would play one packet behind
-                fixed (byte* opus = packet)
-                    decoded = Wrapper.opus_decode_float(decoder._handle, length == CallBuffer.Lost ? IntPtr.Zero : (IntPtr)opus, Math.Max(length, 0), samples, samples.Length, 0);
+                try
+                {
+                    fixed (byte* opus = packet)
+                        decoded = Wrapper.opus_decode_float(decoder._handle, length == CallBuffer.Lost ? IntPtr.Zero : (IntPtr)opus, Math.Max(length, 0), samples, samples.Length, 0);
+                }
+                catch (Exception swallowed) { Logs.Debug(swallowed); }
             }
 
             at = 0;
