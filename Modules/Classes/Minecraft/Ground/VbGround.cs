@@ -378,7 +378,7 @@ namespace iiMenu.Modules.Classes
 
         private static void OnExploded(Vector3 center, float reach, float damage)
         {
-            if (VbWorld.Hosting)
+            if (VbWorld.Hosting && !VbWorld.Wet(center))
                 blasts.Add((center, reach));
         }
 

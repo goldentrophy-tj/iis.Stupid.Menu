@@ -69,9 +69,12 @@ namespace iiMenu.Modules.Classes
 
         private sealed class Fuse
         {
-            public Vector3Int cell;
+            public VbLit lit;
             public GameObject model;
-            public float until, nextSound;
+            public Vector3 from;
+            public float since;
+            public int left;
+            public bool white;
         }
 
         private static readonly Dictionary<Vector3Int, Shown> shown = new Dictionary<Vector3Int, Shown>();
@@ -139,7 +142,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.DropAdded += OnDropAdded;
             VbWorld.DropGone += OnDropGone;
             VbWorld.Exploded += OnExploded;
-            VbWorld.Lit += OnLit;
+            VbTnt.Changed += OnLit;
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
             VbRealm.Built = at => dirty.Add(at);
@@ -163,7 +166,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.DropAdded -= OnDropAdded;
             VbWorld.DropGone -= OnDropGone;
             VbWorld.Exploded -= OnExploded;
-            VbWorld.Lit -= OnLit;
+            VbTnt.Changed -= OnLit;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             OnCleared();
@@ -191,6 +194,9 @@ namespace iiMenu.Modules.Classes
             Object.Destroy(glint);
             Object.Destroy(glintMap);
             glint = null;
+            Object.Destroy(white);
+            Object.Destroy(whiteMap);
+            white = null;
             Array.Clear(lights, 0, lights.Length);
             mapSolid.Clear();
             VbSounds.Free();
@@ -857,6 +863,25 @@ namespace iiMenu.Modules.Classes
             return shinySets[parts] = Materials(parts).Append(glint).ToArray();
         }
 
+        private static Material white;
+        private static Texture2DArray whiteMap;
+
+        /// <summary>TNT that burns is white now or looks normal again.</summary>
+        internal static void Flash(GameObject model, bool on)
+        {
+            if (!itemMeshes.TryGetValue(VbData.BlastKeg, out (Mesh mesh, int parts) made))
+                return;
+            if (white == null)
+            {
+                whiteMap = new Texture2DArray(1, 1, 1, TextureFormat.RGBA32, false, false) { name = "iiMenu_VbWhite" };
+                whiteMap.SetPixels32(new[] { new Color32(255, 255, 255, 191) }, 0);
+                whiteMap.Apply(false, true);
+                white = new Material(Paint(Glass)) { name = "iiMenu_VbWhite" };
+                white.SetTexture("_BaseMap_Atlas", whiteMap);
+            }
+            model.GetComponent<MeshRenderer>().sharedMaterials = on ? Materials(made.parts).Append(white).ToArray() : Materials(made.parts);
+        }
+
         /// <summary>A model out of boxes, where pixel 8 is its middle. Only while the pictures are there, and whoever asks for it destroys its mesh.</summary>
         internal static GameObject PartModel(Transform parent, params VbPart[] parts)
         {
@@ -998,13 +1023,15 @@ namespace iiMenu.Modules.Classes
                     Vector3 at = VbWorld.Middle(cell);
                     if (was != now1 && VbRedstone.Pushed(heard, (cell, before, now)))
                         continue;
+                    if (was && !now1 && old.id == VbData.BlastKeg && VbTnt.All.Exists(lit => lit.from == cell))
+                        continue;
                     if (was && !now1)
                     {
                         VbSounds.Play("break_" + VbSounds.Kind(old), at, 0.8f);
                         Shatter(cell, before);
                     }
                     else if (now1 && !was)
-                        VbSounds.Play("place", at, 0.7f);
+                        VbSounds.Play(VbSounds.Kind(made) == "soft" ? "break_soft" : "place", at, 0.7f);
                     else if (now1 && old == made && made.id == VbData.Door && (VbWorld.Meta(now) & 8) == 0 && ((before ^ now) >> 8 & 4) != 0)
                         VbSounds.Play("door", at, 0.7f);
                 }
@@ -1114,11 +1141,19 @@ namespace iiMenu.Modules.Classes
 
         private static void OnExploded(Vector3 center, float reach, float damage) => VbSounds.Play("boom", center);
 
-        private static void OnLit(Vector3Int cell, float fuse)
+        private static void OnLit(VbLit lit)
         {
+            if (lit.gone || fuses.Exists(fuse => fuse.lit == lit))
+                return;
+            Vector3 at = lit.Position + Vector3.up * (0.5f * VbWorld.Cell);
             GameObject model = ItemModel(VbData.BlastKeg, root);
-            model.transform.position = VbWorld.Middle(cell);
-            fuses.Add(new Fuse { cell = cell, model = model, until = Time.time + fuse + 1f });
+            model.transform.position = at;
+            model.transform.localScale = Vector3.one;
+            Tint(model, at);
+            fuses.Add(new Fuse { lit = lit, model = model, from = at, since = Time.time, left = lit.left });
+            // Like in Minecraft, what another blast lit is quiet
+            if (lit.left > VbTnt.Fuse / 2)
+                VbSounds.Play("fuse", at, 0.8f);
         }
 
         private static void MoveFuses()
@@ -1126,17 +1161,23 @@ namespace iiMenu.Modules.Classes
             for (int i = fuses.Count - 1; i >= 0; i--)
             {
                 Fuse fuse = fuses[i];
-                if (Time.time > fuse.until || VbWorld.Block(VbWorld.Get(fuse.cell)) != VbData.BlastKeg)
+                if (fuse.lit.gone)
                 {
                     Object.Destroy(fuse.model);
                     fuses.RemoveAt(i);
                     continue;
                 }
-                fuse.model.transform.localScale = Vector3.one * (1.02f + 0.05f * Mathf.Abs(Mathf.Sin(Time.time * 9f)));
-                if (Time.time < fuse.nextSound)
+                Transform model = fuse.model.transform;
+                if (fuse.left != fuse.lit.left)
+                    (fuse.left, fuse.from, fuse.since) = (fuse.lit.left, model.position, Time.time);
+                float past = Time.time - fuse.since;
+                model.position = Vector3.Lerp(fuse.from, fuse.lit.Position + Vector3.up * (0.5f * VbWorld.Cell), past * 10f);
+                bool now = VbTnt.White(fuse.left - past * 20f);
+                if (now == fuse.white)
                     continue;
-                fuse.nextSound = Time.time + 1.2f;
-                VbSounds.Play("fuse", VbWorld.Middle(fuse.cell), 0.8f);
+                fuse.white = now;
+                Flash(fuse.model, now);
+                Tint(fuse.model, model.position);
             }
         }
         #endregion

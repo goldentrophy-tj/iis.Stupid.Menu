@@ -94,7 +94,6 @@ namespace iiMenu.Modules.Classes
         public static readonly Dictionary<Vector3Int, VbChunk> Chunks = new Dictionary<Vector3Int, VbChunk>();
         public static readonly Dictionary<Vector3Int, VbBox> Boxes = new Dictionary<Vector3Int, VbBox>();
         public static readonly Dictionary<int, VbDrop> Drops = new Dictionary<int, VbDrop>();
-        private static readonly Dictionary<Vector3Int, float> fuses = new Dictionary<Vector3Int, float>();
         private static readonly Queue<Vector3Int> flowing = new Queue<Vector3Int>();
         private static readonly HashSet<Vector3Int> flowingSet = new HashSet<Vector3Int>();
         private static readonly List<Vector3Int> due = new List<Vector3Int>();
@@ -140,7 +139,6 @@ namespace iiMenu.Modules.Classes
         public static event Action<int, int> DropGone;
         /// <summary>Center, reach in cells, damage in the middle.</summary>
         public static event Action<Vector3, float, float> Exploded;
-        public static event Action<Vector3Int, float> Lit;
         /// <summary>Every tick of the world on the host, before the blocks do something.</summary>
         public static event Action Ticked;
 
@@ -243,11 +241,8 @@ namespace iiMenu.Modules.Classes
         private static void After(Vector3Int cell, ushort before, ushort value)
         {
             if (Block(before) != Block(value))
-            {
                 if (Boxes.Remove(cell))
                     BoxChanged?.Invoke(cell);
-                fuses.Remove(cell);
-            }
             if (Hosting && awake)
                 Tell(cell);
             Changed?.Invoke(cell, before, value);
@@ -334,7 +329,7 @@ namespace iiMenu.Modules.Classes
             Array.Clear(recent, 0, recent.Length);
             Boxes.Clear();
             Drops.Clear();
-            fuses.Clear();
+            VbTnt.Clear();
             flowing.Clear();
             flowingSet.Clear();
             told.Clear();
@@ -514,7 +509,7 @@ namespace iiMenu.Modules.Classes
         }
 
         /// <summary>What stood on this cell or hung on it falls.</summary>
-        private static void Loosen(Vector3Int cell, bool drop)
+        internal static void Loosen(Vector3Int cell, bool drop)
         {
             Stir(cell);
             Settle(cell + Vector3Int.up);
@@ -652,6 +647,16 @@ namespace iiMenu.Modules.Classes
             DropAdded?.Invoke(drop);
         }
 
+        /// <summary>The drops for a save. Burning TNT is one of them there.</summary>
+        internal static List<VbDrop> Kept()
+        {
+            List<VbDrop> kept = new List<VbDrop>(Drops.Values);
+            foreach (VbLit one in VbTnt.All)
+                if (kept.Count < MostDrops)
+                    kept.Add(new VbDrop { id = lastDrop + 1 + kept.Count, stack = new VbStack(VbData.BlastKeg), position = one.Position + Vector3.up * 0.12f });
+            return kept;
+        }
+
         public static void RemoveDrop(int id, int actor)
         {
             if (Drops.Remove(id))
@@ -670,15 +675,7 @@ namespace iiMenu.Modules.Classes
             foreach (int id in gone)
                 RemoveDrop(id, 0);
 
-            due.Clear();
-            due.AddRange(fuses.Keys);
-            foreach (Vector3Int cell in due)
-                if (fuses.TryGetValue(cell, out float left) && (fuses[cell] = left - seconds) <= 0f)
-                {
-                    fuses.Remove(cell);
-                    Set(cell, 0);
-                    Explode(Middle(cell), 4f, 22f);
-                }
+            VbTnt.Tick();
 
             due.Clear();
             foreach (KeyValuePair<Vector3Int, VbBox> box in Boxes)
@@ -814,25 +811,30 @@ namespace iiMenu.Modules.Classes
             Hear();
         }
 
-        public static bool Ignite(Vector3Int cell, float fuse)
-        {
-            if (Block(Get(cell)) != VbData.BlastKeg || fuses.ContainsKey(cell))
-                return false;
-            fuses[cell] = fuse;
-            Lit?.Invoke(cell, fuse);
-            return true;
-        }
+        public static bool Ignite(Vector3Int cell, float fuse) => Block(Get(cell)) == VbData.BlastKeg && VbTnt.Light(cell, Mathf.RoundToInt(fuse * 20f));
+
+        /// <summary>A blast here breaks nothing.</summary>
+        internal static bool Wet(Vector3 point) => IsFluid(Get(CellAt(point))) || VbGear.MapWater(point) > point.y;
 
         /// <summary>Breaks what is near, weaker the harder it is, and sets off other kegs. VbGround does the same to the map.</summary>
         public static void Explode(Vector3 center, float reach, float damage)
         {
+            VbTnt.Push(center, reach);
+            if (Wet(center))
+            {
+                Exploded?.Invoke(center, reach, damage);
+                return;
+            }
             List<Vector3Int> broken = new List<Vector3Int>();
             heap = new List<VbStack>();
             try
             {
                 foreach ((Vector3Int cell, float power) in Ball(center, reach))
                     if (Block(Get(cell)) == VbData.BlastKeg)
-                        Ignite(cell, 0.4f);
+                    {
+                        broken.Add(cell);
+                        VbTnt.Chain(cell);
+                    }
                     else if (Weak(Block(Get(cell)), power))
                     {
                         broken.Add(cell);

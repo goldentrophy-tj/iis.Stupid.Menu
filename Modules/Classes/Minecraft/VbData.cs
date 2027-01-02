@@ -263,6 +263,7 @@ namespace iiMenu.Modules.Classes
             Burns(Block(Door, "Oak Door", 3f, VbTool.Axe, VbShape.Door));
             Block(Ladder, "Ladder", 0.6f, VbTool.Axe, VbShape.Ladder);
             Burns(Block(BlastKeg, "TNT", 0.3f, VbTool.None));
+            Blocks[BlastKeg].sound = "soft";
             Block(Water, "Water", -1f, VbTool.None, VbShape.Fluid);
             Block(Magma, "Lava", -1f, VbTool.None, VbShape.Fluid).light = 14;
             Block(Glass, "Glass", 0.5f, VbTool.None, VbShape.Cutout);

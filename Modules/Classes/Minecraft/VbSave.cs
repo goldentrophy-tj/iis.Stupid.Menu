@@ -557,8 +557,9 @@ namespace iiMenu.Modules.Classes
                 to.Write((short)box.Key.z);
                 WriteBox(to, box.Value);
             }
-            to.Write((ushort)VbWorld.Drops.Count);
-            foreach (VbDrop drop in VbWorld.Drops.Values)
+            List<VbDrop> drops = VbWorld.Kept();
+            to.Write((ushort)drops.Count);
+            foreach (VbDrop drop in drops)
             {
                 to.Write(drop.id);
                 VbWorld.WriteStack(to, drop.stack);

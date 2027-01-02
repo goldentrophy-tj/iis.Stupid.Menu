@@ -91,7 +91,10 @@ namespace iiMenu.Modules.Classes
                 if (VbWorld.Hosting)
                     VbWorld.Tick(Step);
                 else
+                {
                     VbWorld.Sleep();
+                    VbTnt.Tick();
+                }
             }
             VbMobs.Update();
             VbPlayer.Update();

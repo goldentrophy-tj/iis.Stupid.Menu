@@ -42,7 +42,7 @@ namespace iiMenu.Modules.Classes
         private const float Interval = 0.1f, StatusEvery = 2f, Silence = 12f, LookFor = 3f, SyncAgain = 10f, SyncWait = 25f, CheckEvery = 5f;
         private const int LargestPacket = 1400, FullPacket = 1000, PieceSize = 1000, MostQueued = 2000, MostActs = 200;
         private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250;
-        private const float SlingerDamage = 8f, SwingPower = 1.5f, DigSlack = 0.65f, NearMe = 4f;
+        private const float SlingerDamage = 8f, SwingPower = 1.5f, DigSlack = 0.65f, NearMe = 4f, LitSpeed = 16f;
 
         private enum Part : byte
         {
@@ -99,6 +99,7 @@ namespace iiMenu.Modules.Classes
         // Only where something changed is kept. What is there gets read when it is sent, so it is always the newest
         private static readonly Queue<Vector3Int> dirty = new Queue<Vector3Int>(), dirtyBoxes = new Queue<Vector3Int>();
         private static readonly HashSet<Vector3Int> dirtySet = new HashSet<Vector3Int>(), dirtyBoxSet = new HashSet<Vector3Int>(), again = new HashSet<Vector3Int>();
+        private static readonly Queue<VbLit> lits = new Queue<VbLit>();
         private static readonly Dictionary<ushort, (VbMobState state, float at)> sentMobs = new Dictionary<ushort, (VbMobState, float)>();
 
         private static readonly Queue<Vector3Int> syncChunks = new Queue<Vector3Int>(), syncBoxes = new Queue<Vector3Int>();
@@ -212,7 +213,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.DropAdded -= OnDrop;
             VbWorld.DropGone -= OnDropGone;
             VbWorld.Exploded -= OnBlast;
-            VbWorld.Lit -= OnLit;
+            VbTnt.Changed -= OnLit;
             VbMobs.HurtPlayer -= OnHurt;
             VbBrewing.Broke -= OnBroke;
             if (!listen)
@@ -224,7 +225,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.DropAdded += OnDrop;
             VbWorld.DropGone += OnDropGone;
             VbWorld.Exploded += OnBlast;
-            VbWorld.Lit += OnLit;
+            VbTnt.Changed += OnLit;
             VbMobs.HurtPlayer += OnHurt;
             VbBrewing.Broke += OnBroke;
             sum = 0;
@@ -345,6 +346,7 @@ namespace iiMenu.Modules.Classes
             dirtySet.Clear();
             dirtyBoxes.Clear();
             dirtyBoxSet.Clear();
+            lits.Clear();
             EndSync();
         }
 
@@ -648,14 +650,10 @@ namespace iiMenu.Modules.Classes
             End();
         }
 
-        private static void OnLit(Vector3Int cell, float fuse)
+        private static void OnLit(VbLit one)
         {
-            if (!Tells)
-                return;
-            Begin(Part.Lit);
-            WriteCell(cell);
-            writing.Write(fuse);
-            End();
+            if (Tells && !lits.Contains(one))
+                lits.Enqueue(one);
         }
 
         private static void OnHurt(int actor, float damage, string cause, Vector3 push)
@@ -893,6 +891,7 @@ namespace iiMenu.Modules.Classes
                 return;
             }
             StartPacket();
+            PackLits();
             while (certain.Count > 0 && packet.Length + certain.Peek().Length <= FullPacket)
                 packing.Write(certain.Dequeue());
             PackCells();
@@ -921,6 +920,29 @@ namespace iiMenu.Modules.Classes
             reliable |= PackMobs(now);
             if (packet.Length > 2)
                 Raise(packet.ToArray(), to, reliable);
+        }
+
+        /// <summary>At most half a packet, so a long chain does not hold up everything else.</summary>
+        private static void PackLits()
+        {
+            if (lits.Count == 0)
+                return;
+            Begin(Part.Lit);
+            writing.Write((byte)0);
+            byte count = 0;
+            for (; lits.Count > 0 && message.Length + 21 <= FullPacket / 2; count++)
+            {
+                VbLit one = lits.Dequeue();
+                writing.Write(one.id);
+                writing.Write((byte)(one.gone ? 255 : Mathf.Clamp(one.left, 0, 254)));
+                if (one.gone)
+                    continue;
+                Write(one.Position);
+                for (int axis = 0; axis < 3; axis++)
+                    writing.Write((short)(Mathf.Clamp(one.speed[axis], -LitSpeed, LitSpeed) * 2000f));
+            }
+            message.GetBuffer()[1] = count;
+            Pack();
         }
 
         private static void PackCells()
@@ -1101,6 +1123,7 @@ namespace iiMenu.Modules.Classes
                     peers[actor].syncedAt = now;
                 sentMobs.Clear();
                 EndSync();
+                VbTnt.All.ForEach(OnLit);
             }
             if (packet.Length <= 2)
                 return false;
@@ -1334,7 +1357,7 @@ namespace iiMenu.Modules.Classes
                 {
                     Vector3 center = VbSave.Place(from);
                     float reach = VbSave.Number(from, 0f, 1000f), damage = VbSave.Number(from, 0f, 1000f);
-                    if (world && peer.blasts.Try(1f, 20f, 8f))
+                    if (world && peer.blasts.Try(1f, 60f, 40f))
                         VbWorld.TellBlast(center, Mathf.Min(reach, 8f), Mathf.Min(damage, 40f));
                     return;
                 }
@@ -1350,10 +1373,15 @@ namespace iiMenu.Modules.Classes
                 }
                 case Part.Lit:
                 {
-                    Vector3Int cell = ReadCell(from);
-                    float fuse = VbSave.Number(from, 0f, 60f);
-                    if (world)
-                        VbWorld.Ignite(cell, fuse);
+                    int count = from.ReadByte();
+                    for (int i = 0; i < count; i++)
+                    {
+                        ushort id = from.ReadUInt16();
+                        int left = from.ReadByte();
+                        Vector3 at = left == 255 ? default : VbSave.Place(from), speed = left == 255 ? default : new Vector3(from.ReadInt16(), from.ReadInt16(), from.ReadInt16()) / 2000f;
+                        if (world)
+                            VbTnt.Apply(id, left == 255 ? -1 : left, at, speed);
+                    }
                     return;
                 }
                 case Part.Mobs:

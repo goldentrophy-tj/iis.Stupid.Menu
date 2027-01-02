@@ -110,9 +110,9 @@ namespace iiMenu.Modules.Classes
             public GameObject cargo, mask;
             public Vector3 at, way;
             public Quaternion facing = Quaternion.identity;
-            public float harm, shakeAt = -9f, shaken, ahead, rigAt;
+            public float harm, shakeAt = -9f, shaken, ahead, rigAt, litAt;
             public readonly float[] rowed = new float[2];
-            public bool fresh = true, lit;
+            public bool fresh = true, lit, white;
             public VRRig rig;
         }
 
@@ -426,7 +426,7 @@ namespace iiMenu.Modules.Classes
         #region What you see
         private static Model Make(VbVehicle one)
         {
-            Model model = new Model { harm = one.Harm, lit = one.lit };
+            Model model = new Model { harm = one.Harm, lit = one.lit, litAt = Time.time };
             model.bones = VbMobModels.MakeVehicle(one.kind, out model.skin);
             model.root = model.skin.transform;
             ushort inside = one.kind == VbRideKind.ChestCart ? VbData.Crate : one.kind == VbRideKind.TntCart ? VbData.BlastKeg : one.kind == VbRideKind.FurnaceCart ? VbData.Kiln : (ushort)0;
@@ -434,6 +434,7 @@ namespace iiMenu.Modules.Classes
             {
                 model.cargo = VbMesh.ItemModel(inside, model.root);
                 model.cargo.transform.localPosition = new Vector3(0f, (inside == VbData.Crate ? 0.75f : 0.656f) * VbWorld.Cell, 0f);
+                model.cargo.transform.localScale = Vector3.one * 0.75f;
             }
             if (one.Boat)
                 model.mask = Mask(model.root);
@@ -487,10 +488,14 @@ namespace iiMenu.Modules.Classes
             float left = Mathf.Max(0f, 10f - (Time.time - model.shakeAt) * 20f), tilt = Mathf.Sin(left) * left * Mathf.Max(one.Harm, 10f) / 10f * model.shaken;
             model.root.SetPositionAndRotation(at, model.facing * (one.Boat ? Quaternion.Euler(tilt, 90f, 0f) : Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(tilt, 0f, 0f)));
             if (one.lit && !model.lit && one.kind == VbRideKind.TntCart)
+            {
                 VbSounds.Play("fuse", at, 0.8f);
+                model.litAt = Time.time;
+            }
             model.lit = one.lit;
-            if (model.cargo != null)
-                model.cargo.transform.localScale = Vector3.one * (0.75f * (one.lit && one.kind == VbRideKind.TntCart ? 1.02f + 0.05f * Mathf.Abs(Mathf.Sin(Time.time * 9f)) : 1f));
+            bool white = one.lit && one.kind == VbRideKind.TntCart && VbTnt.White(VbTnt.Fuse - (Time.time - model.litAt) * 20f);
+            if (model.white != white)
+                VbMesh.Flash(model.cargo, model.white = white);
             if (one.Boat)
                 Row(one, model, delta);
         }

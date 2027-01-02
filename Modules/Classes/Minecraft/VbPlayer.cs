@@ -1681,10 +1681,15 @@ namespace iiMenu.Modules.Classes
 
         private static void OnExploded(Vector3 center, float reach, float damage)
         {
-            Vector3 way = ToyPlayer.Head - center;
-            float near = 1f - way.magnitude / (reach * VbWorld.Cell * 1.6f);
+            if (!on || !Alive || !ToyPlayer.Ready)
+                return;
+            Vector3 head = ToyPlayer.Head, push = VbMobs.Blast(center, reach, head + Vector3.down * (0.4f * ToyPlayer.Scale), 0.2f * ToyPlayer.Scale, 0.47f * ToyPlayer.Scale);
+            // Water makes you float too, but only who flies in creative stays where they are
+            if (push.sqrMagnitude > 0.01f && (!IsCreative || !floating || VbGearPlay.Gliding || Fluid(head) || Fluid(head + Vector3.down * (0.25f * ToyPlayer.Scale))))
+                Shove(push * (1f - 0.15f * VbMagic.Best(VbBag.Worn, VbSpell.BlastProtection)), true);
+            float near = 1f - (head - center).magnitude / (reach * VbWorld.Cell * 1.6f);
             if (near > 0f)
-                Hurt(damage * near, "Blast", VbMobs.Blast(center, reach, ToyPlayer.Head + Vector3.down * (0.4f * ToyPlayer.Scale), 0.2f * ToyPlayer.Scale, 0.47f * ToyPlayer.Scale));
+                Hurt(damage * near, "Blast", push);
         }
 
         public static void Hurt(float damage, string cause, Vector3 push) => Hurt(damage, cause, push, true);
@@ -1700,11 +1705,9 @@ namespace iiMenu.Modules.Classes
                     VbHud.Say("Your armour broke");
             }
             damage *= VbMagic.Guard(VbBag.Worn, cause);
-            if (cause == "Blast")
-                push *= 1f - 0.15f * VbMagic.Best(VbBag.Worn, VbSpell.BlastProtection);
             float length = push.sqrMagnitude;
-            if (length > 0.01f && length < 1e6f)
-                Shove(Vector3.ClampMagnitude(push, 7f), cause == "Blast");
+            if (length > 0.01f && length < 1e6f && cause != "Blast")
+                Shove(Vector3.ClampMagnitude(push, 7f), false);
             Body.Hurt(VbGearPlay.Absorb(damage));
             if (Time.time > lastHurtSound + 0.25f)
             {
