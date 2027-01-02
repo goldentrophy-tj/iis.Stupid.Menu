@@ -38,6 +38,7 @@ namespace iiMenu.Modules.Classes
 
         private static readonly Func<MiniMode>[] modes =
         {
+            () => new MiniCaptureTheFlag(), () => new MiniHiddenKiller(), () => new MiniCamo(),
             () => new MiniBattleRoyale(), () => new MiniGunGame(), () => new MiniKingOfTheHill(), () => new MiniJuggernaut(), () => new MiniDuel(), () => new MiniHorde(),
             () => new MiniRedLight(), () => new MiniFallingFloor(), () => new MiniOnlyUp(), () => new MiniLavaRising(), () => new MiniSimonSays(), () => new MiniHideAndSeek()
         };
@@ -48,7 +49,7 @@ namespace iiMenu.Modules.Classes
         private static MiniHud hud;
         private static Vector3? home;
         private static int spawnSeen = -1, builtSeen;
-        private static bool panelOpen, holding, wasPlaying;
+        private static bool panelOpen, holding, wasPlaying, primaryHeld;
         private static float healthSeen, moddedAt, countSeen;
         private static int invitedBy;
         private static readonly Dictionary<int, VRRig> rigs = new Dictionary<int, VRRig>();
@@ -74,6 +75,8 @@ namespace iiMenu.Modules.Classes
             match.Leave();
             match.Reset();
             EndStage();
+            MiniBases.Clear();
+            MiniBases.Update(false);
             panel?.Remove();
             panel = null;
             MiniNet.Disable();
@@ -86,6 +89,7 @@ namespace iiMenu.Modules.Classes
         private static void NewRoom()
         {
             match.NewRoom();
+            MiniBases.Clear();
             rigs.Clear();
             invitedBy = 0;
         }
@@ -119,6 +123,7 @@ namespace iiMenu.Modules.Classes
             else if (wasPlaying)
                 EndStage();
             wasPlaying = playing;
+            MiniBases.Update(match.Hosting && !playing && match.OnMap && match.Mode is MiniCaptureTheFlag);
 
             if (panel == null && panelOpen)
                 panel = new MiniPanel(match, JoinOrLeave, Ready, StartOrStop, () => panelOpen = false);
@@ -167,7 +172,12 @@ namespace iiMenu.Modules.Classes
                 LetGo();
 
             MiniWeapons.Hold(match, running && me.In ? me.weapon : MiniArms.None);
+            bool primary = ToyPlayer.Primary(true) || ToyPlayer.Primary(false);
+            if (running && primary && !primaryHeld)
+                match.Mode.Pressed();
+            primaryHeld = primary;
             stage.Update(running);
+            MiniCamoView.Update(match, RigOf);
             if (me.health + me.shield < healthSeen - 0.5f && me.In)
             {
                 hud.Hurt();
@@ -212,6 +222,7 @@ namespace iiMenu.Modules.Classes
         {
             LetGo();
             MiniWeapons.Release();
+            MiniCamoView.Remove();
             stage?.Remove();
             hud?.Remove();
             stage = null;
@@ -299,6 +310,14 @@ namespace iiMenu.Modules.Classes
                 return;
             }
             panelOpen = true;
+        }
+
+        /// <summary>Puts one of the two bases of Capture the Flag where you stand, for a round on the map.</summary>
+        public static void PlantBase(int team)
+        {
+            if (!On)
+                return;
+            MiniBases.Plant(team);
         }
 
         #endregion

@@ -79,6 +79,7 @@ namespace iiMenu.Modules.Classes
         private Transform lava, zone;
         private Material lavaPaint, zonePaint;
         private readonly float clears;
+        private readonly MiniProps props;
         private int frame;
         private float takeAt;
 
@@ -91,6 +92,7 @@ namespace iiMenu.Modules.Classes
             root.SetParent(ToyWorld.Root, false);
             root.position = match.Origin;
             clears = match.OnMap ? 0f : arena.reach + arena.height;
+            props = new MiniProps(root, BodyOf);
 
             BuildStatic();
             tiles = new GameObject[arena.tiles.Count];
@@ -366,6 +368,7 @@ namespace iiMenu.Modules.Classes
             Zone(mode);
             Players(mode, playing, delta);
             Mobs(delta);
+            props.Update(mode.Props, match.world.Me);
             ToyKit.Flush();
         }
 
@@ -548,6 +551,26 @@ namespace iiMenu.Modules.Classes
                 Remove(looks[actor]);
                 looks.Remove(actor);
             }
+        }
+
+        private bool BodyOf(int actor, out Vector3 head, out Quaternion facing, out float scale)
+        {
+            head = default;
+            facing = Quaternion.identity;
+            scale = 1f;
+            Vector3 forward;
+            if (actor == match.world.Me)
+                (head, forward, scale) = (ToyPlayer.Head, ToyPlayer.Forward, ToyPlayer.Scale);
+            else if (actor >= MiniMatch.FirstBot && looks.TryGetValue(actor, out Look look))
+                (head, forward) = (look.head, look.forward);
+            else if (rigOf(actor) is VRRig rig && rig != null)
+                (head, forward, scale) = (rig.headMesh.transform.position, rig.headMesh.transform.forward, rig.scaleFactor);
+            else
+                return false;
+            forward.y = 0f;
+            if (forward.sqrMagnitude > 1e-4f)
+                facing = Quaternion.LookRotation(forward);
+            return true;
         }
 
         private static void Hide(Look look)
@@ -759,6 +782,7 @@ namespace iiMenu.Modules.Classes
         {
             if (root != null && clears > 0f)
                 ToyWorld.ClearMarks(root.position, clears);
+            props.Remove();
             foreach (Look look in looks.Values)
                 Remove(look);
             foreach (ToyMonster monster in mobs.Values)

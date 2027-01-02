@@ -37,7 +37,7 @@ namespace iiMenu.Modules.Classes
     public static class MiniNet
     {
         private const string Command = "minigames";
-        private const byte Version = 1, Hello = 1, HelloBack = 2, Bye = 3, Game = 4;
+        private const byte Version = 2, Hello = 1, HelloBack = 2, Bye = 3, Game = 4;
         private const int LargestPacket = 4096, MostPackets = 90;
 
         private static readonly HashSet<int> users = new HashSet<int>();

@@ -41,7 +41,7 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        public const byte None = 0, Pistol = 1, Smg = 2, Rifle = 3, Shotgun = 4, Sniper = 5, Minigun = 6, Rocket = 7, Laser = 8, Plasma = 9, Railgun = 10, Tesla = 11, Katana = 12, Axe = 13, Bat = 14, EnergySword = 15, Pan = 16, GrenadeLauncher = 17;
+        public const byte None = 0, Pistol = 1, Smg = 2, Rifle = 3, Shotgun = 4, Sniper = 5, Minigun = 6, Rocket = 7, Laser = 8, Plasma = 9, Railgun = 10, Tesla = 11, Katana = 12, Axe = 13, Bat = 14, EnergySword = 15, Pan = 16, GrenadeLauncher = 17, Knife = 18;
 
         private static readonly Arm[] all =
         {
@@ -62,7 +62,8 @@ namespace iiMenu.Modules.Classes
             new Arm("Bat", 77f, 256f, 4f, true),
             new Arm("Energy Sword", 144f, 480f, 4f, true),
             new Arm("Frying Pan", 100f, 330f, 4f, true),
-            new Arm("Grenade Launcher", 75f, 180f)
+            new Arm("Grenade Launcher", 75f, 180f),
+            new Arm("Knife", 60f, 200f, 3f, true)
         };
 
         public static int Count => all.Length;

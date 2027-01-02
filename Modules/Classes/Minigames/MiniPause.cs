@@ -33,7 +33,7 @@ namespace iiMenu.Modules.Classes
     public static class MiniPause
     {
         private static readonly string[] categories = { "Movement Mods", "Rig Mods", "Rope Mods" };
-        private static readonly string[] others = { "Fortnite Building", "Fortnite Pads", "Cars", "Portal Gun" };
+        private static readonly string[] others = { "Fortnite Building", "Fortnite Pads", "Cars", "Portal Gun", "Gum-Gum Arms", "Ride Bat", "Ride Firefly", "Infinite Platforms", "Infinite Zipline Uses", "Fast Zipline", "Fast Gliders", "Disable Space Gravity" };
         // They do not help anyone, or break something to turn off halfway
         private static readonly HashSet<string> harmless = new HashSet<string>
         {

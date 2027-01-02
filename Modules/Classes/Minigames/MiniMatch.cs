@@ -369,7 +369,7 @@ namespace iiMenu.Modules.Classes
             if (Round == 1 || OnMap)
             {
                 mapPlaces.Clear();
-                if (!world.FindRoom(OnMap, Arena.reach, Arena.height, Mathf.Max(arenaFor, 4), out Vector3 origin, mapPlaces) || OnMap && mapPlaces.Count == 0)
+                if (!world.FindRoom(OnMap, Arena.reach, Arena.height, Mathf.Max(arenaFor, Mode.MapSpots), out Vector3 origin, mapPlaces) || OnMap && mapPlaces.Count == 0)
                 {
                     world.Told(OnMap ? "There is no room to play here. Go to a bigger open place." : "There is no room for an arena above here.");
                     return false;

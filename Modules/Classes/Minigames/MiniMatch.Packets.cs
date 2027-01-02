@@ -29,7 +29,7 @@ namespace iiMenu.Modules.Classes
 {
     public sealed partial class MiniMatch
     {
-        private enum Kind : byte { Look = 1, Join, Leave, Ready, Quit, State, Moves, Note, Hit, HitMob, Take, Shot }
+        private enum Kind : byte { Look = 1, Join, Leave, Ready, Quit, State, Moves, Note, Hit, HitMob, Take, Shot, Own, Shared }
 
         private readonly Dictionary<int, float> hits = new Dictionary<int, float>();
         private readonly Dictionary<ushort, float> mobHits = new Dictionary<ushort, float>();
@@ -247,6 +247,10 @@ namespace iiMenu.Modules.Classes
                     Vector3 start = ReadPoint(reader), end = ReadPoint(reader);
                     if (Joined && Phase == MiniPhase.Playing && weapon > 0 && weapon < MiniArms.Count && Find(shooter)?.playing == true && (shooter == sender || shooter >= FirstBot && sender == Host))
                         world.Shot(shooter, weapon, start, end);
+                    return;
+                case Kind.Own:
+                case Kind.Shared:
+                    GotOwn(kind, sender, from, reader);
                     return;
             }
 

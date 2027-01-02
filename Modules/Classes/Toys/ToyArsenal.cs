@@ -265,6 +265,12 @@ namespace iiMenu.Modules.Classes
                 build = m => m.Box(V(0, 0, 0.02f), V(0.03f, 0.14f, 0.03f), Black).Box(V(0, 0.07f, 0.055f), V(0.03f, 0.02f, 0.09f), Black).Box(V(0, -0.07f, 0.055f), V(0.03f, 0.02f, 0.09f), Black)
                     .At(V(0, 0, 0.1f)).Box(Vector3.zero, V(0.3f, 0.9f, 0.02f), Blue).At(V(0.21f, 0, 0.083f), V(0, 18f, 0)).Box(Vector3.zero, V(0.14f, 0.86f, 0.02f), Blue).At(V(-0.21f, 0, 0.083f), V(0, -18f, 0)).Box(Vector3.zero, V(0.14f, 0.86f, 0.02f), Blue)
                     .At(V(0, 0, 0.115f)).Box(V(0, 0, 0), V(0.05f, 0.88f, 0.012f), White).Box(V(0, 0.08f, 0), V(0.28f, 0.05f, 0.014f), White).Ball(V(0, 0.08f, 0.006f), V(0.07f, 0.07f, 0.03f), Yellow).At(Vector3.zero)
+            },
+            new ToyWeapon
+            {
+                name = "Knife", fire = ToyFire.Melee, sound = "swing", pitch = 1.3f, damage = 40, bladeStart = V(0, 0, 0.06f), bladeEnd = V(0, 0.01f, 0.3f), color = new Color(0.9f, 0.95f, 1f, 0.5f),
+                build = m => m.Tube(V(0, 0, -0.08f), V(0, 0, 0.05f), 0.015f, 0.014f, DarkWood, 8).Box(V(0, 0, 0.055f), V(0.022f, 0.07f, 0.014f), Gray).Box(V(0, 0, -0.082f), V(0.032f, 0.034f, 0.012f), Gray)
+                    .Plate(new[] { P(0.06f, -0.02f), P(0.22f, -0.02f), P(0.28f, -0.004f), P(0.31f, 0.018f), P(0.06f, 0.018f) }, 0.005f, Silver).Plate(new[] { P(0.07f, -0.02f), P(0.22f, -0.02f), P(0.28f, -0.004f), P(0.22f, -0.012f), P(0.07f, -0.012f) }, 0.006f, White)
             }
         };
 

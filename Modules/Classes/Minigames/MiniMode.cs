@@ -73,6 +73,8 @@ namespace iiMenu.Modules.Classes
         public virtual bool Bots => true;
         /// <summary>Can be played on the map you are on.</summary>
         public virtual bool OnMap => false;
+        /// <summary>How many places to look for on the map, at least.</summary>
+        public virtual int MapSpots => 4;
         /// <summary>Someone who gets ready during a round drops right in.</summary>
         public virtual bool JoinsLate => false;
         /// <summary>Seconds until TimeUp.</summary>
@@ -114,6 +116,14 @@ namespace iiMenu.Modules.Classes
         public virtual void Write(BinaryWriter writer) { }
         /// <summary>Check every range. Throw InvalidDataException when something can not be right.</summary>
         public virtual void Read(BinaryReader reader) { }
+        /// <summary>What the host sent only to you with Match.Tell.</summary>
+        public virtual void Told(BinaryReader reader) { }
+        /// <summary>What a player sent to you as the host with Match.Ask.</summary>
+        public virtual void Asked(MiniPlayer from, BinaryReader reader) { }
+        /// <summary>What another player sent to everyone with Match.Share.</summary>
+        public virtual void Shared(MiniPlayer from, BinaryReader reader) { }
+        /// <summary>You pressed the primary button.</summary>
+        public virtual void Pressed() { }
         #endregion
 
         #region Looks
@@ -149,8 +159,12 @@ namespace iiMenu.Modules.Classes
         public virtual string NoteSound(byte code) => null;
         /// <summary>How the points of a player are written on the scoreboard.</summary>
         public virtual string Points(MiniPlayer player) => player.points.ToString();
+        /// <summary>Who won, for a mode with teams, or null for the name of the winner.</summary>
+        public virtual string Result => null;
         #endregion
 
         public readonly List<MiniMob> Mobs = new List<MiniMob>();
+        /// <summary>Follow fills it on every machine.</summary>
+        public readonly List<MiniProp> Props = new List<MiniProp>();
     }
 }
