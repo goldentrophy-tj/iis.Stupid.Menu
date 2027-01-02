@@ -1,7 +1,7 @@
-The sounds in Sounds are from MonkeRip, Copyright (C) 2026 itsreallyhex
+The sounds in Sounds, except the punches and thuds, are from MonkeRip, Copyright (C) 2026 itsreallyhex
 https://github.com/itsreallyhex/MonkeRip
 They were cut from recordings on freesound.org that their authors released as CC0 1.0 (public domain).
-The punches and thuds are made in code and have no file.
+The punches and thuds were cut for this menu from other recordings there, also CC0 1.0.
 
 gore-v1 holds the shaders from Resources/Shaders/Gore of this repository. They were written for this menu (GPL-3.0), nothing in it comes from MonkeRip.
 
@@ -37,3 +37,13 @@ Sounds/drip-1.wav: melissapons, https://freesound.org/people/melissapons/sounds/
 Sounds/drip-2.wav: melissapons, https://freesound.org/people/melissapons/sounds/178156/, CC0 1.0, 12.47-12.88 s of "Blood_Drips_Tomato.wav"
 Sounds/drip-3.wav: melissapons, https://freesound.org/people/melissapons/sounds/178156/, CC0 1.0, 2.73-3.14 s of "Blood_Drips_Tomato.wav"
 Sounds/drip-4.wav: melissapons, https://freesound.org/people/melissapons/sounds/178156/, CC0 1.0, 42.68-43.09 s of "Blood_Drips_Tomato.wav"
+Sounds/punch-1.wav: satanicupsman, https://freesound.org/people/satanicupsman/sounds/144015/, CC0 1.0, 0.42-1 s of "bone_flesh crush/ punch"
+Sounds/punch-2.wav: janbezouska, https://freesound.org/people/janbezouska/sounds/399183/, CC0 1.0, 0.07-0.56 s of "Major punch"
+Sounds/punch-3.wav: puppetmaster685719, https://freesound.org/people/puppetmaster685719/sounds/626405/, CC0 1.0, 0.145-0.5 s of "Heavy, wet impact.wav"
+Sounds/punch-4.wav: DSPena, https://freesound.org/people/DSPena/sounds/241950/, CC0 1.0, 4.64-4.92 s of "Punches and hits"
+Sounds/punch-5.wav: DSPena, https://freesound.org/people/DSPena/sounds/241950/, CC0 1.0, 12.66-12.94 s of "Punches and hits"
+Sounds/thud-1.wav: kooust, https://freesound.org/people/kooust/sounds/455536/, CC0 1.0, 0.38-0.88 s of "bodyfall on carpet.wav"
+Sounds/thud-2.wav: kooust, https://freesound.org/people/kooust/sounds/455536/, CC0 1.0, 7.82-8.3 s of "bodyfall on carpet.wav"
+Sounds/thud-3.wav: kooust, https://freesound.org/people/kooust/sounds/455536/, CC0 1.0, 13.51-13.96 s of "bodyfall on carpet.wav"
+Sounds/thud-4.wav: kooust, https://freesound.org/people/kooust/sounds/455536/, CC0 1.0, 17.4-17.88 s of "bodyfall on carpet.wav"
+Sounds/thud-5.wav: deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346695/, CC0 1.0, 0.615-1.1 s of "Body fall_01.wav"

@@ -414,7 +414,8 @@ namespace iiMenu.Modules.Classes.Gore
         {
             "grab-1", "grab-2", "grab-3", "grab-4", "grab-5", "tear-1", "tear-2", "tear-3", "tear-4", "tear-5", "tear-6", "tear-7", "tear-8", "tear-9",
             "snap-1", "snap-2", "snap-3", "snap-4", "snap-5", "snap-6", "splatter-1", "splatter-2", "gush-1", "gush-2", "splat-1", "splat-2",
-            "drip-1", "drip-2", "drip-3", "drip-4"
+            "drip-1", "drip-2", "drip-3", "drip-4",
+            "punch-1", "punch-2", "punch-3", "punch-4", "punch-5", "thud-1", "thud-2", "thud-3", "thud-4", "thud-5"
         };
 
         static void Load()
@@ -427,8 +428,6 @@ namespace iiMenu.Modules.Classes.Gore
                     if (clip != null) Add(kind, clip);
                 });
             }
-            for (int seed = 3; seed <= 5; seed++) Add(Kind.Punch, Clip("punch" + seed, Synth.Punch(seed)));
-            for (int seed = 6; seed <= 8; seed++) Add(Kind.Thud, Clip("thud" + seed, Synth.Thud(seed)));
         }
 
         static void Add(Kind kind, AudioClip clip)
@@ -438,68 +437,11 @@ namespace iiMenu.Modules.Classes.Gore
             set.Add(clip);
         }
 
-        static AudioClip Clip(string name, float[] data)
-        {
-            AudioClip clip = AudioClip.Create("iiMenu_Gore " + name, data.Length, 1, Synth.Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
         public static void Clear()
         {
             if (holder != null) Object.Destroy(holder);
             holder = null;
             voices = null;
-        }
-    }
-
-    public static class Synth
-    {
-        public const int Rate = 44100;
-
-        public static float[] Punch(int seed)
-        {
-            var rng = new System.Random(seed);
-            int n = (int)(Rate * 0.18);
-            var s = new float[n];
-            float lp = 0f, lp2 = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)Rate;
-                float thud = (float)System.Math.Sin(2 * System.Math.PI * (70 - 25 * t / 0.18) * t) * (float)System.Math.Exp(-t * 22);
-                float noise = (float)(rng.NextDouble() * 2 - 1);
-                lp += 0.5f * (noise - lp);
-                lp2 += 0.08f * (noise - lp2);
-                float smack = lp * (float)System.Math.Exp(-t * 90) + lp2 * 2f * (float)System.Math.Exp(-t * 30);
-                s[i] = 0.9f * thud + 0.6f * smack;
-            }
-            return Normalize(s, 0.9f);
-        }
-
-        public static float[] Thud(int seed)
-        {
-            var rng = new System.Random(seed);
-            int n = (int)(Rate * 0.16);
-            var s = new float[n];
-            float lp = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)Rate;
-                float thump = (float)System.Math.Sin(2 * System.Math.PI * (58 - 20 * t / 0.16) * t) * (float)System.Math.Exp(-t * 30);
-                lp += 0.06f * ((float)(rng.NextDouble() * 2 - 1) - lp);
-                s[i] = thump + lp * 2.5f * (float)System.Math.Exp(-t * 40);
-            }
-            return Normalize(s, 0.9f);
-        }
-
-        static float[] Normalize(float[] s, float peak)
-        {
-            float max = 1e-6f;
-            foreach (float v in s) max = System.Math.Max(max, System.Math.Abs(v));
-            for (int i = 0; i < s.Length; i++) s[i] = s[i] / max * peak;
-            int fade = System.Math.Min(s.Length, Rate / 200);
-            for (int i = 0; i < fade; i++) s[s.Length - 1 - i] *= i / (float)fade;
-            return s;
         }
     }
 }
