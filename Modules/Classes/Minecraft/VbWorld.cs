@@ -88,7 +88,7 @@ namespace iiMenu.Modules.Classes.Minecraft
     public static class VbWorld
     {
         public const float Cell = 0.5f, CookTime = 8f, DropLife = 300f;
-        public const int MostBlocks = 60000, MostChunks = 600, MostDrops = 200, MostBoxes = 300, MostReach = 4000, MostFluid = 2500, CrateSlots = 27, MostDug = 6000;
+        public const int MostBlocks = 60000, MostChunks = 600, MostDrops = 200, MostBoxes = 300, MostReach = 4000, MostFluid = 2500, CrateSlots = 27, MostDug = 30000;
         /// <summary>In saves and packets this bit of a cell says that the map was dug away there.</summary>
         public const ushort DugBit = 0x8000;
 
