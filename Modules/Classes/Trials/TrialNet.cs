@@ -66,6 +66,7 @@ namespace iiMenu.Modules.Classes
         private static string room;
         private static float tidyAt, partAt;
         private static bool on, friendsOnly;
+        private static int users;
 
         public static bool shareGhosts = true;
         /// <summary>A ghost you asked for came in, or null when it did not.</summary>
@@ -94,8 +95,11 @@ namespace iiMenu.Modules.Classes
             return player == null ? "Someone" : Players.CleanPlayerName(player.NickName);
         }
 
+        /// <summary>Parkour Trials and Car Races both use it, so it stays on until the last of them is off.</summary>
         public static void Enable()
         {
+            if (users++ > 0)
+                return;
             on = true;
             room = null;
             ManagerRegistry.NetworkingClient.EventReceived += Receive;
@@ -103,6 +107,8 @@ namespace iiMenu.Modules.Classes
 
         public static void Disable()
         {
+            if (users == 0 || --users > 0)
+                return;
             on = false;
             ManagerRegistry.NetworkingClient.EventReceived -= Receive;
             Leave();

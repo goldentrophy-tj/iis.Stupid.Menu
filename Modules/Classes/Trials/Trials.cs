@@ -121,7 +121,7 @@ namespace iiMenu.Modules.Classes
             foreach ((string file, Trial trial) in TrialStore.Own(problems).Concat(TrialStore.BuiltIn().Select(trial => ((string)null, trial))))
             {
                 uint id = trial.Id();
-                if (known.Add(id))
+                if (trial.kind != CarRaces.Kind && known.Add(id))
                     courses.Add(new Course { trial = trial, id = id, file = file, title = Title(trial), start = new TrialRun(trial) });
             }
             if (problems.Count > 0)

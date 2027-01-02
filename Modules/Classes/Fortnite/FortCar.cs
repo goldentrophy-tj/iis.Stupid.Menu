@@ -59,6 +59,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>Actor numbers of the others in each seat, -1 when there is nobody. You are not in here, see FortCars.Riding.</summary>
         public int[] Others { get; private set; }
         public FortCarInput input;
+        /// <summary>Set by the car games, so nobody is out of a round because of a few bumps.</summary>
+        public bool unbreakable;
 
         public Vector3 Center => transform.TransformPoint(new Vector3(0f, 0.6f, 0f));
         private FortCarKind Spec => Drive.kind;
@@ -324,6 +326,8 @@ namespace iiMenu.Modules.Classes
 
         private void Hurt(float damage)
         {
+            if (unbreakable)
+                return;
             Health -= damage;
             if (Health <= 0f)
                 FortCars.Explode(this);
@@ -525,6 +529,8 @@ namespace iiMenu.Modules.Classes
 
         public static readonly List<FortCar> All = new List<FortCar>();
         public static int kind;
+        /// <summary>What A does at the wheel. The car games use it for something else.</summary>
+        public static string ButtonA = "Horn";
 
         public static FortCar Riding { get; private set; }
         public static int Seat { get; private set; } = -1;
@@ -828,7 +834,7 @@ namespace iiMenu.Modules.Classes
             Spawned?.Invoke(made);
         }
 
-        private static void RemoveMine(FortCar car)
+        internal static void RemoveMine(FortCar car)
         {
             if (Riding == car)
                 Leave();

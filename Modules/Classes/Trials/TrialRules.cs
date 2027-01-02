@@ -51,6 +51,8 @@ namespace iiMenu.Modules.Classes
         public string author;
         public string map;
         public string customMap;
+        /// <summary>"car" for a track of Car Races, which Parkour Trials leaves out.</summary>
+        public string kind;
         public string difficulty = "Easy";
         public float gold, silver, bronze;
         public List<TrialPoint> points = new List<TrialPoint>();

@@ -148,7 +148,7 @@ namespace iiMenu.Modules.Classes
                     rows[i].holder.SetActive(used);
                 if (!used)
                     continue;
-                float wide = Fill(rows[i], bind, text, Color.white, leave && FortCars.Near(car, FortCars.Seat));
+                float wide = Fill(rows[i], bind, bind == "A" ? FortCars.ButtonA : text, Color.white, leave && FortCars.Near(car, FortCars.Seat));
                 rows[i].holder.transform.localPosition = new Vector3(wide * 0.5f, y, 0f);
                 y += Tall + 6f;
             }

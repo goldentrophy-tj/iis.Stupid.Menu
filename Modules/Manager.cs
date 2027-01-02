@@ -2247,6 +2247,13 @@ namespace iiMenu.Modules
                 new Module { name = "Spawn Bottle", method =() => ToyHolder.Place(() => ToyProp.SpawnAhead(ToyProp.Kind.Bottle)), isTogglable = false, toolTip = "Puts a glass bottle in front of you.", legal = true},
                 new Module { name = "Spawn Tank", method =() => ToyHolder.Place(ToyTank.Spawn), isTogglable = false, toolTip = "Puts a tank in front of you. Hold <color=green>grip</color> at the hatch to climb in, drive with the left joystick, aim with your right hand, shoot with <color=green>trigger</color> and get out with <color=green>B or Y</color>. Your friends see the tank, and everyone else only sees your gorilla move along.", legal = false},
                 new Module { name = "Remove Tank", method = ToyTank.Remove, isTogglable = false, toolTip = "Removes your tank.", legal = true},
+
+                new Module { name = "Remote Control Toys", aliases = new[] { "RC Car", "RC Plane", "Toy Car", "Toy Plane" }, enableMethod = RcToys.Enable, postMethod = RcToys.Update, disableMethod = RcToys.Disable, toolTip = "A small car or plane with a remote in your hand. <color=green>Right trigger</color> is gas, <color=green>left trigger</color> brakes, and the left joystick steers. Pull it back to climb with the plane. Others with this on see it too.", settings = "Change Remote Control Toy", legal = true},
+                new Module { name = "Bring Remote Control Toy", method = RcToys.Bring, isTogglable = false, toolTip = "Puts your toy back in front of you.", legal = true},
+                ButtonHelper.Create("Change Remote Control Toy", () => new[] { "Car", "Plane" }, 0, v => RcToys.plane = v == 1, "Changes which toy you steer.", legal: true),
+                new Module { name = "Remote Control Camera", aliases = new[] { "RC Camera", "FPV" }, enableMethod =() => RcToys.camera = true, disableMethod =() => RcToys.camera = false, toolTip = "Shows what your toy sees on the screen of the remote. Costs some performance.", legal = true},
+                new Module { name = "Remote Control in Right Hand", enableMethod =() => RcToys.rightHand = true, disableMethod =() => RcToys.rightHand = false, toolTip = "Puts the remote of Remote Control Toys in your right hand.", legal = true},
+                new Module { name = "Invert Toy Plane Pitch", enableMethod =() => RcToys.invertPitch = true, disableMethod =() => RcToys.invertPitch = false, toolTip = "Push the joystick forward to climb with the toy plane, instead of pulling it back.", legal = true},
                 new Module { name = "Clear Weapon Props", method = ToyProp.Clear, isTogglable = false, toolTip = "Removes every target, dummy, crate, barrel and bottle.", legal = true}
             },
 
@@ -2343,6 +2350,29 @@ namespace iiMenu.Modules
                 new Module { name = "Spawn Car", method = FortCars.Spawn, isTogglable = false, toolTip = "Puts a car in front of you. You can have up to four.", legal = true},
                 new Module { name = "Refuel Cars", method = FortCars.Refuel, isTogglable = false, toolTip = "Fills up the tank of your cars, and patches them up if they are about to blow up.", legal = true},
                 new Module { name = "Remove Cars", method = FortCars.RemoveAll, isTogglable = false, toolTip = "Removes all of your cars.", legal = true},
+
+                new Module { name = "Car Soccer", aliases = new[] { "Car Football", "Rocket League", "Car Ball" }, enableMethod = CarSoccer.Enable, postMethod = CarSoccer.Update, disableMethod = CarSoccer.Disable, toolTip = "Two teams of cars, a huge ball and two goals. Everyone in the room who has this on too can play. Press <color=green>A</color> to jump, again in the air to jump twice or dodge where the left joystick points, and hold <color=green>right grip</color> to boost.", settings = "Change Car Soccer Team"},
+                new Module { name = "Start Car Soccer", aliases = new[] { "Car Soccer Pitch" }, method = CarSoccer.Start, isTogglable = false, toolTip = "Puts a pitch where you are, or above it when there is no room, and puts you in a car on it."},
+                new Module { name = "Join Car Soccer", aliases = new[] { "Leave Car Soccer" }, method = CarSoccer.JoinMatch, isTogglable = false, toolTip = "Puts you in a car on the pitch in this room. Press it again to leave and go back to where you were."},
+                new Module { name = "New Car Soccer Match", method = CarSoccer.Restart, isTogglable = false, toolTip = "Starts over with no goals. Only works for the one who started it."},
+                new Module { name = "Remove Car Soccer Pitch", method = CarSoccer.Stop, isTogglable = false, toolTip = "Ends the match and removes your pitch."},
+                ButtonHelper.Create("Change Car Soccer Team", () => CarSoccer.Teams, 0, v => CarSoccer.team = v, "Changes which team you ask for when you join. Auto takes the smaller one."),
+                ButtonHelper.Create("Change Car Soccer Pitch", () => CarPitch.Names, 1, v => CarSoccer.size = v, "Changes how big the next pitch is. Medium is 32 by 48 meters."),
+                ButtonHelper.Create("Change Car Soccer Ball", () => CarSoccer.BallNames, 0, v => CarSoccer.ballSize = v, "Changes how big the ball on the next pitch is."),
+                ButtonHelper.CreateNumeric("Change Car Soccer Time", 0, 15, 5, v => CarSoccer.minutes = v, v => v == 0 ? "No limit" : $"{v} min", "Changes how long the next match takes. When it is even then, the next goal wins."),
+
+                new Module { name = "Car Races", aliases = new[] { "Kart Race", "Mario Kart", "TrackMania" }, enableMethod = CarRaces.Enable, postMethod = CarRaces.Update, disableMethod = CarRaces.Disable, toolTip = "Races for up to 8 cars with laps, item boxes and a minimap. Everyone in the room who has this on too can join. Press <color=green>A</color> to use an item, and hold the right joystick down to go back to the last gate.", settings = "Change Race Laps"},
+                new Module { name = "Car Tracks", aliases = new[] { "Race Tracks", "Lap Times" }, method = CarRaces.OpenPage, isTogglable = false, toolTip = "Opens your tracks and best laps."},
+                new Module { name = "Record Car Track", aliases = new[] { "Race Track Editor" }, method = CarRaces.Record, isTogglable = false, toolTip = "Makes a track out of what you drive. It ends when you get back to the start, or when you press it again at the finish."},
+                new Module { name = "Start Car Race", method = CarRaces.Start, isTogglable = false, toolTip = "Starts a race on the track you picked, or the closest one. Others have 20 seconds to join, press it again to begin right away."},
+                new Module { name = "Join Car Race", aliases = new[] { "Leave Car Race" }, method = CarRaces.JoinRace, isTogglable = false, toolTip = "Puts you in a car at the start of the race in this room. Press it again to leave and go back to where you were."},
+                new Module { name = "Stop Car Race", method = CarRaces.Stop, isTogglable = false, toolTip = "Ends the race you started."},
+                new Module { name = "Reset Race Car", method = CarRaces.Reset, isTogglable = false, toolTip = "Puts your car back at the last gate you passed."},
+                ButtonHelper.CreateNumeric("Change Race Laps", 1, 10, 3, v => CarRaces.laps = v, v => $"{v}", "Changes how many laps the next race has. Tracks that do not end where they start have one."),
+                ButtonHelper.Create("Change Race Car", () => new[] { "Pebble", "Comet", "Mule" }, 1, v => CarRaces.carKind = v, "Changes which car you get in the next race."),
+                new Module { name = "Disable Race Items", enableMethod =() => CarRaces.items = false, disableMethod =() => CarRaces.items = true, toolTip = "Starts races without item boxes."},
+                new Module { name = "Disable Race Minimap", enableMethod =() => CarRaces.minimap = false, disableMethod =() => CarRaces.minimap = true, toolTip = "Hides the minimap in car races."},
+                new Module { name = "Friends Only Car Games", enableMethod =() => CarNet.FriendsOnly = true, disableMethod =() => CarNet.FriendsOnly = false, toolTip = "Only plays Car Soccer, Car Races and Remote Control Toys with your friends.", legal = true},
 
                 new Module { name = "Fortnite Health", enableMethod = FortHealth.Enable, method = FortHealth.Update, disableMethod = FortHealth.Disable, toolTip = "Gives you 100 health and up to 100 shield like in Fortnite. Hold a drink at your mouth or hold <color=green>right trigger</color> to use a heal, and change slots with the <color=green>left joystick</color>. In infection your touch no longer tags anyone, and dying tags you.", settings = "Change Fortnite Respawn", legal = true},
                 ButtonHelper.Create("Change Fortnite Respawn", () => new[] { "Same Place", "Nearby", "Off" }, 0, index => FortHealth.RespawnMode = index, "Changes where you come back 5 seconds after you die, or if you do at all.", legal: true),
@@ -4424,6 +4454,13 @@ namespace iiMenu.Modules
             },
 
             ["Trial Course Category"] = new Module[] { },
+
+            ["Car Track Category"] = new[]
+            {
+                new Module { name = "Exit Car Tracks", method =() => CurrentCategoryName = "Fortnite Mods", isTogglable = false, toolTip = "Returns you back to the Fortnite mods." }
+            },
+
+            ["Car Track Page"] = new Module[] { },
 
             ["Soundboard Settings"] = new[]
             {
