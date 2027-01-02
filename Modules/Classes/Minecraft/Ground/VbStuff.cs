@@ -26,7 +26,7 @@ using UnityEngine;
 namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>What a surface of the map is made of.</summary>
-    public enum VbStuff : byte { Stone, Grass, Dirt, Sand, Dark, Trunk, Planks, Leaves, Metal, Crystal, Cloth, Brick, Snow }
+    public enum VbStuff : byte { Stone, Grass, Dirt, Sand, Dark, Trunk, Planks, Leaves, Metal, Crystal, Cloth, Brick, Snow, Window }
 
     /// <summary>Turns the game's surfaces into blocks. The same place gives the same block on every PC.</summary>
     public static class VbStuffs
@@ -37,7 +37,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             (VbStuff.Snow, new[] { "winter", "snowman", "snowball" }),
             (VbStuff.Leaves, new[] { "leaf", "christmastree", "plantcrunch", "vine", "branches", "bush", "treetopper" }),
             (VbStuff.Trunk, new[] { "bark", "cactus" }),
-            (VbStuff.Crystal, new[] { "crystal", "crystall", "ice", "window", "mirror", "shinyrocks", "jar" }),
+            (VbStuff.Crystal, new[] { "crystal", "crystall", "ice", "mirror", "shinyrocks", "jar" }),
+            (VbStuff.Window, new[] { "window" }),
             (VbStuff.Brick, new[] { "concrete", "mallfloor" }),
             (VbStuff.Dark, new[] { "planetrock", "lavarock" }),
             (VbStuff.Sand, new[] { "beachsand", "cloudfloor" }),
@@ -53,7 +54,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static readonly (VbStuff stuff, string[] words)[] names =
         {
             (VbStuff.Leaves, new[] { "leaf", "leaves", "foliage", "bush", "fern", "ivy", "shrub", "flower", "seaweed", "kelp", "canopy", "pcone" }),
-            (VbStuff.Crystal, new[] { "crystal", "glass", "icicle", "_ice", "iceblock", "window", "gemstone" }),
+            (VbStuff.Crystal, new[] { "crystal", "icicle", "_ice", "iceblock", "gemstone" }),
+            (VbStuff.Window, new[] { "glass", "window" }),
             (VbStuff.Trunk, new[] { "trunk", "trnk", "bark", "stump", "treeroot", "smalltree", "treebranch", "_log", "log_", "cactus" }),
             (VbStuff.Planks, new[] { "wood", "plank", "crate", "barrel", "table", "bench", "fence", "shelf", "cabin", "log", "pier", "bridge", "deck", "ladder", "door", "desk", "chair", "hut", "roof", "treehouse", "boat", "sign" }),
             (VbStuff.Metal, new[] { "metal", "steel", "iron", "pipe", "rail", "cart", "vent", "elevator", "train", "machine", "lamp", "light", "pole", "duct", "beam", "girder", "container", "car_", "vehicle", "satellite", "ship" }),
@@ -102,6 +104,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 case VbStuff.Leaves:
                     return VbData.Fronds;
                 case VbStuff.Crystal when deep < 0.25f:
+                case VbStuff.Window when deep < 0.25f:
                     return VbData.Glass;
                 case VbStuff.Planks when deep < 2f:
                     return VbData.Planks;

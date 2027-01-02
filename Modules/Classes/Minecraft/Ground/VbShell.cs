@@ -32,7 +32,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         public VbStuff stuff;
         /// <summary>Has an inside of its own, like a rock or a trunk. Ground and cave walls are open and only have sides.</summary>
         public bool closed;
-        /// <summary>Leaves and small loose pieces. They can be dug but have nothing behind them.</summary>
+        /// <summary>Leaves, windows and small loose pieces. They can be dug but have nothing behind them.</summary>
         public bool thin;
         /// <summary>An open piece that is too small to be the skin of the ground, like a floor with no underside. What is behind it can be air.</summary>
         public bool sheet;
@@ -54,6 +54,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private Vector3[] points = new Vector3[3072], normals = new Vector3[1024];
         private int[] from = new int[1024], seen = new int[1024];
         private int count, stamp;
+        private readonly List<VbSource> panes = new List<VbSource>();
         private readonly List<int> around = new List<int>();
 
         // Up and down first, the four sides, then the corners
@@ -87,12 +88,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             int id = sources.Count;
             sources.Add(source);
             source.first = count;
+            Vector3 facing = Vector3.zero;
+            float area = 0f;
             for (int i = 0; i + 2 < length; i += 3)
             {
                 Vector3 a = corners[i], b = corners[i + 1], c = corners[i + 2], normal = Vector3.Cross(b - a, c - a);
                 float size = normal.magnitude;
                 if (size < 1e-8f)
                     continue;
+                facing += normal;
+                area += size;
                 if (count == from.Length)
                 {
                     Array.Resize(ref points, count * 6);
@@ -128,6 +133,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             float size1 = (source.max - source.min).magnitude;
             source.thin = !source.closed && (source.stuff == VbStuff.Leaves || size1 < 4f);
             source.sheet = !source.closed && size1 < 14f;
+            // A slide of glass bends, and around that is rock
+            if (source.stuff == VbStuff.Window && size1 > 2f && (source.closed || facing.magnitude > area * 0.5f))
+            {
+                source.thin = true;
+                panes.Add(source);
+            }
         }
 
         private static Vector3Int Box(Vector3 point) => Vector3Int.FloorToInt(point / Grid);
@@ -273,6 +284,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         /// <summary>True when this point is inside the ground, a wall, a trunk or a rock. A point that sees nothing but backs of surfaces is inside, and so is one that sees nothing at all. The nearer a surface is, the more it counts.</summary>
         public bool Inside(Vector3 point)
         {
+            if (Outlook(point))
+                return false;
             Hold(point);
             int fronts = 0, bark = 0, backs = 0;
             float solid = 0f, air = 0f;
@@ -321,6 +334,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         /// <summary>For a point next to the map that does not look like ground: true when it is only the emptiness behind a wall. Out there is no floor, or several surfaces around show their backs or nothing at all.</summary>
         public bool Void(Vector3 point)
         {
+            if (Outlook(point))
+                return false;
             if (!Floor(point))
                 return true;
             float least = 1f;
@@ -357,6 +372,31 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             }
             // High up in the air nothing is below either, but there is no wall to be behind. Next to the front of one it takes a crack with something on most sides
             return (wall || big && close > 5) && behind > (front ? 3 : 2);
+        }
+
+        private const float View = 4f;
+
+        /// <summary>True when a window is the nearest thing. What you see through it is air, even where the map has nothing that says so.</summary>
+        private bool Outlook(Vector3 point)
+        {
+            Vector3 reach = Vector3.one * View;
+            if (!panes.Exists(pane => Within(point + reach, point - reach, pane)))
+                return false;
+            float least = View * View;
+            bool window = false;
+            foreach (int triangle in Near(point - reach, point + reach))
+            {
+                VbSource source = SourceOf(triangle);
+                bool pane = source.thin && source.stuff == VbStuff.Window;
+                if (source.thin && !pane)
+                    continue;
+                float far = (point - Nearest(point, points[triangle * 3], points[triangle * 3 + 1], points[triangle * 3 + 2])).sqrMagnitude;
+                if (far >= least)
+                    continue;
+                least = far;
+                window = pane;
+            }
+            return window;
         }
 
         private bool Floor(Vector3 point)
@@ -460,7 +500,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private readonly List<int> big = new List<int>();
         private int bigs = -1;
 
-        private static bool Within(Vector3 point, VbSource source) => point.x >= source.min.x && point.y >= source.min.y && point.z >= source.min.z && point.x <= source.max.x && point.y <= source.max.y && point.z <= source.max.z;
+        private static bool Within(Vector3 point, VbSource source) => Within(point, point, source);
+        private static bool Within(Vector3 high, Vector3 low, VbSource source) => high.x >= source.min.x && high.y >= source.min.y && high.z >= source.min.z && low.x <= source.max.x && low.y <= source.max.y && low.z <= source.max.z;
 
         /// <summary>What is around a point inside the ground: the object whose surface is nearest, how far that is, and how much ground is above. False when no surface is near enough, which is where digging ends.</summary>
         public bool Around(Vector3 point, out VbSource source, out float near, out float above)
