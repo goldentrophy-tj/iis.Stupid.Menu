@@ -121,6 +121,7 @@ namespace iiMenu.Libraries.Networking
             ManagerRegistry.NetworkingClient.EventReceived += MoveNet.Receive;
             ManagerRegistry.NetworkingClient.EventReceived += SpellNet.Receive;
             ManagerRegistry.NetworkingClient.EventReceived += Making.Receive;
+            ManagerRegistry.NetworkingClient.EventReceived += SceneryNet.Receive;
         }
 
         private static Material starMaterial;
@@ -160,6 +161,7 @@ namespace iiMenu.Libraries.Networking
             AnimeNet.Update();
             MoveNet.Update();
             Making.Update();
+            SceneryNet.Update();
 
             if (starPool.Count > 0)
             {

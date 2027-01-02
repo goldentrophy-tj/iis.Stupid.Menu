@@ -144,6 +144,8 @@ namespace iiMenu.Modules.Classes
                 AddTouches();
             if (!noHeartbeat)
                 AddHeartbeat();
+            if (HeartRate.SuitBeat())
+                Thump(0.3f);
         }
 
         #region Status
@@ -498,6 +500,11 @@ namespace iiMenu.Modules.Classes
                 return;
             float near = 1f - threatDistance / HeartReach;
             nextBeat = Time.time + Mathf.Lerp(1f, 0.42f, near);
+            Thump(near);
+        }
+
+        private static void Thump(float near)
+        {
             Spot(-25f, 0.8f, 45f, 0.35f, 0.4f + 0.5f * near, 0.1f);
             Spot(-25f, 0.7f, 45f, 0.35f, 0.25f + 0.35f * near, 0.1f, HapticLimb.None, 0.16f);
         }

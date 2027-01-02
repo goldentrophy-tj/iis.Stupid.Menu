@@ -642,7 +642,7 @@ namespace iiMenu.Libraries.Core
         public static bool Records(Camera camera)
         {
             Camera held = Modules.Categories.Important.HeldCamera;
-            return camera == TPC || (held != null && camera == held) || (!ReferenceEquals(CameraPhotos.Camera, null) && camera == CameraPhotos.Camera) || (!ReferenceEquals(VideoExport.Camera, null) && camera == VideoExport.Camera);
+            return camera == TPC || (held != null && camera == held) || (!ReferenceEquals(CameraPhotos.Camera, null) && camera == CameraPhotos.Camera) || (!ReferenceEquals(VideoExport.Camera, null) && camera == VideoExport.Camera) || PhotoFaces.Live.Contains(camera);
         }
 
         private static void HideHead(ScriptableRenderContext context, Camera camera)

@@ -52,7 +52,7 @@ namespace iiMenu.Modules.Classes
         private static readonly int[] sizes = { 720, 1080, 1440, 2160 };
         public static readonly string[] RateNames = { "30", "60", "120" };
         private static readonly int[] rates = { 30, 60, 120 };
-        public static readonly string[] ShapeNames = { "16:9", "9:16", "1:1" };
+        public static readonly string[] ShapeNames = { "16:9", "9:16", "1:1", "360", "3D", "3D 180" };
         public static readonly string[] QualityNames = { "Small", "Good", "Best" };
         public static readonly string[] BlurNames = { "Off", "Light", "Smooth" };
         private static readonly int[] blurs = { 1, 4, 8 };
@@ -235,6 +235,7 @@ namespace iiMenu.Modules.Classes
             stop?.Cancel();
             recorder?.Dispose();
             recorder = null;
+            faces = null;
 
             RenderPipelineManager.beginCameraRendering -= BeforeCamera;
             RenderPipelineManager.endCameraRendering -= AfterCamera;
@@ -289,6 +290,19 @@ namespace iiMenu.Modules.Classes
             string ffmpeg = YtDlp.FfmpegPath;
             bool images = pictures, silent = noSound;
             int width = shape == 0 ? sizes[size] * 16 / 9 : sizes[size], height = shape == 1 ? sizes[size] * 16 / 9 : sizes[size], fps = rates[rate];
+            PhotoKind kind = (PhotoKind)Mathf.Max(0, shape - 2);
+            if (kind != PhotoKind.Flat)
+            {
+                width = sizes[size] * 16 / 9 / 32 * 32;
+                height = kind == PhotoKind.Stereo ? width / 2 * 9 / 16 : width / 2;
+            }
+            if (PhotoFaces.NeedsShader(kind))
+            {
+                float until = Time.realtimeSinceStartup + 30f;
+                SceneryFiles.Load("The video", () => { });
+                while (SceneryFiles.Shader == null && Time.realtimeSinceStartup < until) yield return null;
+                if (SceneryFiles.Shader == null) throw new IOException("The files for round videos did not load");
+            }
 
             replay = Replays.Current;
             start = replay == null ? 0f : Mathf.Clamp(rangeStart, 0f, replay.length);
@@ -307,7 +321,7 @@ namespace iiMenu.Modules.Classes
             seen = new (Vector3, Quaternion)[frames];
             if (replay != null) PickTarget();
 
-            string name = VideoFile.Unused($"{Folder}{Path.DirectorySeparatorChar}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{(images ? "" : ".mp4")}");
+            string name = VideoFile.Unused($"{Folder}{Path.DirectorySeparatorChar}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{PhotoFaces.Ending(kind)}{(images ? "" : ".mp4")}");
             string video = VideoFile.Unused(name + ".part"), sound = VideoFile.Unused(images ? Path.Combine(name, "sound.wav") : name + ".wav");
 
             BuildCamera(width, height);
@@ -329,7 +343,7 @@ namespace iiMenu.Modules.Classes
             else Directory.CreateDirectory(name);
 
             VideoFile file = new VideoFile(ffmpeg, images ? VideoFile.PictureArguments(width, height, fps, name) : VideoFile.VideoArguments(width, height, fps, encoder, video));
-            recorder = new VideoRecorder(Camera, width, height, fps, blurs[blur], file, GameObj.FindShader("UI/Default"), GameObj.FindShader("Hidden/Internal-Colored"));
+            recorder = new VideoRecorder(Camera, width, height, fps, blurs[blur], file, GameObj.FindShader("UI/Default"), GameObj.FindShader("Hidden/Internal-Colored"), faces = kind == PhotoKind.Flat ? null : new PhotoFaces(kind, Camera, width, height, true));
             RenderPipelineManager.beginCameraRendering += BeforeCamera;
             RenderPipelineManager.endCameraRendering += AfterCamera;
 
@@ -407,6 +421,7 @@ namespace iiMenu.Modules.Classes
         private static int targetActor;
         private static double lastTime;
         private static bool placed;
+        private static PhotoFaces faces;
         private static View shownView;
         private static int shownRate;
         private static bool namesHidden;
@@ -443,7 +458,12 @@ namespace iiMenu.Modules.Classes
         // The arms and heads of this moment are only ready once the cameras start to draw
         private static void BeforeCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != Camera || recorder == null) return;
+            if (recorder == null) return;
+            if (camera != Camera)
+            {
+                if (faces?.Has(camera) == true) HideParts();
+                return;
+            }
             ShowHidden();
             if (!showMenu) LightingOverlay.Refresh();
 
@@ -490,6 +510,7 @@ namespace iiMenu.Modules.Classes
             Camera.transform.SetPositionAndRotation(position, rotation);
             Camera.fieldOfView = fov;
             Camera.nearClipPlane = nearClip;
+            faces?.Place(Camera, ToyPlayer.Ready ? ToyPlayer.Scale : 1f);
             placed = true;
         }
 

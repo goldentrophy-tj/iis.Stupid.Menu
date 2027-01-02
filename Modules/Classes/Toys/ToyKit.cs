@@ -149,6 +149,9 @@ namespace iiMenu.Modules.Classes
             return this;
         }
 
+        /// <summary>For meshes that are moved by hand. Every three corners are a triangle.</summary>
+        public (Vector3[] places, Vector2[] uvs) Corners() => (vertices.ToArray(), uvs.ToArray());
+
         /// <summary>Editable keeps the points, for a mesh that bends.</summary>
         public Mesh Build(bool editable = false)
         {

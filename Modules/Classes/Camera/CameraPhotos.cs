@@ -49,13 +49,27 @@ namespace iiMenu.Modules.Classes
         public static int Countdown { get; private set; }
         public static Camera Camera { get; private set; }
 
-        private const int ShortSide = 2160;
+        private const int ShortSide = 2160, RoundWidth = 8192;
+        private static bool frozen;
+        private static Vector3 frozenPosition;
+        private static Quaternion frozenRotation;
+        private static float frozenFov, frozenClip;
         private static Coroutine counting;
         private static bool saving;
 
         private static string Folder => $"{PluginInfo.BaseDirectory}/Photos";
 
-        public static void Take()
+        public static void Take() => Take(PhotoKind.Flat, false);
+
+        public static void TakePainting() => SceneryFiles.Load("Light Painting Photo", () => Take(PhotoKind.Flat, true));
+
+        public static void Take(PhotoKind kind)
+        {
+            if (PhotoFaces.NeedsShader(kind)) SceneryFiles.Load("The photo", () => Take(kind, false));
+            else Take(kind, false);
+        }
+
+        private static void Take(PhotoKind kind, bool painting)
         {
             if (Cancel() || saving) return;
             if (TPC == null)
@@ -63,7 +77,7 @@ namespace iiMenu.Modules.Classes
                 Notifications.SendFormat("red", "PHOTO", "Your computer's camera is not ready yet.");
                 return;
             }
-            counting = Coroutines.instance.StartCoroutine(Count(timerSeconds[timer]));
+            counting = Coroutines.instance.StartCoroutine(Count(timerSeconds[timer], kind, painting));
         }
 
         public static bool Cancel()
@@ -75,7 +89,7 @@ namespace iiMenu.Modules.Classes
             return true;
         }
 
-        private static IEnumerator Count(int seconds)
+        private static IEnumerator Count(int seconds, PhotoKind kind, bool painting)
         {
             float end = Time.unscaledTime + seconds;
             while (Time.unscaledTime < end)
@@ -93,27 +107,60 @@ namespace iiMenu.Modules.Classes
             counting = null;
             // The number is gone from the held camera one frame later
             yield return null;
-            Coroutines.instance.StartCoroutine(Shoot());
+            Coroutines.instance.StartCoroutine(Shoot(kind, painting));
         }
 
-        private static IEnumerator Shoot()
+        private static IEnumerator Shoot(PhotoKind kind, bool painting)
         {
             if (saving || TPC == null) yield break;
             saving = true;
 
             int width = CameraFrame.Aspect >= 1f ? Mathf.RoundToInt(ShortSide * CameraFrame.Aspect) : ShortSide;
             int height = CameraFrame.Aspect >= 1f ? ShortSide : Mathf.RoundToInt(ShortSide / CameraFrame.Aspect);
-            string path = $"{Folder}/{DateTime.Now:yyyy-MM-dd_HH-mm-ss-fff}.png";
+            if (painting) (width, height) = (width / 2, height / 2);
+            if (kind == PhotoKind.Stereo) width *= 2;
+            if (PhotoFaces.NeedsShader(kind)) (width, height) = (RoundWidth, RoundWidth / 2);
+            string path = $"{Folder}/{DateTime.Now:yyyy-MM-dd_HH-mm-ss-fff}{PhotoFaces.Ending(kind)}.{(PhotoFaces.NeedsShader(kind) ? "jpg" : "png")}";
 
             RenderTexture plain = null;
             NativeArray<byte> pixels = default;
             Task save = null;
             bool read = false, failed = false;
+            LightPainting paint = null;
+            frozen = painting;
+            if (painting)
+            {
+                Important.CameraPose(out frozenPosition, out frozenRotation, out frozenFov, out frozenClip);
+                paint = new LightPainting(width, height);
+                Notifications.SendFormat("green", "PHOTO", $"The shutter is open for {LightPainting.Seconds} seconds.");
+                RenderTexture frame = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                for (float end = Time.unscaledTime + LightPainting.Seconds; Time.unscaledTime < end && !failed;)
+                {
+                    try
+                    {
+                        paint.MoveLights();
+                        Render(frame, width, height, kind);
+                        paint.Add(frame);
+                    }
+                    catch (Exception exception)
+                    {
+                        Logs.LogError($"Could not take a light painting: {exception}");
+                        failed = true;
+                    }
+                    yield return null;
+                }
+                RenderTexture.ReleaseTemporary(frame);
+                frozen = false;
+                RemoveCamera();
+                Sounds.Play(Sounds.DefaultSounds["Button"], vibrate: false);
+            }
 
             try
             {
+                if (failed) throw new InvalidOperationException("The light painting stopped.");
                 plain = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                Render(plain, width, height);
+                if (paint != null) paint.Develop(plain);
+                else Render(plain, width, height, kind);
                 pixels = new NativeArray<byte>(width * height * 4, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
                 AsyncGPUReadback.RequestIntoNativeArray(ref pixels, plain, 0, GraphicsFormat.R8G8B8A8_SRGB, request =>
                 {
@@ -127,6 +174,7 @@ namespace iiMenu.Modules.Classes
                 failed = read = true;
             }
 
+            paint?.Dispose();
             while (!read) yield return null;
             if (plain != null)
             {
@@ -136,7 +184,7 @@ namespace iiMenu.Modules.Classes
 
             if (!failed)
             {
-                save = Task.Run(() => Save(pixels, width, height, path));
+                save = Task.Run(() => Save(pixels, width, height, path, kind));
                 while (!save.IsCompleted) yield return null;
                 if (save.IsFaulted)
                 {
@@ -152,13 +200,14 @@ namespace iiMenu.Modules.Classes
             else Notifications.SendFormat("green", "PHOTO", $"Saved {Path.GetFileName(path)}.");
         }
 
-        private static void Render(RenderTexture result, int width, int height)
+        private static void Render(RenderTexture result, int width, int height, PhotoKind kind)
         {
-            RenderTexture smooth = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 2);
-            Camera = new GameObject("iiMenu_PhotoCamera").AddComponent<Camera>();
+            RenderTexture smooth = RenderTexture.GetTemporary(kind == PhotoKind.Flat ? width : 16, kind == PhotoKind.Flat ? height : 16, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 2);
+            if (Camera == null) Camera = new GameObject("iiMenu_PhotoCamera").AddComponent<Camera>();
             try
             {
                 Important.CameraPose(out Vector3 position, out Quaternion rotation, out float fov, out float nearClip);
+                if (frozen) (position, rotation, fov, nearClip) = (frozenPosition, frozenRotation, frozenFov, frozenClip);
                 Camera.CopyFrom(TPC);
                 Camera.enabled = false;
                 Camera.stereoTargetEye = StereoTargetEyeMask.None;
@@ -175,27 +224,61 @@ namespace iiMenu.Modules.Classes
                 to.volumeLayerMask = from.volumeLayerMask;
                 to.allowXRRendering = false;
 
+                if (kind != PhotoKind.Flat)
+                {
+                    using PhotoFaces faces = new PhotoFaces(kind, Camera, width, height, false);
+                    faces.Place(Camera, ToyPlayer.Ready ? ToyPlayer.Scale : 1f);
+                    faces.Shoot(result);
+                    return;
+                }
                 Camera.Render();
                 Graphics.Blit(smooth, result);
             }
             finally
             {
                 Camera.targetTexture = null;
-                Object.Destroy(Camera.gameObject);
-                Camera = null;
+                if (!frozen) RemoveCamera();
                 RenderTexture.ReleaseTemporary(smooth);
             }
         }
 
-        private static void Save(NativeArray<byte> pixels, int width, int height, string path)
+        private static void RemoveCamera()
+        {
+            if (Camera != null) Object.Destroy(Camera.gameObject);
+            Camera = null;
+        }
+
+        private static void Save(NativeArray<byte> pixels, int width, int height, string path, PhotoKind kind)
         {
             for (int i = 3; i < pixels.Length; i += 4)
                 pixels[i] = 255;
 
-            using NativeArray<byte> image = ImageConversion.EncodeNativeArrayToPNG(pixels, GraphicsFormat.R8G8B8A8_SRGB, (uint)width, (uint)height);
             Directory.CreateDirectory(Folder);
+            if (PhotoFaces.NeedsShader(kind))
+            {
+                using NativeArray<byte> picture = ImageConversion.EncodeNativeArrayToJPG(pixels, GraphicsFormat.R8G8B8A8_SRGB, (uint)width, (uint)height, 0, 95);
+                File.WriteAllBytes(path, kind == PhotoKind.Round ? MarkRound(picture.ToArray(), width, height) : picture.ToArray());
+                return;
+            }
+            using NativeArray<byte> image = ImageConversion.EncodeNativeArrayToPNG(pixels, GraphicsFormat.R8G8B8A8_SRGB, (uint)width, (uint)height);
             File.WriteAllBytes(path, image.ToArray());
             PhotoWall.Develop(pixels.AsReadOnlySpan(), width, height);
+        }
+
+        /// <summary>Adds the note that makes photo apps and websites show a picture as a round one.</summary>
+        internal static byte[] MarkRound(byte[] picture, int width, int height)
+        {
+            string note = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" " +
+                "xmlns:GPano=\"http://ns.google.com/photos/1.0/panorama/\" GPano:ProjectionType=\"equirectangular\" GPano:UsePanoramaViewer=\"True\" " +
+                $"GPano:CroppedAreaImageWidthPixels=\"{width}\" GPano:CroppedAreaImageHeightPixels=\"{height}\" GPano:FullPanoWidthPixels=\"{width}\" GPano:FullPanoHeightPixels=\"{height}\" " +
+                "GPano:CroppedAreaLeftPixels=\"0\" GPano:CroppedAreaTopPixels=\"0\"/></rdf:RDF></x:xmpmeta>";
+            byte[] text = System.Text.Encoding.ASCII.GetBytes(note), marked = new byte[picture.Length + text.Length + 4];
+            int size = text.Length + 2;
+            Array.Copy(picture, marked, 2);
+            (marked[2], marked[3], marked[4], marked[5]) = (0xFF, 0xE1, (byte)(size >> 8), (byte)size);
+            text.CopyTo(marked, 6);
+            Array.Copy(picture, 2, marked, 6 + text.Length, picture.Length - 2);
+            return marked;
         }
 
         public static void OpenFolder()

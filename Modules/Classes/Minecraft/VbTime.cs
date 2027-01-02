@@ -52,7 +52,10 @@ namespace iiMenu.Modules.Classes
             VbWorld.Rests = Sleep;
         }
 
-        public static void Update()
+        public static void Update() => Turn(Ticks / Day * 360f);
+
+        /// <summary>Puts the sun of the game at this angle. 0 is sunrise and 90 noon.</summary>
+        internal static void Turn(float angle)
         {
             BetterDayNightManager clock = BetterDayNightManager.instance;
             if (clock == null || !clock.computerInit || clock.totalSeconds <= 0 || clock.timeOfDayRange == null || clock.dayNightLightmapNames == null)
@@ -60,7 +63,7 @@ namespace iiMenu.Modules.Classes
             int count = Mathf.Min(clock.timeOfDayRange.Length, clock.dayNightLightmapNames.Length);
             if (names != clock.dayNightLightmapNames || keys.Length != count)
                 keys = LightingSky.Keys(names = clock.dayNightLightmapNames, count);
-            double wanted = Seconds(Ticks / Day * 360f, keys, clock.timeOfDayRange), base0 = (wanted - Time.realtimeSinceStartup * clock.timeMultiplier) % clock.totalSeconds;
+            double wanted = Seconds(angle, keys, clock.timeOfDayRange), base0 = (wanted - Time.realtimeSinceStartup * clock.timeMultiplier) % clock.totalSeconds;
             clock.baseSeconds = base0 < 0 ? base0 + clock.totalSeconds : base0;
         }
 
@@ -70,7 +73,12 @@ namespace iiMenu.Modules.Classes
             VbWorld.Rests = null;
             asleep.Clear();
             rested.Clear();
-            // The game reads the real time again
+            GiveBack();
+        }
+
+        /// <summary>The game reads the real time again.</summary>
+        internal static void GiveBack()
+        {
             if (BetterDayNightManager.instance != null)
                 BetterDayNightManager.instance.computerInit = false;
         }

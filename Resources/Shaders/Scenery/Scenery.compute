@@ -1,0 +1,111 @@
+#pragma kernel Sway
+#pragma kernel Prints
+#pragma kernel Sphere
+#pragma kernel Paint
+#pragma kernel Develop
+#pragma only_renderers d3d11
+#include "UnityCG.cginc"
+
+// ---- Leaves ----
+
+struct Leaf
+{
+    float3 rest;
+    uint at;       // byte of the position in the vertex buffer
+    float3 from;   // the middle of its cluster, which stays where it is
+    float weight;  // 0 stays still, 1 moves the most
+};
+
+StructuredBuffer<Leaf> _Leaves;
+RWByteAddressBuffer _Vertices;
+uint _Count;
+float4x4 _ToWorld, _ToLocal;
+float4 _Wind;      // direction in the world, strength
+float2 _Clock;     // seconds the gusts and the flutter have moved on
+
+[numthreads(64, 1, 1)]
+void Sway(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    Leaf leaf = _Leaves[id.x];
+    float3 world = mul(_ToWorld, float4(leaf.rest, 1)).xyz, middle = mul(_ToWorld, float4(leaf.from, 1)).xyz;
+    // A gust runs over the map with the wind, so trees next to each other move one after another
+    float gust = dot(world.xz, _Wind.xz) * 0.35 + dot(middle, float3(0.13, 0.07, 0.11));
+    float bend = 0.55 + 0.3 * sin(_Clock.x - gust) + 0.15 * sin(_Clock.x * 1.73 - gust * 1.4 + 1.3);
+    float3 flutter = sin(_Clock.y * float3(1, 1.31, 0.83) + world.zxy * 2.1 + dot(middle, 1.7));
+    float much = leaf.weight * _Wind.w;
+    float3 push = _Wind.xyz * bend + flutter * float3(0.22, 0.16, 0.22);
+    push.y -= bend * 0.18;
+    float3 moved = leaf.rest + mul((float3x3)_ToLocal, push * much);
+    _Vertices.Store3(leaf.at, asuint(moved));
+}
+
+// ---- A tiny copy of every texture of an atlas ----
+
+Texture2DArray<float4> _Atlas;
+RWStructuredBuffer<uint> _Prints;
+uint _Mip, _Layers;
+
+[numthreads(8, 8, 1)]
+void Prints(uint3 id : SV_DispatchThreadID)
+{
+    if (id.z >= _Layers) return;
+    float3 color = LinearToGammaSpace(saturate(_Atlas.Load(int4(id, _Mip)).rgb));
+    uint3 byte = (uint3)round(color * 255);
+    _Prints[id.z * 64 + id.y * 8 + id.x] = byte.r | byte.g << 8 | byte.b << 16;
+}
+
+// ---- Photos ----
+
+Texture2DArray<float4> _Faces;
+SamplerState sampler_LinearClamp;
+float4x4 _Turns[6];
+float4 _Shape;     // width, height, how many faces an eye has, 1 over the tangent of half a face
+RWTexture2D<float4> _Result;
+
+[numthreads(8, 8, 1)]
+void Sphere(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = (id.xy + 0.5) / _Shape.xy;
+    uint faces = (uint)_Shape.z, eye = 0;
+    float wide = UNITY_TWO_PI;
+    if (faces < 6) // two halves next to each other
+    {
+        eye = uv.x >= 0.5;
+        uv.x = frac(uv.x * 2);
+        wide = UNITY_PI;
+    }
+    float side = (uv.x - 0.5) * wide, high = (uv.y - 0.5) * UNITY_PI;
+    float3 way = float3(sin(side) * cos(high), sin(high), cos(side) * cos(high)), best = float3(0, 0, -1);
+    uint face = 0;
+    for (uint i = 0; i < faces; i++)
+    {
+        float3 seen = mul((float3x3)_Turns[i], way);
+        if (seen.z > best.z) { best = seen; face = i; }
+    }
+    float2 at = best.xy / best.z * _Shape.w * 0.5 + 0.5;
+    _Result[id.xy] = float4(_Faces.SampleLevel(sampler_LinearClamp, float3(at, face + eye * faces), 0).rgb, 1);
+}
+
+Texture2D<float4> _Frame;
+RWTexture2D<float4> _Most, _Sum;
+
+[numthreads(8, 8, 1)]
+void Paint(uint3 id : SV_DispatchThreadID)
+{
+    float3 now = _Frame[id.xy].rgb;
+    float4 before = _Sum[id.xy];
+    _Sum[id.xy] = float4(before.rgb + now, before.a + 1);
+    float3 most = before.a == 0 ? 0 : _Most[id.xy].rgb;
+    _Most[id.xy] = float4(Luminance(now) > Luminance(most) ? now : most, 1);
+}
+
+// The picture is what the camera saw on average. A light that passed by shows at full strength, and nothing gets brighter than it ever was.
+[numthreads(8, 8, 1)]
+void Develop(uint3 id : SV_DispatchThreadID)
+{
+    float4 sum = _Sum[id.xy];
+    float3 usual = sum.rgb / max(sum.a, 1), most = _Most[id.xy].rgb;
+    float bright = Luminance(most), more = (bright - Luminance(usual)) / (bright + 0.03);
+    _Result[id.xy] = float4(lerp(usual, most, smoothstep(0.25, 0.7, more) * smoothstep(0.03, 0.15, bright)), 1);
+}

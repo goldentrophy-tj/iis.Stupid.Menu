@@ -294,7 +294,7 @@ namespace iiMenu.Modules.Classes
         }
 
         // How bright the map is now. The storm has to be as dark as the rest of the night
-        private static float DayLight()
+        internal static float DayLight()
         {
             string time = BetterDayNightManager.instance != null ? BetterDayNightManager.instance.currentTimeOfDay ?? "" : "";
             bool Is(string part) => time.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) >= 0;

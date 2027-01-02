@@ -51,6 +51,7 @@ namespace iiMenu.Modules.Classes
         private readonly Camera camera;
         private readonly VideoFile file;
         private readonly int fps, blur;
+        private readonly PhotoFaces faces;
         private readonly RenderTexture scene, flat, sum;
         private readonly Material blend, solid;
         private readonly Queue<Reading> readings = new Queue<Reading>();
@@ -63,14 +64,16 @@ namespace iiMenu.Modules.Classes
         public int Drawn { get; private set; }
 
         /// <summary>Blur is how many pictures are mixed into one, or 1 for none.</summary>
-        public VideoRecorder(Camera camera, int width, int height, int fps, int blur, VideoFile file, Shader blendShader, Shader solidShader)
+        public VideoRecorder(Camera camera, int width, int height, int fps, int blur, VideoFile file, Shader blendShader, Shader solidShader, PhotoFaces faces = null)
         {
             this.camera = camera;
             this.file = file;
             this.fps = fps;
             this.blur = blur;
+            this.faces = faces;
 
-            scene = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = width * height > 4000000 ? 2 : 4 };
+            // With faces the main camera only says where they are, its own picture is not used
+            scene = new RenderTexture(faces == null ? width : 16, faces == null ? height : 16, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = width * height > 4000000 ? 2 : 4 };
             flat = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             if (blur > 1)
             {
@@ -105,10 +108,16 @@ namespace iiMenu.Modules.Classes
         public IEnumerator WarmUp(float seconds, Action<double> show)
         {
             show(Time = 0);
-            camera.enabled = true;
+            Draw(true);
             for (float end = UnityEngine.Time.realtimeSinceStartup + seconds; UnityEngine.Time.realtimeSinceStartup < end;)
                 yield return null;
-            camera.enabled = false;
+            Draw(false);
+        }
+
+        private void Draw(bool on)
+        {
+            camera.enabled = on;
+            faces?.Draw(on);
         }
 
         /// <summary>Show sets the world to a time of the video before each picture. Hold pauses while it is true.</summary>
@@ -135,17 +144,17 @@ namespace iiMenu.Modules.Classes
                 rested = slow;
                 if (slow || file.Free.IsEmpty || hold())
                 {
-                    camera.enabled = false;
+                    Draw(false);
                     continue;
                 }
 
                 show(Time = (step / blur + step % blur * Shutter / blur) / fps);
                 drawn = false;
                 drawing = true;
-                camera.enabled = true;
+                Draw(true);
             }
 
-            camera.enabled = false;
+            Draw(false);
             while (readings.Count > 0 && file.Error == null)
             {
                 yield return null;
@@ -157,7 +166,8 @@ namespace iiMenu.Modules.Classes
 
         private void Keep(int part)
         {
-            Graphics.Blit(scene, flat);
+            if (faces == null) Graphics.Blit(scene, flat);
+            else faces.Develop(flat);
             if (blur > 1)
             {
                 // Each part counts as much as all before it did, in linear light
@@ -222,6 +232,7 @@ namespace iiMenu.Modules.Classes
                     foreach (NativeArray<byte> pixels in owned) pixels.Dispose();
             });
 
+            faces?.Dispose();
             foreach (Object made in new Object[] { scene, flat, sum, blend, solid })
                 if (made != null) Object.Destroy(made);
         }
