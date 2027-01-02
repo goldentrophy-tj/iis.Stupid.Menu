@@ -151,6 +151,9 @@ namespace iiMenu.Libraries.Interface
             ProfilePicture.ReleasePortraits();
         }
 
+        /// <summary>If clicking this joystick opens it.</summary>
+        internal static bool Takes(bool left) => Modules.Manager.GetIndex("Utility Ring")?.enabled == true && (bothHands || rightHand != left);
+
         private static void HandleOpen()
         {
             bool left = (bothHands || !rightHand) && Controllers.leftJoystickClick;

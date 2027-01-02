@@ -336,7 +336,7 @@ namespace iiMenu.Modules.Classes
         #endregion
 
         #region Your hands
-        private static VbVehicle Aimed(Vector3 from, Vector3 way, float far)
+        internal static VbVehicle Aimed(Vector3 from, Vector3 way, float far)
         {
             VbVehicle one = VbVehicles.Aim(from, way, Mathf.Min(far, VbPlayer.MobReach * Mathf.Max(1f, ToyPlayer.Scale)), out _);
             return one == riding ? null : one;

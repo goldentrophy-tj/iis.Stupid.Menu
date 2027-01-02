@@ -22,6 +22,7 @@
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
+using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Networking;
 using iiMenu.Modules.Categories;
 using iiMenu.Patches.Locomotion;
@@ -307,7 +308,7 @@ namespace iiMenu.Modules.Classes
         private static VbMob lastHit;
         private static ushort shown;
         private static bool shines;
-        private static Look look;
+        internal static Look look;
         private static Vector3Int digging, broken, framed, pourCell;
         private static ushort digWith;
         private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil, nextBreak;
@@ -318,6 +319,8 @@ namespace iiMenu.Modules.Classes
         private static VbStack pour;
         private static float pourAt, touchedAt, stoodAt;
         private static Vector3 lastBody, diedAt;
+        private static float pickUntil;
+        private static bool hadPick;
 
         #region On and off
         public static void Enable()
@@ -361,7 +364,7 @@ namespace iiMenu.Modules.Classes
         {
             if (!on)
                 return;
-            on = false;
+            on = Flying = false;
             VbMusicPlay.Disable();
             VbGearPlay.Disable();
             VbBlasts.Disable();
@@ -455,7 +458,8 @@ namespace iiMenu.Modules.Classes
             if (!free)
             {
                 StopWork();
-                hadTrigger = hadGrip = true;
+                hadTrigger = hadGrip = hadPick = true;
+                pickUntil = 0f;
                 hadButtons = 3;
                 if (frame.enabled)
                     frame.enabled = false;
@@ -471,7 +475,12 @@ namespace iiMenu.Modules.Classes
             Frame();
             PlaceCross();
             Hint = VbVillagePlay.Hint() ?? VbVehiclesPlay.Hint(from, way, look.any ? look.far : Reach) ?? HintFor();
-            bool trigger = ToyPlayer.Trigger(false) || Click(false), grip = ToyPlayer.Grip(false) || Click(true);
+            bool trigger = ToyPlayer.Trigger(false) || Click(0), grip = ToyPlayer.Grip(false) || Click(1), pick = StickClick(false) && !joystickMenu || Click(2) && !MouseHands.enabled;
+            if (pick && !hadPick)
+                pickUntil = Time.time + 1f;
+            hadPick = pick;
+            if (Time.time < pickUntil && Pick(from, way))
+                pickUntil = 0f;
             Work(trigger, step, from, way);
             if (!grip || hadGrip || climbing[1] || !VbVillagePlay.Use())
                 Use(grip && !climbing[1] && !VbVehiclesPlay.Grip(grip, grip && !hadGrip, from, way, look.any ? look.far : Reach), step);
@@ -482,15 +491,39 @@ namespace iiMenu.Modules.Classes
         }
 
         /// <summary>The mouse only counts on desktop, while no menu, gun mod or camera wants it.</summary>
-        private static bool Click(bool right)
+        private static bool Click(int which)
         {
             Mouse mouse = Mouse.current;
             if (Vr || mouse == null || Casting.Active || GunLibrary.GunSpawned || GunLibrary.lastGunSpawned)
                 return false;
-            UnityEngine.InputSystem.Controls.ButtonControl button = right ? mouse.rightButton : mouse.leftButton;
+            UnityEngine.InputSystem.Controls.ButtonControl button = which == 0 ? mouse.leftButton : which == 1 ? mouse.rightButton : mouse.middleButton;
             if (button.wasPressedThisFrame)
                 overUi = Cursor.lockState != CursorLockMode.Locked && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             return button.isPressed && !overUi;
+        }
+
+        /// <summary>Not while the ring opens with it, or when it is the same button as the first one.</summary>
+        private static bool StickClick(bool left) => (left ? Controllers.leftJoystickClick : Controllers.rightJoystickClick) && !ToyPlayer.Primary(left) && !UtilityRing.Takes(left);
+
+        /// <summary>Takes what you point at in the hand. False while the map has not said yet what it is.</summary>
+        private static bool Pick(Vector3 from, Vector3 way)
+        {
+            VbStack found = default;
+            if (VbVehiclesPlay.Aimed(from, way, look.any ? look.far : Reach) is VbVehicle ride)
+                found = new VbStack(ride.Item);
+            else if (Facing() is VbMob mob)
+                found = new VbStack((ushort)(VbData.SpawnEgg + (int)mob.Kind));
+            else if (look.mine)
+            {
+                if (!VbGround.Ask(look.ground, out VbGround.Answer map))
+                    return false;
+                found = new VbStack(VbData.ItemOf(map.block));
+            }
+            else if (look.any && !look.map)
+                found = VbWorld.Block(VbWorld.Get(look.cell)) == VbData.ItemFrame && VbWorld.Boxes.TryGetValue(look.cell, out VbBox box) && !box.slots[0].Empty ? box.slots[0].With(1) : new VbStack(VbData.ItemOf(VbWorld.Block(VbWorld.Get(look.cell))));
+            if (!found.Empty && found.Item != null && VbBag.Pick(found, IsCreative))
+                ToyPlayer.Vibrate(false, 0.3f, 0.03f);
+            return true;
         }
 
         #region Aiming
@@ -1426,7 +1459,7 @@ namespace iiMenu.Modules.Classes
             if (menu != null || Casting.Typing)
                 return;
             // The left hand's second button opens other mods' rings, which use the same stick
-            float stick = ToyPlayer.Secondary(true) ? 0f : ToyPlayer.Stick(true).x;
+            float stick = ToyPlayer.Secondary(true) || Flying && !ToyPlayer.Grip(true) ? 0f : ToyPlayer.Stick(true).x;
             if (Mathf.Abs(stick) < 0.4f)
                 stickOut = false;
             else if (!stickOut && Mathf.Abs(stick) > 0.75f)
@@ -1593,7 +1626,7 @@ namespace iiMenu.Modules.Classes
             bool jumped = (head - lastBody).sqrMagnitude > 9f;
             fell = now;
             lastBody = head;
-            if (jumped || floating || VbVehiclesPlay.Riding || Body.Effects.Has(VbEffect.SlowFalling) > 0 || was > -5f || now < was * 0.5f)
+            if (jumped || floating || Flying || VbVehiclesPlay.Riding || Body.Effects.Has(VbEffect.SlowFalling) > 0 || was > -5f || now < was * 0.5f)
                 return;
             Vector3 feet = head + Vector3.down * (0.4f * ToyPlayer.Scale);
             if (!Physics.CheckSphere(feet, 0.8f * ToyPlayer.Scale, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) && !VbWorld.Solid(VbWorld.CellAt(feet)) && !VbWorld.Solid(VbWorld.CellAt(feet + Vector3.down * 0.5f)))
@@ -1870,7 +1903,7 @@ namespace iiMenu.Modules.Classes
                 References.Rigidbody.linearVelocity = VbGearPlay.Glide(step);
                 return;
             }
-            if (!Alive || VbWorld.Chunks.Count == 0 && VbTravel.In == null || VbVehiclesPlay.Riding)
+            if (!Alive || VbWorld.Chunks.Count == 0 && VbTravel.In == null || VbVehiclesPlay.Riding || Flying)
             {
                 climbing[0] = climbing[1] = stroked[0] = stroked[1] = false;
                 Float(false);
@@ -1934,6 +1967,53 @@ namespace iiMenu.Modules.Classes
         }
 
         private static bool hadLeft;
+
+        /// <summary>Flying as in creative.</summary>
+        internal static bool Flying { get; private set; }
+
+#if LEGAL || LEGAL_DEBUG
+        public const string FlyTip = "";
+        public static void Fly() { }
+#else
+        public const string FlyTip = " Click <color=green>left joystick</color> twice to fly, and hold <color=green>left grip</color> to change slots while you do.";
+        private static float flyTap;
+        private static bool hadFly;
+
+        public static void Fly()
+        {
+            if (!on || !ToyPlayer.Ready)
+                return;
+            bool free = menu == null && !VbHud.IsOpen && !Casting.Typing, may = Alive && IsCreative && !VbVehiclesPlay.Riding && !VbGearPlay.Gliding;
+            Keyboard keys = Vr || !free ? null : Keyboard.current;
+            bool tap = StickClick(true) || keys?.spaceKey.isPressed == true;
+            if (tap && !hadFly && free && may)
+            {
+                bool twice = Time.time < flyTap + 0.35f;
+                Flying ^= twice;
+                flyTap = twice ? 0f : Time.time;
+            }
+            hadFly = tap;
+            if (!Flying)
+                return;
+            Vector2 left = Controllers.leftJoystick, right = Controllers.rightJoystick;
+            if (!free)
+                Controllers.leftJoystick = Controllers.rightJoystick = Vector2.zero;
+            else if (ToyPlayer.Secondary(true))
+                Controllers.leftJoystick = Vector2.zero;
+            // With the left grip held it changes the slot
+            else if (ToyPlayer.Grip(true))
+                Controllers.leftJoystick.x = 0f;
+            if (keys != null)
+            {
+                Controllers.leftJoystick += new Vector2((keys.dKey.isPressed ? 1f : 0f) - (keys.aKey.isPressed ? 1f : 0f), (keys.wKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed ? 1f : 0f));
+                Controllers.rightJoystick.y += (keys.spaceKey.isPressed ? 1f : 0f) - (keys.leftCtrlKey.isPressed ? 1f : 0f);
+            }
+            Flying = may && !(Controllers.rightJoystick.y < -0.3f && VbGearPlay.OnFloor(ToyPlayer.Head));
+            if (Flying)
+                Movement.BarkFly();
+            (Controllers.leftJoystick, Controllers.rightJoystick) = (left, right);
+        }
+#endif
 
         private static bool Fluid(Vector3 point) => VbWorld.BlockAt(VbWorld.CellAt(point))?.shape == VbShape.Fluid;
         #endregion

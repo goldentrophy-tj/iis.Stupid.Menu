@@ -509,6 +509,8 @@ namespace iiMenu.Modules.Classes
             };
         }
 
+        internal static bool OnFloor(Vector3 head) => Physics.CheckSphere(head + Vector3.down * (0.45f * ToyPlayer.Scale), 0.15f * ToyPlayer.Scale, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) || !float.IsNaN(VbGear.Surface(head + Vector3.down * (0.3f * ToyPlayer.Scale)));
+
         private static void Flying()
         {
             bool jump = VbPlayer.Vr ? ToyPlayer.Primary(false) : !Casting.Typing && Keyboard.current?.spaceKey.isPressed == true, pressed = jump && !hadJump && menu == null && !VbHud.IsOpen;
@@ -518,7 +520,7 @@ namespace iiMenu.Modules.Classes
             Vector3 head = ToyPlayer.Head;
             if (can)
             {
-                floor = References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false) || VbPlayer.Climbs(true) || VbPlayer.Climbs(false) || Physics.CheckSphere(head + Vector3.down * (0.45f * ToyPlayer.Scale), 0.15f * ToyPlayer.Scale, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) || !float.IsNaN(VbGear.Surface(head + Vector3.down * (0.3f * ToyPlayer.Scale)));
+                floor = References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false) || VbPlayer.Climbs(true) || VbPlayer.Climbs(false) || OnFloor(head);
                 if (floor || airSince <= 0f)
                     airSince = floor ? 0f : Time.time;
             }

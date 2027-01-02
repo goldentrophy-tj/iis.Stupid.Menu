@@ -179,6 +179,31 @@ namespace iiMenu.Modules.Classes
             return held.With(count);
         }
 
+        /// <summary>Holds this, from the hotbar or the rest of the bag. Free makes one when there is none, and what was held goes to an empty slot.</summary>
+        public static bool Pick(VbStack want, bool free)
+        {
+            if (Held.Stacks(want))
+                return true;
+            int at = Array.FindIndex(Slots, stack => stack.Stacks(want));
+            if (at < 0 && !free)
+                return false;
+            if (at >= 0 && at < Bar)
+            {
+                Selected = at;
+                return true;
+            }
+            if (at < 0)
+            {
+                if (!Held.Empty && Array.FindIndex(Slots, stack => stack.Empty) is int room && room >= 0)
+                    Slots[room] = Held;
+                Slots[selected] = want;
+            }
+            else
+                (Slots[selected], Slots[at]) = (Slots[at], Slots[selected]);
+            Tell();
+            return true;
+        }
+
         private static bool Rub(ref VbStack stack)
         {
             VbItem item = stack.Empty ? null : stack.Item;
