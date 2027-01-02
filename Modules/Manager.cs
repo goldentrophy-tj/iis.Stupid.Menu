@@ -719,6 +719,16 @@ namespace iiMenu.Modules
                 new Module { name = "Join Random", method = JoinRandom, isTogglable = false, toolTip = "Joins a random public room.", legal = true},
                 new Module { name = "Lobby Hopper", enableMethod = Room.EnableLobbyHopper, method = Room.LobbyHopper, toolTip = "Joins a random public room every 30 seconds.", legal = true},
 
+                new Module { name = "Room Vote", aliases = new[] { "Poll", "Vote Board" }, enableMethod = RoomVote.Enable, method = RoomVote.Update, disableMethod = RoomVote.Disable, toolTip = "Lets you and others with this on ask the room a question. Press an answer with a finger or your mouse.", legal = true},
+                new Module { name = "Ask the Room", aliases = new[] { "Start Vote", "Start Poll" }, method = RoomVote.AskRoom, isTogglable = false, toolTip = "Asks everyone with Room Vote on a question with two to four answers.", legal = true},
+                new Module { name = "Vote on Map", method = RoomVote.AskMap, isTogglable = false, toolTip = "Asks everyone with Room Vote on which of four maps to play next.", legal = true},
+                new Module { name = "Vote on Minigame", method = RoomVote.AskMinigame, isTogglable = false, toolTip = "Asks everyone with Room Vote on which of four minigames to play next.", legal = true},
+                new Module { name = "Ready Check", method = RoomVote.ReadyCheck, isTogglable = false, toolTip = "Asks everyone with Room Vote on if they are ready, and shows who you are waiting for.", legal = true},
+                new Module { name = "End Room Vote", method = RoomVote.EndVote, isTogglable = false, toolTip = "Ends your vote now and shows the result.", legal = true},
+                ButtonHelper.CreateNumeric("Change Vote Time", 2, 12, 3, v => RoomVote.Seconds = v * 10, v => (v * 10) + "s", "Changes how long your votes last. 30s is the default.", legal: true),
+                new Module { name = "Friends Only Social Mods", enableMethod =() => SocialNet.FriendsOnly = true, disableMethod =() => SocialNet.FriendsOnly = false, toolTip = "Only shares your Room Vote, Entrance Card and Scrim Brackets with your friends.", legal = true},
+
+
                 new Module { name = "Create Public", method =() => CreateRoom(RandomRoomName(), true), isTogglable = false, toolTip = "Creates a public room."},
                 new Module { name = "Create Private", method =() => CreateRoom(RandomRoomName(), false), isTogglable = false, toolTip = "Creates a private room.", legal = true},
 
@@ -779,6 +789,14 @@ namespace iiMenu.Modules
                 new Module { name = "Utility Ring", aliases = new[] { "Sentinel Client", "Sentinel Ring" }, method = Libraries.Interface.UtilityRing.Run, disableMethod = Libraries.Interface.UtilityRing.Disable, toolTip = "A ring of players, room, music and settings controls on your hand. Click the joystick of the menu hand to open it, and point with the other hand." },
                 new Module { name = "Utility Pad", aliases = new[] { "LibrePad", "Utility Tablet", "Info Tablet", "Info Checker" }, enableMethod = Libraries.Interface.UtilityPad.Enable, postMethod = Libraries.Interface.UtilityPad.Run, disableMethod = Libraries.Interface.UtilityPad.Disable, toolTip = "A tablet on your hand with room, player and music controls. Press <color=green>left grip</color> to open or close it, and press its buttons with your other hand.", legal = true, settings = "Change Utility Pad Button"},
                 new Module { name = "Action Menu", aliases = new[] { "VRChat Action Menu", "Radial Menu", "Expression Menu" }, enableMethod = Libraries.Interface.ActionMenu.Enable, method = Libraries.Interface.ActionMenu.Run, disableMethod = Libraries.Interface.ActionMenu.Disable, toolTip = "Hold your right secondary button to open a wheel on your right hand. Point the joystick at an option and let go to pick it, or pull the trigger. Press the button again to close it. If that button opens your menu, tap it to open or close the menu." },
+
+                new Module { name = "Auto Setups", aliases = new[] { "Mod Profiles", "Context Profiles", "Auto Presets" }, enableMethod = AutoSetups.Enable, method = AutoSetups.Update, disableMethod = AutoSetups.Disable, toolTip = "Turns on mods you picked while you are in a map, mode or kind of room, and off again when you leave. It never turns on detected mods.", legal = true},
+                new Module { name = "Edit Auto Setups", method = AutoSetups.ShowSetups, isTogglable = false, toolTip = "Shows your setups and what they changed, so you can make and change them.", legal = true},
+                new Module { name = "Mod Of The Day", aliases = new[] { "Random Mod", "Suggested Mod" }, enableMethod = ModOfTheDay.Enable, method = ModOfTheDay.Update, disableMethod = ModOfTheDay.Disable, toolTip = "Shows a mod you never used on the main page each day, with a button to try it for a minute and a surprise button.", legal = true},
+                new Module { name = "Player Journal", aliases = new[] { "Play Streak", "Lifetime Stats", "Stats Page" }, enableMethod = PlayerJournal.Enable, method = PlayerJournal.Update, disableMethod = PlayerJournal.Disable, toolTip = "Counts your play time, tags, speed, maps, friends and mods for each day. It stays on your computer and only counts while this is on.", legal = true},
+                new Module { name = "Open Player Journal", aliases = new[] { "Journal Page" }, method = PlayerJournal.Open, isTogglable = false, toolTip = "Puts your journal in front of you. Press it with a finger or your mouse, and carry it with <color=green>grip</color>.", legal = true},
+                new Module { name = "Clear Player Journal", method = PlayerJournal.Clear, isTogglable = false, toolTip = "Deletes everything in your journal.", legal = true},
+
                 new Module { name = "Media Integration", aliases = new[] { "Spotify" }, enableMethod =() => Libraries.QuickSongWS.QuickSong.EnsureInstalled("Media Integration"), method = Important.MediaIntegration, disableMethod = Important.DisableMediaIntegration, toolTip = "Shows you what media you are watching/listening to in the top left. To switch media, open the menu and use your left joystick.", legal = true},
                 new Module { name = "Haptic Suit", aliases = new[] { "bHaptics", "TactSuit", "Haptic Vest", "Haptic Feedback", "TactGlove", "Tactosy" }, enableMethod = HapticSuit.Enable, method = HapticSuit.Update, disableMethod = HapticSuit.Disable, toolTip = "Plays what happens to you in the game on your bHaptics vest, arms, hands, head and feet. Open the bHaptics Player on this PC first.", legal = true, settings = "Change Haptic Suit Strength"},
                 new Module { name = "Hold To Toggle Grip", aliases = new[] { "Toggle Grip", "Sticky Grip", "Grip Toggle", "Toggle Trigger", "Accessibility" }, enableMethod = ToggleGrip.Enable, method = ToggleGrip.Update, disableMethod = ToggleGrip.Disable, toolTip = "Press <color=green>grip</color> once to keep holding and again to let go. A small hand floats over your hand while it is held.", settings = "Change Left Toggle Button", legal = true},
@@ -1787,10 +1805,12 @@ namespace iiMenu.Modules
                 new Module { name = "Hit Marks", aliases = new[] { "Hit Markers", "Hitmarker", "Damage Numbers", "Tag Streaks", "Double Tag", "Multikill" }, enableMethod = HitMarks.Enable, disableMethod = HitMarks.Disable, toolTip = "Shows a mark where your toy weapons hit, and a text when you tag several people in a row.", legal = true, settings = "Change Tag Streak Time" },
                 new Module { name = "Tag Cam", aliases = new[] { "Kill Cam", "Killcam", "Instant Replay", "Best Tag", "Play of the Game" }, enableMethod = TagCam.Enable, disableMethod = TagCam.Disable, toolTip = "Shows the last seconds from the tagger's eyes on a small screen over your hand when you get tagged.", legal = true, settings = "Change Tag Cam Hand" },
                 new Module { name = "Replay Last Tag", method = TagCam.PlayAgain, isTogglable = false, toolTip = "Plays the last time you got tagged again. Needs Tag Cam.", legal = true},
+                new Module { name = "Entrance Card", aliases = new[] { "Walk On", "Intro Card", "Join Card", "Versus Screen" }, enableMethod = EntranceCard.Enable, method = EntranceCard.Update, disableMethod = EntranceCard.Disable, settings = "Preview Entrance Card", toolTip = "Slides in a name card when a friend joins. If they have this on too, it has the title, color and sound they picked.", legal = true},
                 new Module { name = "Casting Scoreboard", method = Visual.CastingScoreboard, disableMethod = Visual.DisableCastingScoreboard, toolTip = "Shows a numbered list of everyone in the room with their color, in the bottom left of your computer screen.", legal = true},
                 new Module { name = "Match Scoreboard", aliases = new[] { "Team Scoreboard", "Scrim Scoreboard" }, method = MatchBoard.Scoreboard, disableMethod = MatchBoard.DisableScoreboard, toolTip = "Shows two teams, their scores and a timer on your computer screen. On your keyboard, <color=green>F5</color> starts or stops the timer, <color=green>F6</color> resets it, <color=green>F7</color> and <color=green>F8</color> give a point and <color=green>F9</color> goes to the next round. Hold <color=green>shift</color> to go back.", legal = true, settings = "Start Match"},
                 new Module { name = "Auto-Ref", aliases = new[] { "Auto Referee", "Scrim Referee" }, method = MatchBoard.AutoRef, disableMethod = MatchBoard.DisableAutoRef, toolTip = "Referees a scrim for you. It times the rounds, counts the score and tells you when something looks wrong. Put players on teams, then press Start Match or <color=green>F5</color>. Only you hear and see it.", legal = true, settings = "Start Match"},
                 new Module { name = "Team Gun", method = MatchBoard.TeamGun, toolTip = "Puts whoever your hand desires on the next team of the Match Scoreboard.", legal = true, settings = "Match Teams"},
+                new Module { name = "Scrim Brackets", aliases = new[] { "Tournament", "Knockout", "Bracket Board" }, enableMethod = ScrimBrackets.Enable, method = ScrimBrackets.Update, disableMethod = ScrimBrackets.Disable, settings = "Open Bracket Board", toolTip = "Runs a knockout bracket for up to 16 players or teams. Others with this on see it, and Auto-Ref fills in the winners.", legal = true},
 
                 new Module { name = "Grabbable Indicators", method = Visual.GripESP, disableMethod = Visual.DisableGripESP, toolTip = "Puts indicators above people's heads when they can be grabbed."},
 
@@ -3685,6 +3705,8 @@ namespace iiMenu.Modules
                 new Module { name = "Shader Settings", aliases = new[] { "Lighting Settings", "Gorilla Lighting Settings" }, method =() => CurrentCategoryName = "Shader Settings", isTogglable = false, toolTip = "Opens the settings for Shaders.", legal = true},
                 new Module { name = "Realistic Texture Settings", method =() => CurrentCategoryName = "Realistic Texture Settings", isTogglable = false, toolTip = "Opens the settings for Realistic Textures.", legal = true},
                 new Module { name = "Match Settings", aliases = new[] { "Scoreboard Settings", "Auto-Ref Settings" }, method =() => CurrentCategoryName = "Match Settings", isTogglable = false, toolTip = "Opens the controls and settings for Match Scoreboard and Auto-Ref.", legal = true},
+                new Module { name = "Scrim Bracket Settings", aliases = new[] { "Tournament Settings" }, method =() => CurrentCategoryName = "Scrim Bracket Settings", isTogglable = false, toolTip = "Opens the controls for Scrim Brackets.", legal = true},
+                new Module { name = "Entrance Card Settings", method =() => CurrentCategoryName = "Entrance Card Settings", isTogglable = false, toolTip = "Opens the settings for Entrance Card.", legal = true},
                 ButtonHelper.CreateNumeric("Change Proximity Alert Range", 1, 10, 3, v => Visual.proximityAlertRange = v, v => v + "m", "Changes how close someone has to be for Proximity Alert."),
 
                 ButtonHelper.CreateNumeric("Change Test Dummy Limit", 1, TestDummy.MostEver, 5, v => TestDummy.Limit = v, v => v.ToString(), "Changes how many test dummies can be there at once. The oldest one makes room.", legal: true),
@@ -3940,6 +3962,31 @@ namespace iiMenu.Modules
                 new Module { name = "Auto-Ref on Microphone", enableMethod =() => MatchBoard.voiceToMicrophone = true, disableMethod =() => MatchBoard.voiceToMicrophone = false, toolTip = "Plays the voice of Auto-Ref through your microphone, so everyone in the room hears it.", legal = true}
             },
 
+            ["Scrim Bracket Settings"] = new[]
+            {
+                new Module { name = "Exit Scrim Bracket Settings", method =() => CurrentCategoryName = "Visual Settings", isTogglable = false, toolTip = "Returns you back to the visual settings.", legal = true},
+
+                new Module { name = "Open Bracket Board", method = ScrimBrackets.Open, isTogglable = false, toolTip = "Puts the bracket in front of you. Press a match with a finger or your mouse to pick who won, and carry it with <color=green>grip</color>.", legal = true},
+                new Module { name = "Add Bracket Players", method = ScrimBrackets.AddNames, isTogglable = false, toolTip = "Adds players or teams to your bracket. Late ones get an empty place if there is a fair one.", legal = true},
+                new Module { name = "Add Room to Bracket", method = ScrimBrackets.AddRoom, isTogglable = false, toolTip = "Adds everyone in the room to your bracket.", legal = true},
+                new Module { name = "Edit Bracket Players", method = ScrimBrackets.ShowPlayers, isTogglable = false, toolTip = "Shows who is in your bracket, to rename, swap or take them out.", legal = true},
+                new Module { name = "Shuffle Bracket", method = ScrimBrackets.Shuffle, isTogglable = false, toolTip = "Puts everyone in your bracket in a random place.", legal = true},
+                new Module { name = "Copy Bracket", method = ScrimBrackets.Copy, isTogglable = false, toolTip = "Copies the bracket and its results as text.", legal = true},
+                new Module { name = "Delete Bracket", method = ScrimBrackets.Delete, isTogglable = false, toolTip = "Deletes your bracket and its results.", legal = true},
+            },
+
+            ["Entrance Card Settings"] = new[]
+            {
+                new Module { name = "Exit Entrance Card Settings", method =() => CurrentCategoryName = "Visual Settings", isTogglable = false, toolTip = "Returns you back to the visual settings.", legal = true},
+
+                new Module { name = "Preview Entrance Card", method = EntranceCard.Preview, isTogglable = false, toolTip = "Shows your card the way others see it.", legal = true},
+                EntranceCard.TitleSetting(),
+                EntranceCard.ColorSetting(),
+                ButtonHelper.Create("Change Entrance Sound", () => EntranceCard.SoundNames, 0, EntranceCard.SetSound, "Changes the sound others hear with your Entrance Card.", legal: true),
+                new Module { name = "Entrance Cards For Everyone", enableMethod =() => EntranceCard.Everyone = true, disableMethod =() => EntranceCard.Everyone = false, toolTip = "Also shows a card for players who are not your friends, if they have Entrance Card on.", legal = true},
+                new Module { name = "Disable Entrance Sounds", enableMethod =() => EntranceCard.Quiet = true, disableMethod =() => EntranceCard.Quiet = false, toolTip = "Shows the cards without a sound.", legal = true},
+            },
+
             ["Shader Settings"] = new[]
             {
                 new Module { name = "Exit Shader Settings", method =() => CurrentCategoryName = "Visual Settings", isTogglable = false, toolTip = "Returns you back to the visual settings.", legal = true},
@@ -4007,6 +4054,13 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Shader Sky Glow", 0, 20, 10, v => LightingDriver.Set(() => LightingDriver.SkyGlow = v * 0.1f), v => (v * 10) + "%", "Changes the glow around the sun and moon and along the horizon.", legal: true),
                 ButtonHelper.Create("Change Shader Moon Phase", () => LightingDriver.MoonPhaseNames, 1, LightingDriver.SetMoonPhase, "Changes how much of the moon is lit in the procedural sky.", legal: true),
                 new Module { name = "Open Sky Folder", method = LightingDriver.OpenSkyFolder, isTogglable = false, toolTip = "Opens the folder your sky panoramas go in.", legal = true}
+            },
+
+            ["Daily Mod"] = new[]
+            {
+                new Module { name = "Exit Mod Of The Day", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
+                new Module { name = "Try Mod Of The Day", method = ModOfTheDay.TryToday, isTogglable = false, toolTip = "Turns on the mod of the day for a minute.", legal = true},
+                new Module { name = "Surprise Me", aliases = new[] { "Random Mod For A Minute" }, method = ModOfTheDay.Surprise, isTogglable = false, toolTip = "Turns on a random mod you never used for a minute.", legal = true},
             },
 
             ["New Mods"] = new[]

@@ -337,6 +337,22 @@ namespace iiMenu.Modules.Classes
                 Edited();
             }, ("Done", null));
 
+        /// <summary>Names the teams for the next match. Not while one is being played.</summary>
+        public static bool SetTeams(string left, string right)
+        {
+            if (Referee.Active)
+            {
+                Notifications.SendFormat("red", "ERROR", "Finish or reset the match that is on first.");
+                return false;
+            }
+            Referee.Reset();
+            logPath = null;
+            State.Teams[0].Name = left;
+            State.Teams[1].Name = right;
+            Edited();
+            return true;
+        }
+
         private static void Edited()
         {
             changed = true;
@@ -461,6 +477,7 @@ namespace iiMenu.Modules.Classes
             Write(logPath, line, true);
 
             if (voice && speech != null) Speak(speech);
+            if (note == MatchNote.Result && State.Phase == MatchPhase.Finished) ScrimBrackets.MatchOver(State.Teams[0].Name, State.Teams[1].Name, State.Teams[0].Score, State.Teams[1].Score);
         }
 
         #endregion

@@ -1099,7 +1099,7 @@ namespace iiMenu.Frontend
                 result = SearchModules().Where(b => (!b.detected || allowDetected) && (!b.legacy || allowLegacy));
             else switch (Manager.CurrentCategoryName)
                 {
-                    case "Main": result = Manager.modules[Manager.CurrentCategoryName].Where(b => !skipButtons.Contains(b.name)); break;
+                    case "Main": result = iiMenu.Modules.Classes.ModOfTheDay.MainRows(Manager.modules[Manager.CurrentCategoryName]).Where(b => !skipButtons.Contains(b.name)); break;
                     case "Favorite Mods": result = Manager.FavoriteRows(); break;
                     case "New Mods":
                         string newIndicator = $" {Bracket("green", "New")}";

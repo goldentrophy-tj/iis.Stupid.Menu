@@ -48,6 +48,11 @@ namespace iiMenu.Modules.Classes
 
         public static bool IsPaused(Module module) => paused.Contains(module);
 
+        internal static void Forget(Module module) => paused.Remove(module);
+
+        /// <summary>On because a setup or a trial turned it on, so it pauses like your own mods but is not saved as on.</summary>
+        internal static bool Lent(Module module) => AutoSetups.Holds(module) || ModOfTheDay.Holds(module);
+
         /// <summary>You still have something on that moves you, so the others get to see that.</summary>
         public static bool Modded => !XRSettings.isDeviceActive && Movers().Any(module => desktop.Contains(module.name));
 
@@ -55,10 +60,10 @@ namespace iiMenu.Modules.Classes
         {
             foreach (string category in categories)
                 foreach (Module module in Manager.modules[category])
-                    if (module.enabled && !module.borrowed && module.isTogglable && !module.label && !harmless.Contains(module.name))
+                    if (module.enabled && (!module.borrowed || Lent(module)) && module.isTogglable && !module.label && !harmless.Contains(module.name))
                         yield return module;
             foreach (string name in others)
-                if (Manager.GetIndex(name) is Module module && module.enabled && !module.borrowed)
+                if (Manager.GetIndex(name) is Module module && module.enabled && (!module.borrowed || Lent(module)))
                     yield return module;
         }
 
@@ -92,7 +97,9 @@ namespace iiMenu.Modules.Classes
             {
                 if (module.enabled)
                     continue;
+                bool lent = Lent(module);
                 module.enabled = true;
+                module.borrowed = lent;
                 Run(module, module.enableMethod);
             }
             paused.Clear();

@@ -1676,9 +1676,26 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableModHistory() => modHistory = false;
 
+        /// <summary>Every mod that is in the history, without tags.</summary>
+        public static IEnumerable<string> ModHistoryNames()
+        {
+            try { return File.Exists(modHistoryPath) ? File.ReadAllLines(modHistoryPath).Select(line => line.Split(new[] { " | " }, 3, StringSplitOptions.None)).Where(parts => parts.Length == 3).Select(parts => parts[2]).ToArray() : Array.Empty<string>(); }
+            catch (Exception e)
+            {
+                Logs.LogError($"Could not read the mod history: {e.Message}");
+                return Array.Empty<string>();
+            }
+        }
+
         public static void RecordModUse(string name, string state)
         {
-            if (!modHistory || iiMenu.Backend.Preferences.IsApplyingPreferences) return;
+            if (iiMenu.Backend.Preferences.IsApplyingPreferences) return;
+            if (state == "on")
+            {
+                iiMenu.Modules.Classes.PlayerJournal.Used(name);
+                iiMenu.Modules.Classes.ModOfTheDay.Used(name);
+            }
+            if (!modHistory) return;
 
             try { File.AppendAllText(modHistoryPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {state} | {iiMenu.Extensions.Strings.ClearTags(name)}\n"); }
             catch (Exception e) { Logs.LogError($"Could not write the mod history: {e.Message}"); }
