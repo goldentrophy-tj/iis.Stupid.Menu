@@ -321,9 +321,9 @@ namespace iiMenu.Modules.Classes
             holder.SetParent(ToyWorld.Root, false);
             panel = new ToyPanel("Panel", holder, new Vector2(Wide, High), Width);
             page = panel.Page("Page");
-            panel.Box(page, new Rect(0f, 0f, Wide, High), new Color32(26, 27, 31, 255), 26f);
+            panel.Box(page, new Rect(0f, 0f, Wide, High), corner: 26f);
             bool own = owner == 0;
-            title = panel.Text(page, new Rect(own ? 120f : 24f, 10f, own ? 560f : Wide - 48f, 74f), "", 50f, color: Color.white);
+            title = panel.Text(page, new Rect(own ? 120f : 24f, 10f, own ? 560f : Wide - 48f, 74f), "", 50f);
             title.richText = false;
             if (own)
             {
@@ -335,11 +335,11 @@ namespace iiMenu.Modules.Classes
             for (int row = 0; row < TierList.Tray; row++)
             {
                 Rect area = RowArea(row);
-                panel.Box(page, new Rect(Label + 4f, area.y, Wide - Label - 16f, area.height), new Color32(44, 46, 52, 255), 8f);
+                panel.Box(page, new Rect(Label + 4f, area.y, Wide - Label - 16f, area.height), new Color32(0, 0, 0, 90), 8f);
                 panel.Box(page, new Rect(12f, area.y, Label - 12f, area.height), tints[row], 8f);
                 panel.Text(page, new Rect(12f, area.y, Label - 12f, area.height), TierList.RowNames[row], 64f, color: new Color(0.1f, 0.1f, 0.1f));
             }
-            panel.Box(page, RowArea(TierList.Tray), new Color32(36, 37, 42, 255), 8f);
+            panel.Box(page, RowArea(TierList.Tray), new Color32(0, 0, 0, 130), 8f);
             grab.half = new Vector3(Width * 0.5f, Width * 0.5f * High / Wide, 0.01f);
         }
 

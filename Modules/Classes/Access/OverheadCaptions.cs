@@ -106,7 +106,7 @@ namespace iiMenu.Modules.Classes.Access
         {
             Voice.TickCaptions();
             RightToLeft.SetCaptions(Translate ? Code : null);
-            Visual.RigTags("Caption", rig => lines.TryGetValue(rig, out Line line) && Time.time < line.until ? line.shown : null, rig => Color.white, Shape);
+            Visual.RigTags("Caption", rig => lines.TryGetValue(rig, out Line line) && Time.time < line.until ? line.shown : null, rig => ToyPlayer.TextColor, Shape);
         }
 
         private static void Shape(TextMeshPro label)
@@ -127,8 +127,10 @@ namespace iiMenu.Modules.Classes.Access
                 back.transform.localPosition = new Vector3(0f, 0f, 0.02f);
                 back.sprite = Extensions.TextMeshPro.RoundedSprite();
                 back.drawMode = SpriteDrawMode.Sliced;
-                back.color = new Color32(18, 18, 22, 215);
             }
+            Color color = ToyPlayer.PanelColor;
+            color.a = 0.9f;
+            back.color = color;
             back.gameObject.layer = label.gameObject.layer;
             label.ForceMeshUpdate();
             Bounds bounds = label.textBounds;

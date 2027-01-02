@@ -38,8 +38,6 @@ namespace iiMenu.Modules.Classes
         private readonly PartyEyes eyes = new PartyEyes();
         private ToyPanel card;
         private int[] squares;
-        private Image[] cells;
-        private int marks = -1;
         private bool shown;
 
         public BingoView(MiniBingo mode) => this.mode = mode;
@@ -47,31 +45,28 @@ namespace iiMenu.Modules.Classes
         protected override void Build() { }
 
         /// <summary>The card itself. Blue ones are marked by the menu and the others are yours to tap.</summary>
-        public static ToyPanel MakeCard(MiniBingo mode, int[] squares, Transform parent, out Image[] cells)
+        public static ToyPanel MakeCard(MiniBingo mode, int[] squares, Transform parent, System.Func<int, bool> marked)
         {
             ToyPanel card = new ToyPanel("Bingo", parent, new Vector2(Side + 40f, Side + Top + 24f), 0.36f);
-            card.Box(card.root, new Rect(0f, 0f, Side + 40f, Side + Top + 24f), new Color32(40, 46, 66, 255), 34f);
-            card.Text(card.root, new Rect(28f, 12f, 260f, 68f), "Bingo", 54f, TextAlignmentOptions.MidlineLeft, new Color32(255, 208, 84, 255));
-            card.Text(card.root, new Rect(300f, 12f, Side - 288f, 68f), "Blue squares mark themselves, tap the others", 26f, TextAlignmentOptions.MidlineRight, new Color32(206, 214, 232, 255));
-            cells = new Image[squares.Length];
+            card.Box(card.root, new Rect(0f, 0f, Side + 40f, Side + Top + 24f), corner: 34f);
+            card.Text(card.root, new Rect(28f, 12f, 260f, 68f), "Bingo", 54f, TextAlignmentOptions.MidlineLeft);
+            card.Text(card.root, new Rect(300f, 12f, Side - 288f, 68f), "Framed squares mark themselves, tap the others", 26f, TextAlignmentOptions.MidlineRight);
             float size = Side / mode.Size;
             for (int i = 0; i < squares.Length; i++)
             {
                 int place = i;
                 bool free = mode.Free(i), sight = MiniBingo.SeenByMenu(squares[i]);
-                TextMeshProUGUI label = card.Button(card.root, new Rect(20f + i % mode.Size * size + 4f, Top + i / mode.Size * size + 4f, size - 8f, size - 8f), free ? "Free" : MiniBingo.Square(squares[i]), () =>
+                Rect area = new Rect(20f + i % mode.Size * size + 4f, Top + i / mode.Size * size + 4f, size - 8f, size - 8f);
+                if (sight)
+                    card.Box(card.root, new Rect(area.x - 4f, area.y - 4f, area.width + 8f, area.height + 8f), new Color(1f, 1f, 1f, 0.55f), 18f);
+                card.Button(card.root, area, free ? "Free" : MiniBingo.Square(squares[i]), () =>
                 {
                     if (!free && !sight)
                         mode.Press(place);
-                }, height: Mathf.Min(size * 0.16f, 30f), color: Shade(free, sight));
-                label.textWrappingMode = TextWrappingModes.Normal;
-                label.color = new Color32(36, 40, 54, 255);
-                cells[i] = label.transform.parent.GetComponent<Image>();
+                }, () => free || marked(place), Mathf.Min(size * 0.16f, 30f)).textWrappingMode = TextWrappingModes.Normal;
             }
             return card;
         }
-
-        public static Color Shade(bool marked, bool sight) => marked ? new Color32(255, 196, 70, 255) : sight ? new Color32(176, 208, 250, 255) : new Color32(244, 240, 228, 255);
 
         protected override void Update()
         {
@@ -85,14 +80,7 @@ namespace iiMenu.Modules.Classes
                 {
                     card?.Remove();
                     squares = now;
-                    card = MakeCard(mode, squares, root, out cells);
-                    marks = -1;
-                }
-                if (marks != mode.MarksOf(match.Mine))
-                {
-                    marks = mode.MarksOf(match.Mine);
-                    for (int i = 0; i < cells.Length; i++)
-                        cells[i].color = Shade(mode.Free(i) || (marks & 1 << i) != 0, MiniBingo.SeenByMenu(squares[i]));
+                    card = MakeCard(mode, squares, root, place => (mode.MarksOf(match.Mine) & 1 << place) != 0);
                 }
             }
             if (card == null)

@@ -416,7 +416,7 @@ namespace iiMenu.Modules.Classes
                 float high = ScreenWidth * High / Wide;
                 screen = new GameObject("iiMenu_TagCamScreen");
                 DontDestroyOnLoad(screen);
-                frame = new Material(ToyPlayer.UnlitShader) { color = new Color32(20, 20, 24, 255) };
+                frame = new Material(ToyPlayer.UnlitShader);
                 paint = new Material(ToyPlayer.UnlitShader) { color = Color.white, mainTexture = picture };
                 Quad("Frame", new Vector3(0f, 0.012f, 0.002f), new Vector3(ScreenWidth + 0.014f, high + 0.046f, 1f), frame);
                 Quad("Picture", Vector3.zero, new Vector3(ScreenWidth, high, 1f), paint);
@@ -425,6 +425,8 @@ namespace iiMenu.Modules.Classes
                 caption.rectTransform.sizeDelta = new Vector2(ScreenWidth, 0.03f);
                 caption.overflowMode = TextOverflowModes.Ellipsis;
             }
+            frame.color = ToyPlayer.PanelColor;
+            caption.color = ToyPlayer.TextColor;
             caption.SafeSetText(playing.title);
             screen.SetActive(true);
             Place();

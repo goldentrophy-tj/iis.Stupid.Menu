@@ -111,6 +111,7 @@ namespace iiMenu.Modules.Classes
         {
             text.SafeSetFont(activeFont);
             text.SafeSetFontStyle(activeFontStyle);
+            text.color = ToyPlayer.TextColor;
             FollowMenuSettings(text);
         }
 
@@ -124,7 +125,8 @@ namespace iiMenu.Modules.Classes
                 foreach (Transform part in root.GetComponentsInChildren<Transform>(true))
                     part.gameObject.layer = layer;
 
-            Color color = new Color32(14, 14, 18, (byte)Mathf.RoundToInt(opacity * 255f));
+            Color color = ToyPlayer.PanelColor;
+            color.a = opacity;
             if (back.color != color) back.color = color;
 
             float playerScale = References.Player.scale;

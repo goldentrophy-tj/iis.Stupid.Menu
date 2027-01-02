@@ -40,7 +40,7 @@ namespace iiMenu.Modules.Classes
         public static float Size = 0.8f;
         public static int Corner = 2;
 
-        private static readonly Color32 back = new Color32(14, 14, 18, 200), track = new Color32(44, 44, 54, 255), fill = new Color32(92, 84, 200, 255), leading = new Color32(44, 128, 84, 255);
+        private static readonly Color32 track = new Color32(0, 0, 0, 110);
 
         private sealed class View
         {
@@ -115,7 +115,7 @@ namespace iiMenu.Modules.Classes
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            sheet = Box(canvas.transform, back).rectTransform;
+            sheet = Box(canvas.transform, Back).rectTransform;
             onScreen = Build(sheet);
             onScreen.area.offsetMin = new Vector2(Edge, Edge);
             onScreen.area.offsetMax = new Vector2(-Edge, -Edge);
@@ -137,7 +137,7 @@ namespace iiMenu.Modules.Classes
             {
                 Image row = Box(view.area, track);
                 view.rows[i] = row.rectTransform;
-                view.bars[i] = Box(row.transform, fill);
+                view.bars[i] = Box(row.transform, ToyPlayer.ButtonColor(false));
                 view.names[i] = Label(row.transform);
                 view.names[i].alignment = TextAlignmentOptions.MidlineLeft;
                 Stretch(view.names[i].rectTransform, 1f);
@@ -146,7 +146,17 @@ namespace iiMenu.Modules.Classes
             return view;
         }
 
-        private static Image Box(Transform parent, Color32 color)
+        private static Color Back
+        {
+            get
+            {
+                Color color = ToyPlayer.PanelColor;
+                color.a = 0.85f;
+                return color;
+            }
+        }
+
+        private static Image Box(Transform parent, Color color)
         {
             Image image = new GameObject("Box", typeof(RectTransform)).AddComponent<Image>();
             image.transform.SetParent(parent, false);
@@ -222,6 +232,7 @@ namespace iiMenu.Modules.Classes
                 panel.Height = Fill(inHeadset, text, running, options, voters, most) + Edge * 2f;
             if (onScreen == null) return;
 
+            sheet.GetComponent<Image>().color = Back;
             bool right = Corner % 2 == 1, bottom = Corner >= 2;
             Vector2 corner = new Vector2(right ? 1f : 0f, bottom ? 0f : 1f);
             sheet.anchorMin = sheet.anchorMax = sheet.pivot = corner;
@@ -242,7 +253,7 @@ namespace iiMenu.Modules.Classes
 
                 top = Put(view.rows[i], top + 8f, Row);
                 Stretch(view.bars[i].rectTransform, voters > 0 ? (float)counts[i] / voters : 0f);
-                view.bars[i].color = counts[i] == most ? leading : fill;
+                view.bars[i].color = ToyPlayer.ButtonColor(counts[i] == most);
                 builder.Clear();
                 builder.Append("<b>").Append(i + 1).Append("</b>  ").Append(options[i].name).Append("<pos=84%>").Append(counts[i]);
                 Write(view.names[i], Cased(builder));

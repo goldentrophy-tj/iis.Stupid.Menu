@@ -91,14 +91,14 @@ namespace iiMenu.Modules.Classes
 
                 panel = new ToyPanel("Screen", thing.root, size, Width);
                 Transform page = panel.Page("Screen");
-                panel.Box(page, new Rect(Vector2.zero, size), new Color(0.06f, 0.05f, 0.1f), 24f);
-                panel.Box(page, new Rect(lanes.x, lanes.y, lanes.width, lanes.height), new Color(0.11f, 0.1f, 0.17f), 16f);
+                panel.Box(page, new Rect(Vector2.zero, size), corner: 24f);
+                panel.Box(page, new Rect(lanes.x, lanes.y, lanes.width, lanes.height), new Color(0f, 0f, 0f, 0.35f), 16f);
                 for (int i = 1; i < 6; i++)
-                    panel.Box(page, new Rect(lanes.x + 10f, lanes.y + i * lanes.height / 6f - 3f, lanes.width - 20f, 6f), new Color(0.22f, 0.2f, 0.32f), 1f);
-                title = panel.Text(page, new Rect(60f, 24f, 1480f, 80f), "", 48f, color: new Color(0.75f, 0.75f, 0.85f));
-                now = panel.Text(page, new Rect(50f, 440f, 1500f, 150f), "", 92f, color: Color.white);
-                next = panel.Text(page, new Rect(50f, 590f, 1500f, 90f), "", 54f, color: new Color(0.55f, 0.55f, 0.66f));
-                scores = panel.Text(page, new Rect(50f, 700f, 1500f, 170f), "", 52f, color: Color.white);
+                    panel.Box(page, new Rect(lanes.x + 10f, lanes.y + i * lanes.height / 6f - 3f, lanes.width - 20f, 6f), new Color(1f, 1f, 1f, 0.12f), 1f);
+                title = panel.Text(page, new Rect(60f, 24f, 1480f, 80f), "", 48f);
+                now = panel.Text(page, new Rect(50f, 440f, 1500f, 150f), "", 92f);
+                next = panel.Text(page, new Rect(50f, 590f, 1500f, 90f), "", 54f);
+                scores = panel.Text(page, new Rect(50f, 700f, 1500f, 170f), "", 52f);
                 MaterialPropertyBlock tint = new MaterialPropertyBlock();
                 for (int i = 0; i < trails.Length; i++)
                 {
@@ -137,12 +137,13 @@ namespace iiMenu.Modules.Classes
             {
                 Set(title, ref shown[0], top);
                 Set(now, ref shown[1], line);
-                Set(next, ref shown[2], after);
+                Set(next, ref shown[2], after.Length > 0 ? "<alpha=#99>" + after : after);
                 Set(scores, ref shown[3], points);
             }
 
             public void Draw(List<Singer> active)
             {
+                panel.Refresh();
                 for (int i = 0; i < trails.Length; i++)
                 {
                     List<Vector3> marks = i < active.Count ? active[i].marks : null;

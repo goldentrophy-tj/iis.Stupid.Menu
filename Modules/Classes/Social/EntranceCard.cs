@@ -242,9 +242,11 @@ namespace iiMenu.Modules.Classes
             card = Visual.TabRect(canvas.transform, "Card", 0f, 0f, Wide, Tall);
             card.anchorMin = card.anchorMax = card.pivot = Vector2.one * 0.5f;
             Color accent = color, deep = Color.Lerp(accent, Color.black, 0.45f);
+            Color back = ToyPlayer.PanelColor;
             accent.a = deep.a = 1f;
+            back.a = 0.96f;
             Plate(0f, 22f, Wide - 30f, 138f, deep);
-            Plate(8f, 14f, Wide - 62f, 132f, new Color32(18, 20, 26, 245));
+            Plate(8f, 14f, Wide - 62f, 132f, back);
             Plate(0f, 6f, 196f, 148f, accent);
             Plate(Wide - 64f, 14f, 16f, 132f, accent);
             Plate(210f, 106f, 430f, 4f, accent);
@@ -255,8 +257,8 @@ namespace iiMenu.Modules.Classes
             picture.material = paint;
             picture.raycastTarget = false;
 
-            Line(220f, 20f, 560f, 84f, 74f, name, Color.white);
-            Line(216f, 112f, 560f, 32f, 28f, title, Color.Lerp(accent, Color.white, 0.55f));
+            Line(220f, 20f, 560f, 84f, 74f, name, ToyPlayer.TextColor);
+            Line(216f, 112f, 560f, 32f, 28f, title, ToyPlayer.TextColor);
             facing = ToyPlayer.Camera.rotation;
             Draw();
 

@@ -36,7 +36,7 @@ namespace iiMenu.Modules.Classes
     {
         public static float Size = 1f;
         private const float Distance = 1.3f, FeedTime = 5f;
-        private static readonly Color32 dark = new Color32(14, 17, 24, 170), green = new Color32(104, 214, 110, 255), blue = new Color32(86, 176, 255, 255), gold = new Color32(255, 208, 84, 255);
+        private static readonly Color32 green = new Color32(104, 214, 110, 255), blue = new Color32(86, 176, 255, 255), gold = new Color32(255, 208, 84, 255);
 
         private readonly GameObject root;
         private readonly Canvas canvas;
@@ -45,6 +45,8 @@ namespace iiMenu.Modules.Classes
         private readonly Image bar, shieldBar;
         private readonly GameObject vitals, boardBox, shoutBox, feedBox;
         private readonly List<(string text, float until)> lines = new List<(string, float)>();
+        private readonly List<Image> boxes = new List<Image>();
+        private readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         private readonly StringBuilder text = new StringBuilder();
         private readonly MeshRenderer cover;
         private readonly Material coverPaint;
@@ -107,7 +109,7 @@ namespace iiMenu.Modules.Classes
             image.type = Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = 8f;
             image.raycastTarget = false;
-            image.color = dark;
+            boxes.Add(image);
             image.material = shapePaint;
             return child;
         }
@@ -123,7 +125,7 @@ namespace iiMenu.Modules.Classes
             return image;
         }
 
-        private static TextMeshProUGUI Label(Transform parent, float x, float y, float width, float height, float size, TextAlignmentOptions align)
+        private TextMeshProUGUI Label(Transform parent, float x, float y, float width, float height, float size, TextAlignmentOptions align)
         {
             TextMeshProUGUI label = Child(parent, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
             label.raycastTarget = false;
@@ -134,7 +136,8 @@ namespace iiMenu.Modules.Classes
             label.richText = true;
             label.isOverlay = true;
             ToyPlayer.StyleText(label, "");
-            label.color = Color.white;
+            label.color = ToyPlayer.TextColor;
+            labels.Add(label);
             return label;
         }
 
@@ -187,6 +190,13 @@ namespace iiMenu.Modules.Classes
 
         private void Refresh(MiniMatch match)
         {
+            Color back = ToyPlayer.PanelColor;
+            back.a = 0.8f;
+            foreach (Image box in boxes)
+                box.color = back;
+            foreach (TextMeshProUGUI label in labels)
+                label.color = ToyPlayer.TextColor;
+
             MiniPlayer me = match.Mine;
             MiniMode mode = match.Mode;
             bool playing = match.Phase == MiniPhase.Playing;
@@ -223,7 +233,7 @@ namespace iiMenu.Modules.Classes
             }
             Show(shoutBox, !string.IsNullOrEmpty(big));
             shout.fontSizeMax = size;
-            shout.color = match.Phase >= MiniPhase.RoundOver ? (Color)gold : Color.white;
+            shout.color = match.Phase >= MiniPhase.RoundOver ? (Color)gold : ToyPlayer.TextColor;
             Set(shout, big ?? "");
 
             while (lines.Count > 0 && Time.unscaledTime > lines[0].until)

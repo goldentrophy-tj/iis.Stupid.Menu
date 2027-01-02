@@ -67,9 +67,9 @@ namespace iiMenu.Modules.Classes
         public static ToyPanel MakeCard(Transform parent, out TextMeshProUGUI text)
         {
             ToyPanel card = new ToyPanel("Card", parent, new Vector2(460f, 170f), 0.46f);
-            card.Box(card.root, new Rect(0f, 0f, 460f, 170f), new Color32(206, 74, 70, 255), 30f);
-            card.Box(card.root, new Rect(10f, 10f, 440f, 150f), new Color32(252, 246, 230, 255), 22f);
-            text = card.Text(card.root, new Rect(28f, 22f, 404f, 126f), "", 70f, color: new Color32(40, 38, 48, 255));
+            card.Box(card.root, new Rect(0f, 0f, 460f, 170f), ToyPlayer.ButtonColor(true), 30f);
+            card.Box(card.root, new Rect(10f, 10f, 440f, 150f), corner: 22f);
+            text = card.Text(card.root, new Rect(28f, 22f, 404f, 126f), "", 70f);
             text.textWrappingMode = TextWrappingModes.Normal;
             return card;
         }
@@ -97,11 +97,11 @@ namespace iiMenu.Modules.Classes
                     card.panel.root.gameObject.SetActive(seen);
                 if (!seen)
                     continue;
+                card.panel.Refresh();
                 if (card.word != word)
                 {
                     card.word = word;
                     ToyPlayer.StyleText(card.text, word, false);
-                    card.text.color = new Color32(40, 38, 48, 255);
                 }
                 float big = Mathf.Clamp((head - eye).magnitude / 2.5f, 1f, 3f);
                 Vector3 at = head + Vector3.up * ((0.185f + 0.085f * big) * scale), way = at - eye;
