@@ -319,7 +319,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static ushort digWith;
         private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil, nextBreak;
         private static bool on, hadTrigger, hadGrip, placing, eating, pulling, strung, stickOut, hadBag, overUi, floating, pouring;
-        private static int pullSlot, pullButtons, hadButtons;
+        private static int pullSlot, pullButtons, hadButtons, slotButtons;
         private static float pulled, pullFrom;
         private static Vector3 pullWay;
         private static VbStack pour;
@@ -1467,16 +1467,14 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static void PickSlot()
         {
             if (menu != null || Casting.Typing)
-                return;
-            // The left hand's second button opens other mods' rings, which use the same stick
-            float stick = ToyPlayer.Secondary(true) || Flying && !ToyPlayer.Grip(true) ? 0f : ToyPlayer.Stick(true).x;
-            if (Mathf.Abs(stick) < 0.4f)
-                stickOut = false;
-            else if (!stickOut && Mathf.Abs(stick) > 0.75f)
             {
-                stickOut = true;
-                VbBag.Selected += stick > 0f ? 1 : -1;
+                slotButtons = 3;
+                return;
             }
+            // The left hand's second button opens other mods' rings, which use the same stick
+            int move = SlotStep(Flying, ToyPlayer.Secondary(true) ? 0f : ToyPlayer.Stick(true).x, ToyPlayer.Primary(false), ToyPlayer.Trigger(true));
+            if (!Flying || move >= 0 || !TakesString())
+                VbBag.Selected += move;
             Keyboard keys = Keyboard.current;
             if (Casting.Active || keys == null)
                 return;
@@ -1491,6 +1489,28 @@ namespace iiMenu.Modules.Classes.Minecraft
                     VbBag.Selected -= scroll > 0f ? 1 : -1;
             }
         }
+
+        /// <summary>The left stick changes the slot, but it moves you while you fly, so then two buttons do.</summary>
+        internal static int SlotStep(bool flying, float stick, bool next, bool back)
+        {
+            int now = (next ? 1 : 0) | (back ? 2 : 0), pressed = now & ~slotButtons;
+            slotButtons = now;
+            if (flying)
+            {
+                stickOut = true;
+                return (pressed & 1) - (pressed >> 1);
+            }
+            if (Mathf.Abs(stick) < 0.4f)
+                stickOut = false;
+            else if (!stickOut && Mathf.Abs(stick) > 0.75f)
+            {
+                stickOut = true;
+                return stick > 0f ? 1 : -1;
+            }
+            return 0;
+        }
+
+        private static bool TakesString() => ToyGrab.Busy[0] || Vr && VbBag.HeldItem?.id == VbData.Slinger && AtString(Hand(false, out Quaternion turn), turn, Hand(true, out _), ToyPlayer.Scale, out _);
 
         private static void ShowHeld()
         {
@@ -1987,7 +2007,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         public const string FlyTip = "";
         public static void Fly() { }
 #else
-        public const string FlyTip = " Click <color=green>left joystick</color> twice to fly, and hold <color=green>left grip</color> to change slots while you do.";
+        public const string FlyTip = " Click <color=green>left joystick</color> twice to fly, and change slots with <color=green>A</color> (next) and <color=green>left trigger</color> (back) while you do.";
         private static float flyTap;
         private static bool hadFly;
 
@@ -2012,9 +2032,6 @@ namespace iiMenu.Modules.Classes.Minecraft
                 Controllers.leftJoystick = Controllers.rightJoystick = Vector2.zero;
             else if (ToyPlayer.Secondary(true))
                 Controllers.leftJoystick = Vector2.zero;
-            // With the left grip held it changes the slot
-            else if (ToyPlayer.Grip(true))
-                Controllers.leftJoystick.x = 0f;
             if (keys != null)
             {
                 Controllers.leftJoystick += new Vector2((keys.dKey.isPressed ? 1f : 0f) - (keys.aKey.isPressed ? 1f : 0f), (keys.wKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed ? 1f : 0f));

@@ -534,7 +534,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
                 if (can && fell > 5f && now > -fell * 0.5f)
                     Hit(VbBody.FallDamage(fell * fell / (2f * Mathf.Max(1f, -Physics.gravity.y)) / Mathf.Max(0.1f, ToyPlayer.Scale)), "Fall");
             }
-            else if (!Gliding && can && pressed && airSince > 0f && Time.time > airSince + 0.15f)
+            else if (!Gliding && !VbPlayer.Flying && can && pressed && airSince > 0f && Time.time > airSince + 0.15f)
             {
                 Gliding = true;
                 glide = ToyPlayer.Velocity / VbGear.Unit;
