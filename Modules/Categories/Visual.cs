@@ -1966,7 +1966,7 @@ namespace iiMenu.Modules.Categories
             if (headset == null || headset == shoulder)
                 return;
 
-            int mask = headset.cullingMask;
+            int mask = PrivateUIRoom.GetInOverlay() ? PrivateUIRoom.instance.savedCullingLayers : headset.cullingMask;
             CameraClearFlags clearFlags = headset.clearFlags;
             float order = headset.depth;
             fpsBoostRestore += () =>
@@ -1974,14 +1974,23 @@ namespace iiMenu.Modules.Categories
                 if (headset == null)
                     return;
 
-                headset.cullingMask = mask;
+                SetHeadsetLayers(headset, mask);
                 headset.clearFlags = clearFlags;
                 headset.depth = order;
             };
 
-            headset.cullingMask = 0;
+            SetHeadsetLayers(headset, 0);
             headset.clearFlags = CameraClearFlags.SolidColor;
             headset.depth = shoulder.depth - 1f;
+        }
+
+        // An open overlay of the game puts back the layers it saved when it closes
+        private static void SetHeadsetLayers(Camera headset, int mask)
+        {
+            if (PrivateUIRoom.GetInOverlay())
+                PrivateUIRoom.instance.savedCullingLayers = mask;
+            else
+                headset.cullingMask = mask;
         }
 
         private static bool SkipLog() => false;

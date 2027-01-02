@@ -244,7 +244,7 @@ namespace iiMenu.Frontend
 
                     try
                     {
-                        if (!XRSettings.isDeviceActive)
+                        if (!XRSettings.isDeviceActive && PrivateUIRoom.GetInOverlay())
                             ManagerRegistry.PrivateUIRoom.ToggleLevelVisibility(true);
 
                     }

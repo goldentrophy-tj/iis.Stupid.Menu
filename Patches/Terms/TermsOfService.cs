@@ -84,6 +84,14 @@ namespace iiMenu.Patches.Terms
                 !enabled;
         }
 
+        // Closing an overlay that was never opened would give the headset camera layers that were never saved
+        [HarmonyPatch(typeof(PrivateUIRoom), nameof(PrivateUIRoom.StopOverlay))]
+        public class StopOverlay
+        {
+            private static bool Prefix() =>
+                PrivateUIRoom.GetInOverlay();
+        }
+
         [HarmonyPatch(typeof(KIDManager), nameof(KIDManager.UseKID))]
         public class UseKID
         {
