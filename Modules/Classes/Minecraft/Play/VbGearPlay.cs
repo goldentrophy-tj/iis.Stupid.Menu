@@ -343,7 +343,7 @@ namespace iiMenu.Modules.Classes
             flight.line.enabled = (own || rig != null) && flight.model.activeSelf;
             if (!flight.line.enabled)
                 return;
-            Vector3 from = flight.at + Vector3.up * (4f * Pixel), way = hand + rotation * Vector3.up * (0.5f * scale) - from;
+            Vector3 from = flight.at + Vector3.up * (4f * Pixel), way = VbMesh.HeldEnd(hand, rotation, scale) - from;
             for (int i = 0; i < bend.Length; i++)
             {
                 float far = i / (bend.Length - 1f);
@@ -702,7 +702,7 @@ namespace iiMenu.Modules.Classes
                 if (id != 0)
                 {
                     offModel.transform.SetParent(root, false);
-                    VbMesh.ItemModel(id, offModel.transform);
+                    VbMesh.HeldModel(id, offModel.transform, true);
                 }
             }
             if (offModel == null)

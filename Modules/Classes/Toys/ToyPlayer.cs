@@ -73,10 +73,9 @@ namespace iiMenu.Modules.Classes
             VRMap hand = rig == null ? null : left ? rig.leftHand : rig.rightHand;
             if (hand == null || hand.rigTarget == null)
                 return false;
-            GorillaLocomotion.GTPlayer.HandState mine = left ? References.Player.LeftHand : References.Player.RightHand;
-            Quaternion controller = hand.rigTarget.rotation * Quaternion.Inverse(Quaternion.Euler(hand.trackingRotationOffset));
-            position = hand.GetExtrapolatedControllerPosition() + controller * (mine.handOffset * rig.scaleFactor);
-            rotation = controller * mine.handRotOffset;
+            // The rig follows GTPlayer's handFollower, which already has handOffset and handRotOffset in it
+            position = hand.GetExtrapolatedControllerPosition();
+            rotation = hand.rigTarget.rotation * Quaternion.Inverse(Quaternion.Euler(hand.trackingRotationOffset));
             return true;
         }
 

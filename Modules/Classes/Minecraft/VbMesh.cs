@@ -652,6 +652,26 @@ namespace iiMenu.Modules.Classes
             return model;
         }
 
+        // The middle of a closed right hand seen from ToyPlayer.Hand, and how a handle goes through it
+        private static readonly Vector3 Fist = new Vector3(-0.018f, 0f, 0.022f);
+        private static readonly Quaternion Grip = Quaternion.Euler(-55f, 0f, 0f) * Quaternion.LookRotation(Vector3.right, Vector3.forward);
+
+        /// <summary>An item's model in a closed hand. The parent is where ToyPlayer.Hand is.</summary>
+        internal static void HeldModel(ushort id, Transform parent, bool left, bool shiny = false)
+        {
+            ushort plain = VbBrewing.Id(id);
+            bool handled = VbData.Item(plain)?.Handled == true;
+            // The line of a fishing rod is on the other side of its picture than the blade of an axe
+            Quaternion turn = !handled ? Quaternion.identity : plain == VbData.FishingRod || plain == VbData.RodOut ? Grip * Quaternion.Euler(0f, 180f, 0f) : Grip;
+            Vector3 at = Fist + (handled ? turn * new Vector3(0f, 0.05f, 0f) : plain == VbData.Slinger ? Vector3.zero : VbTiles.ItemTile(id) < 0 ? new Vector3(0f, 0.1f, 0.04f) : new Vector3(0f, 0.08f, 0f));
+            if (left)
+                at.x = -at.x;
+            ItemModel(id, parent, shiny).transform.SetLocalPositionAndRotation(at, turn);
+        }
+
+        /// <summary>The far end of a tool in the right hand.</summary>
+        internal static Vector3 HeldEnd(Vector3 hand, Quaternion rotation, float scale) => hand + rotation * (Fist + Grip * new Vector3(0f, 0.57f, 0f)) * scale;
+
         private static void Wear(GameObject model, ushort id, bool shiny = false)
         {
             VbItem item = VbData.Item(VbBrewing.Id(id));
