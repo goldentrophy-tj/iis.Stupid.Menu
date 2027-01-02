@@ -368,7 +368,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>What was paid for something that did not happen.</summary>
         internal static void GiveBack(VbAction action, int actor)
         {
-            if (!action.stack.Empty && (action.kind == VbAct.Place || action.kind == VbAct.Apply || action.kind == VbAct.Vehicle || action.kind == VbAct.BoxPut || action.kind == VbAct.Drop || action.kind == VbAct.Scoop || action.kind == VbAct.Throw || action.kind == VbAct.UseMob || action.kind == VbAct.Trade))
+            if (!action.stack.Empty && (action.kind == VbAct.Place || action.kind == VbAct.Apply || action.kind == VbAct.Vehicle || action.kind == VbAct.BoxPut || action.kind == VbAct.Drop || action.kind == VbAct.Scoop || action.kind == VbAct.Throw || action.kind == VbAct.UseMob || action.kind == VbAct.Trade || action.kind == VbAct.SpawnMob))
                 Give(actor, action.stack);
             if (!Second(action).Empty)
                 Give(actor, Second(action));

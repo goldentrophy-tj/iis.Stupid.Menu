@@ -379,6 +379,7 @@ namespace iiMenu.Modules.Classes
             AddVillage();
             AddNether();
             AddEnd();
+            AddEggs();
         }
 
         static partial void AddShapes();
@@ -393,6 +394,7 @@ namespace iiMenu.Modules.Classes
         static partial void AddVillage();
         static partial void AddNether();
         static partial void AddEnd();
+        static partial void AddEggs();
 
         /// <summary>The cell in front of someone with this turn.</summary>
         public static Vector3Int Ahead(int turn) => turn == 0 ? new Vector3Int(0, 0, 1) : turn == 1 ? new Vector3Int(1, 0, 0) : turn == 2 ? new Vector3Int(0, 0, -1) : new Vector3Int(-1, 0, 0);
@@ -413,6 +415,17 @@ namespace iiMenu.Modules.Classes
         private static void Burns(VbBlock block) => block.flammable = true;
         private static VbItem Thing(ushort id, string name) => Items[id] = new VbItem { id = id, name = name };
         private static void Make(ushort id, int count, bool bench, params (ushort, int)[] needs) => Recipes.Add(new VbRecipe { makes = new VbStack(id, count), needs = needs, bench = bench });
+
+        /// <summary>The item you get for pointing at a block, 0 for none.</summary>
+        public static ushort ItemOf(byte block)
+        {
+            if (block == 0 || Item(block) is VbItem own && own.tab != "")
+                return block;
+            foreach (VbItem item in Items.Values)
+                if (item.places == block)
+                    return item.id;
+            return Blocks[block]?.drop ?? 0;
+        }
 
         /// <summary>If breaking it with this gives the drop.</summary>
         public static bool Harvests(VbBlock block, VbItem held) => !block.needsTool || held != null && held.tool == block.tool && held.tier >= block.tier;

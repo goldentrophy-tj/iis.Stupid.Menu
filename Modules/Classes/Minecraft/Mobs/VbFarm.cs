@@ -26,6 +26,26 @@ using UnityEngine;
 
 namespace iiMenu.Modules.Classes
 {
+    public static partial class VbData
+    {
+        /// <summary>The egg of a creature is this and its VbMobKind.</summary>
+        public const ushort SpawnEgg = 1000;
+        private const int EggIcons = VbTiles.End + 224;
+
+        static partial void AddEggs()
+        {
+            for (int i = 0; i < VbMobSort.All.Length; i++)
+            {
+                VbMobSort sort = VbMobSort.All[i];
+                if (sort.side == VbMobSide.Thing || sort.side == VbMobSide.Boss)
+                    continue;
+                VbItem egg = Thing((ushort)(SpawnEgg + i), sort.name + " Spawn Egg");
+                egg.tile = EggIcons + i;
+                egg.tab = "Spawn Eggs";
+            }
+        }
+    }
+
     /// <summary>Using creatures: feeding, breeding, shearing and taming. Times are those of Minecraft, in seconds.</summary>
     public sealed partial class VbMob
     {
@@ -77,6 +97,11 @@ namespace iiMenu.Modules.Classes
             hint = null;
             if (Dying)
                 return VbAsk.No;
+            if (Breeds && id == VbData.SpawnEgg + (int)Kind)
+            {
+                hint = "Spawn a baby";
+                return VbAsk.Takes;
+            }
             if (Kind == VbMobKind.Villager)
             {
                 hint = Job == 0 ? null : "Trade";
@@ -112,7 +137,7 @@ namespace iiMenu.Modules.Classes
             switch (Ask(held, out _))
             {
                 case VbAsk.Takes:
-                    return (VbWorld.Creative || action.stack.id == action.value && action.stack.count == 1) && (Kind == VbMobKind.Wolf && !Tame ? Befriend(actor) : Feed(held));
+                    return (VbWorld.Creative || action.stack.id == action.value && action.stack.count == 1) && (held.id == VbData.SpawnEgg + (int)Kind ? Bear(Position) : Kind == VbMobKind.Wolf && !Tame ? Befriend(actor) : Feed(held));
                 case VbAsk.Wears:
                     Shear();
                     return true;
@@ -209,16 +234,21 @@ namespace iiMenu.Modules.Classes
                 one.mate = null;
                 one.calmAt = VbMobs.Now + RestTime;
             }
-            if (VbMobs.Spawn(Kind, (Position + other.Position) * 0.5f, Facing) is VbMob child)
+            Bear((Position + other.Position) * 0.5f);
+            return true;
+        }
+
+        private bool Bear(Vector3 at)
+        {
+            if (!(VbMobs.Spawn(Kind, at, Facing) is VbMob child))
+                return false;
+            child.Mark(BabyMark, true);
+            child.grownAt = VbMobs.Now + GrowTime;
+            if (Tame)
             {
-                child.Mark(BabyMark, true);
-                child.grownAt = VbMobs.Now + GrowTime;
-                if (Tame)
-                {
-                    child.Mark(TameMark, true);
-                    child.Health = child.Most;
-                    (child.owner, child.mine) = (owner, mine);
-                }
+                child.Mark(TameMark, true);
+                child.Health = child.Most;
+                (child.owner, child.mine) = (owner, mine);
             }
             return true;
         }

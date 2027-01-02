@@ -31,7 +31,17 @@ namespace iiMenu.Modules.Classes
         private static int asked;
         private static float askedAt, beatAt;
 
-        public static void Enable() => VbVillage.Show = Show;
+        public static void Enable()
+        {
+            VbVillage.Show = Show;
+            for (int i = 0; i < VbMobSort.All.Length; i++)
+            {
+                int kind = i;
+                if (VbData.Item((ushort)(VbData.SpawnEgg + kind)) is VbItem egg)
+                    egg.cast = () => Hatch(kind);
+            }
+        }
+
         public static void Disable() => VbVillage.Show = (_, __) => { };
 
         internal static string Hint()
@@ -58,6 +68,19 @@ namespace iiMenu.Modules.Classes
             if (answer == VbAsk.Wears && !VbPlayer.IsCreative)
                 VbPlayer.WearTool();
             ToyPlayer.Vibrate(false, 0.6f, 0.05f);
+            return true;
+        }
+
+        /// <summary>A spawn egg, on the side you point at.</summary>
+        private static bool Hatch(int kind)
+        {
+            if (!VbPlayer.look.any)
+                return false;
+            Vector3 normal = VbPlayer.look.normal, point = VbPlayer.look.point + new Vector3(normal.x, 0f, normal.z) * VbMobSort.All[kind].radius;
+            if (normal.y < -0.5f)
+                point.y -= VbMobSort.All[kind].height;
+            VbWorld.Do(new VbAction { kind = VbAct.SpawnMob, id = kind, stack = VbPlayer.IsCreative ? default : VbBag.TakeHeld(), point = point });
+            ToyPlayer.Vibrate(false, 0.5f, 0.05f);
             return true;
         }
 

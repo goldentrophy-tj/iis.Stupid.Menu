@@ -38,7 +38,7 @@ namespace iiMenu.Modules.Classes
     public static class VbNet
     {
         private const string Command = "minecraft";
-        private const byte Version = 3, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
+        private const byte Version = 4, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
         private const float Interval = 0.1f, StatusEvery = 2f, Silence = 12f, LookFor = 3f, SyncAgain = 10f, SyncWait = 25f, CheckEvery = 5f;
         private const int LargestPacket = 1400, FullPacket = 1000, PieceSize = 1000, MostQueued = 2000, MostActs = 200;
         private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250;
@@ -1585,7 +1585,7 @@ namespace iiMenu.Modules.Classes
                 case VbAct.Trade:
                     return VbMobs.Find(action.id) is VbMob used && Near(head, used.Center, reach + used.Sort.radius) && peer.places.Try(1f, 15f, 8f);
                 case VbAct.SpawnMob:
-                    return free && Near(head, action.point, 16f) && peer.mobs.Try(1f, 4f, 0.5f);
+                    return (free || action.stack.count == 1 && action.stack.id == VbData.SpawnEgg + action.id) && Near(head, action.point, 16f) && peer.mobs.Try(1f, 4f, 0.5f);
                 default:
                     return false;
             }

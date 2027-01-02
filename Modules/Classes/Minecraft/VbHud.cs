@@ -401,7 +401,7 @@ namespace iiMenu.Modules.Classes
         {
             ("Search Items", 0, true, LastColumn), ("Survival Inventory", VbData.Crate, false, LastColumn),
             ("Building Blocks", VbData.Brick, true, 0), ("Natural Blocks", VbData.MossLoam, true, 1), ("Functional Blocks", VbData.Workbench, true, 2), ("Redstone Blocks", VbData.RedstoneDust, true, 3),
-            ("Tools & Utilities", VbData.ToolId(4, VbTool.Pick), false, 0), ("Combat", VbData.ToolId(4, VbTool.Blade), false, 1), ("Food & Drinks", VbData.RoastMeat, false, 2), ("Ingredients", VbData.IronBar, false, 3)
+            ("Tools & Utilities", VbData.ToolId(4, VbTool.Pick), false, 0), ("Combat", VbData.ToolId(4, VbTool.Blade), false, 1), ("Food & Drinks", VbData.RoastMeat, false, 2), ("Ingredients", VbData.IronBar, false, 3), ("Spawn Eggs", VbData.SpawnEgg + (int)VbMobKind.Pig, false, 4)
         };
         private static readonly List<ushort> found = new List<ushort>();
         private static ushort[] catalogue;
