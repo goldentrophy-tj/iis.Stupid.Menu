@@ -50,13 +50,13 @@ namespace iiMenu.Libraries.Audio
 {
     public static class Lyrics
     {
-        private class Word
+        public class Word
         {
             public string Text;
             public float Start;
         }
 
-        private class Line
+        public class Line
         {
             public string Text;
             public float Start;
@@ -105,7 +105,7 @@ namespace iiMenu.Libraries.Audio
                 nameLine = null;
                 nameWords.Clear();
                 lastSample = -1f;
-                Coroutines.instance.StartCoroutine(Fetch(current, QuickSong.Artist, QuickSong.Title, QuickSong.EndTime - QuickSong.StartTime));
+                Coroutines.instance.StartCoroutine(Fetch(QuickSong.Artist, QuickSong.Title, QuickSong.EndTime - QuickSong.StartTime, () => current == track, found => lines = found));
             }
 
             // Windows only reports the position now and then, so keep our own clock between reports
@@ -119,7 +119,18 @@ namespace iiMenu.Libraries.Audio
                 position += Time.unscaledDeltaTime;
         }
 
-        private static IEnumerator Fetch(string key, string artist, string title, float duration)
+        /// <summary>The lines of what plays on this PC and where it is, for mods that show them their own way.</summary>
+        public static List<Line> Playing(out string artist, out string title, out float at, out bool paused)
+        {
+            Tick();
+            artist = trackArtist;
+            title = trackTitle;
+            at = position;
+            paused = QuickSong.Paused;
+            return lines;
+        }
+
+        public static IEnumerator Fetch(string artist, string title, float duration, Func<bool> wanted, Action<List<Line>> done)
         {
             if (string.IsNullOrEmpty(title) || title == "Unknown")
                 yield break;
@@ -146,7 +157,7 @@ namespace iiMenu.Libraries.Audio
                 using UnityWebRequest request = UnityWebRequest.Get($"https://lrclib.net/api/search?{query}");
                 yield return request.SendWebRequest();
 
-                if (request.result != UnityWebRequest.Result.Success || key != track)
+                if (request.result != UnityWebRequest.Result.Success || !wanted())
                     yield break;
 
                 List<Line> chosen;
@@ -180,8 +191,8 @@ namespace iiMenu.Libraries.Audio
                 }
 
                 yield return Pronounce(chosen);
-                if (key == track)
-                    lines = chosen;
+                if (wanted())
+                    done(chosen);
                 yield break;
             }
         }

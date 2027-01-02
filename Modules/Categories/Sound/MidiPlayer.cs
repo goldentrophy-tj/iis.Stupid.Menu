@@ -282,6 +282,18 @@ namespace iiMenu.Modules.Categories.Sound
             }
         }
 
+        private static readonly Queue<float> bandTimes = new Queue<float>(), bandDrumTimes = new Queue<float>();
+
+        /// <summary>A note of the Band Kit for everyone else, as slow as the songs are. Notes that come too fast are left out.</summary>
+        public static void SendBandNote(int note, bool drum, float volume)
+        {
+            int index = drum ? DrumIndex(note) : Resolve(note, Instrument.Auto);
+            if (IsPlaying || !Networking.InRoom || !AllowSend(index, bandTimes, bandDrumTimes))
+                return;
+            References.MyRigView?.SendRPC("RPC_PlayHandTap", RpcTarget.Others, index, false, Mathf.Clamp(volume, 0f, 0.1f));
+            iiMenu.Core.Security.RPCProtection();
+        }
+
         // Plays a single MIDI note immediately, used by the Piano category.
         public static void PlayNote(int note, int instIndex, float volume)
         {

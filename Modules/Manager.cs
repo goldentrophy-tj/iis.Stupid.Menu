@@ -1941,6 +1941,7 @@ namespace iiMenu.Modules
                 new Module { name = "Lyrics", enableMethod =() => Libraries.Audio.Lyrics.Enable("Lyrics"), method = Libraries.Audio.Lyrics.ShowLyrics, disableMethod = Libraries.Audio.Lyrics.HideLyrics, toolTip = "Shows the lyrics of the song you're listening to at the bottom of your screen.", legal = true},
                 new Module { name = "Sky Lyrics", enableMethod =() => Libraries.Audio.Lyrics.Enable("Sky Lyrics"), method = Libraries.Audio.Lyrics.ShowSkyLyrics, disableMethod = Libraries.Audio.Lyrics.HideSkyLyrics, toolTip = "Writes the lyrics of the song you're listening to in huge text in the sky around you.", legal = true},
 
+                new Module { name = "Music Mods", aliases = new[] { "Band", "Instruments", "Radio", "Rhythm Game" }, method =() => CurrentCategoryName = "Music Mods", isTogglable = false, toolTip = "Opens the boombox, the band instruments, the rhythm game and the karaoke screen.", legal = true},
                 new Module { name = "Desktop TV", aliases = new[] { "Monitor", "PC Screen" }, enableMethod = ToyTV.Enable, method = ToyTV.Update, disableMethod = ToyTV.Disable, toolTip = "Puts a TV in front of you that shows your PC screen. Touch it to click, hold <color=green>grip</color> to move it and use both hands to resize it. Recordings of your headset view will show your desktop.", settings = "Change TV Frame Rate", excludeFromSave = true, legal = true},
                 new Module { name = "Fortnite Mods", method =() => CurrentCategoryName = "Fortnite Mods", isTogglable = false, toolTip = "Opens the Fortnite mods.", legal = true},
                 new Module { name = "Natural Disasters", aliases = new[] { "Weather", "Storms" }, method =() => CurrentCategoryName = "Natural Disasters", isTogglable = false, toolTip = "Opens the natural disasters.", legal = true},
@@ -2182,6 +2183,42 @@ namespace iiMenu.Modules
                 new Module { master = true, name = "Vibrate All", method = Master.VibrateAll, toolTip = "Makes everyone in the the room's controllers vibrate." },
                 new Module { master = true, name = "Vibrate Aura", method = Master.VibrateAura, toolTip = "Makes players nearby you controllers vibrate."},
                 new Module { master = true, name = "Vibrate On Touch", method = Master.VibrateOnTouch, toolTip = "Makes whoever you touch controllers vibrate."},
+            },
+
+            ["Music Mods"] = new[]
+            {
+                new Module { name = "Exit Music Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+
+                new Module { name = "Boombox", displayName = $"Boombox {Bracket("green", "G")}", aliases = new[] { "Radio", "Cassette Player", "Music Player", "Speaker", "MP3 Player" }, enableMethod = Boombox.Enable, method = Boombox.Update, disableMethod = Boombox.Disable, toolTip = "Gives you a radio that plays your music folder. Hold <color=green>grip</color> to carry it and press its buttons with a finger. Friends with this mod hear it if they have the same file.", settings = "Change Boombox Volume", legal = true},
+                new Module { name = "Bring Boombox Here", method = Boombox.Summon, isTogglable = false, toolTip = "Puts the Boombox in front of you.", legal = true},
+                new Module { name = "Open Music Folder", method = MusicFiles.OpenFolder, isTogglable = false, toolTip = "Opens the folder for mp3, ogg and wav files. Songs in your MIDI and Windows music folders are found too.", legal = true},
+                new Module { name = "Reload Music", method = MusicFiles.Scan, isTogglable = false, toolTip = "Looks for new songs in your music folders.", legal = true},
+                ButtonHelper.CreateNumeric("Change Boombox Volume", 0, 20, 12, v => Boombox.Volume = v / 20f, v => v * 5 + "%", "Changes how loud every Boombox is for you.", legal: true),
+                new Module { name = "Mute Other Boomboxes", enableMethod =() => Boombox.MuteOthers = true, disableMethod =() => Boombox.MuteOthers = false, toolTip = "Only plays your own Boombox.", legal = true},
+
+                new Module { name = "Band Kit", displayName = $"Band Kit {Bracket("green", "T")}", aliases = new[] { "Drums", "Drum Kit", "Theremin", "Guitar", "Instrument", "Drumsticks" }, enableMethod = BandKit.Enable, method = BandKit.Update, disableMethod = BandKit.Disable, toolTip = "Gives you drums, a theremin or a guitar to play by hand. Hit the drums with the sticks and press <color=green>trigger</color> for the kick. Move the kit with <color=green>grip</color> on the orange bar.", settings = "Change Band Instrument", legal = true},
+                new Module { name = "Bring Band Kit Here", method = BandKit.Summon, isTogglable = false, toolTip = "Puts your instrument in front of you.", legal = true},
+                ButtonHelper.Create("Change Band Instrument", () => BandKit.Names, 0, BandKit.ChangeInstrument, "Changes what you play with Band Kit. Guitar: slide one hand along the neck for the chord and strum with the other. Theremin: one hand is the pitch and the other the volume.", legal: true),
+                ButtonHelper.Create("Change Guitar Key", () => BandKit.KeyNames, 7, BandKit.ChangeKey, "Changes which chords are on the neck of the guitar.", legal: true),
+                ButtonHelper.CreateNumeric("Change Band Volume", 0, 10, 7, v => BandKit.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the instruments of Band Kit are for you.", legal: true),
+                new Module { name = "Left Handed Band", enableMethod =() => BandKit.ChangeSide(true), disableMethod =() => BandKit.ChangeSide(false), toolTip = "Swaps the hands for the guitar and the theremin.", legal = true},
+                new Module { name = "Band Hand Taps", aliases = new[] { "Network Band Kit" }, enableMethod =() => BandKit.HandTaps = true, disableMethod =() => BandKit.HandTaps = false, toolTip = "Also sends your Band Kit notes as hand tap sounds so everyone hears them. Fast notes are left out, like with the MIDI Player."},
+
+                new Module { name = "Rhythm Blades", aliases = new[] { "Beat Saber", "Rhythm Game", "Block Cutting" }, enableMethod = RhythmBlades.Enable, method = RhythmBlades.Update, disableMethod = RhythmBlades.Disable, toolTip = "Cut the blocks that fly at you in time with a MIDI song, in the direction of their arrow. The orange blade is your left hand.", settings = "Change Blade Audio Offset", legal = true},
+                new Module { name = "Bring Rhythm Blades Here", method = RhythmBlades.Summon, isTogglable = false, toolTip = "Puts the song list of Rhythm Blades in front of you.", legal = true},
+                ButtonHelper.CreateNumeric("Change Blade Audio Offset", -30, 30, 0, v => RhythmBlades.Offset = v / 100f, v => v * 10 + " ms", "Moves the blocks to match your headset. Go up if you hear the notes after the blocks reach you.", legal: true),
+                ButtonHelper.Create("Change Rhythm Difficulty", () => RhythmMap.Names, 1, RhythmBlades.ChangeDifficulty, "Changes how many blocks Rhythm Blades makes.", legal: true),
+                ButtonHelper.Create("Change Rhythm Blade", () => RhythmBlades.BladeNames, 0, RhythmBlades.ChangeBlade, "Changes what you cut the blocks with.", legal: true),
+                ButtonHelper.CreateNumeric("Change Rhythm Blades Volume", 0, 10, 6, v => RhythmBlades.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the songs of Rhythm Blades are.", legal: true),
+
+                new Module { name = "Karaoke Screen", displayName = $"Karaoke Screen {Bracket("green", "G")}", aliases = new[] { "Sing Along", "Singing Game", "Lyrics Screen", "SingStar" }, enableMethod = KaraokeScreen.Enable, method = KaraokeScreen.Update, disableMethod = KaraokeScreen.Disable, toolTip = "Shows the words of the song from a Boombox or your music player on a big screen, with a mark for your voice and points. Move it with <color=green>grip</color> on the orange bar.", legal = true},
+                new Module { name = "Bring Karaoke Screen Here", method = KaraokeScreen.Summon, isTogglable = false, toolTip = "Puts your Karaoke Screen in front of you.", legal = true},
+
+                new Module { name = "Music Ducking", aliases = new[] { "Lower Music When Talking", "Quieter Music", "Auto Volume" }, enableMethod = MusicDuck.Enable, method = MusicDuck.Update, disableMethod = MusicDuck.Disable, toolTip = "Turns down the Boombox and the music and video players on your PC while someone near you talks.", settings = "Change Ducking Volume", legal = true},
+                ButtonHelper.CreateNumeric("Change Ducking Volume", 0, 9, 3, v => MusicDuck.Quiet = v / 10f, v => v * 10 + "%", "Changes how loud your music stays while someone talks.", legal: true),
+                ButtonHelper.CreateNumeric("Change Ducking Range", 2, 40, 10, v => MusicDuck.Range = v, v => v + "m", "Changes how close someone has to be to turn your music down.", legal: true),
+
+                new Module { name = "Friends Only Music", enableMethod =() => MusicNet.FriendsOnly = true, disableMethod =() => MusicNet.FriendsOnly = false, toolTip = "Only shows your music mods to your friends, and only shows you theirs.", legal = true},
             },
 
             ["Weapon Mods"] = new[]

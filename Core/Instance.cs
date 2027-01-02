@@ -155,6 +155,7 @@ namespace iiMenu.Core
             Coroutines coroutineManager = null;
             Safe("coroutines", () => coroutineManager = gameObject.AddComponent<Coroutines>());
             Safe("components", () => AddOnStartAttribute.Apply(gameObject, false));
+            Safe("ducked volumes", iiMenu.Modules.Classes.MusicDuck.Recover);
             Safe("console", Console.Initialize);
             Safe("search priorities", () => StartCoroutine(iiMenu.Modules.Manager.LoadSearchPriorities()));
             Safe("attached components", () => AddOnStartAttribute.Apply(gameObject, true));

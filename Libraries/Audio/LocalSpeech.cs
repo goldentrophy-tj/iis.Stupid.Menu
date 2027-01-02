@@ -102,6 +102,9 @@ namespace iiMenu.Libraries.Audio
         private Task<string> partial;
         private Task<string> final;
 
+        /// <summary>Takes the samples instead of turning them into text.</summary>
+        public Action<short[]> Listen;
+
         public LocalSpeech(Func<float[], int, Task<string>> transcribe)
         {
             this.transcribe = transcribe;
@@ -144,7 +147,10 @@ namespace iiMenu.Libraries.Audio
                 waveInAddBuffer(handle, headers[next], HeaderSize);
                 next = (next + 1) % BufferCount;
 
-                Hear(chunk);
+                if (Listen != null)
+                    Listen(chunk);
+                else
+                    Hear(chunk);
             }
 
             if (partial != null && partial.IsCompleted)
