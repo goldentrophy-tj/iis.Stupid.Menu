@@ -120,6 +120,21 @@ namespace iiMenu.Modules.Classes.Fortnite
 
         private static float Nearest(float a, float b) => a < 0f ? b : b < 0f ? a : Mathf.Min(a, b);
 
+        /// <summary>How far your own head or chest is from the muzzle, or -1. The barrel has to point within 45 degrees of it, so a gun held against the body never counts.</summary>
+        public static float Self(Vector3 muzzle, Vector3 way, Vector3 skull, float size, out bool head)
+        {
+            Vector3 middle = skull + Vector3.up * (0.04f * size);
+            float top = Aimed(muzzle, way, middle, middle, 0.13f * size), body = Aimed(muzzle, way, skull + Vector3.down * (0.48f * size), skull + Vector3.down * (0.24f * size), 0.15f * size);
+            head = top >= 0f && (body < 0f || top <= body);
+            return head ? top : body;
+        }
+
+        private static float Aimed(Vector3 muzzle, Vector3 way, Vector3 low, Vector3 high, float radius)
+        {
+            Vector3 nearest = new Vector3(low.x, Mathf.Clamp(muzzle.y, low.y, high.y), low.z);
+            return Vector3.Dot((nearest - muzzle).normalized, way) > 0.707f ? Capsule(muzzle, way, low, high, radius) : -1f;
+        }
+
         // The numbers are from AthenaRangedWeapons in the data of Fortnite 44.10
         public static readonly FortGun[] All =
         {

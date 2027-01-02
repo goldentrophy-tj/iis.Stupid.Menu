@@ -53,6 +53,13 @@ namespace iiMenu.Modules.Classes.Gore
         }
     }
 
+    /// <summary>What killed someone who falls over. Without a pop the head stays on.</summary>
+    public sealed class DeadlyShot
+    {
+        public Vector3 At, Way, Push;
+        public bool Pop, Blast;
+    }
+
     public static class TagRip
     {
         private const int Most = 4;
@@ -64,6 +71,7 @@ namespace iiMenu.Modules.Classes.Gore
             public VRRig Rig;
             public Material[] Fur;
             public float Until;
+            public DeadlyShot Shot;
         }
 
         private sealed class Gone
@@ -73,6 +81,7 @@ namespace iiMenu.Modules.Classes.Gore
             public VRRig Rig;
             public TagClock Clock;
             public float LookAt;
+            public bool Shot, InRoom;
             public readonly List<Renderer> Parts = new List<Renderer>();
         }
 
@@ -108,6 +117,16 @@ namespace iiMenu.Modules.Classes.Gore
             report.Until = Time.unscaledTime + ReportSeconds;
         }
 
+        /// <summary>Someone was shot dead. Your own body has no player here.</summary>
+        public static void Shoot(VRRig rig, DeadlyShot shot)
+        {
+            NetPlayer player = rig.isOfflineVRRig ? null : Players.GetPlayerFromVRRig(rig);
+            if (Has(rig) || !rig.isOfflineVRRig && player == null)
+                return;
+            reports.RemoveAll(r => r.Rig == rig);
+            reports.Add(new Report { Player = player, Rig = rig, Fur = rig.mainSkin.sharedMaterials, Until = Time.unscaledTime + ReportSeconds, Shot = shot });
+        }
+
         private static bool Tagged(NetPlayer player)
         {
             TestDummy dummy = DummyRig.Of(player);
@@ -115,7 +134,13 @@ namespace iiMenu.Modules.Classes.Gore
         }
 
         private static bool Here(VRRig rig, NetPlayer player) =>
-            rig != null && rig.gameObject.activeInHierarchy && rig.mainSkin != null && rig.Creator?.ActorNumber == player.ActorNumber && (DummyRig.Of(player) != null || Networking.InRoom);
+            rig != null && rig.gameObject.activeInHierarchy && rig.mainSkin != null && (player == null || rig.Creator?.ActorNumber == player.ActorNumber && (DummyRig.Of(player) != null || Networking.InRoom));
+
+        private static bool Allowed(bool shot) => shot ? GunGore.On : On;
+
+        // Your own body is always next to you
+        private static float Distance(Gone gone) =>
+            gone.Player == null ? 0f : Vector3.Distance(ToyPlayer.Head, gone.Rig.mainSkin.bounds.center) / Mathf.Max(0.01f, ToyPlayer.Scale);
 
         public static void Tick()
         {
@@ -127,8 +152,8 @@ namespace iiMenu.Modules.Classes.Gore
                 Gone gone = all[i];
                 try
                 {
-                    if (!On || !ToyPlayer.Ready || !Here(gone.Rig, gone.Player)
-                        || gone.Clock.Over(now, Vector3.Distance(ToyPlayer.Head, gone.Rig.mainSkin.bounds.center) / Mathf.Max(0.01f, ToyPlayer.Scale)))
+                    if (!Allowed(gone.Shot) || !ToyPlayer.Ready || !Here(gone.Rig, gone.Player) || gone.Clock.Over(now, Distance(gone))
+                        || gone.Shot && (gone.InRoom != Networking.InRoom || GunGore.Alive(gone.Rig) == true))
                         End(gone);
                     else if (now >= gone.LookAt)
                         Look(gone, now);
@@ -142,8 +167,8 @@ namespace iiMenu.Modules.Classes.Gore
             for (int i = 0; i < reports.Count; i++)
             {
                 Report report = reports[i];
-                bool keep = On && ToyPlayer.Ready && now < report.Until && Here(report.Rig, report.Player);
-                if (keep && !Tagged(report.Player))
+                bool keep = Allowed(report.Shot != null) && ToyPlayer.Ready && now < report.Until && Here(report.Rig, report.Player);
+                if (keep && report.Shot == null && !Tagged(report.Player))
                     continue;
                 reports.RemoveAt(i--);
                 if (!keep)
@@ -158,15 +183,15 @@ namespace iiMenu.Modules.Classes.Gore
         {
             VRRig rig = report.Rig;
             SkinnedMeshRenderer skin = rig.mainSkin;
-            if (Has(rig) || Rip.Instance == null || Rip.Instance.FlagsOf(report.Player.ActorNumber) != 0 || !skin.enabled || skin.forceRenderingOff || !skin.gameObject.activeInHierarchy)
+            if (Has(rig) || Rip.Instance == null || report.Player != null && Rip.Instance.FlagsOf(report.Player.ActorNumber) != 0 || !skin.enabled || skin.forceRenderingOff || !skin.gameObject.activeInHierarchy)
                 return;
             while (all.Count >= Most)
                 End(all[0]);
 
-            var gone = new Gone { Id = ++lastId, Player = report.Player, Rig = rig, Clock = new TagClock(now) };
+            var gone = new Gone { Id = ++lastId, Player = report.Player, Rig = rig, Clock = new TagClock(now), Shot = report.Shot != null, InRoom = Networking.InRoom };
             try
             {
-                if (!Tear(gone, report.Fur))
+                if (!Tear(gone, report.Fur, report.Shot))
                     return;
                 Look(gone, now);
                 all.Add(gone);
@@ -179,31 +204,38 @@ namespace iiMenu.Modules.Classes.Gore
             }
         }
 
-        private static bool Tear(Gone gone, Material[] fur)
+        private static bool Tear(Gone gone, Material[] fur, DeadlyShot shot)
         {
             VRRig rig = gone.Rig;
             SkinnedMeshRenderer skin = rig.mainSkin;
             Vector3 neck = ArmUtilities.Neck(rig), up = rig.transform.up;
             float k = ArmUtilities.Scale(rig);
 
+            bool whole = shot != null && !shot.Pop;
             // The game has already changed them to the tagged look by now
             Material[] tagged = skin.sharedMaterials;
             GameObject[] made;
             try
             {
                 if (fur.Length == tagged.Length && Array.TrueForAll(fur, m => m != null)) skin.sharedMaterials = fur;
-                made = Pieces.Spawn(rig, Part.Head, true);
+                made = Pieces.Spawn(rig, whole ? Part.Body : Part.Head, true);
             }
             finally { skin.sharedMaterials = tagged; }
             foreach (GameObject piece in made) Pieces.Own(piece, gone.Id);
-            if (made.Length < 2)
+            if (made.Length < (whole ? 1 : 2))
             {
                 Pieces.ClearOf(gone.Id);
                 return false;
             }
 
-            GameObject head = made[0], body = made[1];
+            GameObject body = made[made.Length - 1];
             PieceLife life = body.GetComponentInParent<PieceLife>();
+            if (shot != null)
+            {
+                Fall(rig, shot, whole ? null : made[0], body, life, neck, up, k);
+                return true;
+            }
+            GameObject head = made[0];
             Dress(rig, head.transform, body.transform, life);
 
             bool left = (ArmUtilities.Hand(ArmUtilities.LocalRig, true) - neck).sqrMagnitude < (ArmUtilities.Hand(ArmUtilities.LocalRig, false) - neck).sqrMagnitude;
@@ -227,6 +259,63 @@ namespace iiMenu.Modules.Classes.Gore
             return true;
         }
 
+        private static void Fall(VRRig rig, DeadlyShot shot, GameObject head, GameObject body, PieceLife life, Vector3 neck, Vector3 up, float k)
+        {
+            Transform on = head != null ? head.transform : life.Limbs.Find(limb => limb.Head)?.Links[0].transform ?? body.transform;
+            if (head != null)
+                foreach (Renderer part in head.GetComponentsInChildren<Renderer>()) part.enabled = false;
+            Dress(rig, on, body.transform, life);
+
+            Vector3 own = Vector3.ClampMagnitude(rig.isOfflineVRRig ? ToyPlayer.Velocity : rig.LatestVelocity(), Tuning.MaxPieceSpeed), push = own + shot.Push;
+            foreach (Rigidbody part in life.Bodies) part.linearVelocity = push;
+            life.FallFlat(push);
+            Feel.Torn(head != null ? neck : shot.At, head != null ? Part.Head : Part.Left, false);
+
+            if (head != null)
+            {
+                Vector3 middle = neck + up * ArmUtilities.HeadSize(rig);
+                Transform hat = Hat(head, k) ? head.transform : null;
+                if (hat == null) Object.Destroy(head);
+                else
+                {
+                    var ball = head.GetComponent<Rigidbody>();
+                    ball.linearVelocity = own + (shot.Way + Vector3.up * 2f) * k;
+                    ball.angularVelocity = Random.insideUnitSphere * 8f;
+                }
+                Blood.TornLoose(body.transform, hat, neck, up, k);
+                Blood.Pop(middle, shot.Way, k);
+            }
+            else
+            {
+                Blood.Streak(shot.At + shot.Way * (0.2f * k), shot.Way, 1f, 40f, k);
+                if (!shot.Blast) return;
+                Pieces.Limb torn = null;
+                foreach (Pieces.Limb limb in life.Limbs)
+                    if (!limb.Head && (torn == null || Far(limb, shot.At) < Far(torn, shot.At))) torn = limb;
+                if (torn != null) Pieces.TearLimb(torn.Links[0], out _, out _);
+            }
+        }
+
+        private static float Far(Pieces.Limb limb, Vector3 from) => (limb.Links[0].position - from).sqrMagnitude;
+
+        // The head is gone, so what was worn on it rolls around without it
+        private static bool Hat(GameObject head, float k)
+        {
+            Bounds? worn = null;
+            foreach (Renderer part in head.GetComponentsInChildren<Renderer>())
+            {
+                if (!part.enabled) continue;
+                Bounds all = worn ?? part.bounds;
+                all.Encapsulate(part.bounds);
+                worn = all;
+            }
+            if (worn == null || !head.TryGetComponent(out SphereCollider ball)) return false;
+            Vector3 size = worn.Value.extents;
+            ball.center = head.transform.InverseTransformPoint(worn.Value.center);
+            ball.radius = Mathf.Clamp(Mathf.Min(size.x, size.y, size.z), 0.03f * k, 0.15f * k);
+            return true;
+        }
+
         #region Cosmetics
 
         private static void Dress(VRRig rig, Transform head, Transform body, PieceLife life)
@@ -238,6 +327,7 @@ namespace iiMenu.Modules.Classes.Gore
                 if (from.IsChildOf(headBone)) return head;
                 foreach (Pieces.Limb limb in life.Limbs)
                 {
+                    if (limb.Head) continue;
                     ArmUtilities.ArmBones(rig, limb.Left, out Transform upper, out Transform fore, out Transform hand);
                     if (from.IsChildOf(hand)) return limb.Links[2].transform;
                     if (from.IsChildOf(fore)) return limb.Links[1].transform;
@@ -256,11 +346,12 @@ namespace iiMenu.Modules.Classes.Gore
                 return copies[from] = to;
             }
 
-            Camera eyes = References.MainCamera;
+            int seen = References.MainCamera.cullingMask;
+            if (rig.isOfflineVRRig) seen = seen | 1 << (int)UnityLayer.MirrorOnly;
             foreach (Renderer worn in rig.GetComponentsInChildren<Renderer>(false))
             {
                 if (!worn.enabled || worn.forceRenderingOff || worn == rig.mainSkin || worn == rig.faceSkin || Label(rig, worn)
-                    || worn.name.StartsWith("iiMenu") || (eyes.cullingMask & (1 << worn.gameObject.layer)) == 0) continue;
+                    || worn.name.StartsWith("iiMenu") || (seen & (1 << worn.gameObject.layer)) == 0) continue;
                 if (worn is SkinnedMeshRenderer soft)
                 {
                     if (soft.sharedMesh == null) continue;
@@ -361,6 +452,7 @@ namespace iiMenu.Modules.Classes.Gore
             all.Remove(gone);
             if (all.Count == 0) Hook(false);
             Pieces.ClearOf(gone.Id);
+            GunGore.Heal(gone.Rig);
             Stains.Forget(gone.Rig);
         }
 

@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
 using iiMenu.Modules.Classes.Toys;
 using iiMenu.Modules.Classes.Training;
 using iiMenu.Extensions;
@@ -451,11 +452,27 @@ namespace iiMenu.Modules.Classes.Fortnite
                 FortAssets.Play($"Guns/{kind.gun.id}_{(kind.gun.loops ? "stop" : "fire")}.ogg", muzzle, 1f, Random.Range(0.97f, 1.03f));
         }
 
+        /// <summary>If your own bullets can hit you.</summary>
+        public static bool FriendlyFire;
+
+        private static bool AtMe(Vector3 muzzle, Vector3 way, float before, ref float reach, ref bool head)
+        {
+            VRRig me = Core.References.LocalRig;
+            if (!FriendlyFire || me == null || me.headMesh == null)
+                return false;
+            float at = FortGun.Self(muzzle, way, me.headMesh.transform.position, me.scaleFactor, out bool skull);
+            if (at < 0f || before + at >= reach)
+                return false;
+            reach = before + at;
+            head = skull;
+            return true;
+        }
+
         private static readonly VRRig[] rigs = new VRRig[10];
         private static readonly Collider[] things = new Collider[10];
         private static readonly FortHit[] rigHits = new FortHit[10], thingHits = new FortHit[10];
 
-        private static void Trace(Kind kind, Vector3 start, Vector3 muzzle, Vector3 way, Vector3 up, float cone, bool mine)
+        private static void Trace(Kind kind, Vector3 start, Vector3 muzzle, Vector3 way, Vector3 up, float cone, bool mine, int owner = 0)
         {
             FortGun gun = kind.gun;
             int rigCount = 0, thingCount = 0;
@@ -471,6 +488,8 @@ namespace iiMenu.Modules.Classes.Fortnite
                 VRRig rig = FindRig(start, line, 0f, ref reach, out bool head);
                 if (rig == null && dummy != null)
                     rig = dummy.Rig;
+                if (mine && AtMe(muzzle, line, Vector3.Distance(start, muzzle), ref reach, ref head))
+                    rig = Core.References.LocalRig;
                 Vector3 end = start + line * reach;
                 ToyWorld.Trace(muzzle, end, Tracer, gun.pellets > 1 ? 0.006f : 0.01f, 0.07f);
                 if (rig == null && !touched)
@@ -478,7 +497,7 @@ namespace iiMenu.Modules.Classes.Fortnite
                 ToyWorld.Sparks(end, rig != null ? -line : hit.normal, rig != null ? new Color(1f, 1f, 1f) : new Color(1f, 0.8f, 0.45f), gun.pellets > 1 ? 1 : 4, 2f);
                 if (rig == null && dummy == null && hit.collider.gameObject.layer != ToyPlayer.PropLayer)
                     ToyWorld.Mark(end, hit.normal, 0.05f);
-                if (!mine)
+                if (!mine && !GunGore.On)
                     continue;
 
                 float left = gun.Falloff(reach / Fort.World), damage = gun.damage[kind.index] * left;
@@ -493,13 +512,18 @@ namespace iiMenu.Modules.Classes.Fortnite
             for (int i = 0; i < rigCount; i++)
             {
                 rigHits[i].damage = Mathf.Min(rigHits[i].damage, most);
-                HitRig(rigs[i], rigHits[i]);
+                if (mine)
+                    HitRig(rigs[i], rigHits[i]);
+                else if (!Owns(owner, rigs[i]))
+                    GunGore.Hit(rigs[i], rigHits[i]);
                 rigs[i] = null;
             }
             for (int i = 0; i < thingCount; i++)
             {
-                if (Fort.HitCollider(things[i], thingHits[i]))
+                if (mine && Fort.HitCollider(things[i], thingHits[i]))
                     FortAssets.Play("Guns/hit.ogg", ToyPlayer.Head, 0.35f);
+                if (!mine || Fort.CanAttack)
+                    GunGore.Hit(things[i], thingHits[i]);
                 things[i] = null;
             }
         }
@@ -518,6 +542,8 @@ namespace iiMenu.Modules.Classes.Fortnite
             all[count] = target;
             hits[count++] = hit;
         }
+
+        private static bool Owns(int owner, VRRig rig) => rig.creator != null && rig.creator.ActorNumber == owner;
 
         private static FortPlayer Info(VRRig rig) => rig.creator != null && Fort.Players.TryGetValue(rig.creator.ActorNumber, out FortPlayer player) ? player : null;
 
@@ -554,6 +580,12 @@ namespace iiMenu.Modules.Classes.Fortnite
         {
             if (!Fort.CanAttack)
                 return;
+            if (rig.IsLocal())
+            {
+                hit.from = Fort.Me;
+                Fort.HurtMe(hit);
+                return;
+            }
             bool shield = Info(rig) is FortPlayer player && player.shield > 0f;
             Fort.HitPlayer(rig, hit);
             HitMarks.Hit(hit.point, hit.damage);
@@ -567,6 +599,7 @@ namespace iiMenu.Modules.Classes.Fortnite
             finally { HitMarks.Skip = false; }
             ToyWorld.Say(rig.headMesh.transform.position + Vector3.up * (0.35f * rig.scaleFactor) + Random.insideUnitSphere * 0.12f, Mathf.RoundToInt(hit.damage).ToString(), hit.head ? Critical : shield ? Shielded : (Color32)Color.white, hit.head ? 1.2f : 1f);
             FortAssets.Play(hit.head ? "Guns/hit_head.ogg" : shield ? "Guns/hit_shield.ogg" : "Guns/hit.ogg", ToyPlayer.Head, 0.6f);
+            GunGore.Hit(rig, hit);
         }
         #endregion
 
@@ -674,6 +707,8 @@ namespace iiMenu.Modules.Classes.Fortnite
             TestDummy dummy = touched && rig == null ? hit.collider.GetComponentInParent<TestDummy>() : null;
             if (dummy != null)
                 rig = dummy.Rig;
+            if (flight.mine && AtMe(before, way, 0f, ref reach, ref head))
+                rig = Core.References.LocalRig;
             flight.position = before + way * reach;
 
             if (type == FortFlight.Sniper)
@@ -684,14 +719,27 @@ namespace iiMenu.Modules.Classes.Fortnite
                 flight.landed = true;
                 flight.age = Life(type);
                 ToyWorld.Sparks(flight.position, rig != null ? -way : hit.normal, new Color(1f, 0.85f, 0.5f), 8, 3f);
-                if (!flight.mine)
+                if (!flight.mine && !GunGore.On)
                     return;
                 FortGun gun = flight.kind.gun;
                 FortHit shot = new FortHit { damage = gun.damage[flight.kind.index] * (head ? gun.head : 1f), structure = gun.structure[flight.kind.index], point = flight.position, push = way * 5f, head = head, weapon = flight.kind.def.id };
+                if (!flight.mine)
+                {
+                    if (rig == null)
+                        GunGore.Hit(hit.collider, shot);
+                    else if (!Owns(flight.owner, rig))
+                        GunGore.Hit(rig, shot);
+                    return;
+                }
                 if (rig != null)
                     HitRig(rig, shot);
-                else if (Fort.HitCollider(hit.collider, shot))
-                    FortAssets.Play("Guns/hit.ogg", ToyPlayer.Head, 0.35f);
+                else
+                {
+                    if (Fort.HitCollider(hit.collider, shot))
+                        FortAssets.Play("Guns/hit.ogg", ToyPlayer.Head, 0.35f);
+                    if (Fort.CanAttack)
+                        GunGore.Hit(hit.collider, shot);
+                }
                 return;
             }
 
@@ -771,6 +819,9 @@ namespace iiMenu.Modules.Classes.Fortnite
                 object target = near[i].GetComponentInParent<IFortTarget>() ?? (object)ToyWorld.TargetOf(near[i]);
                 if (target != null && blasted.Add(target))
                     Fort.HitCollider(near[i], Hit(near[i].bounds.ClosestPoint(point)));
+                object body = target == null && Fort.CanAttack ? GunGore.BodyOf(near[i]) : null;
+                if (body != null && Open(near[i].bounds.center) && blasted.Add(body))
+                    GunGore.Hit(near[i], Hit(near[i].bounds.center));
             }
             blasted.Clear();
         }
@@ -920,7 +971,7 @@ namespace iiMenu.Modules.Classes.Fortnite
                 look.Loop(true);
                 look.loopUntil = Time.time + 0.2f;
             }
-            Trace(kind, muzzle, muzzle, way, Vector3.up, kind.gun.spread[kind.index], false);
+            Trace(kind, muzzle, muzzle, way, Vector3.up, kind.gun.spread[kind.index], false, owner);
         }
 
         public static void Launch(int owner, ushort id, string item, Vector3 from, Vector3 velocity)

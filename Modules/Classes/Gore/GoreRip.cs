@@ -71,6 +71,7 @@ namespace iiMenu.Modules.Classes.Gore
         readonly float[] pressedAt = { -10f, -10f }, smearAt = new float[2];
         readonly List<int> candidates = new List<int>();
         Pair pair, fading;
+        int? popped;
 
         sealed class PiecePull { public Rigidbody Part; public int Puller; public float DrawnStart, RealStart, Time; public readonly Tension Tension = new Tension(); }
         PiecePull piecePull;
@@ -167,7 +168,12 @@ namespace iiMenu.Modules.Classes.Gore
             {
                 if ((lost & (1 << p)) == 0) continue;
                 GameObject[] made = Pieces.Spawn(rig, (Part)p);
-                TakePiece(actor, (Part)p, made);
+                if (p == (int)Part.Head && popped == actor)
+                {
+                    popped = null;
+                    foreach (GameObject piece in made) Object.Destroy(piece);
+                }
+                else TakePiece(actor, (Part)p, made);
                 Blood.Torn(rig, (Part)p, made);
             }
             if (BodyState.Dead(back)) { Wounds.Clear(actor, null); Stains.Clean(rig); }
@@ -333,6 +339,13 @@ namespace iiMenu.Modules.Classes.Gore
                 Drop(i, false);
             }
             Remove(actor, part, at, axis, pulled);
+        }
+
+        /// <summary>Takes a head off without leaving it behind.</summary>
+        public void Pop(int actor, Vector3 at, Vector3 axis)
+        {
+            popped = actor;
+            TearOff(actor, Part.Head, at, axis);
         }
 
         public void TearAt(RaycastHit hit)

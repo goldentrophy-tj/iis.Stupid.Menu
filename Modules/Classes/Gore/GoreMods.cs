@@ -200,8 +200,16 @@ namespace iiMenu.Modules.Classes.Gore
         public static void DisableTags()
         {
             TagRip.On = false;
-            TagRip.EndAll();
         }
+
+        public static void EnableGuns()
+        {
+            if (Accepted)
+                Run(() => { });
+            GunGore.On = Accepted;
+        }
+
+        public static void DisableGuns() => GunGore.On = false;
 
         public static void ClearAll()
         {

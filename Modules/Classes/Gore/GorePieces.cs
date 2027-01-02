@@ -85,11 +85,11 @@ namespace iiMenu.Modules.Classes.Gore
             Object.Destroy(baked);
             bool[] cuttable; Vector3 cutPoint, cutNormal;
             int[] group = Groups(skin, source, positions, rig, part, out cuttable, out cutPoint, out cutNormal);
-            if (part == Part.Head && wholeBody)
+            if (wholeBody)
             {
                 // No plane fits between the head and the hunched shoulders, so without a normal the cut runs through the middle of the edges
                 for (int i = 0; i < group.Length; i++) if (group[i] != Gone && group[i] != HeadG) group[i] = TorsoUpper;
-                cuttable = System.Array.ConvertAll(group, g => g != Gone);
+                cuttable = part == Part.Head ? System.Array.ConvertAll(group, g => g != Gone) : null;
             }
             if (cuttable != null) MeshSplit.Clip(ref positions, ref normals, ref uv, ref weights, ref group, submeshes, cuttable, cutPoint, cutNormal);
 
@@ -98,9 +98,9 @@ namespace iiMenu.Modules.Classes.Gore
             Color fur = Looks.FurOf(skin);
             if (part == Part.Body)
             {
-                float half = Tuning.BodyMass * Tuning.HalfMass;
+                float half = Tuning.BodyMass * (wholeBody ? 1f : Tuning.HalfMass);
                 var halves = new List<GameObject>();
-                foreach (int g in new[] { TorsoUpper, TorsoLower })
+                foreach (int g in wholeBody ? new[] { TorsoUpper } : new[] { TorsoUpper, TorsoLower })
                 {
                     GameObject p = MakeHalf(rig, group, g, submeshes, positions, normals, uv, weights, skin.bones, velocity, half, fur);
                     if (p != null) halves.Add(p);

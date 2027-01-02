@@ -112,6 +112,8 @@ namespace iiMenu.Modules.Classes.Gore
         public const float StumpDrips = 20f;
         public const float BurstStrength = 0.5f;
         public const int BurstChunks = 11, BurstChips = 5;
+        public const int ShotStreaks = 28;
+        public const float ShotSlow = 4f, ShotFast = 15f, ShotStretch = 0.03f;
         public const int BloodBudget = 3000, SprayMax = 600;
         public const float BudgetRefill = 1.2f;
         public const float SplatMin = 0.012f, SplatMax = 0.035f, SplatStreak = 3f;

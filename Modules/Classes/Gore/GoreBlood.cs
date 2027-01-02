@@ -46,7 +46,7 @@ namespace iiMenu.Modules.Classes.Gore
 
         static GameObject holder;
         static readonly List<Object> made = new List<Object>();
-        static ParticleSystem drops, mist, chunks, chips;
+        static ParticleSystem drops, mist, chunks, chips, streaks;
         static readonly List<Source> sources = new List<Source>();
         static float used, drained;
         static int walk;
@@ -82,6 +82,33 @@ namespace iiMenu.Modules.Classes.Gore
                 p.startColor = c;
                 mist.Emit(p, 1);
             }
+        }
+
+        /// <summary>The long thin drops a bullet takes along.</summary>
+        public static void Streak(Vector3 at, Vector3 dir, float strength, float cone, float scale)
+        {
+            if (!Ready() || strength <= 0f) return;
+            int n = Allow(Mathf.CeilToInt(Tuning.ShotStreaks * strength * Amount));
+            Color light = LightAt(at);
+            var p = new ParticleSystem.EmitParams();
+            for (int i = 0; i < n; i++)
+            {
+                p.position = at;
+                p.velocity = Cone(dir, cone) * (Random.Range(Tuning.ShotSlow, Tuning.ShotFast) * scale);
+                p.startSize = Random.Range(0.006f, 0.016f) * scale;
+                p.startLifetime = Random.Range(1f, 1.8f);
+                p.startColor = Tint(light);
+                streaks.Emit(p, 1);
+            }
+        }
+
+        /// <summary>A head that bursts.</summary>
+        public static void Pop(Vector3 at, Vector3 way, float scale)
+        {
+            Burst(at, way + Vector3.up * 0.5f, 1.4f, scale);
+            Streak(at, Vector3.up, 1f, 120f, scale);
+            Streak(at, way, 1f, 40f, scale);
+            Streak(at, -way, 0.7f, 60f, scale);
         }
 
         public static void Burst(Vector3 at, Vector3 outward, float strength, float scale)
@@ -165,7 +192,7 @@ namespace iiMenu.Modules.Classes.Gore
             Bleed(piece, at, -outOfStump, k, Tuning.PieceSeconds, Tuning.PieceBeats, 0.6f, Tuning.PieceSeconds + 4f);
             Splats.Pool(at, Tuning.PoolStump * k, Tuning.PoolSeconds);
             Stains.HitPiece(stump.gameObject, at, Tuning.StumpStain * k, 1f);
-            Stains.HitPiece(piece.gameObject, at, Tuning.StumpStain * k, 1f);
+            if (piece != null) Stains.HitPiece(piece.gameObject, at, Tuning.StumpStain * k, 1f);
             Stains.Splash(at, 0.9f);
             GoreSounds.Play(GoreSounds.Kind.Gush, at, 0.8f, 0.9f, 1.08f, true);
         }
@@ -269,15 +296,22 @@ namespace iiMenu.Modules.Classes.Gore
             mist = Emitter("mist", fog, false, 0.35f, Tuning.BloodBudget, null);
             chunks = Emitter("chunks", lumps, true, 1f, 200, lump);
             chips = Emitter("chips", lumps, true, 1f, 100, lump);
-            var r = drops.GetComponent<ParticleSystemRenderer>();
+            streaks = Emitter("streaks", drop, true, Tuning.BloodGravity, 400, null);
+            Falls(drops, 0.006f);
+            Falls(streaks, Tuning.ShotStretch);
+            return true;
+        }
+
+        static void Falls(ParticleSystem system, float stretch)
+        {
+            var r = system.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Stretch;
             r.lengthScale = 1.2f;
-            r.velocityScale = 0.006f;
-            var col = drops.collision;
+            r.velocityScale = stretch;
+            var col = system.collision;
             col.lifetimeLoss = 1f;
             col.sendCollisionMessages = true;
-            drops.gameObject.AddComponent<DropHits>();
-            return true;
+            system.gameObject.AddComponent<DropHits>();
         }
 
         static ParticleSystem Emitter(string name, Material mat, bool collide, float gravity, int max, Mesh mesh)
@@ -393,7 +427,7 @@ namespace iiMenu.Modules.Classes.Gore
         {
             sources.Clear();
             if (holder == null) return;
-            foreach (ParticleSystem system in new[] { drops, mist, chunks, chips }) system.Clear();
+            foreach (ParticleSystem system in new[] { drops, mist, chunks, chips, streaks }) system.Clear();
         }
 
         public static void Clear()
