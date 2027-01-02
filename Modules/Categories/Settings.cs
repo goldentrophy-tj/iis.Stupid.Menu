@@ -1026,7 +1026,7 @@ namespace iiMenu.Modules.Categories
 
                     // Round Menu builds six child shapes under a key and hides the key behind them, which broke shift and caps
                     if (outlineMenu)
-                        OutlineMenuObject(key, true);
+                        OutlineObject(key, true);
                 }
             }
 

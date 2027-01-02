@@ -1486,7 +1486,9 @@ result = result.Where(b => b.legal || b.label);
         {
             if (toOut.transform.parent != menuLayout)
             {
-                OutlineObject(toOut, shouldBeEnabled);
+                GameObject outline = OutlineObject(toOut, shouldBeEnabled);
+                if (roundMenu)
+                    RoundObject(outline, 0.024f);
                 return;
             }
 
@@ -1509,7 +1511,7 @@ result = result.Where(b => b.legal || b.label);
                 RoundMenuObject(gameObject, 0.024f);
         }
 
-        public static void OutlineObject(GameObject toOut, bool shouldBeEnabled)
+        public static GameObject OutlineObject(GameObject toOut, bool shouldBeEnabled)
         {
             GameObject gameObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
 
@@ -1522,6 +1524,8 @@ result = result.Where(b => b.legal || b.label);
 
             ObjectColors colorChanger = gameObject.AddComponent<ObjectColors>();
             colorChanger.colors = templateOutlineButtons ?? OutlineMenuColor ?? buttonColors[shouldBeEnabled ? 1 : 0];
+
+            return gameObject;
         }
 
         /// <summary>A slab in the menu's style for things that stand in the world. It faces the way its parent's back does.</summary>
@@ -1770,60 +1774,24 @@ result = result.Where(b => b.legal || b.label);
 
         public static void RoundObject(GameObject toRound, float bevel = 0.02f)
         {
-            static GameObject CreatePrimitive(PrimitiveType type, Transform parent, bool rendererEnabled)
-            {
-                GameObject obj = GameObject.CreatePrimitive(type);
-                obj.GetComponent<Renderer>().enabled = rendererEnabled;
-
-                Collider collider = obj.GetComponent<Collider>();
-                if (collider != null)
-                    Destroy(collider);
-
-                obj.transform.SetParent(parent, false);
-                return obj;
-            }
-
             Renderer renderer = toRound.GetComponent<Renderer>();
             if (renderer == null) return;
 
-            bevel *= roundingAmount;
+            // The menu's bevel is in the scale of the menu, and objects outside of it are in meters
+            bevel *= roundingAmount * 0.3825f;
 
-            Transform parent = toRound.transform;
-            Vector3 scale = parent.localScale;
-            bool rendererEnabled = renderer.enabled;
+            Transform source = toRound.transform;
+            Vector3 size = source.localScale;
 
-            GameObject baseA = CreatePrimitive(PrimitiveType.Cube, parent, rendererEnabled);
-            baseA.transform.localPosition = Vector3.zero;
-            baseA.transform.localRotation = Quaternion.identity;
-            baseA.transform.localScale = new Vector3(scale.x, scale.y - bevel * 2f, scale.z);
+            GameObject rounded = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rounded.GetComponent<Renderer>().enabled = renderer.enabled;
+            Destroy(rounded.GetComponent<Collider>());
 
-            GameObject baseB = CreatePrimitive(PrimitiveType.Cube, parent, rendererEnabled);
-            baseB.transform.localPosition = Vector3.zero;
-            baseB.transform.localRotation = Quaternion.identity;
-            baseB.transform.localScale = new Vector3(scale.x, scale.y, scale.z - bevel * 2f);
-
-            GameObject[] corners = new GameObject[4];
-            Vector3[] cornerOffsets = {
-                new Vector3(0f, scale.y / 2f - bevel, scale.z / 2f - bevel),
-                new Vector3(0f, -scale.y / 2f + bevel, scale.z / 2f - bevel),
-                new Vector3(0f, scale.y / 2f - bevel, -scale.z / 2f + bevel),
-                new Vector3(0f, -scale.y / 2f + bevel, -scale.z / 2f + bevel)
-            };
-
-            for (int i = 0; i < 4; i++)
-            {
-                corners[i] = CreatePrimitive(PrimitiveType.Cylinder, parent, rendererEnabled);
-                corners[i].transform.localPosition = cornerOffsets[i];
-                corners[i].transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                corners[i].transform.localScale = new Vector3(bevel * 2f, scale.x / 2f, bevel * 2f);
-            }
-
-            GameObject[] allObjects = { baseA, baseB, corners[0], corners[1], corners[2], corners[3] };
-            foreach (GameObject obj in allObjects)
-            {
-                ClampColor clampColor = obj.AddComponent<ClampColor>();
-                clampColor.targetRenderer = renderer;
-            }
+            rounded.transform.SetParent(source.parent, false);
+            rounded.transform.localPosition = source.localPosition;
+            rounded.transform.localRotation = source.localRotation * Quaternion.LookRotation(Vector3.up, Vector3.right);
+            rounded.GetComponent<MeshFilter>().sharedMesh = GetRoundedMenuMesh(size.z / 2f, size.x / 2f, size.y / 2f, bevel, bevel);
+            rounded.AddComponent<ClampColor>().targetRenderer = renderer;
 
             renderer.enabled = false;
 
