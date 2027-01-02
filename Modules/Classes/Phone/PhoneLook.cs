@@ -33,9 +33,13 @@ namespace iiMenu.Modules.Classes.Phone
     {
         public const int Smallest = 5, Biggest = 30, ThemeWallpaper = 1, PhotoWallpaper = 8;
 
-        public static int Scale = 10, Case, Wallpaper, Ringtone, Spot;
+        public static int Scale = 10, Case, Wallpaper, Ringtone, Spot, Zoom = 10;
         public static float Brightness = 1f, Volume = 1f;
         public static bool Vibrate = true;
+        public const int LeastZoom = 5, MostZoom = 100;
+
+        /// <summary>The FOV of a phone camera with the zoom on it.</summary>
+        public static float Fov(float plain) => 2f * Mathf.Atan(Mathf.Tan(plain * 0.5f * Mathf.Deg2Rad) * 10f / Zoom) * Mathf.Rad2Deg;
 
         private static readonly (string name, Color32 color)[] cases =
         {
@@ -97,6 +101,7 @@ namespace iiMenu.Modules.Classes.Phone
     public sealed class PhoneCase
     {
         public const float Width = 0.105f, High = 0.215f, Thick = 0.011f;
+        public static readonly Vector3 ShotButton = new Vector3(Width * 0.505f, 0.08f, 0f);
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private MaterialPropertyBlock tint;
@@ -110,7 +115,7 @@ namespace iiMenu.Modules.Classes.Phone
             Color32 black = ToyKit.Rgb(24, 25, 29), glass = ToyKit.Rgb(10, 11, 14);
             mesh = Take(new ToyMesh().Box(new Vector3(0f, 0f, -Thick * 0.5f), new Vector3(Width * 0.97f, High * 0.985f, 0.001f), black).Box(new Vector3(0.024f, 0.077f, Thick * 0.5f + 0.001f), new Vector3(0.042f, 0.042f, 0.004f), black)
                 .Tube(new Vector3(0.033f, 0.086f, Thick * 0.5f), new Vector3(0.033f, 0.086f, Thick * 0.5f + 0.005f), 0.008f, 0.008f, glass, 12).Tube(new Vector3(0.015f, 0.068f, Thick * 0.5f), new Vector3(0.015f, 0.068f, Thick * 0.5f + 0.005f), 0.008f, 0.008f, glass, 12)
-                .Tube(new Vector3(0.015f, 0.087f, Thick * 0.5f), new Vector3(0.015f, 0.087f, Thick * 0.5f + 0.004f), 0.004f, 0.004f, ToyKit.Rgb(255, 246, 214), 8).Box(new Vector3(Width * 0.505f, 0.04f, 0f), new Vector3(0.002f, 0.03f, 0.004f), black)
+                .Tube(new Vector3(0.015f, 0.087f, Thick * 0.5f), new Vector3(0.015f, 0.087f, Thick * 0.5f + 0.004f), 0.004f, 0.004f, ToyKit.Rgb(255, 246, 214), 8).Box(new Vector3(Width * 0.505f, 0.04f, 0f), new Vector3(0.002f, 0.03f, 0.004f), black).Box(ShotButton, new Vector3(0.002f, 0.018f, 0.004f), black)
                 .Make("Model", parent), out _);
             stockCase = Take(Shell(ToyKit.Rgb(72, 76, 86), ToyKit.Rgb(46, 62, 92)).Make("Case", parent), out shell);
             plainCase = Shell(ToyKit.Rgb(214, 214, 214), ToyKit.Rgb(255, 255, 255)).Build();

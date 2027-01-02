@@ -259,6 +259,7 @@ namespace iiMenu.Modules.Classes.Phone
 
             if (triggerNow && page == cameraPage && !Covered)
                 Shoot();
+            PressSide();
 
             lamp.Update();
             ShowTime();
@@ -317,6 +318,9 @@ namespace iiMenu.Modules.Classes.Phone
             AppOf(PhoneIcons.Clock);
 
             cameraPage = panel.Page("Camera Page");
+            panel.Button(cameraPage, new Rect(95f, 612f, 70f, 56f), "-", () => TurnZoom(false), height: 36f);
+            zoomLabel = panel.Text(cameraPage, new Rect(170f, 612f, 100f, 56f), "", 30f, color: Color.white);
+            panel.Button(cameraPage, new Rect(275f, 612f, 70f, 56f), "+", () => TurnZoom(true), height: 36f);
             panel.Button(cameraPage, new Rect(24f, 690f, 116f, 70f), "Flip", () => front = !front, () => front);
             panel.Button(cameraPage, new Rect(300f, 690f, 116f, 70f), "Flash", () => flash = !flash, () => flash);
             panel.Button(cameraPage, new Rect(165f, 675f, 110f, 110f), "", Shoot, color: dark);
@@ -931,12 +935,26 @@ namespace iiMenu.Modules.Classes.Phone
         {
             lens.transform.localPosition = new Vector3(front ? 0f : 0.033f, front ? High * 0.47f : 0.086f, (front ? -1f : 1f) * (Thick * 0.5f + 0.008f));
             lens.transform.localRotation = Quaternion.Euler(0f, front ? 180f : 0f, 0f);
-            lens.fieldOfView = front ? 74f : 62f;
+            lens.fieldOfView = PhoneLook.Fov(front ? 74f : 62f);
             lens.nearClipPlane = 0.02f * ToyPlayer.Scale;
+        }
+
+        private TextMeshProUGUI zoomLabel;
+        private int shownZoom;
+
+        private static void TurnZoom(bool up)
+        {
+            if (up ? PhoneLook.Zoom + 5 <= PhoneLook.MostZoom : PhoneLook.Zoom - 5 >= PhoneLook.LeastZoom)
+                ToyPlayer.Cycle("Change Phone Camera Zoom", up);
         }
 
         private void ShowCamera()
         {
+            if (shownZoom != PhoneLook.Zoom)
+            {
+                shownZoom = PhoneLook.Zoom;
+                ToyPlayer.StyleText(zoomLabel, $"{shownZoom * 0.1f:0.#}x", false);
+            }
             if (view == null)
             {
                 view = new RenderTexture(360, 480, 24);
@@ -971,6 +989,56 @@ namespace iiMenu.Modules.Classes.Phone
             lens.targetTexture = view;
             if (lit)
                 ToyWorld.Light(lens.transform.position + lens.transform.forward * 0.3f, -lens.transform.forward, new Color(1f, 0.98f, 0.92f), 3f, 0.18f, true);
+            Keep(large, lit, true);
+        }
+
+        private readonly bool[] onSide = new bool[2];
+
+        private void PressSide()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 off = transform.InverseTransformPoint(ToyPlayer.Finger(i == 0)) - PhoneCase.ShotButton;
+                bool on = !onHip && grab.Hand != i && !ToyGrab.Busy[i] && off.x > -0.002f && off.x < 0.014f && Mathf.Abs(off.y) < 0.014f && Mathf.Abs(off.z) < 0.011f;
+                if (on && !onSide[i])
+                {
+                    if (PhoneLook.Vibrate)
+                        ToyPlayer.Vibrate(i == 0, 0.7f, 0.04f);
+                    Screenshot();
+                }
+                onSide[i] = on;
+            }
+        }
+
+        /// <summary>A picture of the screen of the phone, kept with the photos.</summary>
+        private void Screenshot()
+        {
+            if (shooting)
+                return;
+            shooting = true;
+            RenderTexture large = RenderTexture.GetTemporary((int)Wide * 2, (int)Tall * 2, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
+            Camera eye = ToyPlayer.MakeCamera("iiMenu_PhoneScreenshot", null, large);
+            eye.transform.SetPositionAndRotation(panel.root.position - panel.root.forward * (0.05f * Size), panel.root.rotation);
+            eye.orthographic = true;
+            eye.orthographicSize = Tall * 0.5f * panel.root.lossyScale.y;
+            eye.nearClipPlane = 0.045f * Size;
+            eye.farClipPlane = 0.055f * Size;
+            eye.cullingMask = 1 << panel.root.gameObject.layer;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = Color.black;
+            eye.Render();
+            ToyPlayer.RemoveCamera(eye);
+
+            shutterFlash.color = new Color(1f, 1f, 1f, 0.9f);
+            if (PhoneLook.Volume > 0f)
+                ToyWorld.Play("shutter", transform.position, 0.8f * PhoneLook.Volume, 1f);
+            Toast("Screenshot", "Saved to Photos");
+            Keep(large, false, false);
+        }
+
+        private void Keep(RenderTexture large, bool lit, bool print)
+        {
+            int width = large.width, height = large.height;
             string folder = Path.GetFullPath(Folder);
             AsyncGPUReadback.Request(large, 0, TextureFormat.RGBA32, request =>
             {
@@ -982,7 +1050,7 @@ namespace iiMenu.Modules.Classes.Phone
                     return;
                 }
                 byte[] pixels = request.GetData<byte>().ToArray();
-                Task.Run(() => Save(pixels, PhotoWidth, PhotoHeight, lit, folder)).ContinueWith(saved =>
+                Task.Run(() => Save(pixels, width, height, lit, folder, print)).ContinueWith(saved =>
                 {
                     shooting = false;
                     if (saved.IsFaulted)
@@ -991,7 +1059,7 @@ namespace iiMenu.Modules.Classes.Phone
             });
         }
 
-        public static string Save(byte[] pixels, int width, int height, bool lit, string folder)
+        public static string Save(byte[] pixels, int width, int height, bool lit, string folder, bool print = true)
         {
             if (lit)
                 Brighten(pixels, width, height);
@@ -1001,7 +1069,8 @@ namespace iiMenu.Modules.Classes.Phone
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, $"Phone {DateTime.Now:yyyy-MM-dd HH-mm-ss-fff}.jpg");
             File.WriteAllBytes(path, encoded);
-            PhotoWall.Develop(pixels, width, height);
+            if (print)
+                PhotoWall.Develop(pixels, width, height);
             return path;
         }
 
