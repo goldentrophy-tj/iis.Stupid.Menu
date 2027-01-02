@@ -25,7 +25,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using iiMenu.Core;
 using iiMenu.Modules.Classes.Emulators;
@@ -1120,15 +1119,7 @@ namespace iiMenu.Modules.Classes.Phone
                 return;
             asking = true;
             Toast("Photos", "Pick a picture on your PC screen");
-            TaskCompletionSource<string> picked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Thread ask = new Thread(() =>
-            {
-                try { picked.SetResult(EmulatorProgram.Ask("Pick a picture to send", "Pictures (*.png;*.jpg;*.jpeg)\0*.png;*.jpg;*.jpeg\0\0")); }
-                catch (Exception exception) { picked.SetException(exception); }
-            }) { IsBackground = true, Name = "iiMenu Phone Picture" };
-            ask.SetApartmentState(ApartmentState.STA);
-            ask.Start();
-            ShowPicked(picked.Task);
+            ShowPicked(EmulatorProgram.AskLater("Pick a picture to send", EmulatorProgram.Pictures));
         }
 
         private async void ShowPicked(Task<string> picked)

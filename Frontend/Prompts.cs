@@ -79,9 +79,10 @@ namespace iiMenu.Frontend
             component.localPosition = new Vector3(0.06f, 0f, (CurrentPrompt.IsText ? -0.025f : 0f) + extra / 2f);
             component.localRotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
 
-            if (promptImageUrl != null)
+            Texture picture = CurrentPrompt.Picture;
+            if (promptImageUrl != null || picture != null)
             {
-                string fileName = promptImageUrl.Split("/")[^1];
+                string fileName = promptImageUrl?.Split("/")[^1];
                 string fileExtension = GetFileExtension(fileName);
 
                 Image promptImage = new GameObject
@@ -109,7 +110,16 @@ namespace iiMenu.Frontend
 
                 FollowMenuSettings(promptImage);
 
-                string serverFile = promptImageUrl.StartsWith(PluginInfo.ServerResourcePath + "/") ? promptImageUrl.Substring(PluginInfo.ServerResourcePath.Length + 1) : null;
+                if (picture != null)
+                {
+                    float side = imageTransform.sizeDelta.y, aspect = picture.width / (float)picture.height;
+                    float wide = Mathf.Min(0.27f, side * aspect);
+                    imageTransform.sizeDelta = new Vector2(wide, wide / aspect);
+                    promptImage.material.SetTexture("_MainTex", picture);
+                    promptImage.material.color = Color.white;
+                }
+
+                string serverFile = promptImageUrl?.StartsWith(PluginInfo.ServerResourcePath + "/") == true ? promptImageUrl.Substring(PluginInfo.ServerResourcePath.Length + 1) : null;
                 switch (fileExtension)
                 {
                     case "png":
@@ -264,6 +274,7 @@ namespace iiMenu.Frontend
 
             public (string Text, Action Action)[] Options;
 
+            public Texture Picture;
             public Action<Color> ColorChanged;
             public float Hue;
             public float Saturation;
@@ -313,6 +324,15 @@ namespace iiMenu.Frontend
         {
             EndSearchForPrompt();
             prompts.Add(new PromptData { Message = title, IsText = true, Text = text, Options = options });
+
+            if (menu != null && prompts.Count <= 1)
+                ReloadMenu();
+        }
+
+        public static void Prompt(string title, Texture picture, params (string Text, Action Action)[] options)
+        {
+            EndSearchForPrompt();
+            prompts.Add(new PromptData { Message = title, Picture = picture, Options = options });
 
             if (menu != null && prompts.Count <= 1)
                 ReloadMenu();

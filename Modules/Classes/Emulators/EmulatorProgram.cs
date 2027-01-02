@@ -27,6 +27,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace iiMenu.Modules.Classes.Emulators
 {
@@ -224,6 +225,22 @@ namespace iiMenu.Modules.Classes.Emulators
                             Search(inside, deep - 1, found, ref left);
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) { }
+        }
+
+        public const string Pictures = "Pictures (*.png;*.jpg;*.jpeg)\0*.png;*.jpg;*.jpeg\0\0";
+
+        /// <summary>The same as Ask, without waiting for it.</summary>
+        public static Task<string> AskLater(string title, string filter)
+        {
+            TaskCompletionSource<string> picked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Thread ask = new Thread(() =>
+            {
+                try { picked.SetResult(Ask(title, filter)); }
+                catch (Exception exception) { picked.SetException(exception); }
+            }) { IsBackground = true, Name = "iiMenu Pick File" };
+            ask.SetApartmentState(ApartmentState.STA);
+            ask.Start();
+            return picked.Task;
         }
 
         /// <summary>The window of Windows to pick a file with. Gives null when it was closed. Waits, so not for the main thread.</summary>

@@ -1183,7 +1183,8 @@ namespace iiMenu.Libraries.Networking
                 ["userid"] = PhotonNetwork.LocalPlayer.UserId,
                 ["name"] = PhotonNetwork.LocalPlayer.NickName,
                 ["room"] = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : "",
-                ["calls"] = !FriendCalls.Disabled
+                ["calls"] = !FriendCalls.Disabled,
+                ["images"] = !FriendImages.Disabled
             }));
         }
 
@@ -1500,6 +1501,16 @@ namespace iiMenu.Libraries.Networking
 
             buttons.AddRange(FriendCalls.Buttons());
 
+            if (onlineFriends.Length > 0)
+                buttons.Add(new Module
+                {
+                    name = "Take Screenshot",
+                    method = () => FriendImages.Screenshot(),
+                    isTogglable = false,
+                    toolTip = "Waits until you press both <color=green>triggers</color>, then takes a picture of what you look at to send to a friend. Press it again to cancel.",
+                    legal = true
+                });
+
             buttons.AddRange(organizedFriends.Select((friend, i) => new Module
             {
                 name = $"FriendButton{i}",
@@ -1684,6 +1695,24 @@ namespace iiMenu.Libraries.Networking
                         method = () => RequestInviteFriend(friendTarget),
                         isTogglable = false,
                         toolTip = $"Requests an invite from the user {friend.currentName}.",
+                        legal = true
+                    },
+                    new Module
+                    {
+                        name = $"SendImage{friendTarget}",
+                        displayName = "Send Image",
+                        method = () => FriendImages.SendFile(friendTarget),
+                        isTogglable = false,
+                        toolTip = $"Asks {friend.currentName} if they want an image from your PC. A window opens on your PC screen to pick it.",
+                        legal = true
+                    },
+                    new Module
+                    {
+                        name = $"SendScreenshot{friendTarget}",
+                        displayName = "Send Screenshot",
+                        method = () => FriendImages.Screenshot(friendTarget),
+                        isTogglable = false,
+                        toolTip = $"Waits until you press both <color=green>triggers</color>, then takes a picture of what you look at for {friend.currentName}. Press it again to cancel.",
                         legal = true
                     },
                     new Module
@@ -2265,6 +2294,12 @@ namespace iiMenu.Libraries.Networking
                     return;
                 }
 
+                if (command == "image" || command == "imagereply")
+                {
+                    FriendImages.Handle(command, from, obj);
+                    return;
+                }
+
                 // Each command opens a prompt, sound or notification, so one friend cannot fire them faster than this
                 string limitKey = from + "|" + command;
                 friendCommandDelay.TryGetValue(limitKey, out float nextAllowed);
@@ -2325,6 +2360,14 @@ namespace iiMenu.Libraries.Networking
 
                             string preferences = (string)obj["data"];
                             Prompt($"{friendName} has shared their preferences with you, would you like to use them?", ("Yes", () => { Preferences.ImportFromText(preferences); }), ("No", null));
+                            break;
+                        }
+                    case "imageoffer":
+                        {
+                            if (SoundEffects && !FriendImages.Disabled)
+                                Libraries.Core.Assets.LoadServerSound("Audio/Friends/alert.ogg", clip => Play2DAudio(clip, buttonClickVolume / 10f));
+
+                            FriendImages.Offered(from, friendName, (string)obj["id"]);
                             break;
                         }
                     case "patreonroom":
