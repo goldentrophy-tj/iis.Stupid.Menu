@@ -225,6 +225,9 @@ namespace iiMenu.Modules.Classes
     {
         public const float Reach = 2.6f, MobReach = 2.2f;
         private const float RepeatPlace = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, SwingSpeed = 2.8f, PourTime = 4f, DrinkTime = 1.6f;
+        // Parts of the whole pull and meters between the hands. A shorter pull than the least puts the arrow back
+        internal const float LeastPull = 0.15f, StringRest = VbMesh.BowSize * VbMesh.StringAt, FullPull = 0.5f, StringNear = 0.12f;
+        private const float ArrowSize = 0.6f;
 
         private sealed class Shot
         {
@@ -277,7 +280,7 @@ namespace iiMenu.Modules.Classes
         internal static bool Climbs(bool left) => climbing[left ? 0 : 1];
 
         private static Action<int, VbStack> before, mine;
-        private static GameObject root, model;
+        private static GameObject root, model, arrow;
         private static LineRenderer frame;
         private static GameObject cross;
         private static Material frameMaterial;
@@ -288,7 +291,10 @@ namespace iiMenu.Modules.Classes
         private static Vector3Int digging, broken, framed, pourCell;
         private static ushort digWith;
         private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil;
-        private static bool on, hadTrigger, hadGrip, placing, eating, pulling, stickOut, hadBag, overUi, floating, swung, pouring;
+        private static bool on, hadTrigger, hadGrip, placing, eating, pulling, strung, stickOut, hadBag, overUi, floating, swung, pouring;
+        private static int pullSlot, pullButtons, hadButtons;
+        private static float pulled, pullFrom;
+        private static Vector3 pullWay;
         private static VbStack pour;
         private static float pourAt, touchedAt;
         private static Vector3 lastTip, lastBody, diedAt;
@@ -427,6 +433,7 @@ namespace iiMenu.Modules.Classes
             {
                 StopWork();
                 hadTrigger = hadGrip = true;
+                hadButtons = 3;
                 if (frame.enabled)
                     frame.enabled = false;
                 if (cross.activeSelf)
@@ -447,6 +454,7 @@ namespace iiMenu.Modules.Classes
             Swing();
             hadTrigger = trigger;
             hadGrip = grip;
+            hadButtons = LeftButtons;
         }
 
         /// <summary>The mouse only counts on desktop, while no menu, gun mod or camera wants it.</summary>
@@ -648,7 +656,8 @@ namespace iiMenu.Modules.Classes
             if (dug > 0f)
                 VbMesh.Crack(digging, 0f);
             dug = Using = 0f;
-            eating = pulling = placing = Idle = false;
+            eating = placing = Idle = false;
+            LetGo();
         }
 
         private static void Work(bool trigger, float step, Vector3 from, Vector3 way)
@@ -826,36 +835,129 @@ namespace iiMenu.Modules.Classes
         private static void Sling(bool trigger, float step, Vector3 from, Vector3 way)
         {
             StopDig();
-            bool ready = IsCreative || VbBag.Count(VbData.Thorn) > 0;
-            if (trigger && !hadTrigger)
+            bool hold = trigger, start = trigger && !hadTrigger;
+            if (Vr)
             {
-                pulling = ready;
-                Using = 0f;
-                if (!ready)
+                if (start && !pulling)
+                    VbHud.Say("Pull the string back with your left hand");
+                if (!pulling)
+                    pullButtons = LeftButtons & ~hadButtons;
+                hold = (LeftButtons & pullButtons) != 0;
+                start = hold && !pulling && !ToyGrab.Busy[0] && !climbing[0] && !climbing[1] && !References.Player.IsHandTouching(true) && Time.time > touchedAt + 0.25f && AtString(from = Hand(false, out Quaternion turn), turn, Hand(true, out _), ToyPlayer.Scale, out pullFrom);
+            }
+            if (start && !pulling)
+            {
+                pulling = IsCreative || VbBag.Count(VbData.Thorn) > 0;
+                Using = pulled = 0f;
+                pullSlot = VbBag.Selected;
+                if (!pulling)
                     VbHud.Say("You need arrows to shoot");
+                else
+                {
+                    VbSounds.Play("frame_turn", from, 0.6f, 0.8f);
+                    if (Vr)
+                        strung = ToyGrab.Busy[0] = true;
+                }
             }
             if (!pulling)
                 return;
-            if (trigger)
+            if (hold)
             {
-                Using = Mathf.Min(1f, Using + step / 0.9f);
+                int notch = (int)(Using * 8f);
+                Using = Vr ? pulled : Mathf.Min(1f, Using + step / 0.9f);
+                if ((int)(Using * 8f) > notch)
+                    ToyPlayer.Vibrate(Vr, 0.15f + 0.35f * Using, 0.03f);
                 return;
             }
             float power = Using;
-            pulling = false;
+            LetGo();
             Using = 0f;
-            if (power < 0.15f || shots.Count >= 12 || !IsCreative && VbMagic.Level(VbBag.Held.magic, VbSpell.Infinity) == 0 && !VbBag.Take(VbData.Thorn, 1))
+            if (Vr)
+            {
+                from = arrow.transform.position;
+                way = pullWay;
+            }
+            if (power < LeastPull || shots.Count >= 12 || !IsCreative && VbMagic.Level(VbBag.Held.magic, VbSpell.Infinity) == 0 && !VbBag.Take(VbData.Thorn, 1))
                 return;
-            GameObject thorn = new GameObject("Thorn");
-            thorn.transform.SetParent(root.transform, false);
-            // The picture goes from the bottom left to the tip at the top right
-            VbMesh.ItemModel(VbData.Thorn, thorn.transform).transform.localRotation = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(0f, 0f, -45f);
-            shots.Add(new Shot { model = thorn, position = from + way * (0.15f * ToyPlayer.Scale), velocity = way * (8f + 18f * power) + ToyPlayer.Velocity, damage = (2f + 6f * power) * VbMagic.Pull(VbBag.Held.magic), magic = VbBag.Held.magic });
+            GameObject thorn = Arrow(root.transform);
+            thorn.transform.localScale = Vector3.one * ToyPlayer.Scale;
+            shots.Add(new Shot { model = thorn, position = Vr ? from : from + way * (0.15f * ToyPlayer.Scale), velocity = way * (8f + 18f * power) + ToyPlayer.Velocity, damage = (2f + 6f * power) * VbMagic.Pull(VbBag.Held.magic), magic = VbBag.Held.magic });
             thorn.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
-            VbSounds.Play("swing", from, 0.8f);
+            VbSounds.Play("throw", from, 0.8f, 1f / (Random.value * 0.4f + 1.2f) + power * 0.5f);
             ToyPlayer.Vibrate(false, 0.8f, 0.07f);
+            if (Vr)
+                ToyPlayer.Vibrate(true, 0.8f, 0.07f);
             if (!IsCreative)
                 WearTool();
+        }
+
+        private static int LeftButtons => (ToyPlayer.Grip(true) ? 1 : 0) | (ToyPlayer.Trigger(true) ? 2 : 0);
+
+        private static GameObject Arrow(Transform parent)
+        {
+            GameObject thorn = new GameObject("Thorn");
+            thorn.transform.SetParent(parent, false);
+            Transform look = VbMesh.ItemModel(VbData.Thorn, thorn.transform).transform;
+            // The picture goes from the bottom left to the tip at the top right
+            look.localRotation = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(0f, 0f, -45f);
+            look.localScale = Vector3.one * ArrowSize;
+            return thorn;
+        }
+
+        private static void LetGo()
+        {
+            pulling = false;
+            if (strung)
+                strung = ToyGrab.Busy[0] = false;
+        }
+
+        /// <summary>The middle of a closed hand.</summary>
+        private static Vector3 Hand(bool left, out Quaternion rotation)
+        {
+            ToyPlayer.Hand(left, out Vector3 hand, out rotation);
+            Vector3 fist = VbMesh.Fist;
+            if (left)
+                fist.x = -fist.x;
+            return hand + rotation * fist * ToyPlayer.Scale;
+        }
+
+        /// <summary>True when the hand can take the string. It then starts from how far that is from the bow.</summary>
+        internal static bool AtString(Vector3 bow, Quaternion rotation, Vector3 hand, float scale, out float start)
+        {
+            start = Mathf.Max(StringRest, (hand - bow).magnitude / scale);
+            return (hand - (bow - rotation * Vector3.forward * (StringRest * scale))).sqrMagnitude < StringNear * StringNear * scale * scale;
+        }
+
+        /// <summary>How far the string is pulled, 0 to 1, and where the arrow goes: along the line between the hands.</summary>
+        internal static float Pull(Vector3 bow, Quaternion rotation, Vector3 hand, float scale, float start, out Vector3 way)
+        {
+            Vector3 line = bow - hand;
+            way = rotation * Vector3.forward;
+            float pull = Vector3.Dot(line, way) <= 0f ? 0f : Mathf.Clamp01((line.magnitude / scale - start) / (FullPull - start));
+            way = Vector3.Lerp(way, line.normalized, pull / LeastPull).normalized;
+            return pull;
+        }
+
+        private static void ShowBow()
+        {
+            Transform bow = model.transform.GetChild(0);
+            Vector3 fist = Hand(false, out Quaternion rotation), ahead = rotation * Vector3.forward, hand = fist;
+            pullWay = ahead;
+            pulled = 0f;
+            if (strung)
+                pulled = Pull(fist, rotation, hand = Hand(true, out _), ToyPlayer.Scale, pullFrom, out pullWay);
+            else if (pulling)
+                hand = fist - ahead * (Mathf.Lerp(StringRest, FullPull, pulled = Using) * ToyPlayer.Scale);
+            bow.SetPositionAndRotation(fist, Quaternion.FromToRotation(ahead, pullWay) * rotation);
+            Vector3 to = Vector3.Lerp(Vector3.back * VbMesh.StringAt, bow.InverseTransformPoint(hand), pulled / LeastPull);
+            VbMesh.Bend(bow.gameObject, pulled, to);
+            if (pulling && arrow == null)
+                arrow = Arrow(model.transform);
+            if (arrow == null)
+                return;
+            if (arrow.activeSelf != pulling)
+                arrow.SetActive(pulling);
+            arrow.transform.SetPositionAndRotation(bow.TransformPoint(to) + pullWay * (ArrowSize * 0.5f * ToyPlayer.Scale), bow.rotation);
         }
 
         /// <summary>Throws a potion a little above where you aim, as fast as in Minecraft.</summary>
@@ -1198,6 +1300,8 @@ namespace iiMenu.Modules.Classes
         {
             ushort id = Alive && !VbBag.Held.Empty ? VbGearPlay.InHand(VbBrewing.Look(VbBag.Held)) : (ushort)0;
             bool shiny = id != 0 && VbMagic.Any(VbBag.Held.magic);
+            if (pulling && pullSlot != VbBag.Selected)
+                StopWork();
             if (id != shown || shiny != shines || id != 0 && model == null)
             {
                 if (model != null)
@@ -1218,6 +1322,8 @@ namespace iiMenu.Modules.Classes
             ToyPlayer.Hand(false, out Vector3 hand, out Quaternion rotation);
             model.transform.SetPositionAndRotation(hand, rotation);
             model.transform.localScale = Vector3.one * ToyPlayer.Scale;
+            if (id == VbData.Slinger)
+                ShowBow();
         }
         #endregion
 

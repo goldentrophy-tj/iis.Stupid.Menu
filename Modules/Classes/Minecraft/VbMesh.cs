@@ -171,6 +171,8 @@ namespace iiMenu.Modules.Classes
             foreach ((Mesh mesh, int _) in itemMeshes.Values)
                 Object.Destroy(mesh);
             itemMeshes.Clear();
+            if (bent != null)
+                Object.Destroy(bent);
             undressed.Clear();
             if (bits != null)
                 Object.Destroy(bits.GetComponent<ParticleSystemRenderer>().sharedMaterial);
@@ -656,7 +658,7 @@ namespace iiMenu.Modules.Classes
         }
 
         // The middle of a closed right hand seen from ToyPlayer.Hand, and how a handle goes through it
-        private static readonly Vector3 Fist = new Vector3(-0.018f, 0f, 0.022f);
+        internal static readonly Vector3 Fist = new Vector3(-0.018f, 0f, 0.022f);
         private static readonly Quaternion Grip = Quaternion.Euler(-55f, 0f, 0f) * Quaternion.LookRotation(Vector3.right, Vector3.forward);
 
         /// <summary>An item's model in a closed hand. The parent is where ToyPlayer.Hand is.</summary>
@@ -669,7 +671,56 @@ namespace iiMenu.Modules.Classes
             Vector3 at = Fist + (handled ? turn * new Vector3(0f, 0.05f, 0f) : plain == VbData.Slinger ? Vector3.zero : VbTiles.ItemTile(id) < 0 ? new Vector3(0f, 0.1f, 0.04f) : new Vector3(0f, 0.08f, 0f));
             if (left)
                 at.x = -at.x;
-            ItemModel(id, parent, shiny).transform.SetLocalPositionAndRotation(at, turn);
+            Transform model = ItemModel(id, parent, shiny).transform;
+            model.SetLocalPositionAndRotation(at, turn);
+            if (plain == VbData.Slinger)
+                model.localScale = Vector3.one * BowSize;
+        }
+
+        // The string of a bow that is not drawn is this far behind the hand, and its ends this far from the middle, in parts of the model
+        internal const float BowSize = 0.45f, StringAt = 0.3536f;
+        private const float StringEnd = 0.4419f, StringWide = 0.4f, LimbFrom = 0.1f;
+        private static Mesh bent;
+        private static Vector3[] straight, curved;
+        private static int stringFrom;
+        private static float bentPull;
+        private static Vector3 bentTo;
+
+        /// <summary>Bends the bow in the hand. The pull goes from 0 to 1, and the middle of the string is at the point in the model.</summary>
+        internal static void Bend(GameObject bow, float pull, Vector3 to)
+        {
+            MeshFilter filter = bow.GetComponent<MeshFilter>();
+            if (filter.sharedMesh == null)
+                return;
+            if (bent == null)
+            {
+                bent = Object.Instantiate(filter.sharedMesh);
+                straight = bent.vertices;
+                curved = new Vector3[straight.Length];
+            }
+            else if (filter.sharedMesh == bent && pull == bentPull && to == bentTo)
+                return;
+            filter.sharedMesh = bent;
+            bentPull = pull;
+            bentTo = to;
+            for (int i = 0; i < straight.Length; i++)
+                curved[i] = i < stringFrom ? Limb(straight[i], pull) : Line(straight[i], pull, to);
+            bent.vertices = curved;
+            bent.RecalculateBounds();
+        }
+
+        private static Vector3 Limb(Vector3 point, float pull)
+        {
+            float out1 = Mathf.Abs(point.y) - LimbFrom, turn = Mathf.Min(1f, out1 / 0.15f) * pull * 0.49f, sin = Mathf.Sin(turn), cos = Mathf.Cos(turn);
+            return out1 <= 0f ? point : new Vector3(point.x, Mathf.Sign(point.y) * (LimbFrom + out1 * cos + point.z * sin), point.z * cos - out1 * sin);
+        }
+
+        private static Vector3 Line(Vector3 point, float pull, Vector3 to)
+        {
+            float side = Mathf.Sign(point.y);
+            Vector3 way = Limb(new Vector3(0f, side * StringEnd, -StringAt), pull) - to;
+            float off = (point.z + StringAt) * StringWide * side / way.magnitude;
+            return to + way * (Mathf.Abs(point.y) / StringEnd) + new Vector3(point.x * StringWide, -way.z * off, way.y * off);
         }
 
         /// <summary>The far end of a tool in the right hand.</summary>
@@ -695,9 +746,22 @@ namespace iiMenu.Modules.Classes
                 Mesh mesh = made.mesh = new Mesh { name = "iiMenu_VbItem" };
                 int tile = VbTiles.ItemTile(id);
                 modeler.Begin();
-                if (tile >= 0)
-                    modeler.CutOut(VbTiles.Pixels(tile), tile, VbData.Item(VbBrewing.Id(id)).Handled ? Quaternion.Euler(0f, 0f, 45f) : id == VbData.Slinger ? Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 45f) : Quaternion.identity,
-                        VbData.Item(VbBrewing.Id(id)).Handled ? new Vector2(4.25f, 4.25f) : id == VbData.Slinger ? new Vector2(5f, 11f) : new Vector2(8f, 8f));
+                if (id == VbData.Slinger)
+                {
+                    Quaternion turn = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 45f);
+                    Color32[] wood = (Color32[])VbTiles.Pixels(tile).Clone(), line = new Color32[wood.Length];
+                    for (int y = 2; y < 12; y++)
+                    {
+                        int at = y * VbTiles.Size + y + 2;
+                        line[at] = wood[at];
+                        wood[at] = default;
+                    }
+                    modeler.CutOut(wood, tile, turn, new Vector2(5f, 11f));
+                    stringFrom = modeler.Count;
+                    modeler.CutOut(line, tile, turn, new Vector2(5f, 11f));
+                }
+                else if (tile >= 0)
+                    modeler.CutOut(VbTiles.Pixels(tile), tile, VbData.Item(VbBrewing.Id(id)).Handled ? Quaternion.Euler(0f, 0f, 45f) : Quaternion.identity, VbData.Item(VbBrewing.Id(id)).Handled ? new Vector2(4.25f, 4.25f) : new Vector2(8f, 8f));
                 else
                     modeler.Model(VbWorld.Value((byte)id));
                 made.parts = modeler.Upload(mesh);
@@ -1902,6 +1966,8 @@ namespace iiMenu.Modules.Classes
                     solid.Quad(a * VbWorld.Cell, b * VbWorld.Cell, c * VbWorld.Cell, d * VbWorld.Cell);
             }
         }
+
+        internal int Count => count;
 
         /// <summary>Gives a flat picture a thickness of one pixel. The hand holds it at the grip, in pixels from the bottom left.</summary>
         public void CutOut(Color32[] pixels, int tile, Quaternion turn, Vector2 grip)
