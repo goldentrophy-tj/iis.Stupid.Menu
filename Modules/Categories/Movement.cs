@@ -6333,7 +6333,7 @@ namespace iiMenu.Modules.Categories
 
                 kyle = spawned;
                 kyle.transform.position = rig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
-                kyle.transform.rotation = rig.transform.Find("rig/body_pivot").rotation;
+                kyle.transform.rotation = Quaternion.Euler(0f, rig.transform.Find("rig/body_pivot").eulerAngles.y, 0f);
 
                 if (HumanRig.HeldUp)
                     kyle.transform.position = HumanRig.Feet;
@@ -6408,7 +6408,7 @@ namespace iiMenu.Modules.Categories
 
                 kyle = spawned;
                 kyle.transform.position = rig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
-                kyle.transform.rotation = rig.transform.Find("rig/body_pivot").rotation;
+                kyle.transform.rotation = Quaternion.Euler(0f, rig.transform.Find("rig/body_pivot").eulerAngles.y, 0f);
                 return animator;
             }
 
