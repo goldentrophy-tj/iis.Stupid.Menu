@@ -997,6 +997,7 @@ namespace iiMenu.Modules.Classes
             if (rendering || !ToyPlayer.Ready)
                 return;
             Cross();
+            ShowLimbs();
             Release(oldViews);
             oldViews.AddRange(views);
             views.Clear();
@@ -1103,9 +1104,14 @@ namespace iiMenu.Modules.Classes
             bodySight = sight;
             showBody = level == 1 && Reaching(portal);
             bodyLayers = camera.cullingMask;
+            // That picture gets them drawn by the pass
+            if (showBody)
+                HideLimbs(true);
             try { lens.Render(); }
             finally
             {
+                if (showBody)
+                    HideLimbs(false);
                 lens.targetTexture = null;
                 Release(next);
             }
@@ -1214,6 +1220,135 @@ namespace iiMenu.Modules.Classes
             plane *= 2f / best;
             projection.SetRow(2, plane - projection.GetRow(3));
             return projection;
+        }
+
+        // A part of you that is through a portal, standing at the other one for every camera to see
+        private sealed class Limb
+        {
+            public MeshRenderer renderer;
+            public MeshFilter filter;
+            public Mesh mesh;
+        }
+
+        private static readonly List<Limb> limbs = new List<Limb>();
+        private static readonly List<Vector3> limbPoints = new List<Vector3>();
+        private static readonly List<int> limbCorners = new List<int>();
+        private static readonly List<Material> limbMaterials = new List<Material>();
+        private static MaterialPropertyBlock limbBlock;
+        private static bool[] limbThrough = new bool[0];
+        private static int limbsShown;
+
+        private static void ShowLimbs()
+        {
+            int shown = 0;
+            foreach (Portal portal in portals)
+            {
+                if (portal == null || !portal.Walkable || !Reaching(portal))
+                    continue;
+                ReadBody();
+                foreach (Renderer part in body)
+                    if (part != null && part.enabled && part.gameObject.activeInHierarchy && ShowLimb(portal, part, shown))
+                        shown++;
+            }
+            for (int i = shown; i < limbsShown; i++)
+                limbs[i].renderer.enabled = false;
+            limbsShown = shown;
+        }
+
+        private static bool ShowLimb(Portal portal, Renderer part, int slot)
+        {
+            Transform from = part.transform;
+            SkinnedMeshRenderer skin = part as SkinnedMeshRenderer;
+            MeshFilter source = null;
+            if (skin != null)
+            {
+                Bounds around = skin.bounds;
+                Vector3 normal = portal.Normal;
+                float reach = Mathf.Abs(normal.x) * around.extents.x + Mathf.Abs(normal.y) * around.extents.y + Mathf.Abs(normal.z) * around.extents.z;
+                if (skin.sharedMesh == null || portal.Local(around.center).z > reach)
+                    return false;
+            }
+            else if (!(part is MeshRenderer) || !part.TryGetComponent(out source) || source.sharedMesh == null || !Gone(portal, portal.Local(part.bounds.center)))
+                return false;
+
+            if (slot == limbs.Count)
+            {
+                GameObject made = new GameObject("iiMenu_PortalLimb");
+                made.transform.SetParent(runner.transform, false);
+                Limb added = new Limb { filter = made.AddComponent<MeshFilter>(), renderer = made.AddComponent<MeshRenderer>(), mesh = new Mesh { name = "iiMenu_PortalLimb" } };
+                added.mesh.MarkDynamic();
+                OwnedAssets.Track(made, added.mesh);
+                limbs.Add(added);
+            }
+            Limb limb = limbs[slot];
+            if (skin != null)
+            {
+                skin.BakeMesh(limb.mesh, true);
+                if (!Trim(limb.mesh, portal.toLocal * from.localToWorldMatrix, portal))
+                    return false;
+            }
+
+            limb.filter.sharedMesh = skin != null ? limb.mesh : source.sharedMesh;
+            limb.renderer.transform.SetPositionAndRotation(portal.Through.MultiplyPoint3x4(from.position), portal.Turn * from.rotation);
+            limb.renderer.transform.localScale = from.lossyScale;
+            limb.renderer.gameObject.layer = part.gameObject.layer;
+            limb.renderer.shadowCastingMode = part.shadowCastingMode;
+            part.GetSharedMaterials(limbMaterials);
+            limb.renderer.SetSharedMaterials(limbMaterials);
+            limbBlock ??= new MaterialPropertyBlock();
+            part.GetPropertyBlock(limbBlock);
+            limb.renderer.SetPropertyBlock(limbBlock);
+            limb.renderer.enabled = true;
+            return true;
+        }
+
+        private static bool Gone(Portal portal, Vector3 local) => local.z < 0f && local.z > -1.5f * portal.scale && portal.InOpening(local, 2f);
+
+        // Only what is past the opening, or the rest of you would stand in the wall over there
+        private static bool Trim(Mesh mesh, Matrix4x4 toPortal, Portal portal)
+        {
+            mesh.GetVertices(limbPoints);
+            if (limbThrough.Length < limbPoints.Count)
+                limbThrough = new bool[limbPoints.Count];
+            bool any = false;
+            for (int i = 0; i < limbPoints.Count; i++)
+                any |= limbThrough[i] = Gone(portal, toPortal.MultiplyPoint3x4(limbPoints[i]));
+            if (!any)
+                return false;
+            for (int part = 0; part < mesh.subMeshCount; part++)
+            {
+                if (mesh.GetTopology(part) != MeshTopology.Triangles)
+                    continue;
+                mesh.GetTriangles(limbCorners, part);
+                int kept = 0;
+                for (int i = 0; i < limbCorners.Count; i += 3)
+                {
+                    int a = limbCorners[i], b = limbCorners[i + 1], c = limbCorners[i + 2];
+                    if (!limbThrough[a] && !limbThrough[b] && !limbThrough[c])
+                        continue;
+                    limbCorners[kept++] = a;
+                    limbCorners[kept++] = b;
+                    limbCorners[kept++] = c;
+                }
+                limbCorners.RemoveRange(kept, limbCorners.Count - kept);
+                mesh.SetTriangles(limbCorners, part, false);
+            }
+            mesh.RecalculateBounds();
+            return true;
+        }
+
+        private static void HideLimbs(bool hide)
+        {
+            for (int i = 0; i < limbsShown; i++)
+                limbs[i].renderer.forceRenderingOff = hide;
+        }
+
+        private static void ReadBody()
+        {
+            if (Time.time <= bodyRead)
+                return;
+            bodyRead = Time.time + 1f;
+            References.LocalRig.GetComponentsInChildren(true, body);
         }
 
         // A hand, the gun or the head is about to go in, or already is
@@ -1463,11 +1598,7 @@ namespace iiMenu.Modules.Classes
             // The parts of the player that already are through the portal, seen from this side of it
             private void Body(CommandBuffer cmd)
             {
-                if (Time.time > bodyRead)
-                {
-                    bodyRead = Time.time + 1f;
-                    References.LocalRig.GetComponentsInChildren(true, body);
-                }
+                ReadBody();
                 foreach (Renderer part in body)
                 {
                     if (part == null || !part.enabled || !part.gameObject.activeInHierarchy || (bodyLayers & 1 << part.gameObject.layer) == 0 || !(part is MeshRenderer || part is SkinnedMeshRenderer))
@@ -1745,6 +1876,8 @@ namespace iiMenu.Modules.Classes
             lens = null;
             pass.Dispose();
             pass = null;
+            limbs.Clear();
+            limbsShown = 0;
             body.Clear();
             sent.Clear();
             ToyWorld.Drop(User);
