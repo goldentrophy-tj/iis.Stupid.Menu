@@ -700,36 +700,54 @@ namespace iiMenu.Modules.Categories
         private static void RenderProjectileLine(Vector3 end)
         {
             bool left = GunLibrary.SwapGunHand;
+            if (!HoldFirework(left, 0.05f))
+                return;
+
+            projectileLineAtEnd = !projectileLineAtEnd;
+
+            VRRig rig = References.LocalRig;
+            if (projectileLineAtEnd)
+                MoveFirework(left, end);
+            else
+            {
+                rig.enabled = true;
+                rig.PostTick();
+                rig.enabled = false;
+                SendFirework();
+            }
+        }
+
+        // True when it is time for the next jump
+        private static bool HoldFirework(bool left, float delay)
+        {
             SnowballThrowable firework = HoldProjectile("Fireworks", left, true);
             if (firework == null)
-                return;
+                return false;
 
             // The fuse would run out and launch it
             firework.destroyTimer = 0f;
             projectileLineActive = true;
 
             if (Time.time < projectileLineDelay)
-                return;
+                return false;
 
-            projectileLineDelay = Time.time + 0.05f;
-            projectileLineAtEnd = !projectileLineAtEnd;
+            projectileLineDelay = Time.time + delay;
+            return true;
+        }
 
+        private static void MoveFirework(bool left, Vector3 position)
+        {
             VRRig rig = References.LocalRig;
-            if (projectileLineAtEnd)
-            {
-                rig.enabled = false;
-                rig.transform.position = end;
-                (left ? rig.leftHand : rig.rightHand).rigTarget.position = end;
-            }
-            else
-            {
-                rig.enabled = true;
-                rig.PostTick();
-                rig.enabled = false;
-            }
+            rig.enabled = false;
+            rig.transform.position = position;
+            (left ? rig.leftHand : rig.rightHand).rigTarget.position = position;
+            SendFirework();
+        }
 
-            rig.justTeleportedSendsRemaining = 3;
-            SendSerialize(rig.GetPhotonView());
+        private static void SendFirework()
+        {
+            References.LocalRig.justTeleportedSendsRemaining = 3;
+            SendSerialize(References.LocalRig.GetPhotonView());
         }
 
         public static void StopProjectileLine()
@@ -2072,19 +2090,36 @@ namespace iiMenu.Modules.Categories
 
         public static void DrawLine()
         {
-            if (!rightGrab) return;
+            if (!rightGrab)
+            {
+                StopProjectileLine();
+                return;
+            }
 
-            References.LocalRig.enabled = false;
-            References.LocalRig.transform.position = References.BodyCollider.transform.position + References.BodyCollider.transform.forward * (Mathf.Sin(Time.time * 4f) * 2f);
+            if (!HoldFirework(false, 0.05f))
+                return;
+
+            projectileLineAtEnd = !projectileLineAtEnd;
+            Transform body = References.BodyCollider.transform;
+            MoveFirework(false, body.position + body.forward * (projectileLineAtEnd ? 2f : -2f));
         }
+
+        private static float drawCircleAngle;
 
         public static void DrawCircle()
         {
-            if (!rightGrab) return;
+            if (!rightGrab)
+            {
+                StopProjectileLine();
+                return;
+            }
 
-            References.LocalRig.enabled = false;
-            float angle = Time.time * 4f;
-            References.LocalRig.transform.position = References.BodyCollider.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2f;
+            if (!HoldFirework(false, 0.03f))
+                return;
+
+            // Steps that don't divide a full turn, so the straight sides add up to a round circle
+            drawCircleAngle = Mathf.Repeat(drawCircleAngle + 50f, 360f);
+            MoveFirework(false, References.BodyCollider.transform.position + Quaternion.Euler(0f, drawCircleAngle, 0f) * Vector3.forward * 2f);
         }
 
         public static Coroutine floodDeveloperMessagesRoutine;
