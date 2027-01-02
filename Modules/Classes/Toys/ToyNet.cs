@@ -100,7 +100,10 @@ namespace iiMenu.Modules.Classes.Toys
             public Quaternion rotation = Quaternion.identity;
         }
 
-        public static bool Enabled = true, HuntMe = true;
+        public static bool Enabled = true, HuntMe = true, Watching;
+
+        // Nobody sees the toys of a friend without asking for it
+        private static bool Seeing => Watching || ToyHunters.Count > 0 || ToyWorld.Uses(ToyHolder.User) || ToyWorld.Uses(ToyFlashlight.User);
 
         private static readonly Dictionary<int, Friend> friends = new Dictionary<int, Friend>();
         private static readonly Dictionary<(int owner, bool prop, ushort id), ToyHit> hits = new Dictionary<(int, bool, ushort), ToyHit>();
@@ -429,7 +432,7 @@ namespace iiMenu.Modules.Classes.Toys
 
         public static void Receive(int actor, VRRig rig, byte[] packet)
         {
-            if (!Enabled || !ToyPlayer.Ready || packet == null || packet.Length < 2 || packet.Length > LargestPacket || packet[0] != Version)
+            if (!Enabled || !Seeing || !ToyPlayer.Ready || packet == null || packet.Length < 2 || packet.Length > LargestPacket || packet[0] != Version)
                 return;
 
             if (!friends.TryGetValue(actor, out Friend friend))
@@ -855,6 +858,14 @@ namespace iiMenu.Modules.Classes.Toys
             {
                 targetsAt = Time.unscaledTime + 1f;
                 targets = Friends.GetAllNetworkActorNumbers();
+            }
+
+            if (friends.Count > 0 && !Seeing)
+            {
+                foreach (Friend friend in friends.Values)
+                    Leave(friend);
+                friends.Clear();
+                DropWorld();
             }
 
             if (friends.Count > 0)

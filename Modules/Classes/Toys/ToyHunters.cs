@@ -358,7 +358,7 @@ namespace iiMenu.Modules.Classes.Toys
     /// <summary>The flashlight you carry against the monsters.</summary>
     public static class ToyFlashlight
     {
-        private const string User = "Flashlight";
+        public const string User = "Flashlight";
         private static GameObject model;
         private static ToyLamp lamp;
         private static bool triggerHeld, wasOn = true;

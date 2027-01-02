@@ -235,7 +235,7 @@ namespace iiMenu.Modules.Classes.Anime
             playing = Uses();
             if (can && (playing || watching))
                 onUntil = wideUntil = now + 2f;
-            // A friend's anime mods show up without having one on yourself, like all their other toys
+            // A friend with an anime mod on gets an answer, so they do not send everything twice. It only shows with an anime mod or Network Anime on
             if (can && (ToyWorld.Uses(ToyNet.User) || FriendPlays()))
                 onUntil = now + 2f;
             bool wasOn = on, wasWide = wide;
@@ -715,7 +715,7 @@ namespace iiMenu.Modules.Classes.Anime
                 peer.countAt = Time.unscaledTime;
                 peer.packets = peer.moments = peer.sights = peer.made = 0;
             }
-            if (++peer.packets > MostPackets || !Active(peer))
+            if (++peer.packets > MostPackets || !Active(peer) || !playing && !watching)
                 return;
 
             peer.heardAt = Time.unscaledTime;

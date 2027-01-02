@@ -33,7 +33,7 @@ using UnityEngine;
 namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>
-    /// Shows wingsuits, ground pounds and headpats to everyone in the room who has this menu, also without one of the mods on.
+    /// Shows wingsuits, ground pounds and headpats to everyone in the room who has one of these mods or Network Headpats And Wingsuits on.
     /// Nobody ever answers a packet, so nobody can use this to find out who has the menu.
     /// </summary>
     public static class MoveNet
@@ -53,7 +53,9 @@ namespace iiMenu.Modules.Classes.Movement
             public float countAt, poundAt, patAt, feltAt = -99f;
         }
 
-        public static bool Suit, Pounds, Pats, FriendsOnly, NoPats;
+        public static bool Suit, Pounds, Pats, FriendsOnly, NoPats, Watching;
+
+        private static bool Seeing => Watching || Suit || Pounds || Pats;
 
         private static readonly Dictionary<int, Peer> peers = new Dictionary<int, Peer>();
         private static readonly Dictionary<int, byte> told = new Dictionary<int, byte>();
@@ -174,7 +176,7 @@ namespace iiMenu.Modules.Classes.Movement
             {
                 Player player = PhotonNetwork.CurrentRoom.GetPlayer(pair.Key);
                 Peer peer = pair.Value;
-                VRRig rig = Allowed(player) && (peer.look & HasSuit) != 0 && ToyPlayer.Ready ? Players.GetVRRigFromPlayer(player) : null;
+                VRRig rig = Seeing && Allowed(player) && (peer.look & HasSuit) != 0 && ToyPlayer.Ready ? Players.GetVRRigFromPlayer(player) : null;
                 if (peer.cloth != null && peer.cloth.rig != rig)
                 {
                     peer.cloth.Remove();
@@ -200,12 +202,20 @@ namespace iiMenu.Modules.Classes.Movement
             if (data.Code != Friends.FriendByte || !InRoom || !(data.CustomData is object[] args) || args.Length < 2 || !(args[0] is string command) || command != Command || !(args[1] is byte[] packet))
                 return;
             Player sender = PhotonNetwork.CurrentRoom.GetPlayer(data.Sender);
-            if (packet.Length < 3 || packet.Length > 6 || packet[0] != Version || sender == null || sender.IsLocal || !Allowed(sender) || !ToyPlayer.Ready)
+            if (packet.Length < 3 || packet.Length > 6 || packet[0] != Version || sender == null || sender.IsLocal)
                 return;
 
             Enter();
             if (!peers.TryGetValue(data.Sender, out Peer peer))
                 peers[data.Sender] = peer = new Peer();
+            // Only told once, so it is kept for when you want to see it
+            if (packet[1] == Look)
+            {
+                peer.look = packet[2];
+                return;
+            }
+            if (!Seeing || !Allowed(sender) || !ToyPlayer.Ready)
+                return;
             float now = Time.unscaledTime;
             if (now > peer.countAt + 1f)
                 (peer.countAt, peer.packets) = (now, 0);
@@ -214,9 +224,6 @@ namespace iiMenu.Modules.Classes.Movement
 
             switch (packet[1])
             {
-                case Look:
-                    peer.look = packet[2];
-                    return;
                 case Pound:
                     if (now < peer.poundAt)
                         return;
