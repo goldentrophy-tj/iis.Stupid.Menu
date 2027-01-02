@@ -138,6 +138,8 @@ namespace iiMenu.Libraries.Controls
             rightGrab = poller.rightGrab || PcKey(Modules.Categories.Settings.ControllerBinding.RightGrip);
             leftTrigger = ControllerInputPoller.TriggerFloat(XRNode.LeftHand);
             rightTrigger = ControllerInputPoller.TriggerFloat(XRNode.RightHand);
+            if (Modules.Classes.ToggleGrip.On && Frontend.Settings.menu != null)
+                Modules.Classes.ToggleGrip.OnlyReal(ref leftGrab, ref rightGrab, ref leftTrigger, ref rightTrigger);
             leftTriggerPressed = leftTrigger >= 0.5f;
             rightTriggerPressed = rightTrigger >= 0.5f;
 

@@ -775,6 +775,7 @@ namespace iiMenu.Frontend
                     Inputs["RT"] = rightTrigger > 0.5f;
                     Inputs["LJ"] = leftJoystickClick;
                     Inputs["RJ"] = rightJoystickClick;
+                    HandShortcuts.Read(Inputs, BindStates);
 
                     foreach (KeyValuePair<string, List<string>> binding in ModBindings)
                     {

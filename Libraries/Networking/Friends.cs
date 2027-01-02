@@ -119,6 +119,7 @@ namespace iiMenu.Libraries.Networking
             ManagerRegistry.NetworkingClient.EventReceived += EventReceived;
             ManagerRegistry.NetworkingClient.EventReceived += AnimeNet.Receive;
             ManagerRegistry.NetworkingClient.EventReceived += MoveNet.Receive;
+            ManagerRegistry.NetworkingClient.EventReceived += SpellNet.Receive;
         }
 
         private static Material starMaterial;

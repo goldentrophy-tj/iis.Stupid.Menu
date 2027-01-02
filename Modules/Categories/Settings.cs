@@ -2216,6 +2216,8 @@ namespace iiMenu.Modules.Categories
                 return;
             IsBinding = true;
             BindInput = bind;
+            if (!ModBindings.ContainsKey(bind))
+                ModBindings[bind] = new List<string>();
         }
         public static void StartRebind(string bind)
         {
@@ -2263,7 +2265,7 @@ namespace iiMenu.Modules.Categories
                 new Module { name = "Clear Rebind", method = () => { ClearRebind(target); CloseBindMenu(); }, isTogglable = false, toolTip = "Removes this mod's rebind.", legal = true }
             };
 
-            foreach (var option in BindOptions)
+            foreach (var option in HandShortcuts.On ? BindOptions.Concat(HandShortcuts.Codes.Select(code => (Code: code, Label: code))) : BindOptions)
             {
                 string code = option.Code;
                 string label = option.Label;
