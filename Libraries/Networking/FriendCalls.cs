@@ -366,7 +366,7 @@ namespace iiMenu.Libraries.Networking
 
             // Only now someone else can hear us
             bool open = true;
-            if (members.Count > 1)
+            if (Connected && members.Values.Any(member => member.place != ownPlace && !member.away))
                 open = CallAudio.Listen(muted);
             else
                 CallAudio.Stop();
@@ -378,7 +378,7 @@ namespace iiMenu.Libraries.Networking
 
             if (call != null && Connected && Time.unscaledTime > nextColor && sentColor != OwnColor)
             {
-                nextColor = Time.unscaledTime + 2f;
+                nextColor = Time.unscaledTime + 5f;
                 Send("callcolor", new Payload { ["color"] = sentColor = OwnColor });
             }
         }

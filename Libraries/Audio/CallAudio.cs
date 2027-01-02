@@ -37,7 +37,7 @@ namespace iiMenu.Libraries.Audio
     /// <summary>The sound of friend calls. Nothing in here exists or touches the microphone outside of an answered call.</summary>
     public static class CallAudio
     {
-        private const int Bitrate = 24000;
+        private const int Bitrate = 16000;
         public const int Places = 8;
 
         public static volatile float Volume = 1f;
@@ -235,36 +235,61 @@ namespace iiMenu.Libraries.Audio
                 {
                     CallGate gate = new CallGate();
                     float[] frame = new float[CallFrame.Samples], before = new float[CallFrame.Samples];
+                    byte[] pair = new byte[CallFrame.MaxSize - CallFrame.Header];
                     bool talking = false;
                     ushort sequence = 0;
+                    int paired = 0;
+                    byte loudest = 0;
 
-                    using OpusEncoder encoder = new OpusEncoder(SamplingRate.Sampling24000, Channels.Mono, Bitrate, OpusApplicationType.Voip, Delay.Delay40ms)
+                    using OpusEncoder encoder = new OpusEncoder(SamplingRate.Sampling16000, Channels.Mono, Bitrate, OpusApplicationType.Voip, Delay.Delay40ms)
                     {
                         UseInbandFEC = false,
                         PacketLossPercentage = 0
                     };
 
-                    void Send(float[] samples, byte kind)
+                    void Flush(byte kind)
+                    {
+                        if (paired > 0)
+                            Friends.FriendWebSocket.Instance?.SendAudio(kind, loudest, sequence++, new ArraySegment<byte>(pair, 0, paired));
+                        paired = loudest = 0;
+                    }
+
+                    // Two frames go out together, because every message costs about as much as the audio in it
+                    void Send(float[] samples, bool end)
                     {
                         ArraySegment<byte> opus = encoder.Encode(samples);
-                        if (opus.Count > 0 && opus.Count <= CallFrame.MaxSize - CallFrame.Header)
-                            Friends.FriendWebSocket.Instance?.SendAudio(kind, sequence++, opus);
+                        int both = CallFrame.Join(pair, paired, opus);
+                        if (both == 0)
+                        {
+                            Flush(CallFrame.Talking);
+                            if (opus.Count <= pair.Length)
+                                Buffer.BlockCopy(opus.Array, opus.Offset, pair, 0, paired = opus.Count);
+                        }
+                        else
+                            paired = both;
+
+                        loudest = Math.Max(loudest, gate.Loudness);
+                        if (both > 0 || end)
+                            Flush(end ? CallFrame.LastOne : CallFrame.Talking);
                     }
 
                     while (running)
                     {
                         // Push to talk stops the legacy microphone without a last frame
                         if (!ready.WaitOne(500))
+                        {
                             talking = false;
+                            paired = 0;
+                        }
 
                         while (running && capture.Take(frame))
                         {
                             bool speaking = gate.Speaking(frame);
                             // The start of a word is often too quiet to notice
                             if (speaking && !talking)
-                                Send(before, CallFrame.Talking);
+                                Send(before, false);
                             if (speaking || talking)
-                                Send(frame, speaking ? CallFrame.Talking : CallFrame.LastOne);
+                                Send(frame, !speaking);
 
                             talking = speaking;
                             (frame, before) = (before, frame);
@@ -280,10 +305,10 @@ namespace iiMenu.Libraries.Audio
     public class CallVoice : MonoBehaviour
     {
         private readonly CallBuffer buffer = new CallBuffer();
-        private byte[] packet = new byte[CallFrame.MaxSize], packetBefore = new byte[CallFrame.MaxSize];
+        private readonly byte[] packet = new byte[CallFrame.MaxSize];
+        private readonly float[] samples = new float[CallFrame.LongestPlayed];
         private OpusDecoder<float> decoder;
         private AudioSource source;
-        private float[] samples;
         private int sampleCount, at;
         private float position, from, to;
         private volatile float step;
@@ -293,7 +318,7 @@ namespace iiMenu.Libraries.Audio
 
         private void Awake()
         {
-            decoder = new OpusDecoder<float>(SamplingRate.Sampling24000, Channels.Mono);
+            decoder = new OpusDecoder<float>(SamplingRate.Sampling48000, Channels.Mono);
             source = GetComponent<AudioSource>();
             source.spatialBlend = 0f;
             source.priority = 0;
@@ -303,14 +328,14 @@ namespace iiMenu.Libraries.Audio
 
         private void Update()
         {
-            step = CallFrame.Rate / (float)AudioSettings.outputSampleRate;
+            step = CallFrame.PlayRate / (float)AudioSettings.outputSampleRate;
             if (source.isPlaying)
                 return;
 
             // A clip that was made before the audio restarted never plays again
             if (source.clip != null)
                 Destroy(source.clip);
-            source.clip = AudioClip.Create("Call", CallFrame.Rate, 1, CallFrame.Rate, false);
+            source.clip = AudioClip.Create("Call", CallFrame.PlayRate, 1, CallFrame.PlayRate, false);
             source.Play();
         }
 
@@ -354,38 +379,26 @@ namespace iiMenu.Libraries.Audio
         {
             if (at >= sampleCount)
                 Decode();
-            return samples == null ? SkipSilence() : samples[at++];
+            return samples[at++];
         }
 
-        private float SkipSilence()
+        private unsafe void Decode()
         {
-            at++;
-            return 0f;
-        }
-
-        private void Decode()
-        {
-            at = 0;
-            samples = null;
-            sampleCount = CallFrame.Samples / CallBuffer.PollsPerFrame;
-
-            int length = buffer.Pop(packet);
+            int length = buffer.Pop(packet), decoded = 0;
             talking = length != CallBuffer.Nothing;
-            if (!talking)
-                return;
-
-            try
+            if (talking)
             {
-                // The decoder plays one frame behind and keeps using the last one, so it may not be overwritten yet
-                FrameBuffer frame = length == CallBuffer.Lost ? default : new FrameBuffer(packet, 0, length, default, null);
-                float[] decoded = decoder.DecodePacket(ref frame);
-                (packet, packetBefore) = (packetBefore, packet);
-                if (decoded.Length == 0)
-                    return;
-                samples = decoded;
-                sampleCount = decoded.Length;
+                // The decoder itself would play one packet behind
+                fixed (byte* opus = packet)
+                    decoded = Wrapper.opus_decode_float(decoder._handle, length == CallBuffer.Lost ? IntPtr.Zero : (IntPtr)opus, Math.Max(length, 0), samples, samples.Length, 0);
             }
-            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
+            at = 0;
+            sampleCount = decoded;
+            if (decoded > 0)
+                return;
+            sampleCount = CallFrame.PlayRate / 25 / CallBuffer.PollsPerFrame;
+            Array.Clear(samples, 0, sampleCount);
         }
     }
 }

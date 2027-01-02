@@ -2190,13 +2190,13 @@ namespace iiMenu.Libraries.Networking
                 return Task.CompletedTask;
             }
 
-            private const int MaxWaitingAudio = 12;
+            private const int MaxWaitingAudio = 6;
             private readonly ConcurrentQueue<(ArraySegment<byte> Data, WebSocketMessageType Type)> outgoing = new ConcurrentQueue<(ArraySegment<byte>, WebSocketMessageType)>();
             private readonly ConcurrentQueue<byte[]> audioPackets = new ConcurrentQueue<byte[]>();
             private int sending, waitingAudio;
 
             // Called from the microphone thread of a call. Audio that cannot leave in time is dropped
-            public void SendAudio(byte kind, ushort sequence, ArraySegment<byte> opus)
+            public void SendAudio(byte kind, byte loudness, ushort sequence, ArraySegment<byte> opus)
             {
                 if (!connected || Volatile.Read(ref waitingAudio) >= MaxWaitingAudio)
                     return;
@@ -2204,7 +2204,7 @@ namespace iiMenu.Libraries.Networking
                 if (!audioPackets.TryDequeue(out byte[] packet))
                     packet = new byte[Audio.CallFrame.MaxSize];
                 Interlocked.Increment(ref waitingAudio);
-                outgoing.Enqueue((new ArraySegment<byte>(packet, 0, Audio.CallFrame.Write(packet, kind, sequence, opus)), WebSocketMessageType.Binary));
+                outgoing.Enqueue((new ArraySegment<byte>(packet, 0, Audio.CallFrame.Write(packet, kind, loudness, sequence, opus)), WebSocketMessageType.Binary));
                 _ = SendQueue();
             }
 
