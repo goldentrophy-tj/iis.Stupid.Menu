@@ -2233,6 +2233,7 @@ namespace iiMenu.Modules
                 new Module { name = "Bring Rhythm Blades Here", method = RhythmBlades.Summon, isTogglable = false, toolTip = "Puts the song list of Rhythm Blades in front of you.", legal = true},
                 ButtonHelper.CreateNumeric("Change Blade Audio Offset", -30, 30, 0, v => RhythmBlades.Offset = v / 100f, v => v * 10 + " ms", "Moves the blocks to match your headset. Go up if you hear the notes after the blocks reach you.", legal: true),
                 ButtonHelper.Create("Change Rhythm Difficulty", () => RhythmMap.Names, 1, RhythmBlades.ChangeDifficulty, "Changes how many blocks Rhythm Blades makes.", legal: true),
+                new Module { name = "No Rhythm Arrows", aliases = new[] { "No Arrows Mode", "Dot Blocks" }, enableMethod =() => RhythmBlades.ChangeArrows(true), disableMethod =() => RhythmBlades.ChangeArrows(false), toolTip = "Puts a dot on the blocks of Rhythm Blades instead of an arrow, so you can cut them in any direction. Counts from the next song and has its own best scores.", legal = true},
                 ButtonHelper.Create("Change Rhythm Blade", () => RhythmBlades.BladeNames, 0, RhythmBlades.ChangeBlade, "Changes what you cut the blocks with.", legal: true),
                 ButtonHelper.CreateNumeric("Change Rhythm Blades Volume", 0, 10, 6, v => RhythmBlades.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the songs of Rhythm Blades are.", legal: true),
 

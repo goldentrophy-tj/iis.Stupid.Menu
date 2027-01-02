@@ -559,7 +559,7 @@ namespace iiMenu.Modules.Classes
         }
 
         /// <summary>A block of Rhythm Blades. Side is -1 or 1 for a half of it after the cut, 0 for all of it.</summary>
-        public static ToyMesh RhythmBlock(float half, Color32 color, int side)
+        public static ToyMesh RhythmBlock(float half, Color32 color, int side, bool dot = false)
         {
             Color32 frame = Rgb(30, 32, 42), pure = Rgb(255, 255, 255);
             ToyMesh m = new ToyMesh().With(ToyFinish.Gloss, 0.0022f);
@@ -568,10 +568,19 @@ namespace iiMenu.Modules.Classes
             m.With(ToyFinish.Satin);
             foreach (float face in new[] { -1f, 1f })
                 m.Block(V(x, 0f, face * (half - 0.004f)), V(wide - 0.036f, half * 2f - 0.036f, 0.014f), 0.006f, frame);
-            if (side != 0)
-                return m.With(ToyFinish.Gloss, 0f).Block(V(side * 0.0035f, 0f, 0f), V(0.007f, half * 2f - 0.02f, half * 2f - 0.02f), 0.003f, pure, glow: true);
-            // The arrow points the way to cut
             float front = -half - 0.004f;
+            if (side != 0)
+                m.With(ToyFinish.Gloss, 0f).Block(V(side * 0.0035f, 0f, 0f), V(0.007f, half * 2f - 0.02f, half * 2f - 0.02f), 0.003f, pure, glow: true);
+            if (dot)
+            {
+                Vector2[] round = new Vector2[side == 0 ? 48 : 25];
+                for (int i = 0; i < round.Length; i++)
+                    round[i] = P(Mathf.Sin(i * Mathf.PI / 24f) * (side < 0 ? -1f : 1f), Mathf.Cos(i * Mathf.PI / 24f)) * 0.06f;
+                return m.With(ToyFinish.Gloss, 0f).At(V(0f, 0f, front)).Board(round, 0.024f, 0.0115f, pure, true).At(Vector3.zero);
+            }
+            if (side != 0)
+                return m;
+            // The arrow points the way to cut
             m.With(ToyFinish.Gloss, 0f).At(V(0f, 0f, front)).Board(ToyMesh.Round(5, true, P(-0.072f, 0.012f), P(-0.066f, -0.002f), P(-0.05f, -0.004f), P(-0.028f, 0.018f), P(-0.019f, 0.012f), P(-0.018f, -0.07f), P(0f, -0.08f), P(0.018f, -0.07f), P(0.019f, 0.012f), P(0.028f, 0.018f), P(0.05f, -0.004f), P(0.066f, -0.002f), P(0.072f, 0.012f), P(0.01f, 0.076f), P(0f, 0.08f), P(-0.01f, 0.076f)), 0.01f, 0.004f, pure, true).At(Vector3.zero);
             return m;
         }

@@ -42,7 +42,7 @@ namespace iiMenu.Modules.Classes
         public static readonly RhythmBlades Instance = new RhythmBlades();
         public static float Volume = 0.6f, Offset;
         private static int difficulty = 1, blade;
-        private static bool on;
+        private static bool on, noArrows;
         private static Stage mine;
         private static readonly Dictionary<int, Stage> others = new Dictionary<int, Stage>();
         private static Dictionary<string, int> best;
@@ -57,17 +57,20 @@ namespace iiMenu.Modules.Classes
 
         #region Looks
 
-        private static readonly Mesh[] whole = new Mesh[2], left = new Mesh[2], right = new Mesh[2];
+        private static readonly Mesh[] whole = new Mesh[4], left = new Mesh[4], right = new Mesh[4];
 
-        private static void MakeMeshes()
+        private static int MeshOf(int hand, bool dots) => dots ? hand + 2 : hand;
+
+        private static void MakeMeshes(bool dots)
         {
-            if (whole[0] != null)
+            if (whole[MeshOf(0, dots)] != null)
                 return;
-            for (int i = 0; i < 2; i++)
+            for (int hand = 0; hand < 2; hand++)
             {
-                whole[i] = ToyModels.RhythmBlock(Half, handColors[i], 0).Build();
-                left[i] = ToyModels.RhythmBlock(Half, handColors[i], -1).Build();
-                right[i] = ToyModels.RhythmBlock(Half, handColors[i], 1).Build();
+                int i = MeshOf(hand, dots);
+                whole[i] = ToyModels.RhythmBlock(Half, handColors[hand], 0, dots).Build();
+                left[i] = ToyModels.RhythmBlock(Half, handColors[hand], -1, dots).Build();
+                right[i] = ToyModels.RhythmBlock(Half, handColors[hand], 1, dots).Build();
             }
         }
 
@@ -85,7 +88,7 @@ namespace iiMenu.Modules.Classes
             public int index, hand;
             public float cutAt;
             public Vector3 throwWay;
-            public bool inUse;
+            public bool inUse, dots;
         }
 
         private sealed class Blade
@@ -159,7 +162,7 @@ namespace iiMenu.Modules.Classes
             public RhythmBlock[] map;
             public ulong hash;
             public int level, started, next, answered;
-            public bool playing;
+            public bool playing, dots;
             public float time, loadAt;
             private int triedVersion = -1;
             private double startsAt;
@@ -171,7 +174,7 @@ namespace iiMenu.Modules.Classes
             public Stage(bool own)
             {
                 this.own = own;
-                MakeMeshes();
+                MakeMeshes(false);
                 thing = new MusicThing("iiMenu_RhythmBlades", own, false, new Vector3(0f, -0.52f, 0.5f), new Vector3(0.06f, 0.01f, 0.01f), 0.5f, 2f);
                 root = thing.root;
                 track = ToyModels.RhythmTrack(-0.82f, HitAt, HitAt + Speed * Ahead, handColors[0], handColors[1]).Make("Track", root).transform;
@@ -238,6 +241,8 @@ namespace iiMenu.Modules.Classes
             /// <summary>Starts the song in three seconds.</summary>
             public void Begin()
             {
+                dots = noArrows;
+                MakeMeshes(dots);
                 run = new RhythmRun();
                 results = new byte[map.Length];
                 next = answered = 0;
@@ -354,21 +359,22 @@ namespace iiMenu.Modules.Classes
             private void Spawn(int index)
             {
                 RhythmBlock made = map[index];
-                Block block = blocks.Find(one => !one.inUse && one.hand == made.hand);
+                Block block = blocks.Find(one => !one.inUse && one.hand == made.hand && one.dots == dots);
                 if (block == null)
                 {
-                    block = new Block { root = new GameObject("Block").transform, hand = made.hand };
+                    block = new Block { root = new GameObject("Block").transform, hand = made.hand, dots = dots };
+                    int mesh = MeshOf(made.hand, dots);
                     block.root.SetParent(root, false);
-                    block.full = Copy("Whole", whole[made.hand], block.root);
-                    block.one = Copy("Left", left[made.hand], block.root);
-                    block.two = Copy("Right", right[made.hand], block.root);
+                    block.full = Copy("Whole", whole[mesh], block.root);
+                    block.one = Copy("Left", left[mesh], block.root);
+                    block.two = Copy("Right", right[mesh], block.root);
                     blocks.Add(block);
                 }
                 block.inUse = true;
                 block.index = index;
                 block.cutAt = 0f;
                 block.root.localPosition = new Vector3(LaneAt(made.lane), RowAt(made.row), HitAt + Ahead * Speed);
-                block.root.localRotation = Quaternion.Euler(0f, 0f, -45f * made.turn);
+                block.root.localRotation = Quaternion.Euler(0f, 0f, dots ? 0f : -45f * made.turn);
                 block.full.gameObject.SetActive(true);
                 block.one.gameObject.SetActive(false);
                 block.two.gameObject.SetActive(false);
@@ -487,8 +493,10 @@ namespace iiMenu.Modules.Classes
                     Vector3 move = end - one.lastEnd;
                     if (new Vector2(move.x, move.y).magnitude / Mathf.Max(Time.deltaTime, 0.001f) < Slowest)
                         continue;
-                    float wanted = made.turn * 45f, went = Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg, off = Mathf.Abs(Mathf.DeltaAngle(wanted, went));
+                    float wanted = made.turn * 45f, went = Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg, off = dots ? 0f : Mathf.Abs(Mathf.DeltaAngle(wanted, went));
                     bool mouse = !DesktopHands.InVR, good = (mouse || hand == made.hand) && off <= RhythmMap.WidestCut;
+                    if (dots)
+                        block.root.localRotation = Quaternion.Euler(0f, 0f, -went);
                     Cut(block, Vector3.ClampMagnitude(move / Mathf.Max(Time.deltaTime, 0.001f), 4f));
                     int points = good ? RhythmMap.Points(off, late) : 0;
                     Answer(block.index, points);
@@ -570,7 +578,7 @@ namespace iiMenu.Modules.Classes
                 Rect row = new Rect(30f, 136f + i * 108f, 940f, 98f);
                 panel.Button(sheet, row, "", () => chosen = one.hash, () => chosen == one.hash);
                 ToyPlayer.StyleText(panel.Text(sheet, new Rect(60f, row.y, 640f, 98f), "", 42f, TextAlignmentOptions.Left), one.name.Replace('<', '(').Replace('>', ')'), false);
-                int score = Best(one.hash);
+                int score = Best(Key(one.hash, difficulty, noArrows));
                 if (score > 0)
                     panel.Text(sheet, new Rect(710f, row.y, 230f, 98f), score.ToString("N0"), 38f, TextAlignmentOptions.Right);
             }
@@ -647,8 +655,8 @@ namespace iiMenu.Modules.Classes
             stop = null;
             if (finished)
             {
-                string key = Key(mine.hash);
-                bool record = run.Score > Best(mine.hash);
+                string key = Key(mine.hash, mine.level, mine.dots);
+                bool record = run.Score > Best(key);
                 if (record)
                 {
                     best[key] = run.Score;
@@ -664,15 +672,15 @@ namespace iiMenu.Modules.Classes
             SendState(-1);
         }
 
-        private static string Key(ulong hash) => $"{hash:X16}{difficulty}";
+        private static string Key(ulong hash, int level, bool dots) => $"{hash:X16}{level}{(dots ? "Dots" : "")}";
 
-        private static int Best(ulong hash)
+        private static int Best(string key)
         {
             if (best == null)
                 try { best = File.Exists(ScoreFile) ? Files.FromJson<Dictionary<string, int>>(File.ReadAllText(ScoreFile)) : null; }
                 catch (Exception e) { Logs.LogWarning($"Could not read the scores of Rhythm Blades: {e.Message}"); }
             best ??= new Dictionary<string, int>();
-            return best.TryGetValue(Key(hash), out int score) ? score : 0;
+            return best.TryGetValue(key, out int score) ? score : 0;
         }
 
         #endregion
@@ -680,6 +688,12 @@ namespace iiMenu.Modules.Classes
         public static void ChangeDifficulty(int index)
         {
             difficulty = index;
+            shownVersion = -1;
+        }
+
+        public static void ChangeArrows(bool off)
+        {
+            noArrows = off;
             shownVersion = -1;
         }
 
@@ -709,7 +723,7 @@ namespace iiMenu.Modules.Classes
             starting = false;
             shownVersion = -1;
             foreach (Mesh[] meshes in new[] { whole, left, right })
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < meshes.Length; i++)
                 {
                     if (meshes[i] != null)
                         Object.Destroy(meshes[i]);
@@ -782,6 +796,7 @@ namespace iiMenu.Modules.Classes
             writer.Write(mine.hash);
             writer.Write((byte)mine.level);
             writer.Write(mine.started);
+            writer.Write(mine.dots);
         });
 
         // Only what became of each block since the last time
@@ -835,6 +850,8 @@ namespace iiMenu.Modules.Classes
                 ulong hash = reader.ReadUInt64();
                 byte level = reader.ReadByte();
                 int started = reader.ReadInt32();
+                // Older versions do not send this
+                bool dots = reader.BaseStream.Position < reader.BaseStream.Length && reader.ReadBoolean();
                 if (level >= RhythmMap.Names.Length)
                     return;
                 if (stage == null)
@@ -848,6 +865,8 @@ namespace iiMenu.Modules.Classes
                 stage.Load(hash, level);
                 stage.Halt();
                 stage.playing = playing;
+                stage.dots = dots;
+                MakeMeshes(dots);
                 stage.started = started;
                 stage.next = 0;
                 stage.results = new byte[RhythmMap.Most];
