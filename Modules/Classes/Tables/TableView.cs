@@ -384,6 +384,17 @@ namespace iiMenu.Modules.Classes
                         mesh.Quad(middle + a * 0.0085f, middle + b * 0.0085f, middle + b * 0.0055f, middle + a * 0.0055f, dark);
                     }
                     return mesh;
+                case "plank":
+                    Color32[] planks = { ToyKit.Rgb(226, 186, 128), ToyKit.Rgb(216, 174, 116), ToyKit.Rgb(234, 196, 140), ToyKit.Rgb(208, 166, 108), ToyKit.Rgb(222, 180, 120), ToyKit.Rgb(230, 190, 134) };
+                    return mesh.Box(Vector3.zero, new Vector3(TowerRules.Wide - 0.0008f, TowerRules.High - 0.0007f, TowerRules.Long - 0.0006f), planks[number]);
+                case "arrow":
+                    return mesh.Tube(Vector3.back * 0.011f, Vector3.forward * 0.009f, 0.0007f, 0.0007f, wood, 4).Tube(Vector3.forward * 0.009f, Vector3.forward * 0.014f, 0.002f, 0.0001f, dark, 4).Box(Vector3.back * 0.009f, new Vector3(0.0045f, 0.0004f, 0.005f), white);
+                case "rock":
+                    return mesh.Ball(Vector3.zero, Vector3.one * 0.0075f, ToyKit.Rgb(120, 120, 124), 5, 8);
+                case "army":
+                    return ArmyArt.Soldier(mesh, number % 10, number / 10);
+                case "field":
+                    return ArmyArt.Field(mesh);
                 case "cabinet":
                     return DigitalArt.Cabinet(mesh, number);
                 case "push":

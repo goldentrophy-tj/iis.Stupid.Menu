@@ -76,6 +76,10 @@ namespace iiMenu.Modules.Classes
                     return DrawFish(fish, text);
                 case DeckRules deck:
                     return DrawDeck(deck, text);
+                case TowerRules game:
+                    return DrawTower(game);
+                case ArmyRules game:
+                    return DrawArmies(game);
                 case DigitalRules digital:
                     return DrawDigital(digital);
                 case CasinoRules casino:
@@ -109,6 +113,10 @@ namespace iiMenu.Modules.Classes
                     return $"\n{reversi.Count(seat)} {(seat == 0 ? "black" : "white")}";
                 case ConnectRules _:
                     return seat == 0 ? "\nRed" : "\nYellow";
+                case TowerRules game:
+                    return game.In[seat] ? $"\n{game.Placed[seat]} placed" : "\nOut";
+                case ArmyRules game:
+                    return $"\n{game.Won[seat]} won" + (game.Phase == ArmyRules.Placing && game.Ready[seat] ? ", ready" : "");
                 case DigitalRules digital:
                     return $"\n{DigitalRules.Money(digital.Chips)} chips";
                 case CasinoRules casino:
@@ -760,6 +768,9 @@ namespace iiMenu.Modules.Classes
                     int column = Mathf.RoundToInt(local.x / Sea + 4.5f - (along ? 0f : back)), row = Mathf.RoundToInt(local.z / Sea + 4.5f - (along ? back : 0f));
                     Act(2, id % 5, (along ? 100 : 0) + Mathf.Clamp(row, 0, 9) * 10 + Mathf.Clamp(column, 0, 9));
                     break;
+                case ArmyRules game:
+                    DropArmy(game, id, at);
+                    break;
                 case UnoRules _:
                     if (new Vector2(at.x, at.z).magnitude < 0.32f)
                         Act(0, id - HandId(Seat, 0), -1);
@@ -804,6 +815,9 @@ namespace iiMenu.Modules.Classes
                     break;
                 case CasinoRules casino:
                     Bet(casino, spot);
+                    break;
+                case ArmyRules _:
+                    Act(0, spot, soldier + 1);
                     break;
                 case MonopolyRules game:
                     if (!trading)

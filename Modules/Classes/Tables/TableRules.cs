@@ -127,10 +127,12 @@ namespace iiMenu.Modules.Classes
             () => new ChessRules(), () => new CheckersRules(), () => new ConnectRules(), () => new ReversiRules(), () => new BattleshipRules(), () => new MonopolyRules(),
             () => new UnoRules(), () => new BlackjackRules(), () => new PokerRules(), () => new FishRules(), () => new DeckRules(),
             () => new RouletteRules(), () => new CrapsRules(), () => new BaccaratRules(), () => new SicBoRules(), () => new ThreeCardRules(), () => new WarRules(), () => new BigSixRules(),
-            () => new SlotsRules(), () => new CrashRules(), () => new MinesRules(), () => new PlinkoRules(), () => new DiceRules(), () => new HiLoRules(), () => new KenoRules(), () => new VideoPokerRules(), () => new LimboRules(), () => new CoinRules()
+            () => new SlotsRules(), () => new CrashRules(), () => new MinesRules(), () => new PlinkoRules(), () => new DiceRules(), () => new HiLoRules(), () => new KenoRules(), () => new VideoPokerRules(), () => new LimboRules(), () => new CoinRules(),
+            () => new TowerRules(), () => new ArmyRules()
         };
         public static readonly string[] Names = { "Chess", "Checkers", "Connect Four", "Reversi", "Battleship", "Monopoly", "Uno", "Blackjack", "Texas Hold'em", "Go Fish", "Deck of Cards", "Roulette", "Craps", "Baccarat", "Sic Bo", "Three Card Poker", "Casino War", "Big Six",
-            "Slots", "Crash", "Mines", "Plinko", "Dice", "Hi-Lo", "Keno", "Video Poker", "Limbo", "Coin Flip" };
+            "Slots", "Crash", "Mines", "Plinko", "Dice", "Hi-Lo", "Keno", "Video Poker", "Limbo", "Coin Flip",
+            "Block Tower", "Tiny Armies" };
 
         public static TableRules Make(int kind) => kind >= 0 && kind < all.Length ? all[kind]() : null;
 
@@ -235,7 +237,7 @@ namespace iiMenu.Modules.Classes
         private byte[] searched;
 
         /// <summary>A bot is still working out its move in the background. Think has to be called again until it is played.</summary>
-        public bool Thinking => search != null;
+        public virtual bool Thinking => search != null;
 
         private byte[] Copy(int viewer)
         {

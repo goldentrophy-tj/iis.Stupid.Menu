@@ -134,7 +134,7 @@ namespace iiMenu.Modules.Classes
 
     public sealed partial class GameTable
     {
-        public const byte Whole = 10, Moved = 11, Asked = 12, Held = 13;
+        public const byte Whole = 10, Moved = 11, Asked = 12, Held = 13, Stacked = 14;
         private const byte Sit = 200;
         private const float Rim = 0.56f;
 
@@ -202,6 +202,9 @@ namespace iiMenu.Modules.Classes
             if (root != null)
                 Object.Destroy(root);
             root = null;
+            tower?.Remove();
+            tower = null;
+            armies = null;
         }
 
         public float Away => root == null ? float.MaxValue : Vector3.Distance(ToyPlayer.Head, root.transform.position) / Mathf.Max(0.1f, scale);
@@ -522,6 +525,8 @@ namespace iiMenu.Modules.Classes
                 if (at.sqrMagnitude < 9f)
                     theirs[sender] = (id, at, Time.unscaledTime + 0.4f);
             }
+            else if (what == Stacked)
+                HearTower(sender, reader);
             else if (what == Asked && mine)
             {
                 int action = reader.ReadByte(), a = reader.ReadInt32(), b = reader.ReadInt32();
@@ -616,6 +621,8 @@ namespace iiMenu.Modules.Classes
                     thing.transform.localPosition = Vector3.Lerp(thing.transform.localPosition, pair.Value.at, 1f - Mathf.Exp(-12f * Time.deltaTime));
             view.Glide(busy ??= Busy, grips[0].hover, grips[1].hover);
             MoveScreen();
+            MoveTower();
+            MoveArmies();
             Cast();
         }
 
