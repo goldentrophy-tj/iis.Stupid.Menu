@@ -478,6 +478,9 @@ namespace iiMenu.Modules.Classes
         {
             if (variation != 9)
             {
+                if (line.TryGetComponent(out RopePhysics rope))
+                    UnityEngine.Object.Destroy(rope);
+
                 line.positionCount = 2;
                 line.SetPosition(0, StartPosition);
                 line.SetPosition(1, EndPosition);
