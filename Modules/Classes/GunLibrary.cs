@@ -945,14 +945,15 @@ namespace iiMenu.Modules.Classes
 
             // Gun mods that move your rig disable it, so aim from where the real hand would put the bone
             VRMap map = left ? rig.leftHand : rig.rightHand;
-            Transform controller = left ? References.LeftHand : References.RightHand;
-            Quaternion rotation = controller.rotation * Quaternion.Euler(map.trackingRotationOffset);
+            Transform follower = References.Player.GetHandFollower(left);
+            float scale = References.Player.scale;
+            Quaternion rotation = follower.rotation * Quaternion.Euler(map.trackingRotationOffset);
 
             if (holder.parent != null)
                 holder.SetParent(null, false);
 
-            holder.SetPositionAndRotation(controller.position + rotation * map.trackingPositionOffset * rig.scaleFactor, rotation);
-            holder.localScale = Vector3.one * rig.scaleFactor;
+            holder.SetPositionAndRotation(follower.position + rotation * map.trackingPositionOffset * scale, rotation);
+            holder.localScale = Vector3.one * scale;
         }
 
         private static IEnumerator Shoot(Animator animator, AudioSource source)
