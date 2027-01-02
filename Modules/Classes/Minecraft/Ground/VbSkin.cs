@@ -139,6 +139,7 @@ namespace iiMenu.Modules.Classes
                 for (int i = 0; i < index.Length; i++)
                     index[i] = half[i];
             }
+            rawIndex.Dispose();
             world = new Vector3[count];
             Find(VertexAttribute.Position, out int stream, out int offset, out _);
             for (int i = 0; i < count; i++)
@@ -152,12 +153,13 @@ namespace iiMenu.Modules.Classes
                 {
                     Vector3 a = At(i), b = At(i + 1), c = At(i + 2);
                     Vector3Int low = Box(Vector3.Min(a, Vector3.Min(b, c)) - Vector3.one * 0.01f), high = Box(Vector3.Max(a, Vector3.Max(b, c)) + Vector3.one * 0.01f);
+                    bool one = low == high;
                     for (int x = low.x; x <= high.x; x++)
                         for (int y = low.y; y <= high.y; y++)
                             for (int z = low.z; z <= high.z; z++)
                             {
                                 Vector3 min = new Vector3(x, y, z) * 2f;
-                                if (!VbPit.Touches(a, b, c, min, min + Vector3.one * 2f))
+                                if (!one && !VbPit.Touches(a, b, c, min, min + Vector3.one * 2f))
                                     continue;
                                 if (!grid.TryGetValue(new Vector3Int(x, y, z), out List<int> list))
                                     grid[new Vector3Int(x, y, z)] = list = new List<int>();
@@ -544,7 +546,7 @@ namespace iiMenu.Modules.Classes
         public MeshColliderCookingOptions Options { get; private set; }
 
         /// <summary>On the other thread. The corners are in the world, three for each triangle.</summary>
-        public void Cut(Vector3[] corners, ICollection<Vector3Int> cells, HashSet<Vector3Int> dug, VbCutter cutter)
+        public void Cut(ReadOnlySpan<Vector3> corners, ICollection<Vector3Int> cells, HashSet<Vector3Int> dug, VbCutter cutter)
         {
             changed = false;
             if (first)

@@ -37,6 +37,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>An open piece that is too small to be the skin of the ground, like a floor with no underside. What is behind it can be air.</summary>
         public bool sheet;
         public Vector3 min, max;
+        /// <summary>Where its triangles are in the shell. First is -1 as long as they are not.</summary>
+        internal int first = -1, count;
     }
 
     /// <summary>The surfaces of the map as it was built, never cut. It tells what is inside the ground. Only one thread may use it at a time.</summary>
@@ -72,6 +74,7 @@ namespace iiMenu.Modules.Classes
         public int Triangles => count;
         public Vector3 Point(int corner) => points[corner];
         public Vector3 Normal(int triangle) => normals[triangle];
+        public ReadOnlySpan<Vector3> Corners(VbSource source) => points.AsSpan(source.first * 3, source.count * 3);
         public VbSource SourceOf(int triangle) => sources[from[triangle]];
 
         #region Building
@@ -83,6 +86,7 @@ namespace iiMenu.Modules.Classes
             source.closed = Closed(corners, length);
             int id = sources.Count;
             sources.Add(source);
+            source.first = count;
             for (int i = 0; i + 2 < length; i += 3)
             {
                 Vector3 a = corners[i], b = corners[i + 1], c = corners[i + 2], normal = Vector3.Cross(b - a, c - a);
@@ -120,6 +124,7 @@ namespace iiMenu.Modules.Classes
                         }
                 count++;
             }
+            source.count = count - source.first;
             float size1 = (source.max - source.min).magnitude;
             source.thin = !source.closed && (source.stuff == VbStuff.Leaves || size1 < 4f);
             source.sheet = !source.closed && size1 < 14f;

@@ -321,6 +321,7 @@ namespace iiMenu.Modules.Classes
                     for (int i = 0, size = Size >> step; i < Layers; i++)
                         Graphics.CopyTexture(sheet, 0, step, i % Wide * size, i / Wide * size, size, size, atlas, i, step, 0, 0);
                 Object.Destroy(sheet);
+                small = new[] { small[0] };
                 return atlas;
             }
         }

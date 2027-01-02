@@ -35,6 +35,8 @@ namespace iiMenu.Modules.Classes
         public int filled, holes;
         /// <summary>One bit for each cell where the map itself was dug away. A block can stand in such a cell too.</summary>
         public ulong[] dug;
+        /// <summary>A row of bits along x for each z: the columns with a block that light does not go through.</summary>
+        internal readonly ushort[] roof;
         public ushort Whole(int index) => (ushort)(cells[index] | (Dug(index) ? VbWorld.DugBit : 0));
         public bool Dug(int index) => dug != null && (dug[index >> 6] >> (index & 63) & 1) != 0;
         public VbChunk(Vector3Int at) : this(at, new ushort[Cells]) { }
@@ -42,6 +44,7 @@ namespace iiMenu.Modules.Classes
         {
             this.at = at;
             this.cells = cells;
+            roof = cells == null ? null : new ushort[Size];
             (x, y, z) = (at.x, at.y, at.z);
         }
         public static int Index(Vector3Int cell) => (cell.x & 15) | (cell.y & 15) << 4 | (cell.z & 15) << 8;
@@ -165,7 +168,9 @@ namespace iiMenu.Modules.Classes
         private static readonly VbChunk[] recent = new VbChunk[64];
         private static int Recent(Vector3Int at) => (at.x & 3) | (at.y & 3) << 2 | (at.z & 3) << 4;
 
-        public static ushort Get(Vector3Int cell)
+        public static ushort Get(Vector3Int cell) => Near(cell).cells is ushort[] cells ? cells[VbChunk.Index(cell)] : (ushort)0;
+
+        private static VbChunk Near(Vector3Int cell)
         {
             int x = cell.x, y = cell.y, z = cell.z;
             VbChunk chunk = recent[(x >> 4 & 3) | (y >> 2 & 12) | (z & 48)];
@@ -174,7 +179,7 @@ namespace iiMenu.Modules.Classes
                 Vector3Int at = ChunkOf(cell);
                 recent[Recent(at)] = chunk = Chunks.TryGetValue(at, out chunk) ? chunk : new VbChunk(at, null);
             }
-            return chunk.cells == null ? (ushort)0 : chunk.cells[(x & 15) | (y & 15) << 4 | (z & 15) << 8];
+            return chunk;
         }
 
         /// <summary>Only for the host and for what the host said. False when it is outside or there are too many blocks.</summary>
@@ -202,6 +207,16 @@ namespace iiMenu.Modules.Classes
             Count += more;
             chunk.filled += more;
             Fluids += (IsFluid(value) ? 1 : 0) - (IsFluid(before) ? 1 : 0);
+            if (IsOpaque(value))
+                chunk.roof[index >> 8] |= (ushort)(1 << (index & 15));
+            else if (IsOpaque(before))
+            {
+                bool left = false;
+                for (int i = index & ~240, end = i + 256; i < end && !left; i += 16)
+                    left = IsOpaque(chunk.cells[i]);
+                if (!left)
+                    chunk.roof[index >> 8] &= (ushort)~(1 << (index & 15));
+            }
             if (chunk.filled + chunk.holes == 0)
                 Chunks.Remove(at);
             if (Block(before) != Block(value))
@@ -216,7 +231,7 @@ namespace iiMenu.Modules.Classes
             return true;
         }
 
-        public static bool IsDug(Vector3Int cell) => Chunks.TryGetValue(ChunkOf(cell), out VbChunk chunk) && chunk.Dug(VbChunk.Index(cell));
+        public static bool IsDug(Vector3Int cell) => Near(cell).Dug(VbChunk.Index(cell));
 
         /// <summary>Only for the host and for what the host said. Takes the map away in this cell or puts it back.</summary>
         public static bool SetDug(Vector3Int cell, bool now)
@@ -256,6 +271,7 @@ namespace iiMenu.Modules.Classes
 
         public static bool SetWhole(Vector3Int cell, ushort whole) => SetDug(cell, (whole & DugBit) != 0) & Set(cell, (ushort)(whole & ~DugBit));
 
+        private static bool IsOpaque(ushort value) => value != 0 && VbData.Blocks[Block(value)].Opaque;
         private static bool IsFluid(ushort value) => value != 0 && VbData.Blocks[Block(value)].shape == VbShape.Fluid;
 
         public static void Clear()

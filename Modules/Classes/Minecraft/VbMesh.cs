@@ -304,12 +304,26 @@ namespace iiMenu.Modules.Classes
                 return;
             if (!VbWorld.Filling && heard.Count < 8 && (!same || VbWorld.Block(now) is byte id && (id == VbData.Door || id == VbData.Piston || id == VbData.StickyPiston)))
                 heard.Add((cell, before, now));
+            // Only when everything is built, or the light that is known may be an old one
+            int reach = Busy ? 14 : 8, low = 0;
             for (int i = 0; i < 8; i++)
                 dirty.Add(VbWorld.ChunkOf(cell + new Vector3Int((i & 1) * 2 - 1, (i & 2) - 1, (i >> 2) * 2 - 1)));
             VbBlock old = VbData.Blocks[VbWorld.Block(before)], made = VbData.Blocks[VbWorld.Block(now)];
-            if ((old?.Opaque ?? false) == (made?.Opaque ?? false) && (old?.Light(VbWorld.Meta(before)) ?? 0) == (made?.Light(VbWorld.Meta(now)) ?? 0))
+            bool opaque = (old?.Opaque ?? false) != (made?.Opaque ?? false);
+            int had = old?.Light(VbWorld.Meta(before)) ?? 0, has = made?.Light(VbWorld.Meta(now)) ?? 0;
+            if (!opaque && had == has)
                 return;
-            Vector3Int from = VbWorld.ChunkOf(cell - new Vector3Int(14, 78, 14)), to = VbWorld.ChunkOf(cell + new Vector3Int(14, 14, 14));
+            // The light of the sky goes straight down to the next block and 7 cells to the sides, and that of lamps as far as it is bright
+            while (opaque && low < 64 && VbWorld.BlockAt(cell + Vector3Int.down * (low + 1))?.Opaque != true)
+                low++;
+            reach = Math.Max(reach, Math.Max(had, has));
+            for (int i = 0; i < 7 && reach < 14; i++)
+            {
+                Vector3Int near = i == 6 ? cell : cell + VbWorld.Sides[i];
+                reach = Math.Max(reach, shown.TryGetValue(VbWorld.ChunkOf(near), out Shown there) ? there.light[VbChunk.Index(near)] >> 4 : 14);
+            }
+            reach = Math.Min(reach, 14);
+            Vector3Int from = VbWorld.ChunkOf(cell - new Vector3Int(reach, low + reach, reach)), to = VbWorld.ChunkOf(cell + Vector3Int.one * reach);
             for (int x = from.x; x <= to.x; x++)
                 for (int y = from.y; y <= to.y; y++)
                     for (int z = from.z; z <= to.z; z++)
@@ -325,7 +339,7 @@ namespace iiMenu.Modules.Classes
             foreach (Vector3Int at in from)
             {
                 float far = (((Vector3)at + Vector3.one * 0.5f) * (VbChunk.Size * VbWorld.Cell) - head).sqrMagnitude;
-                if (far < least && !Array.Exists(meshers, mesher => mesher.state != VbMesher.State.Free && mesher.at == at))
+                if (far < least && !Working(at))
                 {
                     least = far;
                     best = at;
@@ -336,6 +350,14 @@ namespace iiMenu.Modules.Classes
             dirty.Remove(best);
             lazy.Remove(best);
             return true;
+        }
+
+        private static bool Working(Vector3Int at)
+        {
+            foreach (VbMesher mesher in meshers)
+                if (mesher.state != VbMesher.State.Free && mesher.at == at)
+                    return true;
+            return false;
         }
 
         private static void Show(VbMesher mesher)
@@ -537,7 +559,7 @@ namespace iiMenu.Modules.Classes
         {
             if (!VbGround.Light.TryGetValue(cell, out ushort light))
                 light = shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : (ushort)15;
-            return Mathf.Max(light & 15, light >> 4 & 15, light >> 8 & 15);
+            return Math.Max(light & 15, light >> 4 & 15);
         }
 
         /// <summary>The light of the sky alone.</summary>
@@ -847,7 +869,8 @@ namespace iiMenu.Modules.Classes
                 loose.model.transform.SetPositionAndRotation(loose.at + Vector3.up * (0.05f + 0.03f * Mathf.Sin(Time.time * 2.4f + pair.Key) + 0.35f * (1f - (1f - fall) * (1f - fall))), Quaternion.Euler(0f, Time.time * 70f + pair.Key * 47f, 0f));
                 if (Time.time < loose.nextTint)
                     continue;
-                loose.nextTint = Time.time + 0.7f;
+                // Not all in the same frame
+                loose.nextTint = Time.time + 0.7f + pair.Key % 16 * 0.01f;
                 Tint(loose.model, loose.at);
             }
             for (int i = flying.Count - 1; i >= 0; i--)
@@ -1117,7 +1140,7 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        private const int Pad = 15, Wide = VbChunk.Size + Pad * 2, Cells = Wide * Wide * Wide, Full = 1 << 20;
+        private const int Pad = 15, Wide = VbChunk.Size + Pad * 2, Cells = Wide * Wide * Wide, Rim = VbChunk.Size + 2, Full = 1 << 20;
         internal const int Parts = 5;
         private static readonly int[] order = { 0, 1, 2, 0, 2, 3 }, steps = { 1, Wide, Wide * Wide }, along = { 2, 0, 0 }, upward = { 1, 2, 1 }, around = { 1, -1, Wide, -Wide, Wide * Wide, -Wide * Wide };
         // Top, bottom and the sides are each a bit darker, or flat colors would hide the edges
@@ -1131,11 +1154,16 @@ namespace iiMenu.Modules.Classes
         };
         private static readonly bool[] opaque = new bool[256], hollow = new bool[256], cube = new bool[256], fluid = new bool[256], leafy = new bool[256];
         private static readonly byte[] kinds = new byte[256], partOf = new byte[256], lamps8 = new byte[1 << 15];
+        /// <summary>How many steps it is from each cell to the chunk and the cells right around it. Light that ends before that is not worth following.</summary>
+        private static readonly byte[] away = new byte[Cells];
 
         static VbMesher()
         {
             for (int i = 0; i <= 60; i++)
                 curve[i] = Mathf.Pow(i / 60f, 2f);
+            int Off(int place) => Math.Max(0, Math.Max(Pad - 1 - place, place - Pad - VbChunk.Size));
+            for (int i = 0; i < Cells; i++)
+                away[i] = (byte)(Off(i % Wide) + Off(i / Wide % Wide) + Off(i / (Wide * Wide)));
             foreach (VbBlock block in VbData.Blocks)
             {
                 if (block == null)
@@ -1153,11 +1181,14 @@ namespace iiMenu.Modules.Classes
         }
 
         private readonly VbChunk[] chunks = new VbChunk[9 * 7];
-        private readonly ushort[] cells = new ushort[Cells];
-        private readonly byte[] sky = new byte[Cells], warm = new byte[Cells], cool = new byte[Cells];
-        private readonly bool[] wall = new bool[Cells];
+        // Only for whole chunks, so the meshers of models and of the map do without
+        private ushort[] cells;
+        private byte[] sky, warm;
+        private bool[] wall;
         private readonly ulong[] mask = new ulong[VbChunk.Size * VbChunk.Size];
-        private readonly int[] corner = new int[4];
+        private readonly bool[] covered = new bool[Wide];
+        private readonly int[] cubes = new int[Rim * Rim], opaques = new int[Rim * Rim], shows = new int[VbChunk.Size * VbChunk.Size];
+        private int lampsIn;
         private int[] queue = new int[4096];
         private Vertex[] vertices = new Vertex[2048];
         private readonly int[][] triangles = { new int[3072], new int[384], new int[384], new int[384], new int[384] };
@@ -1263,12 +1294,22 @@ namespace iiMenu.Modules.Classes
             foreach (Surface shape in shapes)
                 shape.count = shape.corners = 0;
             Array.Clear(shapeHashes, 0, 3);
+            Array.Clear(mask, 0, mask.Length);
         }
 
         private static int At(int x, int y, int z) => x + Pad + Wide * (y + Pad + Wide * (z + Pad));
 
         private void Read()
         {
+            if (cells == null)
+            {
+                cells = new ushort[Cells];
+                sky = new byte[Cells];
+                warm = new byte[Cells];
+                wall = new bool[Cells];
+            }
+            Array.Clear(warm, 0, Cells);
+            lampsIn = 0;
             for (int z = -Pad; z < VbChunk.Size + Pad; z++)
                 for (int y = -Pad; y < VbChunk.Size + Pad; y++)
                 {
@@ -1277,48 +1318,79 @@ namespace iiMenu.Modules.Classes
                     Copy(chunks[row + 1], from, to + Pad, VbChunk.Size);
                     Copy(chunks[row + 2], from, to + Pad + VbChunk.Size, Pad);
                 }
+            for (int z = 0; z < Rim; z++)
+                for (int y = 0; y < Rim; y++)
+                {
+                    int cube1 = 0, opaque1 = 0;
+                    for (int x = 0, from = At(-1, y - 1, z - 1); x < Rim; x++)
+                    {
+                        byte block = (byte)cells[from + x];
+                        if (cube[block])
+                            cube1 |= 1 << x;
+                        if (opaque[block])
+                            opaque1 |= 1 << x;
+                    }
+                    cubes[y + Rim * z] = cube1;
+                    opaques[y + Rim * z] = opaque1;
+                }
         }
 
         private void Copy(VbChunk chunk, int from, int to, int length)
         {
-            if (chunk == null)
+            if (chunk == null || chunk.filled == 0)
+            {
                 Array.Clear(cells, to, length);
-            else
-                Array.Copy(chunk.cells, from, cells, to, length);
+                Array.Clear(wall, to, length);
+                return;
+            }
+            ushort[] source = chunk.cells;
+            for (int end = to + length; to < end; to++)
+            {
+                ushort value = source[from++];
+                cells[to] = value;
+                wall[to] = opaque[(byte)value];
+                byte lamp = lamps8[value];
+                if (lamp <= away[to])
+                    continue;
+                warm[to] = lamp;
+                Push(ref lampsIn, to);
+            }
+        }
+
+        /// <summary>The cubes with a side that nothing in hides is in front of, as one row along x for each y and z. Gives back the layers that have any, one bit each.</summary>
+        private int Showing(int side, int[] hides)
+        {
+            int layers = 0, off = side == 2 ? 1 : side == 3 ? -1 : side == 4 ? Rim : side == 5 ? -Rim : 0;
+            for (int z = 0; z < VbChunk.Size; z++)
+                for (int y = 0; y < VbChunk.Size; y++)
+                {
+                    int row = y + 1 + Rim * (z + 1), hide = hides[row + off], show = (cubes[row] & ~(side == 0 ? hide >> 1 : side == 1 ? hide << 1 : hide)) >> 1 & 0xFFFF;
+                    shows[y + VbChunk.Size * z] = show;
+                    layers |= side < 2 ? show : show == 0 ? 0 : 1 << (side < 4 ? y : z);
+                }
+            return layers;
         }
         #endregion
 
         #region Light
         private void Light()
         {
-            Array.Clear(sky, 0, Cells);
-            Array.Clear(warm, 0, Cells);
-            Array.Clear(cool, 0, Cells);
-            int lit = 0, last = 0;
+            int lit = 0, last = lampsIn;
             bool dark = false;
-            for (int i = 0; i < Cells; i++)
-            {
-                byte block = (byte)cells[i];
-                wall[i] = opaque[block];
-                byte lamp = lamps8[cells[i]];
-                if (lamp == 0)
-                    continue;
-                warm[i] = lamp;
-                Push(ref last, i);
-            }
             for (int z = 0; z < Wide; z++)
+            {
                 for (int x = 0; x < Wide; x++)
-                {
-                    bool covered = Covered(x - Pad, z - Pad);
-                    for (int i = x + Wide * (Wide - 1 + Wide * z), y = 0; y < Wide; y++, i -= Wide)
-                    {
-                        covered |= wall[i];
-                        if (!covered)
-                            sky[i] = 15;
+                    covered[x] = Covered(x - Pad, z - Pad);
+                for (int y = Wide - 1; y >= 0; y--)
+                    for (int x = 0, i = Wide * (y + Wide * z); x < Wide; x++, i++)
+                        if (covered[x] || wall[i])
+                        {
+                            covered[x] = dark = true;
+                            sky[i] = 0;
+                        }
                         else
-                            dark = true;
-                    }
-                }
+                            sky[i] = 15;
+            }
             // The light stops at the rim, so nothing below has to check where it is
             for (int a = 0; a < Wide; a++)
                 for (int b = 0; b < Wide; b++)
@@ -1326,25 +1398,14 @@ namespace iiMenu.Modules.Classes
 
             while (lit < last)
             {
-                int i = queue[lit++];
+                int i = queue[lit++], less = warm[i] - 1;
                 foreach (int step in around)
                 {
                     int next = i + step;
-                    if (next < 0 || next >= Cells || wall[next])
+                    if (next < 0 || next >= Cells || less <= away[next] || warm[next] >= less || wall[next])
                         continue;
-                    bool more = false;
-                    if (warm[next] + 1 < warm[i])
-                    {
-                        warm[next] = (byte)(warm[i] - 1);
-                        more = true;
-                    }
-                    if (cool[next] + 1 < cool[i])
-                    {
-                        cool[next] = (byte)(cool[i] - 1);
-                        more = true;
-                    }
-                    if (more)
-                        Push(ref last, next);
+                    warm[next] = (byte)less;
+                    Push(ref last, next);
                 }
             }
 
@@ -1364,7 +1425,7 @@ namespace iiMenu.Modules.Classes
                     int i = queue[lit++], less = sky[i] - 2;
                     if (less > 0)
                         foreach (int step in around)
-                            if (!wall[i + step] && sky[i + step] < less)
+                            if (less > away[i + step] * 2 && sky[i + step] < less && !wall[i + step])
                             {
                                 sky[i + step] = (byte)less;
                                 Push(ref last, i + step);
@@ -1376,8 +1437,8 @@ namespace iiMenu.Modules.Classes
             for (int i = 0; i < VbChunk.Cells; i++)
             {
                 int from = At(i & 15, i >> 4 & 15, i >> 8);
-                lightOut[i] = (ushort)(sky[from] | warm[from] << 4 | cool[from] << 8);
-                if (lamps8[cells[from]] != 0 && lamps.Count < 24 && (sky[from + Wide] | warm[from + Wide] | cool[from + Wide]) != 0)
+                lightOut[i] = (ushort)(sky[from] | warm[from] << 4);
+                if (lamps8[cells[from]] != 0 && lamps.Count < 24 && (sky[from + Wide] | warm[from + Wide]) != 0)
                     lamps.Add(at * VbChunk.Size + new Vector3Int(i & 15, i >> 4 & 15, i >> 8));
             }
         }
@@ -1385,23 +1446,34 @@ namespace iiMenu.Modules.Classes
         /// <summary>The blocks count as if they stood under the open sky. Where the map was dug it is known better.</summary>
         private void Ground()
         {
-            Vector3Int from = at * VbChunk.Size - Vector3Int.one * Pad;
-            foreach (KeyValuePair<Vector3Int, ushort> ground in VbGround.Light)
-                if (Here(ground.Key, out int cell) && !wall[cell])
-                {
-                    sky[cell] = (byte)(ground.Value & 15);
-                    warm[cell] = Math.Max(warm[cell], (byte)(ground.Value >> 4 & 15));
-                    cool[cell] = Math.Max(cool[cell], (byte)(ground.Value >> 8 & 15));
-                }
-            foreach (Vector3Int ground in VbGround.Walls)
-                if (Here(ground, out int cell) && !wall[cell])
-                    sky[cell] = 0;
+            Vector3Int from = at * VbChunk.Size;
+            Dictionary<Vector3Int, ushort> light = VbGround.Light;
+            HashSet<Vector3Int> walls = VbGround.Walls;
+            for (int c = 0; c < 27; c++)
+                if (chunks[c]?.dug is ulong[] dug)
+                    for (int i = 0; i < VbChunk.Cells; i++)
+                    {
+                        if (dug[i >> 6] == 0)
+                            i |= 63;
+                        else if ((dug[i >> 6] >> (i & 63) & 1) != 0)
+                        {
+                            Vector3Int place = chunks[c].CellOf(i);
+                            if (Here(place, out int cell) && !wall[cell] && light.TryGetValue(place, out ushort lit))
+                            {
+                                sky[cell] = (byte)(lit & 15);
+                                warm[cell] = Math.Max(warm[cell], (byte)(lit >> 4));
+                            }
+                            foreach (Vector3Int side in VbWorld.Sides)
+                                if (Here(place + side, out cell) && !wall[cell] && walls.Contains(place + side))
+                                    sky[cell] = 0;
+                        }
+                    }
 
             bool Here(Vector3Int place, out int cell)
             {
                 place -= from;
-                cell = place.x + Wide * (place.y + Wide * place.z);
-                return place.x >= 0 && place.y >= 0 && place.z >= 0 && place.x < Wide && place.y < Wide && place.z < Wide;
+                cell = At(place.x, place.y, place.z);
+                return place.x >= -1 && place.y >= -1 && place.z >= -1 && place.x <= VbChunk.Size && place.y <= VbChunk.Size && place.z <= VbChunk.Size;
             }
         }
 
@@ -1415,49 +1487,46 @@ namespace iiMenu.Modules.Classes
         /// <summary>If something is above this column, outside of what was read.</summary>
         private bool Covered(int x, int z)
         {
-            int column = (x >> 4) + 1 + ((z >> 4) + 1) * 3, place = x & 15 | (z & 15) << 8;
-            if (chunks[column + 18] != null && opaque[(byte)chunks[column + 18].cells[place | 15 << 4]])
+            int column = (x >> 4) + 1 + ((z >> 4) + 1) * 3;
+            if (chunks[column + 18] != null && opaque[(byte)chunks[column + 18].cells[x & 15 | 15 << 4 | (z & 15) << 8]])
                 return true;
             for (int up = 3; up < 7; up++)
-                if (chunks[column + up * 9] is VbChunk chunk)
-                    for (int y = 0; y < VbChunk.Size; y++)
-                        if (opaque[(byte)chunk.cells[place | y << 4]])
-                            return true;
+                if (chunks[column + up * 9] is VbChunk chunk && (chunk.roof[z & 15] >> (x & 15) & 1) != 0)
+                    return true;
             return false;
         }
 
-        /// <summary>The light at one corner of a side: 6 bits each for sky, warm and cool, then 2 for how deep it is in a corner.</summary>
+        /// <summary>The light at one corner of a side: 6 bits each for sky and warm, and from bit 18 on 2 for how deep it is in a corner.</summary>
         private int Corner(int open, int a, int b)
         {
             int left = open + a, right = open + b, far = left + b;
             bool blockA = hollow[(byte)cells[left]], blockB = hollow[(byte)cells[right]], blockC = blockA && blockB || hollow[(byte)cells[far]];
-            int s = sky[open], w = warm[open], c = cool[open], cellsIn = 1;
+            int s = sky[open], w = warm[open], cellsIn = 1;
             if (!opaque[(byte)cells[left]])
                 Add(left);
             if (!opaque[(byte)cells[right]])
                 Add(right);
             if (!opaque[(byte)cells[far]] && !(blockA && blockB))
                 Add(far);
-            return s * 4 / cellsIn | w * 4 / cellsIn << 6 | c * 4 / cellsIn << 12 | (blockA ? 1 : 0) + (blockB ? 1 : 0) + (blockC ? 1 : 0) << 18;
+            return s * 4 / cellsIn | w * 4 / cellsIn << 6 | (blockA ? 1 : 0) + (blockB ? 1 : 0) + (blockC ? 1 : 0) << 18;
 
             void Add(int cell)
             {
                 s += sky[cell];
                 w += warm[cell];
-                c += cool[cell];
                 cellsIn++;
             }
         }
 
-        private int Here(int cell) => sky[cell] * 4 | warm[cell] * 4 << 6 | cool[cell] * 4 << 12;
+        private int Here(int cell) => sky[cell] * 4 | warm[cell] * 4 << 6;
 
-        public static Color Tint(ushort light, Color day) => Mix(curve[(light & 15) * 4], curve[(light >> 4 & 15) * 4], curve[(light >> 8 & 15) * 4], day);
+        public static Color Tint(ushort light, Color day) => Mix(curve[(light & 15) * 4], curve[(light >> 4 & 15) * 4], day);
 
         internal static bool Sees;
 
-        private static Color Mix(float s, float w, float c, Color day)
+        private static Color Mix(float s, float w, Color day)
         {
-            float r = Mathf.Min(1f, 0.012f + day.r * s + 1.25f * w + 0.12f * c), g = Mathf.Min(1f, 0.016f + day.g * s + 0.72f * w + 1.05f * c), b = Mathf.Min(1f, 0.02f + day.b * s + 0.3f * w + 0.85f * c);
+            float r = Mathf.Min(1f, 0.012f + day.r * s + 1.25f * w), g = Mathf.Min(1f, 0.016f + day.g * s + 0.72f * w), b = Mathf.Min(1f, 0.02f + day.b * s + 0.3f * w);
             // Night vision makes the brightest of the three full, like in Minecraft
             float more = Sees ? 1f / Mathf.Max(r, Mathf.Max(g, b)) : 1f;
             return new Color(r * more, g * more, b * more);
@@ -1470,7 +1539,7 @@ namespace iiMenu.Modules.Classes
             Color color = Color.white;
             if (light < Full)
             {
-                color = Mix(curve[light & 63], curve[light >> 6 & 63], curve[light >> 12 & 63], tones != null ? VbGlow.At(tones, position) : day) * hollows[light >> 18];
+                color = Mix(curve[light & 63], curve[light >> 6 & 63], tones != null ? VbGlow.At(tones, position) : day) * hollows[light >> 18];
                 color *= shades[side];
             }
             else if (light > Full)
@@ -1518,7 +1587,7 @@ namespace iiMenu.Modules.Classes
                             Vector3Int a = default, b = default;
                             a[u] = (i & 1) * 2 - 1;
                             b[v] = (i & 2) - 1;
-                            Vector4 level = pit.Corner(cell, a, b) * 4f;
+                            Vector3 level = pit.Corner(cell, a, b) * 4f;
                             if (tones != null)
                             {
                                 Vector3 place = cell - chunk * VbChunk.Size + Vector3.one * 0.5f;
@@ -1527,7 +1596,7 @@ namespace iiMenu.Modules.Classes
                                 place[v] += b[v] * 0.5f;
                                 light = VbGlow.At(tones, place);
                             }
-                            corners[i] = Mix(curve[(int)level.x], curve[(int)level.y], curve[(int)level.z], light) * hollows[(int)level.w >> 2] * shades[side];
+                            corners[i] = Mix(curve[(int)level.x], curve[(int)level.y], light) * hollows[(int)level.z >> 2] * shades[side];
                         }
                     }
                     // A bit too big, so that no light shines through between two pieces. What is drawn of the map is a few millimeters next to what is solid
@@ -1620,34 +1689,38 @@ namespace iiMenu.Modules.Classes
             const int size = VbChunk.Size;
             for (int side = 0; side < 6; side++)
             {
-                int axis = side >> 1, out1 = (side & 1) == 0 ? steps[axis] : -steps[axis], uStep = steps[along[axis]], vStep = steps[upward[axis]];
+                int axis = side >> 1, out1 = (side & 1) == 0 ? steps[axis] : -steps[axis], uStep = steps[along[axis]], vStep = steps[upward[axis]], layers = Showing(side, opaques);
                 for (int layer = 0; layer < size; layer++)
                 {
+                    if ((layers >> layer & 1) == 0)
+                        continue;
                     bool any = false;
                     int plane = layer + ((side & 1) == 0 ? 1 : 0);
                     for (int v = 0; v < size; v++)
                         for (int u = 0; u < size; u++)
                         {
-                            int cell = At(0, 0, 0) + layer * steps[axis] + u * uStep + v * vStep;
-                            byte block = (byte)cells[cell], next = (byte)cells[cell + out1];
-                            mask[u + v * size] = 0;
-                            if (!cube[block] || opaque[next] || block == next && !leafy[block])
+                            if (!Shows(axis, layer, u, v))
                                 continue;
-                            int tile = VbTiles.Face(block, cells[cell] >> 8, side), open = cell + out1;
-                            corner[0] = Corner(open, -uStep, -vStep);
-                            corner[1] = Corner(open, uStep, -vStep);
-                            corner[2] = Corner(open, uStep, vStep);
-                            corner[3] = Corner(open, -uStep, vStep);
-                            if (lamps8[cells[cell]] != 0)
-                                corner[0] = corner[1] = corner[2] = corner[3] = Full;
-                            if (corner[0] == corner[1] && corner[1] == corner[2] && corner[2] == corner[3])
+                            int cell = At(0, 0, 0) + layer * steps[axis] + u * uStep + v * vStep, open = cell + out1;
+                            byte block = (byte)cells[cell];
+                            if (block == (byte)cells[open] && !leafy[block])
+                                continue;
+                            int tile = VbTiles.Face(block, cells[cell] >> 8, side), c0 = Full, c1 = Full, c2 = Full, c3 = Full;
+                            if (lamps8[cells[cell]] == 0)
                             {
-                                mask[u + v * size] = (ulong)(uint)(tile + 1) | (ulong)partOf[block] << 12 | (ulong)(uint)corner[0] << 16;
+                                c0 = Corner(open, -uStep, -vStep);
+                                c1 = Corner(open, uStep, -vStep);
+                                c2 = Corner(open, uStep, vStep);
+                                c3 = Corner(open, -uStep, vStep);
+                            }
+                            if (c0 == c1 && c1 == c2 && c2 == c3)
+                            {
+                                mask[u + v * size] = (ulong)(uint)(tile + 1) | (ulong)partOf[block] << 12 | (ulong)(uint)c0 << 16;
                                 any = true;
                                 continue;
                             }
-                            int a = Add(Point(axis, plane, u, v), side, corner[0], u, v, tile), b = Add(Point(axis, plane, u + 1, v), side, corner[1], u + 1, v, tile);
-                            int c = Add(Point(axis, plane, u + 1, v + 1), side, corner[2], u + 1, v + 1, tile), d = Add(Point(axis, plane, u, v + 1), side, corner[3], u, v + 1, tile);
+                            int a = Add(Point(axis, plane, u, v), side, c0, u, v, tile), b = Add(Point(axis, plane, u + 1, v), side, c1, u + 1, v, tile);
+                            int c = Add(Point(axis, plane, u + 1, v + 1), side, c2, u + 1, v + 1, tile), d = Add(Point(axis, plane, u, v + 1), side, c3, u, v + 1, tile);
                             Quad(partOf[block], side, a, b, c, d, vertices[a].g + vertices[c].g < vertices[b].g + vertices[d].g);
                         }
                     if (!any)
@@ -1670,6 +1743,12 @@ namespace iiMenu.Modules.Classes
                         }
                 }
             }
+        }
+
+        private bool Shows(int axis, int layer, int u, int v)
+        {
+            const int size = VbChunk.Size;
+            return (axis == 0 ? shows[v + size * u] >> layer & 1 : axis == 1 ? shows[layer + size * v] >> u & 1 : shows[v + size * layer] >> u & 1) != 0;
         }
 
         /// <summary>Finds the biggest rectangle with the same key from here, and takes it out of the mask.</summary>
@@ -2040,21 +2119,16 @@ namespace iiMenu.Modules.Classes
             const int size = VbChunk.Size;
             for (int side = 0; side < 6; side++)
             {
-                int axis = side >> 1, out1 = (side & 1) == 0 ? steps[axis] : -steps[axis], uStep = steps[along[axis]], vStep = steps[upward[axis]];
+                int axis = side >> 1, uStep = steps[along[axis]], vStep = steps[upward[axis]], layers = Showing(side, cubes);
                 bool turn = side < 4 == ((side & 1) == 0);
                 for (int layer = 0; layer < size; layer++)
                 {
-                    bool any = false;
+                    if ((layers >> layer & 1) == 0)
+                        continue;
                     for (int v = 0; v < size; v++)
                         for (int u = 0; u < size; u++)
-                        {
-                            int cell = At(0, 0, 0) + layer * steps[axis] + u * uStep + v * vStep;
-                            bool shows = cube[(byte)cells[cell]] && !cube[(byte)cells[cell + out1]];
-                            mask[u + v * size] = shows ? kinds[(byte)cells[cell]] : 0ul;
-                            any |= shows;
-                        }
-                    if (!any)
-                        continue;
+                            if (Shows(axis, layer, u, v))
+                                mask[u + v * size] = kinds[(byte)cells[At(0, 0, 0) + layer * steps[axis] + u * uStep + v * vStep]];
                     float plane = layer + ((side & 1) == 0 ? 1 : 0);
                     for (int v = 0; v < size; v++)
                         for (int u = 0; u < size;)

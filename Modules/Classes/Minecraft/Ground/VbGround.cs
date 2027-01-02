@@ -46,6 +46,7 @@ namespace iiMenu.Modules.Classes
             public Collider collider;
             public Bounds bounds;
             public VbSource source;
+            /// <summary>Null when they are the same as in the shell.</summary>
             public Vector3[] corners;
             public Mesh.MeshDataArray data;
             public bool reading;
@@ -250,7 +251,7 @@ namespace iiMenu.Modules.Classes
             task = null;
             // What was read but not used yet is not lost, the next job takes it
             foreach (Site site in jobNew)
-                if (!pit.shell.sources.Contains(site.source))
+                if (site.source.first < 0)
                     site.known = false;
             jobNew.Clear();
             foreach (Site site in jobSites)
@@ -557,8 +558,9 @@ namespace iiMenu.Modules.Classes
 
             string name = at.name;
             (string, Vector3Int, Vector3Int) key = (name, Vector3Int.RoundToInt(site.bounds.center * 20f), Vector3Int.RoundToInt(site.bounds.size * 20f));
+            // Known, but the job that read it was stopped before it was used
             if (sources.TryGetValue(key, out site.source))
-                return false;
+                return site.source.first < 0 && !jobNew.Exists(other => other.source == site.source);
             Transform up = at.parent;
             string material = at.TryGetComponent(out MeshRenderer renderer) && renderer.sharedMaterial != null ? renderer.sharedMaterial.name : "";
             sources[key] = site.source = new VbSource { name = name, stuff = VbStuffs.Of(SurfaceOf(site.collider), name, material, up != null ? up.name : "", up != null && up.parent != null ? up.parent.name : "") };
@@ -873,11 +875,15 @@ namespace iiMenu.Modules.Classes
             }
             if (jobPaint)
             {
-                jobPaint = false;
-                jobNewLight = true;
                 LightmapData[] all = LightmapSettings.lightmaps;
                 foreach (VbPaper paper in papers.Values)
+                {
+                    if (clock.Elapsed.TotalMilliseconds > Budget)
+                        return;
                     paper.Load(all);
+                }
+                jobPaint = false;
+                jobNewLight = true;
             }
             foreach (VbPaper paper in papers.Values)
                 if (!paper.Read)
@@ -924,6 +930,9 @@ namespace iiMenu.Modules.Classes
             if (jobNew.Count > 0)
                 pit.Forget();
             jobNew.Clear();
+            foreach (Site site in jobSites)
+                if (site.corners != null && pit.shell.Corners(site.source).SequenceEqual(site.corners))
+                    site.corners = null;
             jobChanged.Clear();
             jobWalls = 0;
             newWalls = null;
@@ -940,11 +949,11 @@ namespace iiMenu.Modules.Classes
             pit.Rims(jobAgain ? pit.dug : changed, jobCuts);
             Glow();
             foreach (Site site in jobSolids)
-                site.solid?.Cut(site.corners, jobDig, pit.dug, cutter);
+                site.solid?.Cut(site.corners ?? pit.shell.Corners(site.source), jobDig, pit.dug, cutter);
 
             if (jobLight || jobAgain)
             {
-                Dictionary<Vector3Int, (byte, bool)> lamps = new Dictionary<Vector3Int, (byte, bool)>();
+                Dictionary<Vector3Int, byte> lamps = new Dictionary<Vector3Int, byte>();
                 HashSet<Vector3Int> filled = new HashSet<Vector3Int>();
                 foreach (Vector3Int cell in pit.dug)
                 {
@@ -960,7 +969,7 @@ namespace iiMenu.Modules.Classes
                         return;
                     int light = block.Light(VbWorld.Meta(value));
                     if (light > 0)
-                        lamps[cell] = ((byte)light, false);
+                        lamps[cell] = (byte)light;
                     if (block.Opaque)
                         filled.Add(cell);
                 }

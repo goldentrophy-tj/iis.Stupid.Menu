@@ -148,7 +148,7 @@ namespace iiMenu.Modules.Classes
         public void Add(Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, VbPaper paper)
         {
             Vector3 normal = Vector3.Cross(b - a, c - a);
-            float area = normal.magnitude * 0.5f;
+            float area = normal.magnitude * 0.5f, reach = area * 2f * (Near + 0.001f);
             if (area < 1e-6f)
                 return;
             a -= start;
@@ -161,7 +161,10 @@ namespace iiMenu.Modules.Classes
                 for (int y = low.y; y <= high.y; y++)
                     for (int x = low.x; x <= high.x; x++)
                     {
-                        Vector3 node = new Vector3(x, y, z), at = VbShell.Nearest(node, a, b, c);
+                        Vector3 node = new Vector3(x, y, z);
+                        if (Mathf.Abs(Vector3.Dot(normal, node - a)) > reach)
+                            continue;
+                        Vector3 at = VbShell.Nearest(node, a, b, c);
                         float far = (node - at).sqrMagnitude;
                         if (far > Near * Near)
                             continue;

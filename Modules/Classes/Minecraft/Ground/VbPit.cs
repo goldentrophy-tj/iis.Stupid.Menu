@@ -181,9 +181,9 @@ namespace iiMenu.Modules.Classes
 
         internal static bool Touches(Vector3 a, Vector3 b, Vector3 c, Vector3 min, Vector3 max)
         {
-            for (int i = 0; i < 3; i++)
-                if (Mathf.Min(a[i], Mathf.Min(b[i], c[i])) > max[i] || Mathf.Max(a[i], Mathf.Max(b[i], c[i])) < min[i])
-                    return false;
+            if (a.x > max.x && b.x > max.x && c.x > max.x || a.x < min.x && b.x < min.x && c.x < min.x || a.y > max.y && b.y > max.y && c.y > max.y
+                || a.y < min.y && b.y < min.y && c.y < min.y || a.z > max.z && b.z > max.z && c.z > max.z || a.z < min.z && b.z < min.z && c.z < min.z)
+                return false;
             Vector3 normal = Vector3.Cross(b - a, c - a), half = (max - min) * 0.5f;
             return Mathf.Abs(Vector3.Dot(normal, (min + max) * 0.5f - a)) <= Mathf.Abs(normal.x) * half.x + Mathf.Abs(normal.y) * half.y + Mathf.Abs(normal.z) * half.z + 1e-6f;
         }
@@ -528,7 +528,7 @@ namespace iiMenu.Modules.Classes
         #endregion
 
         #region Light
-        /// <summary>Sky in the low 4 bits, warm and cool light above it, like the blocks have it.</summary>
+        /// <summary>Sky in the low 4 bits, warm light above it, like the blocks have it.</summary>
         public Dictionary<Vector3Int, ushort> light = new Dictionary<Vector3Int, ushort>();
         private readonly Dictionary<Vector3Int, int> skies = new Dictionary<Vector3Int, int>();
         private readonly Queue<Vector3Int> queue = new Queue<Vector3Int>();
@@ -537,7 +537,7 @@ namespace iiMenu.Modules.Classes
         public Func<Vector3Int, bool> Known = _ => false;
 
         /// <summary>Lamps are blocks with light and filled are blocks no light gets through, both where players placed them.</summary>
-        public void Shine(Dictionary<Vector3Int, (byte light, bool cool)> lamps, HashSet<Vector3Int> filled)
+        public void Shine(Dictionary<Vector3Int, byte> lamps, HashSet<Vector3Int> filled)
         {
             light = new Dictionary<Vector3Int, ushort>(dug.Count);
             foreach (Vector3Int cell in dug)
@@ -555,20 +555,14 @@ namespace iiMenu.Modules.Classes
                 Put(cell.Key, 0, most);
             }
             Spread(0, filled);
-            foreach (bool cool in new[] { false, true })
+            foreach (KeyValuePair<Vector3Int, byte> lamp in lamps)
             {
-                int shift = cool ? 8 : 4;
-                foreach (KeyValuePair<Vector3Int, (byte light, bool cool)> lamp in lamps)
-                {
-                    if (lamp.Value.cool != cool)
-                        continue;
-                    Put(lamp.Key, shift, lamp.Value.light);
-                    foreach (Vector3Int side in VbWorld.Sides)
-                        if (!filled.Contains(lamp.Key + side))
-                            Put(lamp.Key + side, shift, lamp.Value.light - 1);
-                }
-                Spread(shift, filled);
+                Put(lamp.Key, 4, lamp.Value);
+                foreach (Vector3Int side in VbWorld.Sides)
+                    if (!filled.Contains(lamp.Key + side))
+                        Put(lamp.Key + side, 4, lamp.Value - 1);
             }
+            Spread(4, filled);
         }
 
         private void Put(Vector3Int cell, int shift, int level)
@@ -620,11 +614,11 @@ namespace iiMenu.Modules.Classes
             return ground;
         }
 
-        /// <summary>The light at one corner of a side of a cell, a and b are the ways to it: sky, warm, cool and how deep it is in a corner, 0 to 3.</summary>
-        public Vector4 Corner(Vector3Int cell, Vector3Int a, Vector3Int b)
+        /// <summary>The light at one corner of a side of a cell, a and b are the ways to it: sky, warm and how deep it is in a corner, 0 to 3.</summary>
+        public Vector3 Corner(Vector3Int cell, Vector3Int a, Vector3Int b)
         {
             bool blockA = Dark(cell + a), blockB = Dark(cell + b), blockC = blockA && blockB || Dark(cell + a + b);
-            Vector4 sum = default;
+            Vector3 sum = default;
             int count = 0;
             Add(cell);
             if (!blockA)
@@ -634,13 +628,13 @@ namespace iiMenu.Modules.Classes
             if (!blockC)
                 Add(cell + a + b);
             sum /= count;
-            sum.w = (blockA ? 1 : 0) + (blockB ? 1 : 0) + (blockC ? 1 : 0);
+            sum.z = (blockA ? 1 : 0) + (blockB ? 1 : 0) + (blockC ? 1 : 0);
             return sum;
 
             void Add(Vector3Int at)
             {
                 int level = light.TryGetValue(at, out ushort lit) ? lit : dug.Contains(at) ? 0 : Sky(at);
-                sum += new Vector4(level & 15, level >> 4 & 15, level >> 8 & 15);
+                sum += new Vector3(level & 15, level >> 4 & 15);
                 count++;
             }
         }
