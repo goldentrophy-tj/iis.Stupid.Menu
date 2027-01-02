@@ -29,6 +29,7 @@ using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Swimming;
 using GorillaNetworking;
+using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
 using iiMenu.Core;
@@ -312,7 +313,6 @@ namespace iiMenu.Modules.Categories
         private static readonly float revCooldown = 0.5f;
         private static float nextrevTime = 0f;
 
-        private static float flapTime;
 
         private static float loaoalsode;
 
@@ -1091,6 +1091,12 @@ namespace iiMenu.Modules.Categories
 
         public static void DisableWalkSimulator()
         {
+            if (XRSettings.isDeviceActive)
+            {
+                StopAutoWalk();
+                return;
+            }
+
             MouseHands.Stop();
             References.Player.GetControllerTransform(false).parent.rotation = Quaternion.Euler(0, 0, 0);
             SetRightHandHeld(false);
@@ -1101,6 +1107,12 @@ namespace iiMenu.Modules.Categories
 
         public static void WalkSimulator()
         {
+            if (XRSettings.isDeviceActive)
+            {
+                AutoWalk();
+                return;
+            }
+
             if (menu)
             {
                 MouseHands.Update(false);
@@ -1938,29 +1950,40 @@ namespace iiMenu.Modules.Categories
         }
         public static void BirdFly()
         {
-            if (Vector3.Distance(References.LeftHand.position, References.HeadCollider.transform.position) < 0.63f || Vector3.Distance(References.RightHand.position, References.HeadCollider.transform.position) < 0.63f)
+            const float climb = 4f, cruise = 8f, sink = 1.5f;
+            float s = References.Player.scale, delta = Time.deltaTime;
+            Rigidbody body = References.Rigidbody;
+            if (body.isKinematic || Vector3.Distance(References.LeftHand.position, References.RightHand.position) < 0.9f * s)
+                return;
+            if (!InputDevices.GetDeviceAtXRNode(XRNode.LeftHand).TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceVelocity, out Vector3 left) ||
+                !InputDevices.GetDeviceAtXRNode(XRNode.RightHand).TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceVelocity, out Vector3 right))
                 return;
 
-            if (Vector3.Distance(References.LeftHand.position, References.RightHand.position) < 1f)
-                return;
-            if (Physics.Raycast(References.BodyCollider.attachedRigidbody.position, Vector3.down, hitInfo: out _, Physics.AllLayers))
-                return;
+            Vector3 velocity = body.linearVelocity / s, look = Vector3.ProjectOnPlane(References.HeadCollider.transform.forward, Vector3.up).normalized;
+            float rise = velocity.y;
+            Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
 
-            UnityEngine.XR.InputDevice LeftHand = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-            UnityEngine.XR.InputDevice RightHand = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-
-            if (LeftHand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceVelocity, out Vector3 leftVel) && RightHand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceVelocity, out Vector3 rightVel))
+            if (left.y < -0.5f && right.y < -0.5f)
             {
-                if (Time.time - flapTime < 0.4f) return;
-
-                if (leftVel.y < -1.2f && rightVel.y < -1.2f)
-                {
-                    float force = Mathf.Min(6f * ((Mathf.Abs(leftVel.y) + Mathf.Abs(rightVel.y)) / 2f) / 1.2f, 9f);
-                    References.BodyCollider.attachedRigidbody.AddForce(Vector3.up * force, ForceMode.VelocityChange);
-
-                    flapTime = Time.time;
-                }
+                float stroke = Mathf.Min(-(left.y + right.y) / 2f, 4f) * delta;
+                rise = Mathf.Max(rise, Mathf.Min(rise + stroke * 12f, climb));
+                if (Vector3.Dot(flat, look) < cruise)
+                    flat += look * (stroke * 4f);
             }
+
+            if (!WalkGrounded())
+            {
+                if (rise < -sink)
+                {
+                    float slowed = Mathf.MoveTowards(rise, -sink, 25f * delta);
+                    if (flat.magnitude < cruise)
+                        flat += look * ((slowed - rise) * 0.4f);
+                    rise = slowed;
+                }
+                flat = Vector3.RotateTowards(flat, look * flat.magnitude, 1.5f * delta, 0f);
+            }
+
+            body.linearVelocity = new Vector3(flat.x, rise, flat.z) * s;
         }
 
         public static void IronMan()
@@ -2383,22 +2406,60 @@ namespace iiMenu.Modules.Categories
                 References.Rigidbody.linearVelocity += References.BodyCollider.transform.forward * (Time.deltaTime * FlySpeed * -3f);
         }
 
+        private const float WalkHandReturn = 0.3f;
+        private static readonly (Vector3 at, Quaternion turn)[] walkHandsLeft = new (Vector3, Quaternion)[2];
         private static bool autoWalking;
+        private static float walkHandsReturned = -1f;
+        private static int autoWalkFrame;
 
         public static void AutoWalk()
         {
+            if (autoWalkFrame == Time.frameCount)
+                return;
+            autoWalkFrame = Time.frameCount;
+
             Vector2 joy = Vector2.ClampMagnitude(leftJoystick, 1f);
-            if (joy.magnitude < 0.05f)
+            Rigidbody body = References.Rigidbody;
+            if (joy.magnitude < 0.05f || body.isKinematic)
             {
+                if (autoWalking)
+                    walkHandsReturned = Time.time;
                 StopAutoWalk();
+                ReturnWalkHands();
                 return;
             }
 
             autoWalking = true;
+            float s = References.Player.scale;
             Vector3 forward = Vector3.ProjectOnPlane(BotHead.forward, Vector3.up).normalized;
             Vector3 right = Vector3.ProjectOnPlane(BotHead.right, Vector3.up).normalized;
-            BotAddVelocity((forward * joy.y + right * joy.x) * (BotChaseSpeed * (leftJoystickClick ? 2f : 1f) * 90f * Time.deltaTime));
+            Vector3 flat = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
+            Vector3 target = (forward * joy.y + right * joy.x) * ((leftJoystickClick ? 7f : 4f) * s);
+            body.linearVelocity += Vector3.MoveTowards(flat, target, (WalkGrounded() ? 30f : 8f) * s * Time.deltaTime) - flat;
+
             AnimateWalkHands(true, leftJoystickClick, false);
+            for (int i = 0; i < 2; i++)
+            {
+                Transform hand = WalkController(i);
+                walkHandsLeft[i] = (hand.localPosition, hand.localRotation);
+            }
+        }
+
+        private static Transform WalkController(int i) =>
+            (i == 0 ? References.Player.LeftHand : References.Player.RightHand).controllerTransform;
+
+        // Your real hands can be under the floor by now, and there in one frame they would throw you up
+        private static void ReturnWalkHands()
+        {
+            float done = (Time.time - walkHandsReturned) / WalkHandReturn;
+            if (walkHandsReturned < 0f || done >= 1f)
+                return;
+            for (int i = 0; i < 2; i++)
+            {
+                Transform hand = WalkController(i);
+                hand.localPosition = Vector3.Lerp(walkHandsLeft[i].at, hand.localPosition, done);
+                hand.localRotation = Quaternion.Slerp(walkHandsLeft[i].turn, hand.localRotation, done);
+            }
         }
 
         public static void StopAutoWalk()
@@ -2408,6 +2469,19 @@ namespace iiMenu.Modules.Categories
             autoWalking = false;
             walkWasGrounded = walkWasMoving = false;
             walkLeft.placed = walkRight.placed = false;
+        }
+
+        // Hands the game tracks push you off the floor, so the steps would make you hop. Without controllers they never do.
+        [HarmonyPatch(typeof(ConnectedControllerHandler), nameof(ConnectedControllerHandler.LeftValid), MethodType.Getter)]
+        public class WalkLeftHandPatch
+        {
+            public static void Postfix(ref bool __result) => __result &= !autoWalking;
+        }
+
+        [HarmonyPatch(typeof(ConnectedControllerHandler), nameof(ConnectedControllerHandler.RightValid), MethodType.Getter)]
+        public class WalkRightHandPatch
+        {
+            public static void Postfix(ref bool __result) => __result &= !autoWalking;
         }
 
         public static void AutoFunnyRun()
