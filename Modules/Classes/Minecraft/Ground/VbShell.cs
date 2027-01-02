@@ -41,21 +41,53 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         internal int first = -1, count;
     }
 
-    /// <summary>The surfaces of the map as it was built, never cut. It tells what is inside the ground. Only one thread may use it at a time.</summary>
+    /// <summary>The surfaces of the map as it was built, never cut. It tells what is inside the ground. Only one thread may use it at a time, others take a twin.</summary>
     public sealed class VbShell
     {
         /// <summary>How far it looks. Everything nearer than this has to be added before asking.</summary>
         public const float Reach = 16f;
+        /// <summary>How far it looks straight down.</summary>
+        public const float Deep = 80f;
         private const float Weld = 200f;
         private const float Grid = 2f;
 
-        public readonly List<VbSource> sources = new List<VbSource>();
-        private readonly Dictionary<Vector3Int, List<int>> grid = new Dictionary<Vector3Int, List<int>>();
-        private Vector3[] points = new Vector3[3072], normals = new Vector3[1024];
-        private int[] from = new int[1024], seen = new int[1024];
-        private int count, stamp;
-        private readonly List<VbSource> panes = new List<VbSource>();
+        private struct Triangle
+        {
+            public float ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz;
+            public int from;
+            /// <summary>Thin is 1, closed is 2.</summary>
+            public int kind;
+        }
+
+        private struct Box
+        {
+            public int[] list;
+            public int count;
+        }
+
+        /// <summary>What all twins share.</summary>
+        private sealed class Land
+        {
+            public readonly List<VbSource> sources = new List<VbSource>(), panes = new List<VbSource>();
+            public readonly Dictionary<Vector3Int, Box[]> grid = new Dictionary<Vector3Int, Box[]>();
+            public Vector3[] points = new Vector3[3072];
+            public Triangle[] triangles = new Triangle[1024];
+            public int count;
+        }
+
+        private readonly Land land;
+        private int[] seen = new int[1024];
+        private int stamp;
         private readonly List<int> around = new List<int>();
+        // The last part of the grid that was looked at, 8 boxes wide
+        private Box[] part;
+        private int partX = int.MinValue, partY, partZ;
+
+        public VbShell() : this(new Land()) { }
+        private VbShell(Land land) => this.land = land;
+
+        /// <summary>The same surfaces for another thread. Nothing may be added while someone asks.</summary>
+        public VbShell Twin() => new VbShell(land);
 
         // Up and down first, the four sides, then the corners
         private static readonly Vector3[] ways = new Vector3[14];
@@ -72,11 +104,13 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 ways[6 + i] = new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i >> 2) * 2 - 1).normalized;
         }
 
-        public int Triangles => count;
-        public Vector3 Point(int corner) => points[corner];
-        public Vector3 Normal(int triangle) => normals[triangle];
-        public ReadOnlySpan<Vector3> Corners(VbSource source) => points.AsSpan(source.first * 3, source.count * 3);
-        public VbSource SourceOf(int triangle) => sources[from[triangle]];
+        public List<VbSource> sources => land.sources;
+        public int Triangles => land.count;
+        public Vector3 Point(int corner) => land.points[corner];
+        public Vector3 Normal(int triangle) => new Vector3(land.triangles[triangle].nx, land.triangles[triangle].ny, land.triangles[triangle].nz);
+        public ReadOnlySpan<Vector3> Corners(VbSource source) => land.points.AsSpan(source.first * 3, source.count * 3);
+        public VbSource SourceOf(int triangle) => land.sources[land.triangles[triangle].from];
+        internal bool Thin(int triangle) => (land.triangles[triangle].kind & 1) != 0;
 
         #region Building
         /// <summary>Corners are in the world, three for each triangle, clockwise from the front like Unity has them.</summary>
@@ -85,9 +119,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             source.min = Vector3.positiveInfinity;
             source.max = Vector3.negativeInfinity;
             source.closed = Closed(corners, length);
-            int id = sources.Count;
-            sources.Add(source);
-            source.first = count;
+            int id = land.sources.Count;
+            land.sources.Add(source);
+            source.first = land.count;
             Vector3 facing = Vector3.zero;
             float area = 0f;
             for (int i = 0; i + 2 < length; i += 3)
@@ -98,23 +132,22 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                     continue;
                 facing += normal;
                 area += size;
-                if (count == from.Length)
+                int count = land.count;
+                if (count == land.triangles.Length)
                 {
-                    Array.Resize(ref points, count * 6);
-                    Array.Resize(ref normals, count * 2);
-                    Array.Resize(ref from, count * 2);
-                    Array.Resize(ref seen, count * 2);
+                    Array.Resize(ref land.points, count * 6);
+                    Array.Resize(ref land.triangles, count * 2);
                 }
-                points[count * 3] = a;
-                points[count * 3 + 1] = b;
-                points[count * 3 + 2] = c;
-                normals[count] = normal / size;
-                from[count] = id;
-                seen[count] = 0;
+                land.points[count * 3] = a;
+                land.points[count * 3 + 1] = b;
+                land.points[count * 3 + 2] = c;
+                normal /= size;
+                Vector3 ab = b - a, ac = c - a;
+                land.triangles[count] = new Triangle { ax = a.x, ay = a.y, az = a.z, bx = ab.x, by = ab.y, bz = ab.z, cx = ac.x, cy = ac.y, cz = ac.z, nx = normal.x, ny = normal.y, nz = normal.z, from = id };
                 Vector3 low = Vector3.Min(a, Vector3.Min(b, c)), high = Vector3.Max(a, Vector3.Max(b, c));
                 source.min = Vector3.Min(source.min, low);
                 source.max = Vector3.Max(source.max, high);
-                Vector3Int first = Box(low - Vector3.one * 0.01f), last = Box(high + Vector3.one * 0.01f);
+                Vector3Int first = At(low - Vector3.one * 0.01f), last = At(high + Vector3.one * 0.01f);
                 bool many = last.x - first.x + last.y - first.y + last.z - first.z > 2;
                 for (int x = first.x; x <= last.x; x++)
                     for (int y = first.y; y <= last.y; y++)
@@ -123,13 +156,19 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                             Vector3Int box = new Vector3Int(x, y, z);
                             if (many && !Near(box, count))
                                 continue;
-                            if (!grid.TryGetValue(box, out List<int> list))
-                                grid[box] = list = new List<int>();
-                            list.Add(count);
+                            Vector3Int at = new Vector3Int(x >> 3, y >> 3, z >> 3);
+                            if (!land.grid.TryGetValue(at, out Box[] boxes))
+                                land.grid[at] = boxes = new Box[512];
+                            ref Box list = ref boxes[x & 7 | (y & 7) << 3 | (z & 7) << 6];
+                            if (list.list == null)
+                                list.list = new int[4];
+                            else if (list.count == list.list.Length)
+                                Array.Resize(ref list.list, list.count * 2);
+                            list.list[list.count++] = count;
                         }
-                count++;
+                land.count++;
             }
-            source.count = count - source.first;
+            source.count = land.count - source.first;
             float size1 = (source.max - source.min).magnitude;
             source.thin = !source.closed && (source.stuff == VbStuff.Leaves || size1 < 4f);
             source.sheet = !source.closed && size1 < 14f;
@@ -137,16 +176,18 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             if (source.stuff == VbStuff.Window && size1 > 2f && (source.closed || facing.magnitude > area * 0.5f))
             {
                 source.thin = true;
-                panes.Add(source);
+                land.panes.Add(source);
             }
+            for (int i = source.first; i < land.count; i++)
+                land.triangles[i].kind = (source.thin ? 1 : 0) | (source.closed ? 2 : 0);
         }
 
-        private static Vector3Int Box(Vector3 point) => Vector3Int.FloorToInt(point / Grid);
+        private static Vector3Int At(Vector3 point) => Vector3Int.FloorToInt(point / Grid);
 
         private bool Near(Vector3Int box, int triangle)
         {
-            Vector3 normal = normals[triangle], middle = ((Vector3)box + Vector3.one * 0.5f) * Grid;
-            return Mathf.Abs(Vector3.Dot(normal, middle - points[triangle * 3])) <= (Mathf.Abs(normal.x) + Mathf.Abs(normal.y) + Mathf.Abs(normal.z)) * (Grid * 0.5f + 0.01f);
+            Vector3 normal = Normal(triangle), middle = ((Vector3)box + Vector3.one * 0.5f) * Grid;
+            return Mathf.Abs(Vector3.Dot(normal, middle - land.points[triangle * 3])) <= (Mathf.Abs(normal.x) + Mathf.Abs(normal.y) + Mathf.Abs(normal.z)) * (Grid * 0.5f + 0.01f);
         }
 
         /// <summary>True when what is missing is small next to the whole surface, like the bottom of a trunk, and the front is outside.</summary>
@@ -184,69 +225,99 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private float[] reaches = new float[16];
         private bool[] backs = new bool[16];
 
+        /// <summary>After something was added.</summary>
+        private void Fresh()
+        {
+            if (seen.Length >= land.count && known == land.sources.Count)
+                return;
+            known = land.sources.Count;
+            partX = int.MinValue;
+            if (seen.Length < land.count)
+                seen = new int[land.triangles.Length];
+            big.Clear();
+            for (int i = 0; i < known; i++)
+                if (land.sources[i].closed && (land.sources[i].max - land.sources[i].min).magnitude > Grid * 0.9f)
+                    big.Add(i);
+        }
+
+        private Box In(int x, int y, int z)
+        {
+            if (x >> 3 != partX || y >> 3 != partY || z >> 3 != partZ)
+            {
+                (partX, partY, partZ) = (x >> 3, y >> 3, z >> 3);
+                land.grid.TryGetValue(new Vector3Int(partX, partY, partZ), out part);
+            }
+            return part == null ? default : part[x & 7 | (y & 7) << 3 | (z & 7) << 6];
+        }
+
         /// <summary>The nearest open surface that way, and for every closed object in held the nearest of its own.</summary>
         private float Look(Vector3 start, Vector3 way, out int hit)
         {
+            Fresh();
             float best = Reach;
             bool front = false;
             hit = -1;
             float least = 0f;
-            for (int i = 0; i < held.Count; i++)
+            int holds = held.Count;
+            for (int i = 0; i < holds; i++)
             {
                 reaches[i] = Reach;
-                least = Mathf.Max(least, (sources[held[i]].max - sources[held[i]].min).magnitude);
+                least = Mathf.Max(least, (land.sources[held[i]].max - land.sources[held[i]].min).magnitude);
             }
-            stamp++;
-            Vector3Int box = Box(start);
-            Vector3Int step = new Vector3Int(way.x < 0f ? -1 : 1, way.y < 0f ? -1 : 1, way.z < 0f ? -1 : 1);
-            Vector3 every = new Vector3(Mathf.Abs(Grid / way.x), Mathf.Abs(Grid / way.y), Mathf.Abs(Grid / way.z)), next = new Vector3(First(start.x, way.x), First(start.y, way.y), First(start.z, way.z));
+            int now = ++stamp;
+            int[] done = seen;
+            Triangle[] triangles = land.triangles;
+            Vector3Int box = At(start);
+            int x = box.x, y = box.y, z = box.z, stepX = way.x < 0f ? -1 : 1, stepY = way.y < 0f ? -1 : 1, stepZ = way.z < 0f ? -1 : 1;
+            float everyX = Mathf.Abs(Grid / way.x), everyY = Mathf.Abs(Grid / way.y), everyZ = Mathf.Abs(Grid / way.z), nextX = First(start.x, way.x), nextY = First(start.y, way.y), nextZ = First(start.z, way.z);
             for (float at = 0f; at < Reach;)
             {
-                if (grid.TryGetValue(box, out List<int> list))
-                    foreach (int triangle in list)
+                Box here = In(x, y, z);
+                for (int i = 0; i < here.count; i++)
+                {
+                    int triangle = here.list[i];
+                    if (done[triangle] == now)
+                        continue;
+                    done[triangle] = now;
+                    ref Triangle one = ref triangles[triangle];
+                    int own = -1;
+                    if (one.kind != 0 && ((one.kind & 1) != 0 || holds == 0 || (own = held.IndexOf(one.from)) < 0))
+                        continue;
+                    if (!Hits(start, way, ref one, out float far))
+                        continue;
+                    bool seesFront = way.x * one.nx + way.y * one.ny + way.z * one.nz < 0f;
+                    if (own >= 0)
                     {
-                        if (seen[triangle] == stamp)
-                            continue;
-                        seen[triangle] = stamp;
-                        int own = -1;
-                        VbSource source = sources[from[triangle]];
-                        if (source.thin || source.closed && (own = held.IndexOf(from[triangle])) < 0)
-                            continue;
-                        if (!Hits(start, way, triangle, out float far))
-                            continue;
-                        bool seesFront = Vector3.Dot(way, normals[triangle]) < 0f;
-                        if (own >= 0)
+                        if (far < reaches[own] - 1e-4f || far < reaches[own] + 1e-4f && seesFront)
                         {
-                            if (far < reaches[own] - 1e-4f || far < reaches[own] + 1e-4f && seesFront)
-                            {
-                                reaches[own] = far;
-                                backs[own] = !seesFront;
-                            }
-                        }
-                        else if (far < best - 1e-4f || far < best + 1e-4f && seesFront && !front)
-                        {
-                            best = far;
-                            hit = triangle;
-                            front = seesFront;
+                            reaches[own] = far;
+                            backs[own] = !seesFront;
                         }
                     }
-                if (next.x < next.y && next.x < next.z)
-                {
-                    at = next.x;
-                    next.x += every.x;
-                    box.x += step.x;
+                    else if (far < best - 1e-4f || far < best + 1e-4f && seesFront && !front)
+                    {
+                        best = far;
+                        hit = triangle;
+                        front = seesFront;
+                    }
                 }
-                else if (next.y < next.z)
+                if (nextX < nextY && nextX < nextZ)
                 {
-                    at = next.y;
-                    next.y += every.y;
-                    box.y += step.y;
+                    at = nextX;
+                    nextX += everyX;
+                    x += stepX;
+                }
+                else if (nextY < nextZ)
+                {
+                    at = nextY;
+                    nextY += everyY;
+                    y += stepY;
                 }
                 else
                 {
-                    at = next.z;
-                    next.z += every.z;
-                    box.z += step.z;
+                    at = nextZ;
+                    nextZ += everyZ;
+                    z += stepZ;
                 }
                 if (hit >= 0 && best < at && least < at)
                     break;
@@ -262,22 +333,20 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             return (way > 0f ? cell + Grid - start : start - cell) / Mathf.Abs(way);
         }
 
-        private bool Hits(Vector3 start, Vector3 way, int triangle, out float far)
+        private static bool Hits(Vector3 start, Vector3 way, ref Triangle one, out float far)
         {
             far = 0f;
-            Vector3 a = points[triangle * 3], ab = points[triangle * 3 + 1] - a, ac = points[triangle * 3 + 2] - a, p = Vector3.Cross(way, ac);
-            float det = Vector3.Dot(ab, p);
-            if (Mathf.Abs(det) < 1e-9f)
+            float px = way.y * one.cz - way.z * one.cy, py = way.z * one.cx - way.x * one.cz, pz = way.x * one.cy - way.y * one.cx;
+            float det = one.bx * px + one.by * py + one.bz * pz;
+            if (Math.Abs(det) < 1e-9f)
                 return false;
-            Vector3 t = start - a;
-            float u = Vector3.Dot(t, p) / det;
+            float tx = start.x - one.ax, ty = start.y - one.ay, tz = start.z - one.az, u = (tx * px + ty * py + tz * pz) / det;
             if (u < -1e-5f || u > 1.00001f)
                 return false;
-            Vector3 q = Vector3.Cross(t, ab);
-            float v = Vector3.Dot(way, q) / det;
+            float qx = ty * one.bz - tz * one.by, qy = tz * one.bx - tx * one.bz, qz = tx * one.by - ty * one.bx, v = (way.x * qx + way.y * qy + way.z * qz) / det;
             if (v < -1e-5f || u + v > 1.00001f)
                 return false;
-            far = Vector3.Dot(ac, q) / det;
+            far = (one.cx * qx + one.cy * qy + one.cz * qz) / det;
             return far >= 0f;
         }
 
@@ -295,13 +364,13 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             for (int i = 0; i < ways.Length; i++)
             {
                 float far = Look(point, ways[i], out int hit);
-                bool front = hit >= 0 && Vector3.Dot(ways[i], normals[hit]) < 0f;
+                bool front = hit >= 0 && Vector3.Dot(ways[i], Normal(hit)) < 0f;
                 if (hit >= 0)
                 {
                     // A tree goes on under the ground, so its bark does not mean air. Small pieces often do too
-                    if (front && sources[from[hit]].stuff != VbStuff.Trunk)
+                    if (front && SourceOf(hit).stuff != VbStuff.Trunk)
                     {
-                        air += sources[from[hit]].sheet ? 0f : 1f / (0.5f + far);
+                        air += SourceOf(hit).sheet ? 0f : 1f / (0.5f + far);
                         fronts++;
                     }
                     else if (front)
@@ -309,7 +378,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                     else
                     {
                         backs++;
-                        solid += sources[from[hit]].sheet ? 0f : 1f / (0.5f + far);
+                        solid += SourceOf(hit).sheet ? 0f : 1f / (0.5f + far);
                     }
                 }
                 for (int k = 0; k < held.Count; k++)
@@ -345,8 +414,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 VbSource source = SourceOf(triangle);
                 if (source.thin || source.closed)
                     continue;
-                Vector3 off = point - Nearest(point, points[triangle * 3], points[triangle * 3 + 1], points[triangle * 3 + 2]);
-                float far = off.magnitude, side = Vector3.Dot(off, normals[triangle]);
+                Vector3 off = point - Nearest(point, land.points[triangle * 3], land.points[triangle * 3 + 1], land.points[triangle * 3 + 2]);
+                float far = off.magnitude, side = Vector3.Dot(off, Normal(triangle));
                 // At an edge two surfaces are as near. The one that is looked at more directly tells
                 far -= Mathf.Abs(side) * 1e-3f;
                 if (far >= least)
@@ -364,7 +433,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                     close++;
                 if (hit < 0 && ways[i].y < 0f)
                     behind += 2;
-                else if (hit >= 0 && !sources[from[hit]].sheet && Vector3.Dot(ways[i], normals[hit]) > 0f)
+                else if (hit >= 0 && !SourceOf(hit).sheet && Vector3.Dot(ways[i], Normal(hit)) > 0f)
                 {
                     behind++;
                     wall = true;
@@ -380,7 +449,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private bool Outlook(Vector3 point)
         {
             Vector3 reach = Vector3.one * View;
-            if (!panes.Exists(pane => Within(point + reach, point - reach, pane)))
+            if (!land.panes.Exists(pane => Within(point + reach, point - reach, pane)))
                 return false;
             float least = View * View;
             bool window = false;
@@ -390,7 +459,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 bool pane = source.thin && source.stuff == VbStuff.Window;
                 if (source.thin && !pane)
                     continue;
-                float far = (point - Nearest(point, points[triangle * 3], points[triangle * 3 + 1], points[triangle * 3 + 2])).sqrMagnitude;
+                float far = (point - Nearest(point, land.points[triangle * 3], land.points[triangle * 3 + 1], land.points[triangle * 3 + 2])).sqrMagnitude;
                 if (far >= least)
                     continue;
                 least = far;
@@ -403,15 +472,21 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         {
             float least = float.PositiveInfinity;
             bool front = false;
-            Vector3Int box = Box(point);
+            Fresh();
+            Vector3Int box = At(point);
             for (int i = 0; i < 20 && !front; i++, box.y--)
-                if (grid.TryGetValue(box, out List<int> list))
-                    foreach (int triangle in list)
-                        if (!sources[from[triangle]].thin && Hits(point, Vector3.down, triangle, out float far) && far < least)
-                        {
-                            least = far;
-                            front = normals[triangle].y > 0f;
-                        }
+            {
+                Box here = In(box.x, box.y, box.z);
+                for (int k = 0; k < here.count; k++)
+                {
+                    ref Triangle one = ref land.triangles[here.list[k]];
+                    if ((one.kind & 1) == 0 && Hits(point, Vector3.down, ref one, out float far) && far < least)
+                    {
+                        least = far;
+                        front = one.ny > 0f;
+                    }
+                }
+            }
             return front;
         }
 
@@ -454,12 +529,18 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private bool Below(Vector3 point)
         {
-            Vector3Int box = Box(point);
-            for (int i = 0; i < 40; i++, box.y--)
-                if (grid.TryGetValue(box, out List<int> list))
-                    foreach (int triangle in list)
-                        if (!sources[from[triangle]].thin && Hits(point, Vector3.down, triangle, out _))
-                            return true;
+            Fresh();
+            Vector3Int box = At(point);
+            for (int i = 0; i < Deep / Grid; i++, box.y--)
+            {
+                Box here = In(box.x, box.y, box.z);
+                for (int k = 0; k < here.count; k++)
+                {
+                    ref Triangle one = ref land.triangles[here.list[k]];
+                    if ((one.kind & 1) == 0 && Hits(point, Vector3.down, ref one, out _))
+                        return true;
+                }
+            }
             return false;
         }
 
@@ -480,17 +561,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             Near(point, point);
             foreach (int triangle in around)
             {
-                int id = from[triangle];
+                int id = land.triangles[triangle].from;
                 VbSource source = sources[id];
                 if (source.closed && held.Count < 16 && !held.Contains(id) && Within(point, source))
                     held.Add(id);
-            }
-            if (bigs != sources.Count)
-            {
-                big.Clear();
-                for (bigs = 0; bigs < sources.Count; bigs++)
-                    if (sources[bigs].closed && (sources[bigs].max - sources[bigs].min).magnitude > Grid * 0.9f)
-                        big.Add(bigs);
             }
             foreach (int id in big)
                 if (held.Count < 16 && Within(point, sources[id]) && !held.Contains(id))
@@ -498,7 +572,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         }
 
         private readonly List<int> big = new List<int>();
-        private int bigs = -1;
+        private int known = -1;
 
         private static bool Within(Vector3 point, VbSource source) => Within(point, point, source);
         private static bool Within(Vector3 high, Vector3 low, VbSource source) => high.x >= source.min.x && high.y >= source.min.y && high.z >= source.min.z && low.x <= source.max.x && low.y <= source.max.y && low.z <= source.max.z;
@@ -512,7 +586,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             for (int i = 0; i < 6; i++)
             {
                 float far = Look(point, ways[i], out int hit);
-                if (hit >= 0 && Vector3.Dot(ways[i], normals[hit]) < 0f)
+                if (hit >= 0 && Vector3.Dot(ways[i], Normal(hit)) < 0f)
                     hit = -1;
                 for (int k = 0; k < held.Count; k++)
                     if (reaches[k] < far && backs[k])
@@ -527,7 +601,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 if (far < near)
                 {
                     near = far;
-                    source = hit >= 0 ? sources[from[hit]] : sources[held[-2 - hit]];
+                    source = hit >= 0 ? SourceOf(hit) : sources[held[-2 - hit]];
                 }
             }
             return source != null;
@@ -536,19 +610,22 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         /// <summary>Every triangle that may touch this box, without repeats. The list is used again by the next call.</summary>
         public List<int> Near(Vector3 min, Vector3 max)
         {
+            Fresh();
             around.Clear();
             stamp++;
-            Vector3Int first = Box(min), last = Box(max);
+            Vector3Int first = At(min), last = At(max);
             for (int x = first.x; x <= last.x; x++)
                 for (int y = first.y; y <= last.y; y++)
                     for (int z = first.z; z <= last.z; z++)
-                        if (grid.TryGetValue(new Vector3Int(x, y, z), out List<int> list))
-                            foreach (int triangle in list)
-                                if (seen[triangle] != stamp)
-                                {
-                                    seen[triangle] = stamp;
-                                    around.Add(triangle);
-                                }
+                    {
+                        Box here = In(x, y, z);
+                        for (int i = 0; i < here.count; i++)
+                            if (seen[here.list[i]] != stamp)
+                            {
+                                seen[here.list[i]] = stamp;
+                                around.Add(here.list[i]);
+                            }
+                    }
             return around;
         }
         #endregion

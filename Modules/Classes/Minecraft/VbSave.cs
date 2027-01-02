@@ -39,8 +39,8 @@ namespace iiMenu.Modules.Classes.Minecraft
     /// <summary>Your worlds. Every map has its own ones, and the one that is open follows you from map to map.</summary>
     public static class VbSave
     {
-        public const byte Version = 2;
-        private const int Header = 4 + 1 + 4 + 32, MostRaw = 16 << 20, MostBag = 1 << 16;
+        public const byte Version = 3;
+        private const int Header = 4 + 1 + 4 + 32, MostRaw = VbWorld.MostChunks * (VbChunk.Cells * 4 + 6) + (16 << 20), MostBag = 1 << 16;
         private const float SaveEvery = 60f, MapSettles = 3f;
         private static readonly byte[] Magic = { (byte)'V', (byte)'O', (byte)'X', (byte)'B' };
 
@@ -61,9 +61,12 @@ namespace iiMenu.Modules.Classes.Minecraft
         }
 
         private static readonly Dictionary<Vector3Int, byte[]> encoded = new Dictionary<Vector3Int, byte[]>();
-        private static readonly Dictionary<string, (string name, byte[] raw)> parked = new Dictionary<string, (string, byte[])>();
+        private static readonly Dictionary<string, (string name, List<byte[]> parts)> parked = new Dictionary<string, (string, List<byte[]>)>();
         private static readonly ConcurrentQueue<(bool good, string text)> results = new ConcurrentQueue<(bool, string)>();
         private static Task writer = Task.CompletedTask;
+        // The world that is being read on another thread. Until it is open nothing is saved, or the empty one would take its place
+        private static Task<(World_ world, string name)> loading;
+        private static bool loadBag, loadFresh;
         private static byte[] lastRaw;
         /// <summary>The last file that was written, which needs no other look when it is still the same. Only for the writer.</summary>
         private static byte[] written;
@@ -76,6 +79,8 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static string World { get; private set; } = "World 1";
         /// <summary>True while the world of someone else is open. Nothing is saved then, and yours is kept.</summary>
         public static bool Visiting { get; private set; }
+
+        internal static bool Loading => loading != null;
 
         public static bool Saving
         {
@@ -103,6 +108,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             encoded.Clear();
             VbWorld.Changed += OnChanged;
             VbWorld.DugChanged += OnDug;
+            VbWorld.Filled += OnFilled;
             VbWorld.Cleared += encoded.Clear;
             Application.quitting += OnQuit;
             saveAt = Time.unscaledTime + SaveEvery;
@@ -116,9 +122,11 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return;
             if (!Visiting)
                 Park();
+            loading = null;
             on = Visiting = false;
             VbWorld.Changed -= OnChanged;
             VbWorld.DugChanged -= OnDug;
+            VbWorld.Filled -= OnFilled;
             VbWorld.Cleared -= encoded.Clear;
             Application.quitting -= OnQuit;
             encoded.Clear();
@@ -137,11 +145,16 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (!on)
                 return;
             Look();
+            if (loading != null)
+            {
+                Opened();
+                return;
+            }
             if (saving && !Visiting && Map != "" && Time.unscaledTime > saveAt && writer.IsCompleted && Prepare(8))
             {
                 saveAt = Time.unscaledTime + SaveEvery;
                 if (!Nothing || File.Exists(FileOf(World)))
-                    Write(FileOf(World), Snapshot(), false);
+                    Write(FileOf(World), Parts(), false);
             }
         }
 
@@ -158,6 +171,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (encoded.Count > 0)
                 encoded.Remove(VbWorld.ChunkOf(cell));
         }
+
+        private static void OnFilled(VbChunk chunk) => encoded.Remove(chunk.at);
 
         private static void Say(bool good, string text) => Notifications.SendFormat(good ? "green" : "red", good ? "MINECRAFT" : "ERROR", text);
 
@@ -217,8 +232,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             // You carry your own bag along, also when you come from the world of someone else
             if (!Visiting)
                 Park();
-            else if (parked.TryGetValue(Map, out (string, byte[] raw) mine))
-                ReadBag(Parse(mine.raw).bag);
+            else if (parked.TryGetValue(Map, out (string, List<byte[]> parts) mine))
+                ReadBag(Parse(Join(mine.parts)).bag);
             Visiting = false;
             Map = found;
             OpenLast(false);
@@ -256,8 +271,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (!on || index < 0 || index >= names.Length || names[index] == World || !Mine())
                 return;
             Keep();
-            if (!Load(names[index], true))
-                ShowName();
+            Load(new[] { names[index] }, true, false);
         }
 
         public static void New()
@@ -272,7 +286,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static void Save()
         {
             if (Mine())
-                Write(FileOf(World), Snapshot(), true);
+                Write(FileOf(World), Parts(), true);
         }
 
         /// <summary>The second time within 4 seconds does it.</summary>
@@ -312,6 +326,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                 Say(false, "Turn on Minecraft first.");
             else if (Visiting)
                 Say(false, "This world belongs to someone else.");
+            else if (loading != null)
+                Say(false, "Your world is still being opened.");
             else
                 return true;
             return false;
@@ -355,6 +371,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return;
             if (on)
                 Park();
+            loading = null;
             Visiting = true;
         }
 
@@ -372,31 +389,31 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             if (Map == "")
                 return;
-            byte[] raw = Snapshot();
-            parked[Map] = (World, raw);
+            // A world that is still being read can have your bag in it
+            Finish();
+            List<byte[]> parts = Parts();
+            parked[Map] = (World, parts);
             if (saving && (!Nothing || File.Exists(FileOf(World))))
-                Write(FileOf(World), raw, false);
+                Write(FileOf(World), parts, false);
         }
 
         private static void Keep()
         {
             if (!Nothing || File.Exists(FileOf(World)))
-                Write(FileOf(World), Snapshot(), false);
+                Write(FileOf(World), Parts(), false);
         }
 
         private static void OpenLast(bool withBag)
         {
-            if (parked.TryGetValue(Map, out (string name, byte[] raw) mine))
+            VbMobs.Clear();
+            VbWorld.Clear();
+            if (parked.TryGetValue(Map, out (string name, List<byte[]> parts) mine))
             {
-                Open(Parse(mine.raw), mine.name, withBag);
+                (loadBag, loadFresh) = (withBag, true);
+                loading = Task.Run(() => (Parse(Join(mine.parts)), mine.name));
                 return;
             }
-            if (saving)
-                foreach (string name in Names().OrderByDescending(name => File.GetLastWriteTimeUtc(FileOf(name))))
-                    if (File.Exists(FileOf(name)) || File.Exists(FileOf(name) + ".bak"))
-                        if (Load(name, withBag))
-                            return;
-            Fresh(false);
+            Load(saving ? Names().OrderByDescending(name => File.GetLastWriteTimeUtc(FileOf(name))).Where(name => File.Exists(FileOf(name)) || File.Exists(FileOf(name) + ".bak")).ToArray() : new string[0], withBag, true);
         }
 
         private static void Fresh(bool clearBag)
@@ -409,26 +426,39 @@ namespace iiMenu.Modules.Classes.Minecraft
             ShowName();
         }
 
-        private static bool Load(string name, bool withBag)
+        /// <summary>Opens the first of these worlds that can be read. If there is none it is a new one, or the one that is open stays.</summary>
+        private static void Load(string[] names, bool withBag, bool orFresh)
         {
-            string file = FileOf(name), why = "";
-            try
+            (loadBag, loadFresh) = (withBag, orFresh);
+            if (names.Length == 0)
             {
-                if (!writer.Wait(5000))
-                    throw new IOException("It is still being saved.");
+                loading = null;
+                if (orFresh)
+                    Fresh(false);
+                return;
             }
-            catch (Exception e)
+            string[] files = names.Select(FileOf).ToArray();
+            Task before = writer;
+            loading = Task.Run(() =>
             {
-                Say(false, $"{name} could not be opened. {e.Message}");
-                return false;
-            }
+                before.Wait();
+                for (int i = 0; i < files.Length; i++)
+                    if (Read(files[i], names[i]) is World_ world)
+                        return (world, names[i]);
+                return (null, null);
+            });
+        }
+
+        private static World_ Read(string file, string name)
+        {
+            string why = "";
             foreach (string one in new[] { file, file + ".bak" })
                 try
                 {
-                    Open(Read(one), name, withBag);
+                    World_ world = Read(one);
                     if (one != file)
-                        Say(true, $"{name} was damaged, so its backup is open.");
-                    return true;
+                        results.Enqueue((true, $"{name} was damaged, so its backup is open."));
+                    return world;
                 }
                 catch (NewerException e)
                 {
@@ -440,8 +470,34 @@ namespace iiMenu.Modules.Classes.Minecraft
                     why = "It is damaged.";
                     Logs.LogError($"Could not open {one}: {e.Message}");
                 }
-            Say(false, $"{name} could not be opened. {why}");
-            return false;
+            results.Enqueue((false, $"{name} could not be opened. {why}"));
+            return null;
+        }
+
+        /// <summary>Waits for the world that is being read.</summary>
+        internal static void Finish()
+        {
+            while (loading != null)
+            {
+                Task.WhenAny(loading).Wait();
+                Opened();
+            }
+        }
+
+        private static void Opened()
+        {
+            if (!loading.IsCompleted)
+                return;
+            Task<(World_ world, string name)> done = loading;
+            loading = null;
+            if (done.Exception != null)
+                Logs.LogError(done.Exception);
+            if (done.Exception == null && done.Result.world != null)
+                Open(done.Result.world, done.Result.name, loadBag);
+            else if (loadFresh)
+                Fresh(false);
+            else
+                ShowName();
         }
 
         private static void Open(World_ world, string name, bool withBag)
@@ -478,6 +534,11 @@ namespace iiMenu.Modules.Classes.Minecraft
             VbWorld.Filling = true;
             try
             {
+                if (chunk.x < VbRealm.Edge / VbChunk.Size)
+                {
+                    VbWorld.Put(chunk);
+                    return;
+                }
                 for (int i = 0; i < VbChunk.Cells; i++)
                 {
                     if (chunk.Dug(i))
@@ -544,14 +605,28 @@ namespace iiMenu.Modules.Classes.Minecraft
             return bytes;
         }
 
-        private static byte[] Snapshot()
+        private static byte[] Snapshot() => Join(Parts());
+
+        private static byte[] Join(List<byte[]> parts)
         {
+            byte[] all = new byte[parts.Sum(part => part.Length)];
+            int at = 0;
+            foreach (byte[] part in parts)
+            {
+                part.CopyTo(all, at);
+                at += part.Length;
+            }
+            return all;
+        }
+
+        /// <summary>The world as it is now. The parts are never changed, so another thread can put them together.</summary>
+        private static List<byte[]> Parts()
+        {
+            List<byte[]> parts = new List<byte[]>(VbWorld.Chunks.Count + 3) { BitConverter.GetBytes(VbRealm.Seed), BitConverter.GetBytes((ushort)VbWorld.Chunks.Count) };
+            foreach (VbChunk chunk in VbWorld.Chunks.Values)
+                parts.Add(Encode(chunk));
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter to = new BinaryWriter(stream);
-            to.Write(VbRealm.Seed);
-            to.Write((ushort)VbWorld.Chunks.Count);
-            foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                to.Write(Encode(chunk));
             to.Write((ushort)VbWorld.Boxes.Count);
             foreach (KeyValuePair<Vector3Int, VbBox> box in VbWorld.Boxes)
             {
@@ -579,7 +654,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                 VbVehicles.Write(to);
             if (VbMobs.All.Count > 0)
                 VbMob.WriteAll(to);
-            return stream.ToArray();
+            parts.Add(stream.ToArray());
+            return parts;
         }
 
         internal static void WriteBox(BinaryWriter to, VbBox box)
@@ -625,10 +701,11 @@ namespace iiMenu.Modules.Classes.Minecraft
                 world.seed = from.ReadInt32();
             int chunks = from.ReadUInt16(), filled = 0;
             HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
+            int holes = 0, built = 0;
             for (int i = 0; i < chunks; i++)
             {
                 VbChunk chunk = VbWorld.ReadChunk(from);
-                if (!seen.Add(chunk.at) || (filled += chunk.filled) > VbWorld.MostBlocks || i >= VbWorld.MostChunks || !Sane(chunk))
+                if (!seen.Add(chunk.at) || (filled += chunk.filled) > VbWorld.MostBlocks || (holes += chunk.holes) > VbWorld.MostDug || chunk.filled > 0 && ++built > VbWorld.MostBuilt || i >= VbWorld.MostChunks || !Sane(chunk))
                     throw new InvalidDataException("chunk");
                 world.chunks.Add(chunk);
             }
@@ -719,18 +796,19 @@ namespace iiMenu.Modules.Classes.Minecraft
             return Inflate(file, Header, file.Length - Header, MostRaw);
         }
 
-        private static void Write(string file, byte[] raw, bool tell)
+        private static void Write(string file, List<byte[]> parts, bool tell)
         {
-            if (!tell && lastFile == file && lastRaw != null && raw.AsSpan().SequenceEqual(lastRaw))
-                return;
-            lastFile = file;
-            lastRaw = raw;
             string name = Path.GetFileNameWithoutExtension(file);
             writer = writer.ContinueWith(_ =>
             {
                 try
                 {
+                    byte[] raw = Join(parts);
+                    if (!tell && lastFile == file && lastRaw != null && raw.AsSpan().SequenceEqual(lastRaw))
+                        return;
                     WriteFile(file, raw);
+                    lastFile = file;
+                    lastRaw = raw;
                     if (tell)
                         results.Enqueue((true, $"{name} is saved."));
                 }

@@ -588,7 +588,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static Color LightAt(Vector3 point)
         {
             Vector3Int cell = VbWorld.CellAt(point);
-            if (VbGround.Light.TryGetValue(cell, out ushort ground))
+            if (VbGround.Lit(cell, out ushort ground))
                 return VbMesher.Tint(ground, DayAt(point));
             return shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? VbMesher.Tint(chunk.light[VbChunk.Index(cell)], DayAt(point)) : VbMesher.Tint(15, DayAt(point));
         }
@@ -613,13 +613,13 @@ namespace iiMenu.Modules.Classes.Minecraft
         /// <summary>The light in a cell from 0 to 15, the same at night.</summary>
         internal static int Level(Vector3Int cell)
         {
-            if (!VbGround.Light.TryGetValue(cell, out ushort light))
+            if (!VbGround.Lit(cell, out ushort light))
                 light = shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : (ushort)15;
             return Math.Max(cell.x < VbRealm.Edge ? light & 15 : 0, light >> 4 & 15);
         }
 
         /// <summary>The light of the sky alone.</summary>
-        internal static int SkyLevel(Vector3Int cell) => cell.x >= VbRealm.Edge ? 0 : (VbGround.Light.TryGetValue(cell, out ushort light) ? light : shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : 15) & 15;
+        internal static int SkyLevel(Vector3Int cell) => cell.x >= VbRealm.Edge ? 0 : (VbGround.Lit(cell, out ushort light) ? light : shown.TryGetValue(VbWorld.ChunkOf(cell), out Shown chunk) ? chunk.light[VbChunk.Index(cell)] : 15) & 15;
 
         /// <summary>Makes an item model as bright as the place it is at.</summary>
         public static void Tint(GameObject model, Vector3 at)
@@ -673,11 +673,11 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (cell.x >= VbRealm.Edge || VbWorld.IsDug(cell))
                 return false;
             // What is under a hole is only known when the hole is open. Until then it is ground
-            if (VbWorld.IsDug(cell + Vector3Int.up) && !VbGround.Light.ContainsKey(cell + Vector3Int.up))
+            if (VbWorld.IsDug(cell + Vector3Int.up) && !VbGround.Lit(cell + Vector3Int.up, out _))
                 return true;
             if (mapSolid.TryGetValue(cell, out bool solid))
                 return solid;
-            if (VbGround.Walls.Contains(cell))
+            if (VbGround.IsWall(cell))
                 return true;
             if (References.Player == null)
                 return false;
@@ -1017,8 +1017,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static void Hear()
         {
             if (changes > 300)
-                foreach (Vector3Int at in VbWorld.Chunks.Keys)
-                    dirty.Add(at);
+                foreach (VbChunk chunk in VbWorld.Chunks.Values)
+                    if (chunk.filled > 0)
+                        dirty.Add(chunk.at);
             if (changes > 300)
                 foreach (Vector3Int at in shown.Keys)
                     dirty.Add(at);
@@ -1231,9 +1232,10 @@ namespace iiMenu.Modules.Classes.Minecraft
             public void Upload(Mesh mesh)
             {
                 mesh.Clear();
-                mesh.indexFormat = count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-                mesh.SetVertices(points, 0, count);
-                mesh.SetIndices(triangles, 0, corners, MeshTopology.Triangles, 0);
+                mesh.SetVertices(points, 0, count, VbSkin.Quiet);
+                mesh.SetIndexBufferParams(corners, IndexFormat.UInt32);
+                mesh.SetIndexBufferData(triangles, 0, 0, corners, VbSkin.Quiet);
+                mesh.SetSubMesh(0, new SubMeshDescriptor(0, corners), VbSkin.Quiet);
             }
         }
 
@@ -1278,6 +1280,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         }
 
         private readonly VbChunk[] chunks = new VbChunk[9 * 7];
+        private readonly VbHole[] holes = new VbHole[27];
         // Only for whole chunks, so the meshers of models and of the map do without
         private ushort[] cells;
         private byte[] sky, warm;
@@ -1347,6 +1350,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                 for (int z = 0; z < 3; z++)
                     for (int x = 0; x < 3; x++)
                         VbWorld.Chunks.TryGetValue(at + new Vector3Int(x - 1, y - 1, z - 1), out chunks[x + z * 3 + y * 9]);
+            for (int i = 0; i < 27; i++)
+                holes[i] = VbGround.Hole(at + new Vector3Int(i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1));
             state = State.Meshing;
             task = Task.Run(Build);
         }
@@ -1367,7 +1372,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             Begin();
             VbChunk middle = chunks[13];
-            if (middle == null || even && Hidden())
+            if (middle == null || (even ? Hidden() : middle.filled == 0))
             {
                 Array.Clear(lightOut, 0, lightOut.Length);
                 return;
@@ -1589,32 +1594,36 @@ namespace iiMenu.Modules.Classes.Minecraft
         /// <summary>The blocks count as if they stood under the open sky. Where the map was dug it is known better.</summary>
         private void Ground()
         {
-            Vector3Int from = at * VbChunk.Size;
-            Dictionary<Vector3Int, ushort> light = VbGround.Light;
-            HashSet<Vector3Int> walls = VbGround.Walls;
             for (int c = 0; c < 27; c++)
-                if (chunks[c]?.dug is ulong[] dug)
-                    for (int i = 0; i < VbChunk.Cells; i++)
-                    {
-                        if (dug[i >> 6] == 0)
-                            i |= 63;
-                        else if ((dug[i >> 6] >> (i & 63) & 1) != 0)
+            {
+                VbHole hole = holes[c];
+                if (hole == null)
+                    continue;
+                Vector3Int off = new Vector3Int(c % 3 - 1, c / 9 - 1, c / 3 % 3 - 1);
+                // Two cells around the chunk, because the one next to a hole is a wall
+                int Low(int way) => way < 0 ? VbChunk.Size - 2 : 0;
+                int High(int way) => way > 0 ? 2 : VbChunk.Size;
+                for (int z = Low(off.z); z < High(off.z); z++)
+                    for (int y = Low(off.y); y < High(off.y); y++)
+                        for (int x = Low(off.x); x < High(off.x); x++)
                         {
-                            Vector3Int place = chunks[c].CellOf(i);
-                            if (Here(place, out int cell) && !wall[cell] && light.TryGetValue(place, out ushort lit))
+                            int i = x | y << 4 | z << 8;
+                            if (!hole.Dug(i))
+                                continue;
+                            Vector3Int place = off * VbChunk.Size + new Vector3Int(x, y, z);
+                            if (Here(place, out int cell) && !wall[cell])
                             {
-                                sky[cell] = (byte)(lit & 15);
-                                warm[cell] = Math.Max(warm[cell], (byte)(lit >> 4));
+                                sky[cell] = (byte)(hole.light[i] & 15);
+                                warm[cell] = Math.Max(warm[cell], (byte)(hole.light[i] >> 4));
                             }
-                            foreach (Vector3Int side in VbWorld.Sides)
-                                if (Here(place + side, out cell) && !wall[cell] && walls.Contains(place + side))
+                            for (int side = 0; side < 6; side++)
+                                if ((hole.opens[i] & 64 << side) != 0 && Here(place + VbWorld.Sides[side], out cell) && !wall[cell])
                                     sky[cell] = 0;
                         }
-                    }
+            }
 
             bool Here(Vector3Int place, out int cell)
             {
-                place -= from;
                 cell = At(place.x, place.y, place.z);
                 return place.x >= -1 && place.y >= -1 && place.z >= -1 && place.x <= VbChunk.Size && place.y <= VbChunk.Size && place.z <= VbChunk.Size;
             }
@@ -1710,16 +1719,19 @@ namespace iiMenu.Modules.Classes.Minecraft
         }
 
         /// <summary>The sides of the cells that were dug out of the map in one chunk.</summary>
-        public void Pit(VbPit pit, Vector3Int chunk, List<Vector3Int> dug, Color light, Color[] tones)
+        internal void Pit(VbPit.Mate mate, VbPit.Pocket pocket, Color light, Color[] tones)
         {
             Begin();
-            at = chunk;
-            Vector3 start = (Vector3)(chunk * VbChunk.Size) * VbWorld.Cell;
+            at = pocket.at;
+            Vector3 start = (Vector3)(at * VbChunk.Size) * VbWorld.Cell;
             Span<Color> corners = stackalloc Color[4];
-            foreach (Vector3Int cell in dug)
+            for (int index = 0; index < VbChunk.Cells; index++)
             {
+                if (pocket.faces[index] == null)
+                    continue;
+                Vector3Int cell = pocket.CellOf(index);
                 int lit = -1;
-                foreach (VbPit.Piece piece in pit.Faces(cell))
+                foreach (VbPit.Piece piece in pocket.faces[index])
                 {
                     int axis = piece.side >> 1, u = (axis + 1) % 3, v = (axis + 2) % 3, side = piece.side ^ 1, tile = VbTiles.Face(piece.block == VbData.Glass ? VbData.Snow : piece.block, 0, side);
                     if (lit != piece.side)
@@ -1730,10 +1742,10 @@ namespace iiMenu.Modules.Classes.Minecraft
                             Vector3Int a = default, b = default;
                             a[u] = (i & 1) * 2 - 1;
                             b[v] = (i & 2) - 1;
-                            Vector3 level = pit.Corner(cell, a, b) * 4f;
+                            Vector3 level = mate.Corner(cell, a, b) * 4f;
                             if (tones != null)
                             {
-                                Vector3 place = cell - chunk * VbChunk.Size + Vector3.one * 0.5f;
+                                Vector3 place = cell - at * VbChunk.Size + Vector3.one * 0.5f;
                                 place[axis] += (piece.side & 1) == 0 ? 0.5f : -0.5f;
                                 place[u] += a[u] * 0.5f;
                                 place[v] += b[v] * 0.5f;

@@ -75,7 +75,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private sealed class Wall
         {
             public GameObject body;
-            public Mesh mesh;
+            public MeshFilter look;
+            /// <summary>What is seen, and what will be.</summary>
+            public Mesh mesh, later;
             public ulong hash;
             public readonly MeshCollider[] solids = new MeshCollider[3];
             public readonly Mesh[] shapes = new Mesh[3], next = new Mesh[3];
@@ -107,21 +109,38 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static readonly List<(Vector3 center, float reach)> blasts = new List<(Vector3, float)>();
         /// <summary>Dug on the host, but still to be seen until the next job is done. The block is 0 when no blast did it.</summary>
         private static readonly List<(Vector3Int cell, byte block, float reach)> blown = new List<(Vector3Int, byte, float)>();
+        // A big blast is worth a few frames: first its cells are opened, and when the hole is there, what stood on it falls
+        private static readonly Queue<(Vector3Int cell, byte block, float reach)> opening = new Queue<(Vector3Int, byte, float)>(), falling = new Queue<(Vector3Int, byte, float)>();
         private static readonly Dictionary<Vector3Int, Wall> walls = new Dictionary<Vector3Int, Wall>();
         private static readonly HashSet<Collider> wallColliders = new HashSet<Collider>();
         private static readonly List<VbMesher> meshers = new List<VbMesher>();
         private static readonly Stopwatch clock = new Stopwatch();
 
         // What the other thread works on. The main thread leaves it alone until the task is done
-        private static readonly List<Vector3Int> jobDig = new List<Vector3Int>(), jobAsked = new List<Vector3Int>(), jobWarm = new List<Vector3Int>();
+        private static readonly List<Vector3Int> jobDig = new List<Vector3Int>(), jobAsked = new List<Vector3Int>(), jobWarm = new List<Vector3Int>(), jobFill = new List<Vector3Int>();
         private static readonly List<Site> jobSites = new List<Site>(), jobNew = new List<Site>(), jobSolids = new List<Site>();
         private static readonly List<Drawn> jobDrawn = new List<Drawn>(), jobSkins = new List<Drawn>(), jobUnpack = new List<Drawn>();
         private static readonly List<(Vector3Int cell, Answer answer)> jobAnswers = new List<(Vector3Int, Answer)>();
         private static readonly List<(Vector3 center, float reach)> jobBlasts = new List<(Vector3, float)>();
         private static readonly List<(Vector3Int cell, byte block, float reach)> jobBlown = new List<(Vector3Int, byte, float)>();
         private static readonly List<VbSkin> jobCuts = new List<VbSkin>();
-        private static readonly Dictionary<Vector3Int, VbChunk> jobChunks = new Dictionary<Vector3Int, VbChunk>();
         private static readonly HashSet<Vector3Int> jobChanged = new HashSet<Vector3Int>();
+        /// <summary>The chunks that were dug or filled and not looked at yet, those whose faces are made again because more of the map is there, and those that only have other light.</summary>
+        private static readonly HashSet<Vector3Int> dirty = new HashSet<Vector3Int>(), stale = new HashSet<Vector3Int>(), worn = new HashSet<Vector3Int>();
+        private static readonly List<Vector3Int> jobDirty = new List<Vector3Int>(), jobStale = new List<Vector3Int>(), jobWorn = new List<Vector3Int>(), jobTurned = new List<Vector3Int>();
+        /// <summary>The dug cells where a block came or went, or next to one.</summary>
+        private static readonly HashSet<Vector3Int> turned = new HashSet<Vector3Int>();
+        /// <summary>The chunks with blocks, for the other threads, and those that may be others now.</summary>
+        private static readonly Dictionary<Vector3Int, VbChunk> placed = new Dictionary<Vector3Int, VbChunk>();
+        private static readonly HashSet<Vector3Int> placedAnew = new HashSet<Vector3Int>();
+        /// <summary>Parts of the map that were found since the first hole.</summary>
+        private static readonly List<(Bounds bounds, float far, bool lit)> news = new List<(Bounds, float, bool)>(), jobNews = new List<(Bounds, float, bool)>();
+        private static readonly List<Vector3Int> newStale = new List<Vector3Int>(), newRedo = new List<Vector3Int>();
+        /// <summary>How many cells it takes at once when there are many, so that one job is never long.</summary>
+        private static int batch = 3000;
+        private static bool jobFar;
+        private static float dugAt = float.NegativeInfinity;
+        private static double worked;
         private static readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>(), redo = new HashSet<Vector3Int>();
         /// <summary>Everything around these is made ready while there is nothing else to do, so the next cells open at once.</summary>
         private static readonly HashSet<Vector3Int> warm = new HashSet<Vector3Int>();
@@ -131,26 +150,44 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static readonly List<Drawn> jobLit = new List<Drawn>();
         private static readonly Dictionary<(int scene, int map), VbPaper> papers = new Dictionary<(int, int), VbPaper>();
         private static readonly Dictionary<Vector3Int, VbGlow> glows = new Dictionary<Vector3Int, VbGlow>();
-        private static readonly HashSet<Vector3Int> jobToned = new HashSet<Vector3Int>();
+        private static readonly HashSet<Vector3Int> jobToned = new HashSet<Vector3Int>(), jobSkies = new HashSet<Vector3Int>();
         private static Dictionary<Vector3Int, Color[]> newTones;
         private static bool repaint, jobPaint, hurry;
         private static float nextPaper;
         private static int jobWalls, step;
-        private static bool jobAgain, jobLight;
         private static Color jobDay;
-        private static readonly VbCutter cutter = new VbCutter();
         private static VbPit pit;
-        private static HashSet<Vector3Int> newWalls;
 
         private static State state;
         private static Task task;
-        private static bool enabled, gone, again, relight, recheck;
+        private static bool enabled, gone;
         private static float nextZone;
 
-        /// <summary>The light in every dug cell, like a chunk of blocks has it. Never changed, only replaced.</summary>
-        public static Dictionary<Vector3Int, ushort> Light { get; private set; } = new Dictionary<Vector3Int, ushort>();
-        /// <summary>The cells next to dug ones that are ground. Never changed, only replaced.</summary>
-        public static HashSet<Vector3Int> Walls { get; private set; } = new HashSet<Vector3Int>();
+        private static readonly Dictionary<Vector3Int, VbHole> holes = new Dictionary<Vector3Int, VbHole>();
+
+        /// <summary>The dug cells of a chunk that can be seen, or null.</summary>
+        internal static VbHole Hole(Vector3Int chunk) => holes.TryGetValue(chunk, out VbHole hole) ? hole : null;
+
+        /// <summary>The light in a dug cell, like a chunk of blocks has it. False when it is not open.</summary>
+        public static bool Lit(Vector3Int cell, out ushort light)
+        {
+            light = 0;
+            if (holes.Count == 0 || !holes.TryGetValue(VbWorld.ChunkOf(cell), out VbHole hole) || !hole.Dug(VbChunk.Index(cell)))
+                return false;
+            light = hole.light[VbChunk.Index(cell)];
+            return true;
+        }
+
+        /// <summary>True for a cell next to a dug one that is mostly ground.</summary>
+        internal static bool IsWall(Vector3Int cell)
+        {
+            if (holes.Count == 0)
+                return false;
+            for (int side = 0; side < 6; side++)
+                if (Hole(VbWorld.ChunkOf(cell + VbWorld.Sides[side])) is VbHole hole && (hole.opens[VbChunk.Index(cell + VbWorld.Sides[side])] & 64 << (side ^ 1)) != 0)
+                    return true;
+            return false;
+        }
 
         /// <summary>The light of the map by chunk, null where it has none. Never changed, only replaced.</summary>
         public static Dictionary<Vector3Int, Color[]> Tones { get; private set; } = new Dictionary<Vector3Int, Color[]>();
@@ -165,11 +202,31 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             return null;
         }
 
-        public static bool Busy => dig.Count + blasts.Count + wanted.Count + redo.Count + warm.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
+        private static int Waiting => dig.Count + asked.Count + blasts.Count + turned.Count + dirty.Count + stale.Count + worn.Count + news.Count + wanted.Count + redo.Count + warm.Count + opening.Count + falling.Count;
+        public static bool Busy => Waiting > 0 || holds != null || repaint || state != State.Idle || walk.Count > 0;
 
         internal static bool Reading => walk.Count > 0;
-        /// <summary>Holes are still to be cut, and not only lit again.</summary>
-        internal static bool Digging => again || recheck || dig.Count > 0 || state != State.Idle && (jobDig.Count > 0 || jobAgain);
+        /// <summary>Holes near you are still to be cut, and not only lit again.</summary>
+        internal static bool Digging => state != State.Idle && jobDirty.Count + jobStale.Count > 0 && Far(jobDirty.Count > 0 ? jobDirty[0] : jobStale[0]) < Near2 || Nearest(dirty, out Vector3Int chunk) && Far(chunk) < Near2 || Nearest(stale, out chunk) && Far(chunk) < Near2;
+
+        private const float Near2 = 20f * 20f;
+        private static float Far(Vector3Int chunk) => VbPit.Around(chunk, 0f).SqrDistance(Head);
+
+        private static bool Nearest(HashSet<Vector3Int> from, out Vector3Int best)
+        {
+            best = default;
+            float least = float.MaxValue;
+            Vector3 head = Head;
+            foreach (Vector3Int chunk in from)
+            {
+                float far = (((Vector3)chunk + Vector3.one * 0.5f) * (VbChunk.Size * VbWorld.Cell) - head).sqrMagnitude;
+                if (far >= least)
+                    continue;
+                least = far;
+                best = chunk;
+            }
+            return least < float.MaxValue;
+        }
 
         #region On and off
         public static void Enable()
@@ -178,6 +235,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 return;
             enabled = true;
             VbWorld.DugChanged += OnDug;
+            VbWorld.Filled += OnFilled;
             VbWorld.Changed += OnChanged;
             VbWorld.Exploded += OnExploded;
             VbWorld.Cleared += PutBack;
@@ -185,6 +243,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             VbFire.MapBlock = cell => Ask(cell, out Answer answer) ? answer.block : -1;
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+            foreach (VbChunk chunk in VbWorld.Chunks.Values)
+            {
+                placedAnew.Add(chunk.at);
+                if (chunk.holes > 0 && chunk.x < VbRealm.Edge / VbChunk.Size)
+                    dirty.Add(chunk.at);
+            }
         }
 
         public static void Disable()
@@ -194,6 +258,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             enabled = false;
             PutBack();
             VbWorld.DugChanged -= OnDug;
+            VbWorld.Filled -= OnFilled;
             VbWorld.Changed -= OnChanged;
             VbWorld.Exploded -= OnExploded;
             VbWorld.Cleared -= PutBack;
@@ -215,6 +280,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             wanted.Clear();
             redo.Clear();
             warm.Clear();
+            news.Clear();
             glows.Clear();
             foreach (VbPaper paper in papers.Values)
                 paper.Free();
@@ -240,19 +306,31 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                     one.skin?.Reset();
                 else
                     one.skin?.Free();
-            foreach (Wall wall in walls.Values)
-                Remove(wall);
-            bool inside = Light.Count > 0 && Light.ContainsKey(VbWorld.CellAt(Head));
+            // The ground is whole again around the far ones, so nobody sees them and they can go bit by bit
+            foreach (KeyValuePair<Vector3Int, Wall> wall in walls)
+                if (enabled && Far(wall.Key) > Near2)
+                    trash.Enqueue(wall.Value);
+                else
+                    Remove(wall.Value);
+            while (!enabled && trash.Count > 0)
+                Remove(trash.Dequeue());
+            bool inside = Lit(VbWorld.CellAt(Head), out _);
             walls.Clear();
             wallColliders.Clear();
             dig.Clear();
             blasts.Clear();
             blown.Clear();
+            opening.Clear();
+            falling.Clear();
             answers.Clear();
-            Light = new Dictionary<Vector3Int, ushort>();
-            Walls = new HashSet<Vector3Int>();
-            pit = pit == null ? null : new VbPit(pit.shell);
-            relight = again = false;
+            holes.Clear();
+            dirty.Clear();
+            stale.Clear();
+            worn.Clear();
+            turned.Clear();
+            placed.Clear();
+            placedAnew.Clear();
+            pit = pit?.Whole();
             readyAt = Vector3.positiveInfinity;
             if (inside)
                 GetOut();
@@ -260,28 +338,44 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private static void Wait()
         {
+            VbCrew.Stop = true;
             try
             {
                 task?.Wait();
             }
             catch (AggregateException) { }
+            VbCrew.Stop = false;
             task = null;
+            Cancel();
+        }
+
+        /// <summary>The job is not done now, but what it was for is not forgotten.</summary>
+        private static void Cancel()
+        {
             // What was read but not used yet is not lost, the next job takes it
             foreach (Site site in jobNew)
                 if (site.source.first < 0)
                     site.known = false;
             jobNew.Clear();
+            holds ??= jobHolds;
             jobHolds = null;
             foreach (Site site in jobSites)
                 site.known &= site.corners != null && !site.reading;
             Close();
             if (state != State.Idle)
             {
+                dirty.UnionWith(jobDirty);
+                stale.UnionWith(jobStale);
+                worn.UnionWith(jobWorn);
+                turned.UnionWith(jobTurned);
+                news.AddRange(jobNews);
                 redo.UnionWith(jobGlows);
                 repaint |= jobPaint || jobNewLight;
             }
             state = State.Idle;
         }
+
+        private static readonly Queue<Wall> trash = new Queue<Wall>();
 
         private static void Remove(Wall wall)
         {
@@ -291,6 +385,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 Object.Destroy(wall.next[kind]);
             }
             Object.Destroy(wall.mesh);
+            Object.Destroy(wall.later);
             Object.Destroy(wall.body);
         }
 
@@ -364,16 +459,28 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         #endregion
 
         #region What others ask
+        private static void OnFilled(VbChunk chunk)
+        {
+            placedAnew.Add(chunk.at);
+            if (chunk.holes > 0)
+                dirty.Add(chunk.at);
+        }
+
+        // More at once is not waited for
+        private const int MostDig = 6000;
+
         private static void OnDug(Vector3Int cell, bool now)
         {
+            placedAnew.Add(VbWorld.ChunkOf(cell));
+            if (VbWorld.Filling || dig.Count > MostDig)
+                dirty.Add(VbWorld.ChunkOf(cell));
+            else
+                dig.Add(cell);
             if (!now)
-            {
-                again = true;
+                blown.RemoveAll(one => one.cell == cell);
+            if (!now || VbWorld.Filling)
                 return;
-            }
-            dig.Add(cell);
-            if (VbWorld.Filling)
-                return;
+            dugAt = Time.time;
             if (VbWorld.Hosting)
                 blown.Add((cell, 0, 0f));
             // More at once is a blast
@@ -392,14 +499,17 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private static void OnChanged(Vector3Int cell, ushort before, ushort now)
         {
-            if (Light.Count == 0 || relight)
+            placedAnew.Add(VbWorld.ChunkOf(cell));
+            if (holes.Count + dirty.Count + jobDig.Count == 0 || cell.x >= VbRealm.Edge)
                 return;
-            relight = Light.ContainsKey(cell);
-            foreach (Vector3Int side in VbWorld.Sides)
-                relight |= Light.ContainsKey(cell + side);
+            bool near = VbWorld.IsDug(cell);
+            for (int side = 0; side < 6 && !near; side++)
+                near = VbWorld.IsDug(cell + VbWorld.Sides[side]);
+            if (near)
+                turned.Add(cell);
         }
 
-        public static void Relight() => relight |= Light.Count > 0;
+        public static void Relight() => worn.UnionWith(holes.Keys);
 
         private static bool MapHas(Vector3Int cell, byte block) => answers.TryGetValue(cell, out Answer answer) ? answer.block == block : VbStuffs.Can(cell, block);
 
@@ -562,7 +672,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             else
                 bounds = Moved(new Bounds(((BoxCollider)collider).center, ((BoxCollider)collider).size), at.localToWorldMatrix);
             sites.Add(new Site { collider = collider, bounds = bounds });
-            recheck |= NearDug(bounds, Around);
+            News(bounds, Around, false);
         }
 
         private static void AddDrawn(MeshFilter filter, MeshRenderer renderer, Transform at)
@@ -585,23 +695,14 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             }
             Bounds bounds = batch && at.gameObject.activeInHierarchy ? renderer.bounds : Moved(mesh.bounds, one.matrix);
             one.bounds.Add(bounds);
-            recheck |= NearDug(bounds, 1f);
             // A new part of the map can light what is next to it
-            if (renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534)
-                foreach (Vector3Int chunk in Tones.Keys)
-                    if (Lit(chunk).Intersects(bounds))
-                        redo.Add(chunk);
+            News(bounds, 1f, renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534);
         }
 
-        private static bool NearDug(Bounds bounds, float far)
+        private static void News(Bounds bounds, float far, bool lit)
         {
-            if (Light.Count == 0)
-                return false;
-            bounds.Expand(far * 2f);
-            foreach (Vector3Int chunk in walls.Keys)
-                if (bounds.Intersects(Lit(chunk)))
-                    return true;
-            return false;
+            if (holes.Count + dirty.Count + Tones.Count > 0 || state != State.Idle)
+                news.Add((bounds, far, lit));
         }
 
         private static Bounds Moved(Bounds from, Matrix4x4 by)
@@ -687,14 +788,6 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             if (!enabled || VbMesh.root == null)
                 return;
             clock.Restart();
-            if (again && state == State.Idle)
-            {
-                PutBack();
-                foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                    for (int i = 0; chunk.holes > 0 && chunk.x < VbRealm.Edge / VbChunk.Size && i < VbChunk.Cells; i++)
-                        if (chunk.Dug(i))
-                            dig.Add(chunk.CellOf(i));
-            }
             if (gone && state == State.Idle)
                 Gone();
             LoadZones();
@@ -709,6 +802,39 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 Go();
             }
             while (state != at && state != State.Idle && clock.Elapsed.TotalMilliseconds < Limit);
+            Fall();
+            while (trash.Count > 0 && clock.Elapsed.TotalMilliseconds < Limit)
+                Remove(trash.Dequeue());
+        }
+
+        private static void Blow()
+        {
+            while (opening.Count > 0 && clock.Elapsed.TotalMilliseconds < Limit)
+            {
+                (Vector3Int cell, byte block, float reach) = opening.Dequeue();
+                if (!VbWorld.Hosting || VbWorld.IsDug(cell) || !VbWorld.Open(VbWorld.Get(cell)))
+                    continue;
+                answers[cell] = new Answer { block = block };
+                if (VbWorld.SetDug(cell, true))
+                    blown[blown.Count - 1] = (cell, block, reach);
+                else
+                    answers.Remove(cell);
+            }
+        }
+
+        private static void Fall()
+        {
+            while (falling.Count > 0)
+            {
+                List<(Vector3Int, byte, float)> some = new List<(Vector3Int, byte, float)>();
+                for (int i = 0; i < 64 && falling.Count > 0; i++)
+                    if (falling.Dequeue() is var one && VbWorld.IsDug(one.cell))
+                        some.Add(one);
+                if (some.Count > 0 && VbWorld.Hosting)
+                    VbWorld.Crumble(some);
+                if (clock.Elapsed.TotalMilliseconds > Limit)
+                    return;
+            }
         }
 
         // For a moment it may take more, so you do not wait for the block you are at
@@ -722,7 +848,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             {
                 case State.Idle:
                     // Everything that is there has to be found first, or a wall would be missing
-                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count + redo.Count + warm.Count > 0 || holds != null || relight || recheck || repaint) && VbTiles.Ready)
+                    Blow();
+                    if (opening.Count == 0 && walk.Count == 0 && (Waiting > 0 || holds != null || repaint) && VbTiles.Ready)
                         Begin();
                     break;
                 case State.Choosing:
@@ -730,7 +857,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                         Next(State.Gathering);
                     break;
                 case State.Gathering:
-                    Gather();
+                    // What you dig does not wait for what is far away
+                    if (jobFar && dig.Count + asked.Count + blasts.Count > 0)
+                        Cancel();
+                    else
+                        Gather();
                     break;
                 case State.Working:
                     if (Done())
@@ -752,7 +883,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         // The caves are right under the forest, but the game only loads them at their entrance
         private static void LoadZones()
         {
-            if (Time.unscaledTime < nextZone || Light.Count == 0 || ZoneManagement.instance == null)
+            if (Time.unscaledTime < nextZone || holes.Count == 0 || ZoneManagement.instance == null)
                 return;
             nextZone = Time.unscaledTime + 1f;
             List<GTZone> zones = ZoneManagement.instance.activeZones;
@@ -760,8 +891,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             if (forest == cave)
                 return;
             Vector3Int head = VbWorld.ChunkOf(VbWorld.CellAt(Head));
-            foreach (Vector3Int at in walls.Keys)
-                if (Mathf.Abs(at.x - head.x) <= 1 && Mathf.Abs(at.y - head.y) <= 1 && Mathf.Abs(at.z - head.z) <= 1)
+            for (int i = 0; i < 27; i++)
+                if (holes.ContainsKey(head + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)))
                 {
                     ZoneManagement.SetActiveZones(new List<GTZone>(zones) { forest ? GTZone.cave : GTZone.forest }.ToArray());
                     return;
@@ -804,32 +935,42 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static void Begin()
         {
             pit ??= new VbPit(new VbShell());
+            foreach (Vector3Int at in placedAnew)
+                if (VbWorld.Chunks.TryGetValue(at, out VbChunk chunk))
+                    placed[at] = chunk;
+                else
+                    placed.Remove(at);
+            placedAnew.Clear();
+            pit.Placed = at => placed.TryGetValue(at, out VbChunk chunk) ? chunk : null;
             jobDig.Clear();
+            jobFill.Clear();
             jobAsked.Clear();
             jobSites.Clear();
             jobSolids.Clear();
             jobDrawn.Clear();
-            bool now = dig.Count + asked.Count + blasts.Count > 0 || holds != null || relight || recheck || repaint;
-            hurry = Few;
-            jobDig.AddRange(dig);
-            jobAsked.AddRange(asked);
-            jobBlasts.Clear();
-            jobBlasts.AddRange(blasts);
-            dig.Clear();
-            asked.Clear();
-            blasts.Clear();
-            (jobHolds, holds) = (holds, null);
-            jobLight = relight || jobDig.Count > 0;
-            jobAgain = recheck && Light.Count > 0;
-            relight = recheck = false;
-            jobDay = VbMesh.day;
             jobGlows.Clear();
             jobLit.Clear();
             jobWarm.Clear();
+            jobDirty.Clear();
+            jobStale.Clear();
+            jobWorn.Clear();
+            jobBlasts.Clear();
+            jobNews.Clear();
+            hurry = Few;
+            bool now = dig.Count + asked.Count + blasts.Count + turned.Count + news.Count > 0 || holds != null || repaint;
+            foreach (Vector3Int cell in dig)
+                if (VbWorld.IsDug(cell) is bool open && open != pit.Dug(cell))
+                    (open ? jobDig : jobFill).Add(cell);
+            jobAsked.AddRange(asked);
+            jobBlasts.AddRange(blasts);
+            jobNews.AddRange(news);
+            dig.Clear();
+            asked.Clear();
+            blasts.Clear();
+            news.Clear();
+            (jobHolds, holds) = (holds, null);
+            jobDay = VbMesh.day;
             wanted.ExceptWith(glows.Keys);
-            foreach (Vector3Int cell in jobDig)
-                if (!glows.ContainsKey(VbWorld.ChunkOf(cell)) && !jobGlows.Contains(VbWorld.ChunkOf(cell)))
-                    jobGlows.Add(VbWorld.ChunkOf(cell));
             if (jobDig.Count <= 4)
             {
                 if (jobDig.Count + jobAsked.Count > 0)
@@ -839,13 +980,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 foreach (Vector3Int cell in jobDig)
                     Beside(cell, true);
             }
-            if (!now)
+            jobFar = !now && Fill();
+            if (!now && !jobFar)
             {
-                // One at a time, so what you dig never waits long
+                // A few at a time, so what you dig never waits long
                 foreach (HashSet<Vector3Int> from in new[] { wanted, redo })
-                    foreach (Vector3Int chunk in from)
-                        if (jobGlows.Count == 0)
-                            jobGlows.Add(chunk);
+                    while (jobGlows.Count < GlowsAtOnce && Nearest(from, out Vector3Int chunk))
+                    {
+                        from.Remove(chunk);
+                        jobGlows.Add(chunk);
+                    }
                 if (jobGlows.Count == 0)
                 {
                     jobWarm.AddRange(warm);
@@ -853,13 +997,20 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                         Beside(cell, false);
                 }
             }
+            jobTurned.Clear();
+            jobTurned.AddRange(turned);
+            turned.Clear();
+            HashSet<Vector3Int> chunks = new HashSet<Vector3Int>();
+            foreach (Vector3Int cell in jobDig)
+                if (chunks.Add(VbWorld.ChunkOf(cell)) && !glows.ContainsKey(VbWorld.ChunkOf(cell)))
+                    jobGlows.Add(VbWorld.ChunkOf(cell));
             wanted.ExceptWith(jobGlows);
             redo.ExceptWith(jobGlows);
             jobPaint = repaint;
             repaint = false;
 
             Next(State.Choosing);
-            task = Task.Run(Choose);
+            task = VbCrew.Run(Choose);
 
             void Beside(Vector3Int cell, bool anew)
             {
@@ -872,10 +1023,77 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             }
         }
 
+        /// <summary>Takes the nearest chunks of what there is to do, as much as fits into one job.</summary>
+        private static bool Fill()
+        {
+            while (jobDirty.Count < MostAtOnce && jobDig.Count + jobFill.Count < batch && Nearest(dirty, out Vector3Int chunk))
+            {
+                jobDirty.Add(chunk);
+                ulong[] to = VbWorld.Chunks.TryGetValue(chunk, out VbChunk there) ? there.dug : null, from = pit.pockets.TryGetValue(chunk, out VbPit.Pocket pocket) ? pocket.hole.dug : null;
+                bool all = true;
+                for (int word = 0; word < VbChunk.Cells / 64 && all; word++)
+                    for (ulong off = (to?[word] ?? 0) ^ (from?[word] ?? 0); off != 0; off &= off - 1)
+                    {
+                        int index = word << 6 | Bit(off);
+                        (to != null && (to[word] & off & (~off + 1)) != 0 ? jobDig : jobFill).Add(chunk * VbChunk.Size + new Vector3Int(index & 15, index >> 4 & 15, index >> 8));
+                        all = jobDig.Count + jobFill.Count < batch * 2;
+                        if (!all)
+                            break;
+                    }
+                if (!all)
+                    break;
+                dirty.Remove(chunk);
+            }
+            if (jobDirty.Count > 0)
+                return true;
+            while (jobStale.Count < 1 + batch / 2000 && Nearest(stale, out Vector3Int chunk))
+            {
+                stale.Remove(chunk);
+                jobStale.Add(chunk);
+            }
+            while (jobStale.Count == 0 && jobWorn.Count < MostAtOnce && Nearest(worn, out Vector3Int chunk))
+            {
+                worn.Remove(chunk);
+                jobWorn.Add(chunk);
+            }
+            return jobStale.Count + jobWorn.Count > 0;
+        }
+
+        private const int MostAtOnce = 16, GlowsAtOnce = 6;
+
+        private static int Bit(ulong of)
+        {
+            int at = 0;
+            for (int half = 32; half > 0; half >>= 1)
+                if ((of & (1ul << half) - 1) == 0)
+                {
+                    of >>= half;
+                    at += half;
+                }
+            return at;
+        }
+
         /// <summary>On the other thread: which objects and meshes are near enough to matter.</summary>
         private static void Choose()
         {
-            HashSet<Vector3Int> near = new HashSet<Vector3Int>(jobDig), cut = new HashSet<Vector3Int>(jobDig);
+            newStale.Clear();
+            newRedo.Clear();
+            foreach ((Bounds bounds, float far, bool shines) in jobNews)
+            {
+                foreach (KeyValuePair<Vector3Int, VbPit.Pocket> pocket in pit.pockets)
+                    if (pocket.Value.count > 0 && VbPit.Around(pocket.Key, far).Intersects(bounds))
+                        newStale.Add(pocket.Key);
+                if (shines)
+                    foreach (Vector3Int chunk in Tones.Keys)
+                        if (Lit(chunk).Intersects(bounds))
+                            newRedo.Add(chunk);
+            }
+            HashSet<Vector3Int> cut = new HashSet<Vector3Int>(jobDig);
+            cut.UnionWith(jobFill);
+            bool cuts = cut.Count > 0;
+            foreach (Vector3Int chunk in jobStale)
+                cut.UnionWith(pit.In(VbPit.Around(chunk, -0.1f)));
+            HashSet<Vector3Int> near = new HashSet<Vector3Int>(cut);
             near.UnionWith(jobAsked);
             near.UnionWith(jobWarm);
             float around = jobWarm.Count > 0 ? Around + 8f : Around;
@@ -889,20 +1107,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                     near.Add(at + VbEnd.Turned(VbEnd.High, turn));
                     near.Add(at + Vector3Int.up * VbStronghold.Most);
                 }
-            if (jobAgain)
-            {
-                near.UnionWith(pit.dug);
-                cut.UnionWith(pit.dug);
-            }
             List<(Bounds box, List<Bounds> cells)> wide = Boxes(near), exact = Boxes(cut);
             Bounds reach = Outer(wide, around), close = Outer(wide, jobWarm.Count > 0 ? 3f : VbCutter.More);
+            reach.SetMinMax(reach.min - Vector3.up * VbShell.Deep, reach.max);
             foreach (Site site in sites)
             {
                 if (!reach.Intersects(site.bounds))
                     continue;
-                if (!site.known && (jobWarm.Count == 0 || jobSites.Count < 40) && Near(wide, site.bounds, around, false))
+                if (!site.known && (jobWarm.Count == 0 || jobSites.Count < 40) && (Near(wide, site.bounds, around, false) || Under(wide, site.bounds)))
                     jobSites.Add(site);
-                if ((site.solid == null || jobDig.Count > 0) && Near(exact, site.bounds, VbCutter.More, true))
+                if ((site.solid == null || cuts) && Near(exact, site.bounds, VbCutter.More, true))
                     jobSolids.Add(site);
             }
             // Those that are looked at are read already, so that they are there when the cell is dug
@@ -918,7 +1132,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 foreach (Bounds bounds in one.bounds)
                     if (close.Intersects(bounds))
                     {
-                        use |= (one.skin == null || !one.skin.Cuts || jobDig.Count > 0) && Near(exact, bounds, VbCutter.More, true);
+                        use |= (one.skin == null || !one.skin.Cuts || cuts) && Near(exact, bounds, VbCutter.More, true);
                         seen |= (one.skin == null || !one.skin.Ready) && Near(looked, bounds, jobWarm.Count > 0 ? 3f : VbCutter.More, true);
                     }
                 if (use)
@@ -963,6 +1177,15 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             bounds.Expand(more * 2f);
             foreach ((Bounds box, List<Bounds> cells) in boxes)
                 if (box.Intersects(bounds) && (!exact || cells.Exists(cell => cell.Intersects(bounds))))
+                    return true;
+            return false;
+        }
+
+        /// <summary>If a place is ground or only behind a wall depends on whether anything is below it, so that has to be known too.</summary>
+        private static bool Under(List<(Bounds box, List<Bounds> cells)> boxes, Bounds bounds)
+        {
+            foreach ((Bounds box, _) in boxes)
+                if (bounds.min.x < box.max.x + 2f && bounds.max.x > box.min.x - 2f && bounds.min.z < box.max.z + 2f && bounds.max.z > box.min.z - 2f && bounds.min.y < box.max.y && bounds.max.y > box.min.y - VbShell.Deep)
                     return true;
             return false;
         }
@@ -1037,158 +1260,164 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             foreach (Drawn one in drawn)
                 if (one.skin != null && one.skin.Read)
                     jobCuts.Add(one.skin);
-            jobChunks.Clear();
-            HashSet<Vector3Int> chunks = new HashSet<Vector3Int>(pit.chunks.Keys);
-            foreach (Vector3Int cell in jobDig)
-                chunks.Add(VbWorld.ChunkOf(cell));
-            foreach (Vector3Int chunk in chunks)
-                Keep(chunk);
             Next(State.Working);
-            task = Task.Run(Work);
-
-            void Keep(Vector3Int at)
-            {
-                for (int i = 0; i < 27; i++)
-                    if (VbWorld.Chunks.TryGetValue(at + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1), out VbChunk chunk))
-                        jobChunks[chunk.at] = chunk;
-            }
+            task = VbCrew.Run(Work);
         }
 
-        private static ushort BlockIn(Vector3Int cell) => jobChunks.TryGetValue(VbWorld.ChunkOf(cell), out VbChunk chunk) ? chunk.cells[VbChunk.Index(cell)] : (ushort)0;
-
-        /// <summary>On the other thread: the cuts, the new walls and the light.</summary>
+        /// <summary>On the other threads: the cuts, the new walls and the light.</summary>
         private static void Work()
         {
-            foreach (Site site in jobSites)
-                if (site.corners != null || site.reading)
-                    Read(site);
+            Stopwatch time = Stopwatch.StartNew();
+            VbCrew.Each(jobSites.Count, (i, _) =>
+            {
+                if (jobSites[i].corners != null || jobSites[i].reading)
+                    Read(jobSites[i]);
+            });
             foreach (Site site in jobNew)
+            {
                 pit.shell.Add(site.source, site.corners, site.corners.Length);
-            if (jobNew.Count > 0)
-                pit.Forget();
+                pit.Forget(site.source.min, site.source.max);
+            }
             jobNew.Clear();
-            foreach (Site site in jobSites)
+            VbCrew.Each(jobSites.Count, (i, _) =>
+            {
+                Site site = jobSites[i];
                 if (site.corners != null && pit.shell.Corners(site.source).SequenceEqual(site.corners))
                     site.corners = null;
-            jobChanged.Clear();
-            jobWalls = 0;
-            newWalls = null;
-            HashSet<Vector3Int> changed = pit.Change(jobDig, nothing);
-            foreach (Vector3Int cell in changed)
-                jobChanged.Add(VbWorld.ChunkOf(cell));
-            if (jobAgain)
+            });
+            pit.Mark(jobDig, jobFill);
+            foreach (Vector3Int chunk in jobStale)
+                pit.Again(chunk);
+            List<Vector3Int> cells = jobDig;
+            if (jobFill.Count > 0)
+                (cells = new List<Vector3Int>(jobDig)).AddRange(jobFill);
+            HashSet<Drawn> skins = new HashSet<Drawn>(jobDrawn), cut = new HashSet<Drawn>(jobDrawn);
+            skins.UnionWith(jobUnpack);
+            skins.UnionWith(jobLit);
+            List<Drawn> each = new List<Drawn>(skins);
+            VbCrew.Each(each.Count, (i, who) =>
             {
-                pit.Again();
-                jobChanged.UnionWith(pit.chunks.Keys);
-            }
-            foreach (Drawn one in jobUnpack)
-                one.skin.Unpack();
-            foreach (Drawn one in jobDrawn)
-                one.skin.Cut(jobDig, pit.dug, cutter);
-            pit.Rims(jobAgain ? pit.dug : changed, jobCuts);
+                each[i].skin.Unpack();
+                if (cut.Contains(each[i]))
+                    each[i].skin.Cut(cells, pit, pit.Of(who));
+            });
             Glow();
-            foreach (Site site in jobSolids)
-                site.solid?.Cut(site.corners ?? pit.shell.Corners(site.source), jobDig, pit.dug, cutter);
-
-            if (jobLight || jobAgain)
+            pit.Build(jobCuts);
+            VbCrew.Each(jobSolids.Count, (i, who) =>
             {
-                Dictionary<Vector3Int, byte> lamps = new Dictionary<Vector3Int, byte>();
-                HashSet<Vector3Int> filled = new HashSet<Vector3Int>();
-                foreach (Vector3Int cell in pit.dug)
-                {
-                    See(cell);
-                    foreach (Vector3Int side in VbWorld.Sides)
-                        See(cell + side);
-                }
-                void See(Vector3Int cell)
-                {
-                    ushort value = BlockIn(cell);
-                    VbBlock block = VbData.Blocks[VbWorld.Block(value)];
-                    if (block == null)
-                        return;
-                    int light = block.Light(VbWorld.Meta(value));
-                    if (light > 0)
-                        lamps[cell] = (byte)light;
-                    if (block.Opaque)
-                        filled.Add(cell);
-                }
-                Dictionary<Vector3Int, ushort> before = pit.light;
-                Color day = jobToned.Overlaps(pit.chunks.Keys) ? default : pitDay;
-                pit.Shine(lamps, filled);
-                pitDay = jobDay;
-                foreach (KeyValuePair<Vector3Int, ushort> cell in pit.light)
-                    if (day != jobDay || !before.TryGetValue(cell.Key, out ushort was) || was != cell.Value)
-                        for (int i = 0; i < 8; i++)
-                            jobChanged.Add(VbWorld.ChunkOf(cell.Key + new Vector3Int((i & 1) * 2 - 1, (i & 2) - 1, (i >> 2) * 2 - 1)));
-                newWalls = pit.Walls();
-                foreach (Vector3Int chunk in jobChanged)
-                    if (pit.chunks.TryGetValue(chunk, out List<Vector3Int> cells))
-                    {
-                        if (jobWalls == meshers.Count)
-                            meshers.Add(new VbMesher());
-                        meshers[jobWalls++].Pit(pit, chunk, cells, jobDay, newTones != null ? newTones.GetValueOrDefault(chunk) : Tones.GetValueOrDefault(chunk));
-                    }
+                Site site = jobSolids[i];
+                site.solid?.Cut(site.corners ?? pit.shell.Corners(site.source), cells, pit, pit.Of(who));
+            });
+            pit.Shine(jobTurned, jobSkies);
+
+            jobChanged.Clear();
+            HashSet<Vector3Int> mesh = new HashSet<Vector3Int>(jobWorn);
+            foreach (VbPit.Pocket pocket in pit.changing)
+            {
+                mesh.Add(pocket.at);
+                // A cell is also seen in the corners of those next to it
+                int around = 0;
+                for (int i = 0; i < VbChunk.Cells; i++)
+                    if (pocket.before.light[i] != pocket.hole.light[i] || ((pocket.before.dug[i >> 6] ^ pocket.hole.dug[i >> 6]) >> (i & 63) & 1) != 0)
+                        around |= Side(i & 15) | Side(i >> 4 & 15) << 3 | Side(i >> 8) << 6 | 512;
+                for (int i = 0; i < 27 && around != 0; i++)
+                    if ((around >> i % 3 & 1) != 0 && (around >> 3 + i / 3 % 3 & 1) != 0 && (around >> 6 + i / 9 & 1) != 0)
+                        jobChanged.Add(pocket.at + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1));
             }
+            static int Side(int at) => at == 0 ? 3 : at == 15 ? 6 : 2;
+            mesh.UnionWith(jobChanged);
+            foreach (Vector3Int chunk in jobToned)
+                if (jobGlows.Contains(chunk))
+                    mesh.Add(chunk);
+            List<VbPit.Pocket> build = new List<VbPit.Pocket>();
+            foreach (Vector3Int chunk in mesh)
+                if (pit.pockets.TryGetValue(chunk, out VbPit.Pocket pocket))
+                    build.Add(pocket);
+            while (meshers.Count < build.Count)
+                meshers.Add(new VbMesher());
+            Dictionary<Vector3Int, Color[]> tones = newTones ?? Tones;
+            VbCrew.Each(build.Count, (i, who) => meshers[i].Pit(pit.Of(who), build[i], jobDay, tones.TryGetValue(build[i].at, out Color[] tone) ? tone : null));
+            jobWalls = build.Count;
             holdsAt = jobHolds?.FindIndex(one => VbStronghold.Fits(pit.shell, one.at, one.turn)) ?? -1;
             jobAnswers.Clear();
             foreach (Vector3Int cell in jobAsked)
             {
-                byte block = pit.dug.Contains(cell) ? (byte)0 : pit.BlockOf(cell);
+                byte block = pit.Dug(cell) ? (byte)0 : pit.BlockOf(cell);
                 jobAnswers.Add((cell, new Answer { block = block, cover = block == 0 ? null : pit.Cover(cell) }));
             }
             jobBlown.Clear();
+            List<(Vector3Int cell, float power, float reach)> shaken = new List<(Vector3Int, float, float)>();
             foreach ((Vector3 center, float reach) in jobBlasts)
                 foreach ((Vector3Int cell, float power) in VbWorld.Ball(center, reach))
-                    if (!pit.dug.Contains(cell) && pit.BlockOf(cell) is byte block && block != 0 && VbWorld.Weak(block, power))
-                        jobBlown.Add((cell, block, reach));
+                    if (!pit.Dug(cell))
+                        shaken.Add((cell, power, reach));
+            byte[] blocks = new byte[shaken.Count];
+            VbCrew.Each((shaken.Count + 15) / 16, (part, who) =>
+            {
+                for (int i = part * 16; i < Math.Min(shaken.Count, part * 16 + 16); i++)
+                    blocks[i] = pit.Of(who).BlockOf(shaken[i].cell);
+            });
+            for (int i = 0; i < blocks.Length; i++)
+                if (blocks[i] != 0 && VbWorld.Weak(blocks[i], shaken[i].power))
+                    jobBlown.Add((shaken[i].cell, blocks[i], shaken[i].reach));
+            worked = time.Elapsed.TotalMilliseconds;
         }
 
         /// <summary>On the other thread: how bright the map is in the chunks that were asked for, and in all of them when the time of day is another one.</summary>
         private static void Glow()
         {
             jobToned.Clear();
+            jobSkies.Clear();
             newTones = null;
             if (jobGlows.Count == 0 && !jobNewLight)
             {
                 Know(Tones);
                 return;
             }
-            foreach (Vector3Int chunk in jobGlows)
+            VbGlow[] made = new VbGlow[jobGlows.Count];
+            VbCrew.Each(made.Length, (i, _) =>
             {
-                VbGlow glow = new VbGlow(chunk);
-                Bounds around = Lit(chunk);
+                VbGlow glow = new VbGlow(jobGlows[i]);
+                Bounds around = Lit(jobGlows[i]);
                 foreach (Drawn one in jobLit)
                     if (one.papers != null && one.bounds.Exists(bounds => bounds.Intersects(around)))
                         one.skin.Shine(glow, around, one.papers, one.place);
                 glow.Fill();
-                glows[chunk] = glow;
-            }
+                made[i] = glow;
+            });
+            if (VbCrew.Stop)
+                return;
+            for (int i = 0; i < made.Length; i++)
+                glows[jobGlows[i]] = made[i];
             newTones = new Dictionary<Vector3Int, Color[]>(Tones);
+            List<KeyValuePair<Vector3Int, VbGlow>> paint = new List<KeyValuePair<Vector3Int, VbGlow>>();
             foreach (KeyValuePair<Vector3Int, VbGlow> glow in glows)
+                if (jobNewLight || jobGlows.Contains(glow.Key))
+                    paint.Add(glow);
+            Color[][] painted = new Color[paint.Count][];
+            VbCrew.Each(painted.Length, (i, _) => painted[i] = paint[i].Value.Paint());
+            if (VbCrew.Stop)
+                return;
+            for (int i = 0; i < painted.Length; i++)
             {
-                if (!jobNewLight && !jobGlows.Contains(glow.Key))
+                Vector3Int chunk = paint[i].Key;
+                Color[] tones = painted[i];
+                if (newTones.TryGetValue(chunk, out Color[] had) && VbGlow.Same(had, tones))
                     continue;
-                Color[] tones = glow.Value.Paint();
-                if (newTones.TryGetValue(glow.Key, out Color[] had) && VbGlow.Same(had, tones))
-                    continue;
-                newTones[glow.Key] = tones;
+                newTones[chunk] = tones;
                 if (tones != null || had != null)
-                    jobToned.Add(glow.Key);
+                    jobToned.Add(chunk);
+                if (tones == null != (had == null))
+                    jobSkies.Add(chunk);
             }
             jobNewLight = false;
             Know(newTones);
-            if (jobToned.Overlaps(pit.chunks.Keys))
-            {
-                jobLight = true;
-                pit.Wake();
-            }
 
             void Know(Dictionary<Vector3Int, Color[]> all) => pit.Known = chunk => all.TryGetValue(chunk, out Color[] tones) && tones != null;
         }
 
         private static bool jobNewLight;
         private static readonly List<Vector3Int> nothing = new List<Vector3Int>();
-        private static Color pitDay;
 
         private static void Close()
         {
@@ -1204,9 +1433,14 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static void Worked()
         {
             bool more = jobSites.Count + jobSkins.Count + jobUnpack.Count + jobAsked.Count > 0;
+            // While you dig, what is far away takes less at once
+            if (jobFar && jobDirty.Count > 0)
+                batch = (int)Mathf.Clamp(batch * Mathf.Clamp((Time.time - dugAt < 4f ? 15f : 120f) / Mathf.Max((float)worked, 1f), 0.2f, 2f), 100f, 30000f);
+            stale.UnionWith(newStale);
+            redo.UnionWith(newRedo);
             Close();
             (heldHolds, jobHolds) = (jobHolds ?? heldHolds, null);
-            if (answers.Count > 1000 || jobDig.Count > 4 || jobAgain)
+            if (answers.Count > 1000 || jobDig.Count + jobFill.Count > 4 || jobStale.Count > 0)
                 answers.Clear();
             foreach (Vector3Int cell in jobDig)
                 for (int i = 0; i < 27 && answers.Count > 0; i++)
@@ -1220,22 +1454,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                             wanted.Add(VbWorld.ChunkOf(cell + side * 3));
             foreach ((Vector3Int cell, Answer answer) in jobAnswers)
                 answers[cell] = answer;
-            foreach ((Vector3Int cell, byte block, float reach) in jobBlown)
-            {
-                if (!VbWorld.Hosting || VbWorld.IsDug(cell) || !VbWorld.Open(VbWorld.Get(cell)))
-                    continue;
-                answers[cell] = new Answer { block = block };
-                if (VbWorld.SetDug(cell, true))
-                    blown[blown.Count - 1] = (cell, block, reach);
-                else
-                    answers.Remove(cell);
-            }
+            jobBlown.ForEach(opening.Enqueue);
             bakes.Clear();
             if (newTones != null)
                 Tones = newTones;
             if (jobToned.Count > 0)
                 VbMesh.Repaint(jobToned);
-            Next(newWalls == null ? State.Idle : State.Preparing);
+            foreach (Vector3Int chunk in jobToned)
+                if (holes.ContainsKey(chunk) && !jobGlows.Contains(chunk))
+                    worn.Add(chunk);
+            Next(jobWalls == 0 && jobSolids.Count + jobDrawn.Count == 0 ? State.Idle : State.Preparing);
         }
 
         private static readonly List<(int mesh, MeshColliderCookingOptions how)> bakes = new List<(int, MeshColliderCookingOptions)>();
@@ -1257,11 +1485,16 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 VbMesher mesher = meshers[step - jobSolids.Count];
                 if (!walls.TryGetValue(mesher.at, out Wall wall))
                 {
-                    walls[mesher.at] = wall = new Wall { body = new GameObject("Ground") { layer = VbMesh.Layer }, mesh = new Mesh { name = "iiMenu_VbGround" } };
+                    walls[mesher.at] = wall = new Wall { body = new GameObject("Ground") { layer = VbMesh.Layer } };
                     wall.body.transform.SetParent(VbMesh.root, false);
                     wall.body.transform.position = (Vector3)(mesher.at * VbChunk.Size) * VbWorld.Cell;
-                    wall.body.AddComponent<MeshFilter>().sharedMesh = wall.mesh;
+                    wall.look = wall.body.AddComponent<MeshFilter>();
                     VbMesh.Renderer(wall.body).sharedMaterials = VbMesh.Materials(1);
+                }
+                if (wall.hash != mesher.hash && !mesher.Empty)
+                {
+                    mesher.Upload(wall.later = new Mesh { name = "iiMenu_VbGround" });
+                    wall.later.UploadMeshData(true);
                 }
                 for (int kind = 0; kind < 3; kind++)
                 {
@@ -1274,47 +1507,61 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 }
             }
             Next(State.Baking);
-            task = Task.Run(() =>
-            {
-                foreach ((int mesh, MeshColliderCookingOptions how) in bakes)
-                    Physics.BakeMesh(mesh, false, how);
-            });
+            task = VbCrew.Run(() => VbCrew.Each(bakes.Count, (i, _) => Physics.BakeMesh(bakes[i].mesh, false, bakes[i].how)));
         }
 
         private const MeshColliderCookingOptions Cooking = MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.UseFastMidphase;
 
-        /// <summary>The slow part of the pictures is made one in each frame. Then everything changes in the same frame, so there is never a gap.</summary>
+        /// <summary>The slow part of the pictures is made a bit in each frame. Then everything changes in the same frame, so there is never a gap.</summary>
         private static void Stage()
         {
             for (; step < jobDrawn.Count; step++)
-                if (jobDrawn[step].skin.Stage())
-                {
-                    step++;
-                    return;
-                }
+                while (jobDrawn[step].skin.Stage())
+                    if (clock.Elapsed.TotalMilliseconds > Limit)
+                        return;
             foreach (Drawn one in jobDrawn)
                 one.skin.Show();
             foreach (Site site in jobSolids)
                 site.solid?.Show();
             for (int i = 0; i < jobWalls; i++)
                 Show(meshers[i]);
-            Light = pit.light;
-            Walls = newWalls;
+            foreach (VbPit.Pocket pocket in pit.changing)
+            {
+                pocket.before = pocket.hole;
+                if (pocket.count > 0)
+                    holes[pocket.at] = pocket.hole;
+                else
+                    holes.Remove(pocket.at);
+            }
+            pit.changing.Clear();
             VbMesh.MapChanged(jobChanged);
             Next(State.Idle);
-            List<(Vector3Int, byte, float)> open = blown.FindAll(one => Light.ContainsKey(one.cell));
-            blown.RemoveAll(one => Light.ContainsKey(one.cell));
-            if (open.Count > 0 && VbWorld.Hosting)
-                VbWorld.Crumble(open);
+            blown.RemoveAll(one =>
+            {
+                if (!Lit(one.cell, out _))
+                    return false;
+                falling.Enqueue(one);
+                return true;
+            });
         }
 
         private static void Show(VbMesher mesher)
         {
             Wall wall = walls[mesher.at];
+            if (mesher.Empty)
+            {
+                foreach (MeshCollider solid in wall.solids)
+                    wallColliders.Remove(solid);
+                Remove(wall);
+                walls.Remove(mesher.at);
+                return;
+            }
             if (wall.hash != mesher.hash)
             {
                 wall.hash = mesher.hash;
-                mesher.Upload(wall.mesh);
+                Object.Destroy(wall.mesh);
+                wall.look.sharedMesh = wall.mesh = wall.later;
+                wall.later = null;
             }
             for (int kind = 0; kind < 3; kind++)
             {

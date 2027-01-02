@@ -68,7 +68,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             VbWorld.Cleared += OnCleared;
             OnCleared();
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                for (int i = 0; i < VbChunk.Cells; i++)
+                for (int i = 0; chunk.filled > 0 && i < VbChunk.Cells; i++)
                     if (VbWorld.Block(chunk.cells[i]) == VbData.EndPortalFrame)
                         frames.Add(chunk.CellOf(i));
         }

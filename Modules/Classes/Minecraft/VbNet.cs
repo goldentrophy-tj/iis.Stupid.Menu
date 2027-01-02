@@ -42,10 +42,10 @@ namespace iiMenu.Modules.Classes.Minecraft
     public static class VbNet
     {
         private const string Command = "minecraft";
-        private const byte Version = 7, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
+        private const byte Version = 8, Hello = 1, HelloBack = 2, Bye = 3, Data = 4;
         private const float Interval = 0.1f, StatusEvery = 2f, Silence = 12f, LookFor = 3f, SyncAgain = 10f, SyncWait = 25f, CheckEvery = 5f;
         private const int LargestPacket = 1400, FullPacket = 1000, PieceSize = 1000, MostQueued = 2000, MostActs = 200;
-        private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250;
+        private const int BlobChunks = 12, BlobFrom = 12 * 1024, MostBlob = 32 * 1024, SealedCells = 250, OnlyDug = 1 << 15;
         private const float SlingerDamage = 8f, SwingPower = 1.5f, DigSlack = 0.65f, NearMe = 4f, LitSpeed = 16f;
 
         private enum Part : byte
@@ -217,6 +217,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             VbWorld.Changed -= OnChanged;
             VbWorld.DugChanged -= OnDug;
+            VbWorld.Filled -= OnFilled;
             VbWorld.Cleared -= OnCleared;
             VbWorld.BoxChanged -= OnBox;
             VbWorld.DropAdded -= OnDrop;
@@ -229,6 +230,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return;
             VbWorld.Changed += OnChanged;
             VbWorld.DugChanged += OnDug;
+            VbWorld.Filled += OnFilled;
             VbWorld.Cleared += OnCleared;
             VbWorld.BoxChanged += OnBox;
             VbWorld.DropAdded += OnDrop;
@@ -239,9 +241,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             VbBrewing.Broke += OnBroke;
             sum = 0;
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                for (int i = 0; i < VbChunk.Cells; i++)
-                    if (chunk.cells[i] != 0 || chunk.Dug(i))
-                        sum ^= Mix(chunk.CellOf(i), chunk.cells[i]) ^ Before(chunk.CellOf(i), chunk.Dug(i));
+                sum ^= SumOf(chunk);
         }
 
         public static void Update()
@@ -279,11 +279,11 @@ namespace iiMenu.Modules.Classes.Minecraft
             return hash == 0 ? 1 : hash;
         }
 
-        private static ulong Mix(Vector3Int cell, ushort value)
+        private static ulong Mix(Vector3Int cell, ushort value) => value == 0 ? 0 : Mix(cell.x, cell.y, cell.z, value);
+
+        private static ulong Mix(int x, int y, int z, ushort value)
         {
-            if (value == 0)
-                return 0;
-            ulong mixed = (ushort)cell.x | (ulong)(ushort)cell.y << 16 | (ulong)(ushort)cell.z << 32 | (ulong)value << 48;
+            ulong mixed = (ushort)x | (ulong)(ushort)y << 16 | (ulong)(ushort)z << 32 | (ulong)value << 48;
             mixed = (mixed ^ mixed >> 30) * 0xbf58476d1ce4e5b9;
             mixed = (mixed ^ mixed >> 27) * 0x94d049bb133111eb;
             return mixed ^ mixed >> 31;
@@ -291,6 +291,27 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         /// <summary>What the events of a cell leave in the sum besides what is there now: what its realm had, or that the map was dug.</summary>
         private static ulong Before(Vector3Int cell, bool dug) => VbRealm.Of(cell) is VbRealm realm ? Mix(cell, realm.At(cell.x, cell.y, cell.z)) : dug ? Mix(cell, VbWorld.DugBit) : 0;
+
+        private static ulong SumOf(VbChunk chunk, bool blocks = true)
+        {
+            ulong all = 0;
+            Vector3Int start = chunk.at * VbChunk.Size;
+            bool map = VbRealm.Of(start) == null;
+            for (int i = 0; i < VbChunk.Cells; i++)
+            {
+                if (chunk.filled == 0 && (chunk.holes == 0 || chunk.dug[i >> 6] == 0))
+                {
+                    i |= 63;
+                    continue;
+                }
+                bool dug = chunk.Dug(i);
+                if (blocks && chunk.cells[i] != 0 || dug && !map)
+                    all ^= Mix(chunk.CellOf(i), chunk.cells[i]) ^ Before(chunk.CellOf(i), dug);
+                else if (dug)
+                    all ^= Mix(start.x + (i & 15), start.y + (i >> 4 & 15), start.z + (i >> 8), VbWorld.DugBit);
+            }
+            return all;
+        }
 
         private static void NewRoom(string name)
         {
@@ -594,6 +615,12 @@ namespace iiMenu.Modules.Classes.Minecraft
         }
 
         private static void OnDug(Vector3Int cell, bool now) => OnChanged(cell, 0, VbWorld.DugBit);
+
+        // Only worlds that are opened come like this, and then everyone is sent all of it anyway
+        private static void OnFilled(VbChunk chunk)
+        {
+            sum ^= SumOf(chunk, false);
+        }
 
         private static void OnCleared()
         {
@@ -976,8 +1003,11 @@ namespace iiMenu.Modules.Classes.Minecraft
                 {
                     Vector3Int cell = dirty.Dequeue();
                     dirtySet.Remove(cell);
-                    writing.Write((ushort)VbChunk.Index(cell));
-                    writing.Write(VbWorld.GetWhole(cell));
+                    // Most of what changes at once is only dug, and that fits into the index
+                    ushort whole = VbWorld.GetWhole(cell);
+                    writing.Write((ushort)(VbChunk.Index(cell) | (whole == VbWorld.DugBit ? OnlyDug : 0)));
+                    if (whole != VbWorld.DugBit)
+                        writing.Write(whole);
                     count++;
                 }
                 message.GetBuffer()[7] = count;
@@ -1077,7 +1107,11 @@ namespace iiMenu.Modules.Classes.Minecraft
                     peers[actor].stale = false;
                     peers[actor].syncedAt = now;
                 }
-                foreach (Vector3Int at in VbWorld.Chunks.Keys)
+                List<Vector3Int> heads = new List<Vector3Int>();
+                foreach (int actor in syncTo)
+                    if (HeadOf(peers[actor], out Vector3 head, out _))
+                        heads.Add(VbWorld.ChunkOf(VbWorld.CellAt(head)));
+                foreach (Vector3Int at in VbWorld.Chunks.Keys.OrderBy(at => heads.Count == 0 ? 0 : heads.Min(head => (head - at).sqrMagnitude)))
                     syncChunks.Enqueue(at);
                 foreach (Vector3Int cell in VbWorld.Boxes.Keys)
                     syncBoxes.Enqueue(cell);
@@ -1315,7 +1349,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                     for (int i = 0; i < count; i++)
                     {
                         int index = from.ReadUInt16();
-                        ushort value = from.ReadUInt16();
+                        ushort value = (index & OnlyDug) != 0 ? VbWorld.DugBit : from.ReadUInt16();
+                        index &= ~OnlyDug;
                         if (index >= VbChunk.Cells || !VbSave.Sane((ushort)(value & ~VbWorld.DugBit)))
                             throw new InvalidDataException("cell");
                         if (!world)

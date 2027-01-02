@@ -88,7 +88,7 @@ namespace iiMenu.Modules.Classes.Minecraft
     public static class VbWorld
     {
         public const float Cell = 0.5f, CookTime = 8f, DropLife = 300f;
-        public const int MostBlocks = 60000, MostChunks = 600, MostDrops = 200, MostBoxes = 300, MostReach = 4000, MostFluid = 2500, CrateSlots = 27, MostDug = 30000;
+        public const int MostBlocks = 60000, MostBuilt = 600, MostChunks = 6000, MostDrops = 200, MostBoxes = 300, MostReach = 4000, MostFluid = 2500, CrateSlots = 27, MostDug = 2000000;
         /// <summary>In saves and packets this bit of a cell says that the map was dug away there.</summary>
         public const ushort DugBit = 0x8000;
 
@@ -118,6 +118,11 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static int Count { get; private set; }
         public static int Fluids { get; private set; }
         public static int DugCount { get; private set; }
+        /// <summary>How many chunks have a block in them.</summary>
+        private static int built;
+        /// <summary>Called once for each world when something does not fit into it any more, with what is too much.</summary>
+        internal static Action<string> Full = _ => { };
+        private static bool full;
         private static int lastDrop;
         private static float nextFlow;
 
@@ -132,6 +137,8 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static event Action Cleared;
         /// <summary>The map was dug away in a cell, or is whole there again.</summary>
         public static event Action<Vector3Int, bool> DugChanged;
+        /// <summary>A whole chunk was put in at once. Its dug cells are only told here, its blocks also one by one.</summary>
+        internal static event Action<VbChunk> Filled;
         /// <summary>A world is being opened or sent, so nothing that changes now is seen or heard.</summary>
         internal static bool Filling;
         public static event Action<Vector3Int> BoxChanged;
@@ -204,24 +211,21 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (cell.x >= VbRealm.Edge && VbRealm.Of(cell) is VbRealm realm)
                 return Set(realm, cell, value);
             Vector3Int at = ChunkOf(cell);
-            if (!Chunks.TryGetValue(at, out VbChunk chunk))
-            {
-                if (value == 0)
-                    return true;
-                if (Chunks.Count >= MostChunks)
-                    return false;
-                Chunks[at] = recent[Recent(at)] = chunk = new VbChunk(at);
-            }
+            bool there = Chunks.TryGetValue(at, out VbChunk chunk);
+            if (!there && value == 0)
+                return true;
+            if (!there && Chunks.Count >= MostChunks)
+                return Refuse("places");
             int index = VbChunk.Index(cell);
-            ushort before = chunk.cells[index];
+            ushort before = there ? chunk.cells[index] : (ushort)0;
             if (before == value)
                 return true;
-            if (before == 0 && Count >= MostBlocks)
-                return false;
+            if (before == 0 && (Count >= MostBlocks || (!there || chunk.filled == 0) && built >= MostBuilt))
+                return Refuse("blocks");
+            if (!there)
+                Chunks[at] = recent[Recent(at)] = chunk = new VbChunk(at);
             chunk.cells[index] = value;
-            int more = (value == 0 ? 0 : 1) - (before == 0 ? 0 : 1);
-            Count += more;
-            chunk.filled += more;
+            Counted(chunk, (value == 0 ? 0 : 1) - (before == 0 ? 0 : 1));
             Fluids += (IsFluid(value) ? 1 : 0) - (IsFluid(before) ? 1 : 0);
             if (IsOpaque(value))
                 chunk.roof[index >> 8] |= (ushort)(1 << (index & 15));
@@ -237,6 +241,21 @@ namespace iiMenu.Modules.Classes.Minecraft
                 Chunks.Remove(at);
             After(cell, before, value);
             return true;
+        }
+
+        private static bool Refuse(string what)
+        {
+            if (!full)
+                Full(what);
+            full = true;
+            return false;
+        }
+
+        private static void Counted(VbChunk chunk, int more)
+        {
+            built += chunk.filled == 0 && more > 0 ? 1 : chunk.filled > 0 && chunk.filled + more == 0 ? -1 : 0;
+            chunk.filled += more;
+            Count += more;
         }
 
         private static void After(Vector3Int cell, ushort before, ushort value)
@@ -257,16 +276,22 @@ namespace iiMenu.Modules.Classes.Minecraft
                 return true;
             Vector3Int at = ChunkOf(cell);
             int index = VbChunk.Index(cell);
-            bool has = value != realm.At(cell.x, cell.y, cell.z), had = Chunks.TryGetValue(at, out VbChunk chunk) && (chunk.cells[index] != 0 || chunk.Dug(index));
-            if (has && !had && Count >= MostBlocks || chunk == null && Chunks.Count >= MostChunks)
-                return false;
+            bool has = value != realm.At(cell.x, cell.y, cell.z);
+            Chunks.TryGetValue(at, out VbChunk chunk);
+            ushort old = chunk == null ? (ushort)0 : chunk.cells[index], now = has ? value : (ushort)0;
+            bool dug = chunk != null && chunk.Dug(index), dig = has && value == 0;
+            if (chunk == null && Chunks.Count >= MostChunks)
+                return Refuse("places");
+            if (now != 0 && old == 0 && (Count >= MostBlocks || (chunk == null || chunk.filled == 0) && built >= MostBuilt))
+                return Refuse("blocks");
+            if (dig && !dug && DugCount >= MostDug)
+                return Refuse("holes");
             chunk ??= Chunks[at] = new VbChunk(at);
-            ushort old = chunk.cells[index], now = has ? value : (ushort)0;
             chunk.cells[index] = now;
-            chunk.filled += (now == 0 ? 0 : 1) - (old == 0 ? 0 : 1);
+            Counted(chunk, (now == 0 ? 0 : 1) - (old == 0 ? 0 : 1));
             Fluids += (IsFluid(now) ? 1 : 0) - (IsFluid(old) ? 1 : 0);
-            Count += (has ? 1 : 0) - (had ? 1 : 0);
-            if (chunk.Dug(index) != (has && value == 0))
+            DugCount += (dig ? 1 : 0) - (dug ? 1 : 0);
+            if (dug != dig)
             {
                 chunk.dug ??= new ulong[VbChunk.Cells / 64];
                 chunk.dug[index >> 6] ^= 1ul << (index & 63);
@@ -288,23 +313,16 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (!InReach(cell) || VbRealm.Of(cell) != null)
                 return false;
             Vector3Int at = ChunkOf(cell);
-            if (!Chunks.TryGetValue(at, out VbChunk chunk))
-            {
-                if (!now)
-                    return true;
-                if (Chunks.Count >= MostChunks)
-                    return false;
-                Chunks[at] = recent[Recent(at)] = chunk = new VbChunk(at);
-            }
+            bool there = Chunks.TryGetValue(at, out VbChunk chunk);
             int index = VbChunk.Index(cell);
-            if (chunk.Dug(index) == now)
+            if ((there && chunk.Dug(index)) == now)
                 return true;
             if (now && DugCount >= MostDug)
-            {
-                if (chunk.filled + chunk.holes == 0)
-                    Chunks.Remove(at);
-                return false;
-            }
+                return Refuse("holes");
+            if (!there && Chunks.Count >= MostChunks)
+                return Refuse("places");
+            if (!there)
+                Chunks[at] = recent[Recent(at)] = chunk = new VbChunk(at);
             chunk.dug ??= new ulong[VbChunk.Cells / 64];
             chunk.dug[index >> 6] ^= 1ul << (index & 63);
             chunk.holes += now ? 1 : -1;
@@ -312,6 +330,32 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (chunk.filled + chunk.holes == 0)
                 Chunks.Remove(at);
             DugChanged?.Invoke(cell, now);
+            return true;
+        }
+
+        /// <summary>Puts in a chunk that was read and is not there yet, outside of the realms. Much faster than one cell after the other.</summary>
+        internal static bool Put(VbChunk chunk)
+        {
+            if (Chunks.ContainsKey(chunk.at) || Count + chunk.filled > MostBlocks || DugCount + chunk.holes > MostDug || Chunks.Count >= MostChunks || chunk.filled > 0 && built >= MostBuilt)
+                return Refuse("places");
+            if (chunk.filled + chunk.holes == 0)
+                return true;
+            Chunks[chunk.at] = recent[Recent(chunk.at)] = chunk;
+            int filled = chunk.filled;
+            chunk.filled = 0;
+            Counted(chunk, filled);
+            DugCount += chunk.holes;
+            for (int i = 0; filled > 0 && i < VbChunk.Cells; i++)
+                if (chunk.cells[i] != 0)
+                {
+                    Fluids += IsFluid(chunk.cells[i]) ? 1 : 0;
+                    if (IsOpaque(chunk.cells[i]))
+                        chunk.roof[i >> 8] |= (ushort)(1 << (i & 15));
+                }
+            Filled?.Invoke(chunk);
+            for (int i = 0; filled > 0 && i < VbChunk.Cells; i++)
+                if (chunk.cells[i] is ushort value && value != 0)
+                    After(chunk.CellOf(i), 0, value);
             return true;
         }
 
@@ -337,7 +381,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             toldSet.Clear();
             plans.Clear();
             planned.Clear();
-            Count = Fluids = DugCount = 0;
+            Count = Fluids = DugCount = built = 0;
+            full = false;
             VbRealm.Sow(dice.Next());
             Cleared?.Invoke();
         }
@@ -764,7 +809,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             Now++;
             living.Clear();
-            living.AddRange(Chunks.Values);
+            foreach (VbChunk chunk in Chunks.Values)
+                if (chunk.filled > 0)
+                    living.Add(chunk);
             if (!awake)
             {
                 awake = true;

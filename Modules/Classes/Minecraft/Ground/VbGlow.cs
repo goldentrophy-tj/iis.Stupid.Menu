@@ -95,13 +95,14 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             });
         }
 
+        public static int Place(Vector2 place) => Mathf.Clamp((int)(place.x * Size), 0, Size - 1) + Mathf.Clamp((int)(place.y * Size), 0, Size - 1) * Size;
+
         /// <summary>On any thread: the light at a place of the picture, or nothing when it could not be read.</summary>
-        public bool At(Vector2 place, out Color light)
+        public bool At(int at, out Color light)
         {
             light = default;
             if (textures[0] is null || textures[1] is null)
                 return false;
-            int at = Mathf.Clamp((int)(place.x * Size), 0, Size - 1) + Mathf.Clamp((int)(place.y * Size), 0, Size - 1) * Size;
             light = Of(0, at);
             if (!ReferenceEquals(textures[0], textures[1]))
                 light = Color.LerpUnclamped(light, Of(1, at), part);
@@ -133,19 +134,20 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private struct Spot
         {
-            public VbPaper paper;
-            public Vector2 place;
+            /// <summary>The pixel, and above that which paper it is.</summary>
+            public int place;
             public float weight;
         }
 
-        private readonly Spot[] spots = new Spot[All * 3];
-        private readonly int[] from = new int[All];
+        // Null when no baked light is near
+        private Spot[] spots;
+        private short[] from;
+        private readonly List<VbPaper> papers = new List<VbPaper>();
         private readonly Vector3 start;
-        private bool any;
 
         public VbGlow(Vector3Int chunk) => start = (Vector3)(chunk * VbChunk.Size) * VbWorld.Cell;
 
-        public bool Uses(VbPaper paper) => Array.Exists(spots, spot => spot.paper == paper);
+        public bool Uses(VbPaper paper) => papers.Contains(paper);
 
         /// <summary>A lit triangle of the map that is near.</summary>
         public void Add(Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, VbPaper paper)
@@ -158,6 +160,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             b -= start;
             c -= start;
             Vector3Int low = Vector3Int.CeilToInt(Vector3.Min(a, Vector3.Min(b, c)) - Vector3.one * Near), high = Vector3Int.FloorToInt(Vector3.Max(a, Vector3.Max(b, c)) + Vector3.one * Near);
+            int id = papers.IndexOf(paper);
             low = Vector3Int.Max(low, Vector3Int.zero);
             high = Vector3Int.Min(high, Vector3Int.one * (Nodes - 1));
             for (int z = low.z; z <= high.z; z++)
@@ -172,6 +175,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                         if (far > Near * Near)
                             continue;
                         float weight = Mathf.Min(area, 0.5f) / ((far + 0.06f) * (far + 0.06f));
+                        spots ??= new Spot[All * 3];
+                        if (id < 0)
+                        {
+                            id = papers.Count;
+                            papers.Add(paper);
+                        }
                         int first = (x + Nodes * (y + Nodes * z)) * 3, least = first;
                         for (int i = first + 1; i < first + 3; i++)
                             if (spots[i].weight < spots[least].weight)
@@ -179,18 +188,20 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                         if (weight <= spots[least].weight)
                             continue;
                         float partB = Vector3.Dot(Vector3.Cross(at - a, c - a), normal) / (area * area * 4f), partC = Vector3.Dot(Vector3.Cross(b - a, at - a), normal) / (area * area * 4f);
-                        spots[least] = new Spot { paper = paper, place = ua + (ub - ua) * partB + (uc - ua) * partC, weight = weight };
-                        any = true;
+                        spots[least] = new Spot { place = VbPaper.Place(ua + (ub - ua) * partB + (uc - ua) * partC) | id << 20, weight = weight };
                     }
         }
 
         /// <summary>Nodes with no surface around take the light of their neighbors.</summary>
         public void Fill()
         {
+            if (spots == null)
+                return;
+            from = new short[All];
             Queue<int> queue = new Queue<int>();
             for (int i = 0; i < All; i++)
             {
-                from[i] = spots[i * 3].weight > 0f ? i : -1;
+                from[i] = (short)(spots[i * 3].weight > 0f ? i : -1);
                 if (from[i] >= 0)
                     queue.Enqueue(i);
             }
@@ -217,7 +228,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         /// <summary>The light now, or null when no baked light is near.</summary>
         public Color[] Paint()
         {
-            if (!any)
+            if (spots == null)
                 return null;
             Color[] tones = new Color[All];
             for (int i = 0; i < All; i++)
@@ -225,7 +236,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 Color sum = default;
                 float weights = 0f;
                 for (int k = from[i] * 3; k < from[i] * 3 + 3; k++)
-                    if (spots[k].weight > 0f && spots[k].paper.At(spots[k].place, out Color light))
+                    if (spots[k].weight > 0f && papers[spots[k].place >> 20].At(spots[k].place & (1 << 20) - 1, out Color light))
                     {
                         sum += light * spots[k].weight;
                         weights += spots[k].weight;

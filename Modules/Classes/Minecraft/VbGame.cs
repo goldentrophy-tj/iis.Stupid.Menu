@@ -25,6 +25,8 @@ using iiMenu.Modules.Classes.Minecraft.Mobs;
 using iiMenu.Modules.Classes.Minecraft.Play;
 using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Interface;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace iiMenu.Modules.Classes.Minecraft
@@ -37,15 +39,26 @@ namespace iiMenu.Modules.Classes.Minecraft
         private const float SignDelay = 0.5f, SignLeast = 1f;
         private static float ticked, busySince = float.MaxValue, signAt;
         private static bool opened, signed;
+        /// <summary>Makes the long lists of blocks and items, which takes too long for the main thread. Nothing else of Minecraft is touched before that.</summary>
+        private static Task lists;
+        private static bool started;
 
         public static bool On { get; private set; }
 
         public static void Enable()
         {
             On = true;
+            lists = Task.Run(() => RuntimeHelpers.RunClassConstructor(typeof(VbData).TypeHandle));
+            ShowSign(true, 0f);
+        }
+
+        private static void Start()
+        {
+            lists.Wait();
+            started = true;
+            VbWorld.Full = what => ToyPlayer.Error($"Your Minecraft world is full, it has too many {what}.");
             VbWorld.Cleared += OnCleared;
             OnCleared();
-            ShowSign(true, 0f);
             ticked = Time.time;
             ToyWorld.Use(User);
             VbWorld.MapSolid = VbMesh.MapSolid;
@@ -68,10 +81,16 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         public static void Disable()
         {
-            VbWorld.Cleared -= OnCleared;
             busySince = float.MaxValue;
             signed = false;
             Notifications.information.Remove(User);
+            if (!started)
+            {
+                On = false;
+                return;
+            }
+            started = false;
+            VbWorld.Cleared -= OnCleared;
             VbNetherPlay.Disable();
             VbTravel.Disable();
             VbNet.Disable();
@@ -103,7 +122,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             {
                 if (!ToyPlayer.Ready || !ToyWorld.Exists)
                     return false;
-                bool coming = VbTiles.Loading || VbNet.Joining || VbTravel.Going || VbGround.Reading;
+                bool coming = VbTiles.Loading || VbSave.Loading || VbNet.Joining || VbTravel.Going || VbGround.Reading;
                 return opened = coming || opened && VbTiles.Ready && (VbMesh.Building || VbGround.Digging);
             }
         }
@@ -132,6 +151,12 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         public static void Update()
         {
+            if (!started)
+            {
+                if (!lists.IsCompleted)
+                    return;
+                Start();
+            }
             ShowSign(Loading, SignDelay);
             if (!ToyPlayer.Ready || !ToyWorld.Exists)
                 return;
@@ -165,9 +190,25 @@ namespace iiMenu.Modules.Classes.Minecraft
             VbSounds.Update();
         }
 
+        public static void Fly()
+        {
+            if (started)
+                VbPlayer.Fly();
+        }
+
+        /// <summary>For buttons that are pressed while it is still starting.</summary>
+        private static void Finish()
+        {
+            if (!started)
+                Start();
+            VbSave.Finish();
+        }
+
         private static bool Ready()
         {
             ToyPlayer.TurnOn(User);
+            if (On)
+                Finish();
             return On && ToyPlayer.Ready;
         }
 
@@ -197,6 +238,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             if (!On)
                 return;
+            Finish();
             if (!VbWorld.Hosting)
                 ToyPlayer.Error("Only the host can clear the world.");
             else

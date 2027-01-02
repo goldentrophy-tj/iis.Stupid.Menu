@@ -33,7 +33,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
     internal sealed class VbSkin
     {
         private const int Spare = 6000;
-        private const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
+        internal const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
 
         public readonly Mesh source;
         private readonly List<MeshFilter> users;
@@ -58,12 +58,17 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private readonly Dictionary<int, int[]> hurt = new Dictionary<int, int[]>();
         private ushort[] indexShort;
         private uint[] indexLong;
-        private int used, upTo, room, indexUsed;
+        private int used, room, indexUsed;
+        // The new corners that were not sent yet, and the places of old ones that nothing uses any more
+        private int low = int.MaxValue, high;
+        private readonly Stack<int> spare = new Stack<int>();
         private readonly SubMeshDescriptor[] partsNow;
         private bool changed;
 
         public bool Failed { get; private set; }
         public bool Read => waiting == 0;
+        /// <summary>Where it is in the world, once it is unpacked.</summary>
+        public Bounds World { get; private set; }
         public bool Ready => Failed || grid != null;
         /// <summary>It was cut before, so it has every dug cell already.</summary>
         public bool Cuts { get; private set; }
@@ -125,10 +130,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 UnityEngine.Object.DestroyImmediate(stale);
             copy = stale = null;
             hurt.Clear();
+            spare.Clear();
             Array.Clear(more, 0, more.Length);
             indexShort = null;
             indexLong = null;
-            used = upTo = sent = filled = indexUsed = 0;
+            used = sent = filled = indexUsed = high = 0;
+            low = int.MaxValue;
             room = count + Spare;
             Cuts = changed = false;
         }
@@ -163,7 +170,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             Find(VertexAttribute.Position, out int stream, out int offset, out _);
             for (int i = 0; i < count; i++)
                 world[i] = toWorld.MultiplyPoint3x4(streams[stream].ReinterpretLoad<Vector3>(i * strides[stream] + offset));
-            grid = new Dictionary<Vector3Int, List<int>>();
+            Dictionary<Vector3Int, List<int>> grid = new Dictionary<Vector3Int, List<int>>();
+            Bounds box = new Bounds(count > 0 ? world[0] : default, Vector3.zero);
+            foreach (Vector3 corner in world)
+                box.Encapsulate(corner);
+            World = box;
             for (int part = 0; part < parts.Length; part++)
             {
                 if (parts[part].topology != MeshTopology.Triangles)
@@ -186,6 +197,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                             }
                 }
             }
+            this.grid = grid;
         }
 
         private static Vector3Int Box(Vector3 point) => Vector3Int.FloorToInt(point * 0.5f);
@@ -214,8 +226,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private static int Size(VertexAttributeFormat format) => format == VertexAttributeFormat.Float32 || format == VertexAttributeFormat.UInt32 || format == VertexAttributeFormat.SInt32 ? 4
             : format == VertexAttributeFormat.UNorm8 || format == VertexAttributeFormat.SNorm8 || format == VertexAttributeFormat.UInt8 || format == VertexAttributeFormat.SInt8 ? 1 : 2;
 
-        /// <summary>Cuts these newly dug cells, or all of them the first time.</summary>
-        public void Cut(ICollection<Vector3Int> cells, HashSet<Vector3Int> dug, VbCutter cutter)
+        /// <summary>Cuts these newly dug cells and makes those that were filled whole again, or cuts all there are the first time.</summary>
+        public void Cut(List<Vector3Int> cells, VbPit pit, VbPit.Mate mate)
         {
             if (Failed)
                 return;
@@ -223,7 +235,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             {
                 Cuts = true;
                 Unpack();
-                cells = dug;
+                cells = pit.In(World);
                 for (int i = 0; i < streamCount; i++)
                     more[i] = new byte[(room - count) * strides[i]];
             }
@@ -242,11 +254,19 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             }
             if (touched.Count == 0)
                 return;
-            if (!changed)
-                upTo = used;
             changed = true;
             foreach (int i in touched)
-                hurt[i] = Pieces(i, dug, cutter);
+            {
+                if (hurt.TryGetValue(i, out int[] before))
+                    foreach (int corner in new HashSet<int>(before))
+                        if (corner >= count)
+                            spare.Push(corner - count);
+                int[] pieces = Pieces(i, mate);
+                if (pieces == null)
+                    hurt.Remove(i);
+                else
+                    hurt[i] = pieces;
+            }
             Order();
         }
 
@@ -297,45 +317,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             }
         }
 
-        private static readonly List<Vector3Int> near = new List<Vector3Int>();
-        private static readonly List<Bounds> boxes = new List<Bounds>();
-
-        /// <summary>The dug cells this triangle may run through, as boxes.</summary>
-        internal static List<Bounds> Boxes(Vector3 a, Vector3 b, Vector3 c, HashSet<Vector3Int> dug)
+        /// <summary>The corners of what is left of a triangle. New ones are added at the end of the copy. Null when it is whole.</summary>
+        private int[] Pieces(int i, VbPit.Mate mate)
         {
-            near.Clear();
-            Vector3 more = Vector3.one * VbCutter.More;
-            Vector3Int low = VbWorld.CellAt(Vector3.Min(a, Vector3.Min(b, c)) - more), high = VbWorld.CellAt(Vector3.Max(a, Vector3.Max(b, c)) + more);
-            Vector3Int size = high - low + Vector3Int.one;
-            if ((long)size.x * size.y * size.z > dug.Count)
-            {
-                foreach (Vector3Int cell in dug)
-                    if (cell.x >= low.x && cell.y >= low.y && cell.z >= low.z && cell.x <= high.x && cell.y <= high.y && cell.z <= high.z)
-                        Add(cell);
-            }
-            else
-                for (int x = low.x; x <= high.x; x++)
-                    for (int y = low.y; y <= high.y; y++)
-                        for (int z = low.z; z <= high.z; z++)
-                            if (dug.Contains(new Vector3Int(x, y, z)))
-                                Add(new Vector3Int(x, y, z));
-            VbCutter.Boxes(near, boxes);
-            return boxes;
-
-            void Add(Vector3Int cell)
-            {
-                Vector3 min = (Vector3)cell * VbWorld.Cell - more;
-                if (VbPit.Touches(a, b, c, min, min + Vector3.one * VbWorld.Cell + more * 2f))
-                    near.Add(cell);
-            }
-        }
-
-        /// <summary>The corners of what is left of a triangle. New ones are added at the end of the copy.</summary>
-        private int[] Pieces(int i, HashSet<Vector3Int> dug, VbCutter cutter)
-        {
-            List<VbCutter.Corner> left = cutter.Cut(At(i), At(i + 1), At(i + 2), Boxes(At(i), At(i + 1), At(i + 2), dug));
+            List<VbCutter.Corner> left = mate.Cut(At(i), At(i + 1), At(i + 2));
             if (left == null)
-                return new[] { index[i], index[i + 1], index[i + 2] };
+                return null;
             int[] made = new int[left.Count];
             for (int k = 0; k < made.Length; k++)
             {
@@ -354,7 +341,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private int Mix(int i, VbCutter.Corner corner)
         {
-            if (count + used >= room)
+            if (!spare.TryPop(out int made))
+                made = used++;
+            low = Mathf.Min(low, made);
+            high = Mathf.Max(high, made + 1);
+            if (count + made >= room)
             {
                 room += Mathf.Max(Spare, used);
                 for (int k = 0; k < streamCount; k++)
@@ -366,7 +357,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             at.Clear();
             foreach (VertexAttributeDescriptor element in layout)
             {
-                int stream = element.stream, size = Size(element.format), stride = strides[stream], to = used * stride + at[stream];
+                int stream = element.stream, size = Size(element.format), stride = strides[stream], to = made * stride + at[stream];
                 for (int k = 0; k < element.dimension; k++)
                 {
                     int offset = at[stream] + k * size;
@@ -376,7 +367,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 }
                 at[stream] += size * element.dimension;
             }
-            return count + used++;
+            return count + made;
         }
 
         private float Load(int stream, int at, VertexAttributeFormat format)
@@ -481,18 +472,34 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private bool Big => wide || room > 65535;
         #endregion
 
-        /// <summary>Makes the copy with all corners of the map's mesh, which is the slow part. True when there was something to do.</summary>
+        private const int Slice = 1 << 20;
+        private int loading, loaded;
+
+        /// <summary>Makes the copy with all corners of the map's mesh, which is the slow part, so a bit at a time. True when there was something to do.</summary>
         public bool Stage()
         {
-            if (!changed || copy != null && filled == room)
+            if (!changed)
                 return false;
-            stale = copy;
-            copy = new Mesh { name = source.name, bounds = bounds };
-            filled = room;
-            copy.SetVertexBufferParams(room, layout);
-            for (int i = 0; i < streamCount; i++)
-                copy.SetVertexBufferData(streams[i], 0, 0, streams[i].Length, i, Quiet);
-            upTo = sent = 0;
+            if (copy == null || filled != room)
+            {
+                stale = copy;
+                copy = new Mesh { name = source.name, bounds = bounds };
+                filled = room;
+                copy.SetVertexBufferParams(room, layout);
+                loading = loaded = sent = low = 0;
+                high = used;
+                return true;
+            }
+            if (loading == streamCount)
+                return false;
+            int size = Mathf.Min(Slice, streams[loading].Length - loaded);
+            copy.SetVertexBufferData(streams[loading], loaded, loaded, size, loading, Quiet);
+            loaded += size;
+            if (loaded == streams[loading].Length)
+            {
+                loading++;
+                loaded = 0;
+            }
             return true;
         }
 
@@ -501,11 +508,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         {
             if (!changed)
                 return;
-            Stage();
+            while (Stage()) { }
             changed = false;
-            if (used > upTo)
-                for (int i = 0; i < streamCount; i++)
-                    Send(i);
+            for (int i = 0; i < streamCount && high > low; i++)
+                copy.SetVertexBufferData(more[i], low * strides[i], (count + low) * strides[i], (high - low) * strides[i], i, Quiet);
+            low = int.MaxValue;
+            high = 0;
             int length = Big ? indexLong.Length : indexShort.Length;
             if (sent != length)
             {
@@ -528,8 +536,6 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         private Mesh stale;
         private int sent;
-
-        private void Send(int stream) => copy.SetVertexBufferData(more[stream], upTo * strides[stream], (count + upTo) * strides[stream], (used - upTo) * strides[stream], stream, Quiet);
     }
 
     /// <summary>A collider of the map with the dug cells cut out. The same collider stays, so everything that knows it keeps working. Only its mesh is another one. Boxes get a mesh collider next to them.</summary>
@@ -542,8 +548,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         private readonly Matrix4x4 toMesh;
         private GorillaSurfaceOverride added;
         private Mesh now, next;
-        private Vector3[] points;
-        private int[] order;
+        // The corners of the whole object, each one once, and then those of the pieces
+        private readonly List<Vector3> points = new List<Vector3>();
+        private Dictionary<Vector3, int> known;
+        private int[] whole, order;
+        private int wholes, orders;
         private readonly Dictionary<int, Vector3[]> hurt = new Dictionary<int, Vector3[]>();
         private bool changed, first = true;
 
@@ -562,65 +571,70 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
         public int Baking { get; private set; }
         public MeshColliderCookingOptions Options { get; private set; }
 
-        /// <summary>On the other thread. The corners are in the world, three for each triangle.</summary>
-        public void Cut(ReadOnlySpan<Vector3> corners, ICollection<Vector3Int> cells, HashSet<Vector3Int> dug, VbCutter cutter)
+        /// <summary>On the other thread. The corners are in the world, three for each triangle, and the cells are those that changed.</summary>
+        public void Cut(ReadOnlySpan<Vector3> corners, List<Vector3Int> cells, VbPit pit, VbPit.Mate mate)
         {
             changed = false;
-            if (first)
-                cells = dug;
-            first = false;
-            Vector3 low = Vector3.positiveInfinity, high = Vector3.negativeInfinity;
-            List<(Vector3 min, Vector3 max)> holes = new List<(Vector3, Vector3)>();
-            foreach (Vector3Int cell in cells)
+            Vector3 low = Vector3.negativeInfinity, high = Vector3.positiveInfinity;
+            if (!first)
             {
-                Vector3 min = new Vector3(VbPit.Edge(cell.x, false), VbPit.Edge(cell.y, false), VbPit.Edge(cell.z, false)), max = new Vector3(VbPit.Edge(cell.x, true), VbPit.Edge(cell.y, true), VbPit.Edge(cell.z, true));
-                holes.Add((min, max));
-                low = Vector3.Min(low, min);
-                high = Vector3.Max(high, max);
+                (low, high) = (high, low);
+                foreach (Vector3Int cell in cells)
+                {
+                    low = Vector3.Min(low, new Vector3(VbPit.Edge(cell.x, false), VbPit.Edge(cell.y, false), VbPit.Edge(cell.z, false)));
+                    high = Vector3.Max(high, new Vector3(VbPit.Edge(cell.x, true), VbPit.Edge(cell.y, true), VbPit.Edge(cell.z, true)));
+                }
             }
-            int more = 0;
             for (int i = 0; i < corners.Length; i += 3)
             {
-                Vector3 a = corners[i], b = corners[i + 1], c = corners[i + 2];
-                if (!VbPit.Touches(a, b, c, low, high))
+                Vector3 a = corners[i], b = corners[i + 1], c = corners[i + 2], min = Vector3.Min(a, Vector3.Min(b, c)), max = Vector3.Max(a, Vector3.Max(b, c));
+                if (min.x > high.x || min.y > high.y || min.z > high.z || max.x < low.x || max.y < low.y || max.z < low.z || !mate.Meets(a, b, c, !first))
                     continue;
-                foreach ((Vector3 min, Vector3 max) in holes)
-                    if (VbPit.Touches(a, b, c, min, max))
-                    {
-                        List<VbCutter.Corner> left = cutter.Cut(a, b, c, VbSkin.Boxes(a, b, c, dug));
-                        if (left == null)
-                            break;
-                        Vector3[] pieces = new Vector3[left.Count];
-                        for (int k = 0; k < pieces.Length; k++)
-                            pieces[k] = left[k].at;
-                        hurt[i] = pieces;
-                        changed = true;
-                        break;
-                    }
+                List<VbCutter.Corner> left = mate.Cut(a, b, c);
+                if (left == null)
+                {
+                    changed |= hurt.Remove(i);
+                    continue;
+                }
+                Vector3[] pieces = new Vector3[left.Count];
+                for (int k = 0; k < pieces.Length; k++)
+                    pieces[k] = left[k].at;
+                hurt[i] = pieces;
+                changed = true;
             }
+            first = false;
             if (!changed)
                 return;
+            if (known == null)
+            {
+                known = new Dictionary<Vector3, int>();
+                whole = new int[corners.Length];
+                for (int i = 0; i < corners.Length; i++)
+                    whole[i] = Corner(corners[i], known);
+                wholes = points.Count;
+            }
+            points.RemoveRange(wholes, points.Count - wholes);
+            int more = whole.Length;
             foreach (Vector3[] pieces in hurt.Values)
                 more += pieces.Length;
-            Dictionary<Vector3, int> known = new Dictionary<Vector3, int>();
-            List<Vector3> made = new List<Vector3>();
-            order = new int[corners.Length - hurt.Count * 3 + more];
-            int count = 0;
-            for (int i = 0; i < corners.Length; i += 3)
+            if (order == null || order.Length < more)
+                order = new int[more + more / 8];
+            orders = 0;
+            Dictionary<Vector3, int> made = new Dictionary<Vector3, int>();
+            for (int i = 0; i < whole.Length; i += 3)
                 if (hurt.TryGetValue(i, out Vector3[] pieces))
                     foreach (Vector3 piece in pieces)
-                        order[count++] = Corner(piece);
+                        order[orders++] = known.TryGetValue(piece, out int place) ? place : Corner(piece, made);
                 else
                     for (int k = 0; k < 3; k++)
-                        order[count++] = Corner(corners[i + k]);
-            points = made.ToArray();
+                        order[orders++] = whole[i + k];
 
-            int Corner(Vector3 at)
+            int Corner(Vector3 at, Dictionary<Vector3, int> from)
             {
-                if (!known.TryGetValue(at, out int place))
+                if (!from.TryGetValue(at, out int place))
                 {
-                    known[at] = place = made.Count;
-                    made.Add(toMesh.MultiplyPoint3x4(at));
+                    from[at] = place = points.Count;
+                    points.Add(toMesh.MultiplyPoint3x4(at));
                 }
                 return place;
             }
@@ -634,9 +648,14 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             if (next == null)
                 next = new Mesh { name = source != null ? source.name : "iiMenu_VbBox" };
             next.Clear();
-            next.indexFormat = points.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            next.SetVertices(points);
-            next.SetTriangles(order, 0);
+            next.SetVertices(points, 0, points.Count, VbSkin.Quiet);
+            next.SetIndexBufferParams(orders, IndexFormat.UInt32);
+            next.SetIndexBufferData(order, 0, 0, orders, VbSkin.Quiet);
+            next.SetSubMesh(0, new SubMeshDescriptor(0, orders), VbSkin.Quiet);
+            if (source != null)
+                next.bounds = source.bounds;
+            else
+                next.RecalculateBounds();
             Baking = next.GetInstanceID();
             Options = shaped != null ? shaped.cookingOptions : MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.UseFastMidphase;
             return true;
@@ -663,7 +682,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
                 if (own.GetComponent<GorillaSurfaceOverride>() == null)
                     added = own.gameObject.AddComponent<GorillaSurfaceOverride>();
             }
-            Shaped.sharedMesh = order.Length == 0 ? null : next;
+            Shaped.sharedMesh = orders == 0 ? null : next;
             (now, next) = (next, now);
         }
 

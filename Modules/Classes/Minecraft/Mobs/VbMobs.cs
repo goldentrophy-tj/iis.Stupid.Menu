@@ -383,8 +383,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             VbWorld.Cleared += OnCleared;
             VbWorld.Exploded += OnExploded;
             VbWorld.DugChanged += VbPaths.OnDug;
+            VbWorld.Filled += OnFilled;
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
-                for (int i = 0; i < VbChunk.Cells; i++)
+                for (int i = 0; chunk.filled > 0 && i < VbChunk.Cells; i++)
                 {
                     if (Light(chunk.cells[i]) > 0)
                         lamps.Add(chunk.CellOf(i));
@@ -393,6 +394,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 }
             spare = nextLook = 0f;
         }
+
+        private static void OnFilled(VbChunk _) => VbPaths.OnDug(default, true);
 
         public static void Disable()
         {
@@ -405,6 +408,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             VbWorld.Cleared -= OnCleared;
             VbWorld.Exploded -= OnExploded;
             VbWorld.DugChanged -= VbPaths.OnDug;
+            VbWorld.Filled -= OnFilled;
             OnCleared();
             Targets.Clear();
             VbMobModels.Free();
