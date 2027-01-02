@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Minigames;
 using GorillaGameModes;
 using iiMenu.Backend;
 using iiMenu.Core;
@@ -35,7 +37,7 @@ using Valve.Newtonsoft.Json;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>Mods that are on while you are in a place, a mode or a kind of room, and off again when you leave.</summary>
     public static class AutoSetups
@@ -59,7 +61,7 @@ namespace iiMenu.Modules.Classes
 
         private static readonly string path = $"{PluginInfo.BaseDirectory}/iiMenu_AutoSetups.json";
         private static readonly string[] rooms = { Any, "No Room", "Public", "Private", "Modded" };
-        private static readonly string[] places = new[] { Any }.Concat(Movement.mapData.Keys).ToArray();
+        private static readonly string[] places = new[] { Any }.Concat(Categories.Movement.mapData.Keys).ToArray();
         private static readonly string[] modes = new[] { Any }.Concat(Enum.GetNames(typeof(GameModeType)).Where(name => name != "None" && name != "Count")).ToArray();
 
         private static readonly SetupKeeper keeper = new SetupKeeper(Look, TurnOn, TurnOff);
@@ -210,7 +212,7 @@ namespace iiMenu.Modules.Classes
         internal static string PlaceNow()
         {
             GTZone zone = References.LocalRig.zoneEntity != null ? References.LocalRig.zoneEntity.currentZone : GTZone.none;
-            foreach (KeyValuePair<string, GTZone> map in Movement.mapData)
+            foreach (KeyValuePair<string, GTZone> map in Categories.Movement.mapData)
                 if (map.Value == zone)
                     return map.Key;
             return null;

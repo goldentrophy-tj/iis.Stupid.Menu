@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
 using System;
@@ -29,7 +31,7 @@ using References = iiMenu.Core.References;
 using TextMeshPro = TMPro.TextMeshPro;
 using Logs = iiMenu.Core.Logs;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>Your real pulse on your wrist or over your head, from any program that sends it to VRChat.</summary>
     public sealed class HeartRate : MonoBehaviour

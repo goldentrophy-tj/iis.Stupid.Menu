@@ -23,7 +23,7 @@ using iiMenu.Extensions;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public class MenuSnow : MonoBehaviour
     {

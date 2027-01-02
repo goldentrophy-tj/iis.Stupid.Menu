@@ -23,7 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>Turns mods on for as long as they are wanted. A mod that was on already, or that you touched since, is yours and stays how you left it.</summary>
     public sealed class SetupKeeper

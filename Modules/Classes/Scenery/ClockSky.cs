@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft;
 using iiMenu.Libraries.Interface;
 using System;
 using UnityEngine;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>Turns the game's day so its sun stands where it stands outside, for your computer's clock or a town from the list. Nothing is looked up online.</summary>
     public static class ClockSky

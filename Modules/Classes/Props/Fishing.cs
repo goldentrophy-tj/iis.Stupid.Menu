@@ -19,17 +19,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using GorillaLocomotion.Swimming;
 using iiMenu.Core;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     /// <summary>The rod as everybody sees it. It bends to what hangs on it and draws its own line.</summary>
     public sealed class RodBody : MonoBehaviour

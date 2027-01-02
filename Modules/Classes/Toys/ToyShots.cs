@@ -23,7 +23,7 @@ using iiMenu.Libraries.Audio;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     public enum ToyEnd : byte { Quiet, Small, Hole, Nuke }
 

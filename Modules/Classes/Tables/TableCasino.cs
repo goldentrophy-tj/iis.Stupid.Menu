@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>Everyone bets on spots of the table and against the house. The chips are only for playing.</summary>
     public abstract class CasinoRules : TableRules

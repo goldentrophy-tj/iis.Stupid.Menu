@@ -19,10 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Core;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>They are sent as numbers, so only add new ones at the end.</summary>
     public enum DisasterKind : byte { Tornado, Thunderstorm, Earthquake, Tsunami, Volcano, Meteors, Blizzard, Sandstorm }

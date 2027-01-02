@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using iiMenu.Core;
@@ -30,7 +32,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Gels
 {
     /// <summary>
     /// Gel that is sprayed on the map. All of it is one mesh without colliders: hands and the body look up the gel at the place they touch,

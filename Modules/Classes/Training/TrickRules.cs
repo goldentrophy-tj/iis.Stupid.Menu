@@ -19,10 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>One physics step, for a player of normal size.</summary>
     public struct TrickSample

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Training;
 using iiMenu.Extensions;
 using System;
 using System.Collections.Generic;
@@ -29,7 +31,7 @@ using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>The guns of Fortnite in your right hand.</summary>
     public static class FortGuns

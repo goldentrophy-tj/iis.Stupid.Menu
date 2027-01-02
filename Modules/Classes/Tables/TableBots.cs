@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>Picks moves for bots. Everything here only gets the view of one seat, so a bot knows what a player there would know.</summary>
     public static class TableBots

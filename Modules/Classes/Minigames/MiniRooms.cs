@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>A house of square rooms with doorways. From every spot another one can be seen, so bots get everywhere.</summary>
     public static class MiniRooms

@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Matches;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -407,7 +410,7 @@ namespace iiMenu.Libraries.Interface
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             holder.AddComponent<GraphicRaycaster>();
-            Modules.Classes.LightingOverlay.Track(holder);
+            Modules.Classes.Lighting.LightingOverlay.Track(holder);
 
             tagLayer = NewRect("Nametags", holder.transform, 0f, 0f, 0f, 0f);
             Stretch(tagLayer);

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Gameplay;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
@@ -27,7 +29,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>Slides you along cables, rails and the edges of the map. It only changes your speed and never turns your view.</summary>
     public sealed class RailGrind : MonoBehaviour

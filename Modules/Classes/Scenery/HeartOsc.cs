@@ -25,7 +25,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>Hears the pulse that heart rate programs send to VRChat on this computer. It only listens, and only to this computer.</summary>
     public sealed class HeartOsc : IDisposable

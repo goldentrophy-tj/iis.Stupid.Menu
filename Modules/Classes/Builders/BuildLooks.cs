@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Extensions;
 using Photon.Pun;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>Shows the pogo sticks, nail guns and sparks of others.</summary>
     public static class BuildLooks

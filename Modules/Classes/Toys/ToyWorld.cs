@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Haptics;
+using iiMenu.Modules.Classes.Minigames;
 using GorillaLocomotion;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
@@ -30,7 +33,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     public struct ToyHit
     {

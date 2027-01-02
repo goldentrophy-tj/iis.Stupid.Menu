@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Modules.Categories.Sound;
 using System;
@@ -31,7 +33,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Music
 {
     /// <summary>Drums, a theremin and a guitar to play by hand. All sounds are made by MusicSynth.</summary>
     public sealed class BandKit : MusicPart

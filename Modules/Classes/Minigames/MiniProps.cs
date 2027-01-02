@@ -19,13 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minigames.Modes;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>Shows the flags, parts and other things of a mode. Points are measured from the parent.</summary>
     public sealed class MiniProps

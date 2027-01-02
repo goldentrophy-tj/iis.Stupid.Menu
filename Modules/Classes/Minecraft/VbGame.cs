@@ -19,9 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Ground;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Minecraft.Play;
+using iiMenu.Modules.Classes.Toys;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>Turns the parts of Minecraft on and off together and runs the world while this PC hosts it.</summary>
     public static class VbGame

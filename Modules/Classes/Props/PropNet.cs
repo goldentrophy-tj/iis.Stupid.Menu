@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -32,7 +33,7 @@ using System.Linq;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     /// <summary>Shows the prop mods to everyone in the room who has one of them on. Each player runs their own things, and the others only get copies that follow along.</summary>
     public static class PropNet

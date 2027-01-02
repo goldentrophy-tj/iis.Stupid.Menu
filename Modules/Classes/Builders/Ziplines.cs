@@ -19,11 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Phone;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Gameplay;
 using iiMenu.Core;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>Puts up cables and rails: one shot for each end.</summary>
     public sealed class Ziplines

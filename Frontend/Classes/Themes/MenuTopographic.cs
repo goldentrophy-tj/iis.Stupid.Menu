@@ -26,7 +26,7 @@ using UnityEngine.Rendering;
 using UnityEngine.XR;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public class MenuTopographic : MonoBehaviour
     {

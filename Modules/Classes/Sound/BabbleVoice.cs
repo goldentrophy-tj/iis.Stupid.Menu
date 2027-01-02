@@ -22,7 +22,7 @@
 using System;
 using static iiMenu.Modules.Categories.Sound.Microphone;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     /// <summary>
     /// Says a made up syllable for each one you say. Only the melody, loudness, timing and brightness of your voice are measured,

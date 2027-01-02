@@ -19,11 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Wings between your arms and your body. MovePhysics has the flying itself.</summary>
     public sealed class Wingsuit : MonoBehaviour

@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>Finds edges of the map you can grind on, with short rays from above.</summary>
     public static class BuildEdges

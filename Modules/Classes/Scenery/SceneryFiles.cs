@@ -25,7 +25,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>The small file with the compute shader for moving leaves, round photos and light paintings. It is only loaded once one of them is used.</summary>
     public static class SceneryFiles

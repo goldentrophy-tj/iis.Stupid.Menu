@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -28,7 +29,7 @@ using UnityEngine.UI;
 using UnityEngine.XR;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     /// <summary>A board with every flag on it. Press it with a finger, or click it on desktop.</summary>
     public static class FlagPicker

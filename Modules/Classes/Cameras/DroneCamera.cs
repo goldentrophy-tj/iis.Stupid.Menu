@@ -26,7 +26,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>A camera that flies like a small FPV drone: it leans to move and keeps gliding when you let go.</summary>
     public static class DroneCamera

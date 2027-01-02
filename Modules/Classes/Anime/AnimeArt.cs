@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -27,7 +28,7 @@ using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Anime
 {
     /// <summary>Pictures and shapes drawn in code for the anime mods.</summary>
     public static class AnimeArt

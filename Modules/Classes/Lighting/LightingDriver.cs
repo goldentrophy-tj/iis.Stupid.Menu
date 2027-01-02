@@ -36,7 +36,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using static iiMenu.Frontend.Prompts;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     public class LightingDriver : MonoBehaviour
     {

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using System.Collections.Generic;
@@ -32,7 +34,7 @@ using UnityEngine.XR;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>What the disasters draw with: their shaders, the storm sky, the haze, everything that falls from the sky and the light of lightning.</summary>
     public static class DisasterFx

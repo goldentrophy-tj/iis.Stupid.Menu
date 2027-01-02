@@ -30,7 +30,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>Finds the others in the room who have a sport on, and carries packets between them. Nobody else gets more than one hello.</summary>
     public static class SportsNet

@@ -19,6 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Minecraft;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Interface;
@@ -26,7 +31,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     /// <summary>An arm that one mouse moves over a flat plane, like the mouse itself. Measured from the head and turned with it, before the player's scale.</summary>
     public struct MouseArm

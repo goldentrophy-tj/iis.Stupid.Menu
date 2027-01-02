@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -29,7 +32,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Gels
 {
     /// <summary>You sit still and upright in the middle of a ball that rolls around you. Only where you are follows the ball, never how you are turned.</summary>
     public static class HamsterBall

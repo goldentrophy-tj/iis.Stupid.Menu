@@ -30,7 +30,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>
     /// Shows your shirts to people with this menu, and to people with the GorillaShirts mod in the way that mod does it.

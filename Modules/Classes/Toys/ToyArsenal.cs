@@ -22,9 +22,9 @@
 using System;
 using System.Linq;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     public enum ToyFire { Bullet, Shot, Beam, Rail, Arc, Melee, Throw, Shield, Return, Bow }
 

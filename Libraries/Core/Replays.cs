@@ -20,6 +20,7 @@
  */
 
 
+using iiMenu.Modules.Classes.Cameras;
 using GorillaNetworking;
 using HarmonyLib;
 using iiMenu.Core;

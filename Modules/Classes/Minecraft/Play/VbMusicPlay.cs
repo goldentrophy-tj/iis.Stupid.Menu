@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Core;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,7 +29,7 @@ using MenuAssets = iiMenu.Libraries.Core.Assets;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>What you hear and see of jukeboxes, campfires, item frames and chests.</summary>
     public static class VbMusicPlay

@@ -30,7 +30,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>
     /// Works the real GorillaShirts mod when it is running. Two mods can't dress the same gorilla or open the same file twice,

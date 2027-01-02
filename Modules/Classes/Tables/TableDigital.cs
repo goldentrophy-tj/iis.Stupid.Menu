@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>The pages of the list of games. Everything with a screen comes after the games you play with real pieces.</summary>
     public static class TablePages

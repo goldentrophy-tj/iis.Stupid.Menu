@@ -19,13 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Phone;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     /// <summary>Flags you carry, wear, plant and throw.</summary>
     public static class FlagMod

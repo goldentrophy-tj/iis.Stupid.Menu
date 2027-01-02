@@ -25,7 +25,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public enum Season { None, Christmas, Halloween, Valentines, Pride }
 

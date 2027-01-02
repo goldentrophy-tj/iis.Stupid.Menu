@@ -28,7 +28,7 @@ using UnityEngine;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Modules.Categories.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public static class MenuGameSenseTheme
     {
@@ -38,9 +38,9 @@ namespace iiMenu.Frontend.Classes
         {
             get
             {
-                if (themeType < 0 || themeType >= Themes.Count)
+                if (themeType < 0 || themeType >= Modules.Categories.Settings.Themes.Count)
                     return false;
-                return Themes[themeType].Name == "GameSense" && Manager.GetIndex("Custom Menu Theme")?.enabled != true;
+                return Modules.Categories.Settings.Themes[themeType].Name == "GameSense" && Manager.GetIndex("Custom Menu Theme")?.enabled != true;
             }
         }
 

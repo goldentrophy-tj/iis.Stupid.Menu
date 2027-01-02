@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using GorillaNetworking;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -36,7 +37,7 @@ using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 using UI = iiMenu.Frontend.UI;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>A board with rows from S to F and cards to drag into them. Yours is run by you, the ones of others are run by them.</summary>
     public sealed class TierBoard : IMaker

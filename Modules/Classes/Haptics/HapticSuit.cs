@@ -19,6 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Scenery;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Climbing;
 using GorillaTagScripts;
 using iiMenu.Core;
@@ -31,7 +36,7 @@ using TagEffects;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Haptics
 {
     /// <summary>Plays what happens to you in the game on bHaptics gear. HapticBody mixes it and HapticLink sends it.</summary>
     public static class HapticSuit

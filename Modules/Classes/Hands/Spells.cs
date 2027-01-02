@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using System.Collections.Generic;
@@ -26,7 +29,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     /// <summary>They are sent as numbers, so only add new ones at the end.</summary>
     public enum Spell : byte { None, Shield, Lightning, Wind, Fire }

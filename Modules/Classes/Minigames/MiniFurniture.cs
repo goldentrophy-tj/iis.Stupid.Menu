@@ -19,12 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
-using static iiMenu.Modules.Classes.ToyModels;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyModels;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>What stands around in an arena. Everything has its foot at 0 and its front at -Z, in meters.</summary>
     public static class MiniFurniture

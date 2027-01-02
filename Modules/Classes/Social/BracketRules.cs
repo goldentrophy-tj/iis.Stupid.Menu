@@ -25,7 +25,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>A knockout bracket for 2 to 16 players or teams. Empty places let the other side go on by itself.</summary>
     public sealed class Bracket

@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -27,7 +28,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Strokes on the head of another player or a test dummy. Pets have their own petting.</summary>
     public sealed class Headpats : MonoBehaviour

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Phone;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -41,7 +43,7 @@ using static iiMenu.Frontend.Settings;
 using TextMeshPro = TMPro.TextMeshPro;
 using UI = iiMenu.Frontend.UI;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>One of the making mods, as far as other people are concerned.</summary>
     public interface IMaker
@@ -423,7 +425,7 @@ namespace iiMenu.Modules.Classes
 
         public static MakePlace Of(Vector3 at, Quaternion turn) => new MakePlace
         {
-            map = Classes.Trials.MapName(), custom = Classes.Trials.CustomMapName(), at = new[] { at.x, at.y, at.z }, turn = new[] { turn.x, turn.y, turn.z, turn.w },
+            map = Trials.Trials.MapName(), custom = Trials.Trials.CustomMapName(), at = new[] { at.x, at.y, at.z }, turn = new[] { turn.x, turn.y, turn.z, turn.w },
             from = new[] { ToyPlayer.Head.x, ToyPlayer.Head.y, ToyPlayer.Head.z }
         };
 
@@ -441,7 +443,7 @@ namespace iiMenu.Modules.Classes
         public Vector3 At => new Vector3(at[0], at[1], at[2]);
         public Vector3 From => new Vector3(from[0], from[1], from[2]);
         public Quaternion Turn => new Quaternion(turn[0], turn[1], turn[2], turn[3]);
-        public bool Here => custom == Classes.Trials.CustomMapName() && (At - ToyPlayer.Head).sqrMagnitude < 60f * 60f;
+        public bool Here => custom == Trials.Trials.CustomMapName() && (At - ToyPlayer.Head).sqrMagnitude < 60f * 60f;
 
         /// <summary>
         /// Looks at the place again from where you stood when you made it. That spot was air, so the first wall on the way is the one you could see.

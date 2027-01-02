@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -31,7 +32,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>Asks everyone in the room who has this on a question, and counts their answers.</summary>
     public static class RoomVote

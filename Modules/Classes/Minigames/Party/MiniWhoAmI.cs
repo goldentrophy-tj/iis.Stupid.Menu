@@ -24,7 +24,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     public sealed class MiniWhoAmI : PartyMode
     {

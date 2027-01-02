@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Networking;
 using Photon.Pun;
@@ -26,7 +27,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     public enum FortMat : byte { Wood, Stone, Metal }
     public enum FortAmmo : byte { Light, Medium, Heavy, Shells, Rockets }

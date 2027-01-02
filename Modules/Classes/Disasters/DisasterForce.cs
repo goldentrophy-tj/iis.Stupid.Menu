@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>The math that moves the player. Every step is the exact answer for its length, so a throw is the same at every frame rate.</summary>
     public static class DisasterForce

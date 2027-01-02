@@ -23,7 +23,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>The corners and triangles of a mesh the game keeps only on the graphics card.</summary>
     public sealed class MapMesh

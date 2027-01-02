@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -33,7 +34,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.Universal.Internal;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>
     /// Draws only players in the recorded cameras, on a flat color. Players get a rendering layer nothing else uses, and

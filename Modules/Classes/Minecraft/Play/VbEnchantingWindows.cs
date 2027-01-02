@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>The windows of the enchanting table, the anvil and the grindstone. What lies in them is in VbBag.Work and only this player sees it.</summary>
     public static partial class VbHud

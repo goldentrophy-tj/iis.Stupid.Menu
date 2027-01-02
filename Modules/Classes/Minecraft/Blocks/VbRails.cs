@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>
     /// Rails join their neighbors like in Java Edition. The shapes are its numbers: 0 along z, 1 along x, 2 to 5 climb to +x, -x, -z and +z, 6 to 9 are corners.

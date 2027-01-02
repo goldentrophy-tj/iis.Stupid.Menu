@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     public enum VoiceLayer { Blocked, Player, Focus, Proximity, Walls, Count }
 

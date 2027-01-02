@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     public sealed class DefuseView : PartyView
     {

@@ -18,6 +18,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,7 +28,7 @@ using UnityEngine.XR;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>One mod with something to play on that stands in the map. Yours is run by you, the ones of others are run by them.</summary>
     public sealed class Sport

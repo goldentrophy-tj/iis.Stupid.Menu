@@ -22,7 +22,7 @@
 using System;
 using static iiMenu.Modules.Categories.Sound.Microphone;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     /// <summary>Finds the pitch of a voice from the last 40 ms of it, and how sure that is.</summary>
     public class VoicePitch

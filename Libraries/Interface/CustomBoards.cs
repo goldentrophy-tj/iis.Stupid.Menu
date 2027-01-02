@@ -374,7 +374,7 @@ namespace iiMenu.Libraries.Interface
         private static int BoardStyle() =>
             HashCode.Combine(
                 HashCode.Combine(activeFont, (int)activeFontStyle, CustomBoardFonts, CustomBoardsEnabled, outlineText, textOutlineAmount, outlineColor),
-                HashCode.Combine(Frontend.Keyboard.characterDistance, (int)Frontend.Classes.MenuRetroTheme.Active, redactText, underlineText, smallCapsText, strikethroughText),
+                HashCode.Combine(Frontend.Keyboard.characterDistance, (int)Frontend.Classes.Themes.MenuRetroTheme.Active, redactText, underlineText, smallCapsText, strikethroughText),
                 HashCode.Combine(Frontend.Keyboard.uppercaseMode, Frontend.Keyboard.lowercaseMode, translate));
 
         private void RebuildMotdText()

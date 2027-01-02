@@ -29,7 +29,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>Your pulse and your map markers, for the people you chose. Nobody ever answers a packet, so nobody can use this to find out who has the menu.</summary>
     public static class SceneryNet

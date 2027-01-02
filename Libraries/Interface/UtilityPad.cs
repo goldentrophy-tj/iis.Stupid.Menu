@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Phone;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Backend;
 using iiMenu.Core;
 using iiMenu.Extensions;

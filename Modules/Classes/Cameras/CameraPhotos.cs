@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Scenery;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections;
 using System.IO;
@@ -36,7 +39,7 @@ using UnityEngine.Rendering.Universal;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Takes pictures with whichever camera is on the computer screen.</summary>
     public static class CameraPhotos

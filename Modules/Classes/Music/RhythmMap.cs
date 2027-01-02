@@ -23,7 +23,7 @@ using iiMenu.Libraries.Core;
 using System;
 using System.Collections.Generic;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Music
 {
     public struct RhythmBlock
     {

@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>A day of 20 minutes like in Minecraft. It moves the game's own clock, so the sky and the light of the map follow. Everyone gets the same time from the world clock.</summary>
     public static class VbTime

@@ -18,6 +18,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
@@ -27,7 +29,7 @@ using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>The ten frames of one player, from the pins of every ball.</summary>
     public static class BowlScore

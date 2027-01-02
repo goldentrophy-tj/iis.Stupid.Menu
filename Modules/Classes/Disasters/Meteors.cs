@@ -19,10 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>Shooting stars first, then burning rocks that all come down from the same side in waves, and a huge one now and then.</summary>
     public sealed class Meteors : Disaster

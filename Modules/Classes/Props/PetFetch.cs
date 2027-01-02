@@ -19,12 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Modules.Categories;
 using System.Collections.Generic;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     /// <summary>A ball to throw and a dot to shine. Your own Anime Pet goes after both, and after those of the others around you.</summary>
     public static class PetFetch

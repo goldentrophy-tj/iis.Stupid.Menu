@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
@@ -35,7 +38,7 @@ using static iiMenu.Frontend.Settings;
 using Emotes = iiMenu.Modules.Categories.Movement.FortniteEmotes;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>The wheel of the FortniteEmoteWheel mod. It only picks, Fortnite Emotes plays.</summary>
     public static class FortEmoteWheel

@@ -37,7 +37,7 @@ using static iiMenu.Libraries.Controls.Controllers;
 using BodyTracking = iiMenu.Modules.Categories.Rig.BodyTracking;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Body
 {
     /// <summary>
     /// Makes you look like a person with legs. Your own rig is the upper body, and a second upside-down gorilla is
@@ -86,7 +86,7 @@ namespace iiMenu.Modules.Classes
 
         private static bool UsesBot => Mode == 1;
         public static bool InVR => XRSettings.isDeviceActive;
-        public static bool Emoting => Movement.FortniteEmotes.IsPlaying;
+        public static bool Emoting => Categories.Movement.FortniteEmotes.IsPlaying;
 
         private static bool OtherMovement(string name) => Manager.GetIndex(name).enabled;
         private static bool WalksItself => !OtherMovement("Source Movement") && !OtherMovement("Walk Simulator") && !OtherMovement("WASD Fly");
@@ -140,7 +140,7 @@ namespace iiMenu.Modules.Classes
             facing = References.HeadCollider.transform.eulerAngles.y;
             driver = References.Player.gameObject.AddComponent<HumanRigDriver>();
             if (!InVR)
-                Movement.StartLook();
+                Categories.Movement.StartLook();
         }
 
         public static void Disable()
@@ -201,7 +201,7 @@ namespace iiMenu.Modules.Classes
             VRRig rig = References.LocalRig;
             TakeOffLegs(rig);
             bool ownArms = InVR && !Emoting;
-            Animator human = Emoting ? Movement.FortniteEmotes.Body : animator;
+            Animator human = Emoting ? Categories.Movement.FortniteEmotes.Body : animator;
             if (human == null) return;
 
             BodyTracking.Update();
@@ -264,8 +264,8 @@ namespace iiMenu.Modules.Classes
         public static void Look()
         {
             ViewSerialization.OverrideSerialization ??= HoldBackOwnRig;
-            if (!InVR && !Movement.FortniteEmotes.Detached && WalksItself)
-                Movement.WASDLook();
+            if (!InVR && !Categories.Movement.FortniteEmotes.Detached && WalksItself)
+                Categories.Movement.WASDLook();
         }
 
         // The T-pose you line up with to calibrate your trackers.
@@ -319,7 +319,7 @@ namespace iiMenu.Modules.Classes
 
             legTurn = Mathf.Lerp(legTurn, turn, 1f - Mathf.Exp(-12f * Time.deltaTime));
             animator.transform.SetPositionAndRotation(Feet, Quaternion.Euler(0f, yaw + legTurn, 0f));
-            animation.Step(Time.deltaTime, speed, velocity.y, Grounded || Movement.SourceNoclip);
+            animation.Step(Time.deltaTime, speed, velocity.y, Grounded || Categories.Movement.SourceNoclip);
         }
 
         // Keeps the chest pointing ahead while the legs step sideways, and puts the head where the camera is.
@@ -561,7 +561,7 @@ namespace iiMenu.Modules.Classes
 
             private void FixedUpdate()
             {
-                if (!HeldUp || Movement.SourceNoclip || Movement.FortniteEmotes.Detached || OtherMovement("WASD Fly"))
+                if (!HeldUp || Categories.Movement.SourceNoclip || Categories.Movement.FortniteEmotes.Detached || OtherMovement("WASD Fly"))
                 {
                     crouched = 0f;
                     Grounded = false;

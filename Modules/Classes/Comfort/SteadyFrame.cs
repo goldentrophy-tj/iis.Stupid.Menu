@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -26,7 +27,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>A faint cage, floor or nose that stays where your real room is, whatever the game does with you.</summary>
     public static class SteadyFrame

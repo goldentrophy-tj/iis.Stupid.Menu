@@ -19,10 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>A wall of dust as high as a hill rolls in from the way it is turned to, swallows the map, and moves on at the end.</summary>
     public sealed class Sandstorm : WindStorm

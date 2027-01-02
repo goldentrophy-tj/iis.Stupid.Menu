@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>Farming, trees and small plants.</summary>
     public static partial class VbData

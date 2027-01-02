@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System;
@@ -35,7 +39,7 @@ using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>The Minecraft HUD and the windows you touch or click.</summary>
     public static partial class VbHud
@@ -1373,7 +1377,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>An item had no picture yet.</summary>
         public bool missing;
 
-        public static TMP_FontAsset Font => Minecraft != null ? Minecraft : activeFont;
+        public static TMP_FontAsset Font => Frontend.Resources.Fonts.Minecraft != null ? Frontend.Resources.Fonts.Minecraft : activeFont;
 
         public VbPaint(Transform parent, float unit, Material material, Material textMaterial)
         {

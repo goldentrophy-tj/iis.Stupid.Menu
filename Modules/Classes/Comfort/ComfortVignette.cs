@@ -19,12 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Movement;
 using iiMenu.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>Closes the edges of your view while you are moved or turned fast.</summary>
     public static class ComfortVignette

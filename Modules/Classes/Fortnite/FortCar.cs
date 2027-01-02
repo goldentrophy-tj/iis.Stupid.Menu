@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using HarmonyLib;
 using iiMenu.Core;
@@ -33,7 +34,7 @@ using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>Everything others need to show a car. The owner sends it, FortCars.SetState takes it.</summary>
     public struct FortCarState

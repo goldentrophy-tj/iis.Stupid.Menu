@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Trials
 {
     /// <summary>One checkpoint as it is in a file. Touch is "any", "hand" or "body".</summary>
     public sealed class TrialPoint

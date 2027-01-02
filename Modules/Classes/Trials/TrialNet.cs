@@ -31,7 +31,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Trials
 {
     /// <summary>Shares best times, where you are on a course and ghosts with the others in the room who have Parkour Trials on. Nobody else gets more than one hello.</summary>
     public static class TrialNet

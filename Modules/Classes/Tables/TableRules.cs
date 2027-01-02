@@ -25,7 +25,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>Reads or writes a game with the same code, so both sides always agree on the order.</summary>
     public sealed class TablePack

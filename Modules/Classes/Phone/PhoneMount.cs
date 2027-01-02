@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using GorillaLocomotion;
 using GorillaLocomotion.Climbing;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Phone
 {
     /// <summary>The clip on the waist that holds a phone. Sides are 0 for none, 1 for left and 2 for right.</summary>
     public sealed class PhoneMount

@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Challenge;
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using Photon.Pun;
 using System.Collections.Generic;
@@ -27,7 +31,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>What potions do to you, and how they break and swirl.</summary>
     public static class VbBrewingPlay

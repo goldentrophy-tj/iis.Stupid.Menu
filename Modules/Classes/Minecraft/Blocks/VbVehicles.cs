@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     public static partial class VbData
     {

@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>A copy of your gorilla on a turning stand that shirts can be tried on before you wear them.</summary>
     public sealed class ShirtStand : MonoBehaviour

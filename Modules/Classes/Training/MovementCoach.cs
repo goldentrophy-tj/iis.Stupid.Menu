@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -28,7 +31,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>Shows what it measured of your last jumps once you stop, and a line along the way you took.</summary>
     public sealed class MovementCoach : MonoBehaviour

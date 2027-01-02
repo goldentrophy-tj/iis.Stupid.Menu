@@ -19,10 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>What the player does with creatures besides hitting them: feeding, taming, shearing and trading.</summary>
     internal static class VbVillagePlay

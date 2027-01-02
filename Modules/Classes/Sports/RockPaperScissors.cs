@@ -18,6 +18,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -25,7 +26,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>Counts the strokes of a fist going up and down.</summary>
     public sealed class FistShake

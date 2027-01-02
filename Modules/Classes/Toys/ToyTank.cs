@@ -21,9 +21,9 @@
 
 using iiMenu.Libraries.Audio;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>A small tank you climb into. Only you and your friends see it, but your own gorilla really rides along with it.</summary>
     public static class ToyTank

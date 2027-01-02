@@ -22,7 +22,7 @@
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Works out where two hands have to go to climb and swing through trees. It only ever moves hands, the game's own locomotion does the rest.</summary>
     public sealed class BranchClimber

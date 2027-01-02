@@ -30,7 +30,7 @@ using System.Reflection.Emit;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     /// <summary>The one place where the hand mods change the poses and buttons of your controllers, before the game reads them.</summary>
     public static class HandPoses

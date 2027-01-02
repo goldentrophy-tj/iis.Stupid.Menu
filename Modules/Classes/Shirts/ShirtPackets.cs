@@ -26,7 +26,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>What somebody wears, as it goes over the network. Only names are sent, never files.</summary>
     public sealed class ShirtOutfit

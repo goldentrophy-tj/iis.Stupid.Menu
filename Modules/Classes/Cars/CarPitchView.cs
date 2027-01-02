@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Extensions;
 using System.Collections.Generic;
 using TMPro;
@@ -26,7 +29,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>The pitch of Car Soccer with everything on it.</summary>
     public sealed class CarPitchView

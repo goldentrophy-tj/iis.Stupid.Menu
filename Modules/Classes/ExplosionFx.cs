@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;

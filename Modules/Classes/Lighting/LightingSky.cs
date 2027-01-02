@@ -22,7 +22,7 @@
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// Turns the game's clock into a sun, a moon and a star field that move without jumps.

@@ -25,7 +25,7 @@ using iiMenu.Libraries.Interface;
 using Photon.Pun;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>Gives you the speed a round of infection would, for a number of players you pick. Only works while nobody else is there.</summary>
     public static class TagSpeedPractice

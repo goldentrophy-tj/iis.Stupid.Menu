@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>The dug cells of the map and the block faces around them. It never touches Unity's objects, so it runs on another thread.</summary>
     public sealed class VbPit

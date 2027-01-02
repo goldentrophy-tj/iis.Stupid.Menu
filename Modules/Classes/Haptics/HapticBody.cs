@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Haptics
 {
     [Flags]
     public enum HapticLimb { None = 0, ArmL = 1, ArmR = 2, HandL = 4, HandR = 8, FootL = 16, FootR = 32, Head = 64, Arms = ArmL | ArmR, Hands = HandL | HandR, Feet = FootL | FootR, All = 127 }

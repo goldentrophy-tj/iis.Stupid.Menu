@@ -19,11 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using UnityEngine;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>A brass telescope you hold to your eye. Its camera only draws while an eye is right behind it.</summary>
     public static class Spyglass

@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Textures;
 using GorillaExtensions;
 using HarmonyLib;
 using Photon.Pun;

@@ -20,7 +20,7 @@
  */
 
 using UnityEngine;
-using static iiMenu.Modules.Classes.Pixiu;
+using static iiMenu.Modules.Classes.Pets.Pixiu;
 
 namespace iiMenu.Modules.Classes.Pets
 {

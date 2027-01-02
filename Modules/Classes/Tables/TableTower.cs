@@ -21,7 +21,7 @@
 using System;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>A tower of 54 blocks. Whoever has the turn runs the physics, the rules only hear how it ended.</summary>
     public sealed class TowerRules : TableRules

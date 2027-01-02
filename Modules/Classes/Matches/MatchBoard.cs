@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Social;
 using GorillaGameModes;
 using GorillaTagScripts;
 using iiMenu.Core;
@@ -42,7 +44,7 @@ using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Matches
 {
     /// <summary>The two team scoreboard on the computer screen, and what connects the referee to the game, the menu and the voice.</summary>
     public static class MatchBoard

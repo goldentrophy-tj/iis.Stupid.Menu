@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>The jukebox with its discs, and the small things of a home.</summary>
     public static partial class VbData

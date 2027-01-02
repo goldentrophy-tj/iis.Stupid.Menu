@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Matches
 {
     public enum MatchPhase { Idle, Waiting, Grace, Live, Finished }
     public enum MatchPause { None, Manual, PlayerLeft, Interrupted }

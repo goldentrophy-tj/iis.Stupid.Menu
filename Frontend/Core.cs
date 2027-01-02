@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Hands;
 using GorillaExtensions;
 using HarmonyLib;
 using Photon.Pun;
@@ -34,9 +36,9 @@ using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using iiMenu.Modules.Categories;
 using iiMenu.Modules.Classes;
-using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
-using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
-using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
+using MenuCircleLayout = iiMenu.Frontend.Classes.Layouts.MenuCircleLayout;
+using MenuRetroTheme = iiMenu.Frontend.Classes.Themes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.Themes.RetroStyle;
 using iiMenu.Patches.Voice;
 using System;
 using System.Runtime.CompilerServices;
@@ -102,7 +104,7 @@ namespace iiMenu.Frontend
 
                 shouldBePC = !XRSettings.isDeviceActive;
                 Libraries.Interface.ActionMenu.TakeInput();
-                Modules.Classes.FortEmoteWheel.TakeInput();
+                Modules.Classes.Fortnite.FortEmoteWheel.TakeInput();
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
             #endregion
@@ -1099,7 +1101,7 @@ namespace iiMenu.Frontend
                 result = SearchModules().Where(b => (!b.detected || allowDetected) && (!b.legacy || allowLegacy));
             else switch (Manager.CurrentCategoryName)
                 {
-                    case "Main": result = iiMenu.Modules.Classes.ModOfTheDay.MainRows(Manager.modules[Manager.CurrentCategoryName]).Where(b => !skipButtons.Contains(b.name)); break;
+                    case "Main": result = iiMenu.Modules.Classes.Social.ModOfTheDay.MainRows(Manager.modules[Manager.CurrentCategoryName]).Where(b => !skipButtons.Contains(b.name)); break;
                     case "Favorite Mods": result = Manager.FavoriteRows(); break;
                     case "New Mods":
                         string newIndicator = $" {Bracket("green", "New")}";
@@ -1986,7 +1988,7 @@ result = result.Where(b => b.legal || b.label);
             if (render != null && buttonColors[from].transparent && toColors.transparent)
                 duration = 0f;
 
-            while (elapsedTime < duration && !iiMenu.Frontend.Classes.MenuGameSenseTheme.IsSkinned(render))
+            while (elapsedTime < duration && !iiMenu.Frontend.Classes.Themes.MenuGameSenseTheme.IsSkinned(render))
             {
                 if (render == null || (token != null && token.id != clickId)) yield break;
 
@@ -2031,7 +2033,7 @@ result = result.Where(b => b.legal || b.label);
         {
             while (render != null && Time.time - startTime < duration)
             {
-                render.material.color = Color.Lerp(Color.red, iiMenu.Frontend.Classes.MenuGameSenseTheme.IsSkinned(render) ? iiMenu.Frontend.Classes.MenuGameSenseTheme.Tint(normal) : normal.GetCurrentColor(), (Time.time - startTime) / duration);
+                render.material.color = Color.Lerp(Color.red, iiMenu.Frontend.Classes.Themes.MenuGameSenseTheme.IsSkinned(render) ? iiMenu.Frontend.Classes.Themes.MenuGameSenseTheme.Tint(normal) : normal.GetCurrentColor(), (Time.time - startTime) / duration);
                 yield return null;
             }
 

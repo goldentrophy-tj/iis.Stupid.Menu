@@ -23,7 +23,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>The trees that grow from saplings, with the same steps as in Minecraft, and the decay of their leaves.</summary>
     public static class VbTrees

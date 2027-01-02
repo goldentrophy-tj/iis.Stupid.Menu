@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     /// <summary>The words for guessing. Only their numbers are sent, so nobody can put in words of their own.</summary>
     public static class PartyWords

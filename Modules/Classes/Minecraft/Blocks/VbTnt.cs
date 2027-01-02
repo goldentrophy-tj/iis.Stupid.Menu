@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>TNT that burns. It is no block any more, and the place is the middle of its bottom in cells.</summary>
     public sealed class VbLit

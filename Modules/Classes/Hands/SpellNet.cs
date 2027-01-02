@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -29,7 +30,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     /// <summary>What one cast of a spell sends. Where it starts is not in it, that is always the head of whoever sent it.</summary>
     public struct SpellCast

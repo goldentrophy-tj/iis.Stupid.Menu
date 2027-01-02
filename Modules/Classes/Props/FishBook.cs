@@ -28,7 +28,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     /// <summary>Remembers every kind of fish you caught, how many and the biggest one.</summary>
     public static class FishBook

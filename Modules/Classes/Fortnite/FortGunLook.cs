@@ -19,12 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>A gun you can see, in a hand or on the ground, with its moving parts.</summary>
     public sealed class FortGunLook : MonoBehaviour

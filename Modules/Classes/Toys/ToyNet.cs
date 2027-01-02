@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Training;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -31,7 +33,7 @@ using System.IO;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>Shares the weapons, explosions, props, tank and monsters with friends in the room. Everything is run by whoever spawned it, and friends get a copy that follows along.</summary>
     public static class ToyNet

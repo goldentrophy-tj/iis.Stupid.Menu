@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Core;
 using System;
 using System.Collections;
@@ -28,7 +29,7 @@ using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>A model from the FortniteEmoteExtractor. Meters, +Z forward, in the real Fortnite size.</summary>
     public sealed class FortModel

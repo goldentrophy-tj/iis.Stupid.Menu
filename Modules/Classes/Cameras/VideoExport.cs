@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Scenery;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -41,7 +44,7 @@ using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Saves a replay or a camera path as a video, one exact step at a time, with its own hidden camera.</summary>
     public static class VideoExport

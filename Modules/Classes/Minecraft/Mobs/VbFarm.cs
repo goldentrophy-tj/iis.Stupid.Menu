@@ -19,12 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     public static partial class VbData
     {
@@ -45,7 +47,10 @@ namespace iiMenu.Modules.Classes
             }
         }
     }
+}
 
+namespace iiMenu.Modules.Classes.Minecraft.Mobs
+{
     /// <summary>Using creatures: feeding, breeding, shearing and taming. Times are those of Minecraft, in seconds.</summary>
     public sealed partial class VbMob
     {

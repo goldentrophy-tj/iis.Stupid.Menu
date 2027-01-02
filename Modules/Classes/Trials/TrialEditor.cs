@@ -29,7 +29,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Trials
 {
     /// <summary>Makes trials in the game: the right hand places, moves, turns, resizes and deletes checkpoints.</summary>
     public static class TrialEditor

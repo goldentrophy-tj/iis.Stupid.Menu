@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using System;
@@ -33,7 +34,7 @@ using UnityEngine.Networking;
 using MenuAssets = iiMenu.Libraries.Core.Assets;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Music
 {
     public sealed class MusicTrack
     {
@@ -191,7 +192,7 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        private static int Fill(Stream stream, byte[] piece)
+        private static int Fill(System.IO.Stream stream, byte[] piece)
         {
             int count = 0, read;
             while (count < piece.Length && (read = stream.Read(piece, count, piece.Length - count)) > 0)

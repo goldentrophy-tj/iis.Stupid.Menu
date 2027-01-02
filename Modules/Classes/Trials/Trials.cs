@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Cars;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -35,7 +36,7 @@ using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using LocalPlayer = iiMenu.Libraries.Networking.LocalPlayer;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Trials
 {
     /// <summary>Timed courses through the maps: finds the ones around you, runs the clock, and keeps times and ghosts.</summary>
     public static class Trials

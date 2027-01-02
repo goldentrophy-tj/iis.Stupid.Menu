@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>The shapes and the motion of the builders mods, for a player of normal size. It gives the same result at any frame rate.</summary>
     public static class BuildMath

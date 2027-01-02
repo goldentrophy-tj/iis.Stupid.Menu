@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Phone;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using Photon.Pun;
@@ -33,7 +35,7 @@ using UnityEngine.Experimental.Rendering;
 using Valve.Newtonsoft.Json;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>
     /// Photos on paper that you hold, hand over and pin on walls. Others see where yours are, but not what is on them:

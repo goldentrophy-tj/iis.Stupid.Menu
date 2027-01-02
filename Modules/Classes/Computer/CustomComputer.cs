@@ -39,7 +39,7 @@ using ComputerState = GorillaNetworking.GorillaComputer.ComputerState;
 using LocalPlayer = iiMenu.Libraries.Networking.LocalPlayer;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Computer
 {
     /// <summary>Puts the menu's own computer over every computer in the game. They all show the same page.</summary>
     public static class CustomComputer

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using UnityEngine;
 using References = iiMenu.Core.References;
@@ -26,7 +28,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>A shutter that stays open. It adds up what the camera sees, so everything bright that moves draws a line.</summary>
     public sealed class LightPainting : IDisposable

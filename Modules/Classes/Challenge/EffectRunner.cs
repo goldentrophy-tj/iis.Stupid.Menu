@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Stream;
 using System;
 using System.Collections.Generic;
 using iiMenu.Core;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Challenge
 {
     /// <summary>Something harmless that can be turned on for a while and leaves everything as it was.</summary>
     public sealed class Effect

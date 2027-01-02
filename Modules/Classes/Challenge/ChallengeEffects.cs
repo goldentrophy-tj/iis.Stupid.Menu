@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Stream;
 using System.Collections.Generic;
 using System.Linq;
 using iiMenu.Core;
@@ -29,7 +30,7 @@ using GorillaTag.Rendering;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Challenge
 {
     /// <summary>The fixed list of effects that Challenge Mode and Stream Chat Control pick from. All of them only change your own screen or body.</summary>
     public static class ChallengeEffects

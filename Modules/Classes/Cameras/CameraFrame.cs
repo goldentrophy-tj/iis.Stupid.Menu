@@ -24,7 +24,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>The shape of the picture on the computer screen: all of it, 9:16 or 1:1.</summary>
     public static class CameraFrame

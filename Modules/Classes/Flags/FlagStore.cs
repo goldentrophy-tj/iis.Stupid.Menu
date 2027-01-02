@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Core;
@@ -32,7 +33,7 @@ using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     /// <summary>A flag design. Own images have a file, and everything else sits in one texture array.</summary>
     public sealed class FlagKind

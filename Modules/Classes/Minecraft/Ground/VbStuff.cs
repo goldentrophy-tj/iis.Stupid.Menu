@@ -19,10 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>What a surface of the map is made of.</summary>
     public enum VbStuff : byte { Stone, Grass, Dirt, Sand, Dark, Trunk, Planks, Leaves, Metal, Crystal, Cloth, Brick, Snow }

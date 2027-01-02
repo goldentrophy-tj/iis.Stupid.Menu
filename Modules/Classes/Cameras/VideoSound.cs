@@ -25,7 +25,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Mixes the sounds of an exported video, as heard from where the camera was at each moment.</summary>
     public static class VideoSound

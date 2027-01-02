@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,7 +28,7 @@ using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Challenge
 {
     /// <summary>Changes one more thing every time you are tagged, jump, die, or a minute goes by.</summary>
     public static class ChallengeMode

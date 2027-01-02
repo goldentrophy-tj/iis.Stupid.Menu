@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Training;
 using iiMenu.Core;
 using System;
 using System.Collections.Concurrent;
@@ -30,7 +33,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>Shows an arena and everything in it, and makes it solid. Nothing of it exists for people who did not join.</summary>
     public sealed class MiniStage

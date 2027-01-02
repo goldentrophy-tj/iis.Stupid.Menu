@@ -19,7 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>The weapons of the Weapon Sandbox that rounds use, and what the host believes one of them can do.</summary>
     public static class MiniArms

@@ -30,7 +30,7 @@ using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>A picture that hunts you. Any PNG, JPG or GIF in the Nextbots folder works, with a sound of the same name if there is one.</summary>
     public sealed class ToyNextbot : ToyHunter

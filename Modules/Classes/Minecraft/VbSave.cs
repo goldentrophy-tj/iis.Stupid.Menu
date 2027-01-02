@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -31,7 +34,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>Your worlds. Every map has its own ones, and the one that is open follows you from map to map.</summary>
     public static class VbSave

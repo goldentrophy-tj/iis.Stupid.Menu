@@ -20,11 +20,17 @@
  */
 
 
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Comfort;
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Music;
+using iiMenu.Modules.Classes.Props;
+using iiMenu.Modules.Classes.Sports;
 using System;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>The detailed models of the props, made of round shapes.</summary>
     public static partial class ToyModels

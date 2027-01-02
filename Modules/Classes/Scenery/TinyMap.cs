@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Textures;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -27,7 +29,7 @@ using UnityEngine.Rendering;
 using Logs = iiMenu.Core.Logs;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>A simpler copy of the loaded map in a few sizes of detail, and the piece of it a round table can show.</summary>
     public sealed class TinyMap : IDisposable

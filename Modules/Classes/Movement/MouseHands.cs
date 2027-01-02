@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Minecraft;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
@@ -33,7 +37,7 @@ using UnityEngine.InputSystem.Controls;
 using static iiMenu.Extensions.GameObj;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Lets the mouse lead one hand during Walk Simulator and WASD Fly. The hand is given to the game the way a controller is, so its own hand physics move you.</summary>
     public static class MouseHands

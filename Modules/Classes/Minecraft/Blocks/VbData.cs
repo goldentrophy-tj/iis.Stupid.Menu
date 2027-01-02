@@ -23,7 +23,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     public enum VbTool : byte { Pick, Axe, Spade, Blade, None }
     public enum VbShape : byte { Cube, Cutout, Torch, Ladder, Door, Fluid, Slab, Model }

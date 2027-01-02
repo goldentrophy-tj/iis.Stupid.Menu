@@ -29,7 +29,7 @@ using UnityEngine.InputSystem;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Body
 {
     /// <summary>
     /// Makes you the head of a mech. Its chest and its two arms are gorillas too, either your own rig sent from every
@@ -84,7 +84,7 @@ namespace iiMenu.Modules.Classes
             HumanRig.Look();
             rig.enabled = false;
 
-            Animator dancer = HumanRig.Emoting ? Movement.FortniteEmotes.Body : null;
+            Animator dancer = HumanRig.Emoting ? Categories.Movement.FortniteEmotes.Body : null;
             Quaternion look = References.HeadCollider.transform.rotation;
             HumanBody.Rig pilot = dancer != null ? HumanBody.Top(dancer) : new HumanBody.Rig
             {

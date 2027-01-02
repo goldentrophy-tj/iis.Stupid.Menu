@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Social;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System;
 using System.Collections.Generic;
@@ -26,9 +28,9 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     /// <summary>A saved set of props and where they stand.</summary>
     public static class PropScene

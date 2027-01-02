@@ -19,14 +19,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
-using static iiMenu.Modules.Classes.Pixiu;
+using static iiMenu.Modules.Classes.Pets.Pixiu;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Pets
 {
     /// <summary>Wheatley from Portal 2, the round core with the blue eye, or the Space Core, which has the same body and a yellow eye. He rolls around, and his eyelids and handles show how he feels.</summary>
     public sealed class Wheatley : AnimePet

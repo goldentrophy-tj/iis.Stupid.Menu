@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Textures;
 using GorillaLocomotion;
 using GorillaLocomotion.Swimming;
 using GorillaTag.Rendering;
@@ -39,7 +40,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// Feeds the lighting shader what the camera image cannot tell it: where the sun and rain are blocked,

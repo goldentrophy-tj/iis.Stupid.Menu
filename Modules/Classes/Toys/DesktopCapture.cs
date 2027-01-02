@@ -25,7 +25,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>
     /// Copies one monitor into memory on its own thread. Uses Desktop Duplication and falls back to GDI. A locked screen,

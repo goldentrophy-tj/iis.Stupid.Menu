@@ -26,7 +26,7 @@ using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// What the shader's water needs to move: one texture of noise, a picture of the long waves, a map of which way each water runs, and a list of splashes.

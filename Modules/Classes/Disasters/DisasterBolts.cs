@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>Lightning bolts with branches, for storms and volcanoes. Make one, and call Tick every frame and End when done.</summary>
     public sealed class DisasterBolts

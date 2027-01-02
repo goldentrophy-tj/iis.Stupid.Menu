@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Frontend.Classes.Themes;
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Hands;
+using iiMenu.Modules.Classes.Sound;
 using iiMenu.Modules.Classes;
 using GorillaExtensions;
 using Photon.Pun;

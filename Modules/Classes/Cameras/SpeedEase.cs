@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Turns a rough speed into a smooth one and into the degrees to widen a view by.</summary>
     public class SpeedEase

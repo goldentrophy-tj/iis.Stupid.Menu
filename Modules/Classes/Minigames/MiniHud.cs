@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Minigames.Party;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Extensions;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +32,7 @@ using UnityEngine.UI;
 using UnityEngine.XR;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>What you see of a round in front of you: the time, your health, messages, and the scoreboard while you are not playing.</summary>
     public sealed class MiniHud

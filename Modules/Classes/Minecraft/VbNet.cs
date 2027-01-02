@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -32,7 +35,7 @@ using InvalidDataException = System.IO.InvalidDataException;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>Makes one Minecraft world for everyone in the room who is on the same map and has this on. One of them hosts and is the only one who changes it. All have a full copy, so the next one goes on when the host leaves.</summary>
     public static class VbNet

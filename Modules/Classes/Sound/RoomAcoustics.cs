@@ -26,7 +26,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     /// <summary>Echo, walls and water for the voices and hand taps of the players around you.</summary>
     public static class RoomAcoustics

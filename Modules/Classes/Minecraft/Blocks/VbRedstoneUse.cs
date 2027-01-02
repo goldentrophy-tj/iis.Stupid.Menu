@@ -20,11 +20,12 @@
  */
 
 
+using iiMenu.Modules.Classes.Gore;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     public static partial class VbRedstone
     {

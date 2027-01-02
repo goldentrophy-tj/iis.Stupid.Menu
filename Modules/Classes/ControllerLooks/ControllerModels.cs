@@ -34,7 +34,7 @@ using Valve.VR;
 using static iiMenu.Libraries.Core.Assets;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.ControllerLooks
 {
     /// <summary>Shows your real controllers, with the models SteamVR has for them, where you are holding them. Only you see them.</summary>
     public static class ControllerModels

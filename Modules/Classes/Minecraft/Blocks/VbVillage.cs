@@ -25,7 +25,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>Wool, mutton and the blocks villagers work at.</summary>
     public static partial class VbData

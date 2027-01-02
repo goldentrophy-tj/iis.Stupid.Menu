@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     /// <summary>One flag the way it is sent to others. For held and worn flags foot and turn are measured from the hand or the body.</summary>
     public struct FlagRecord

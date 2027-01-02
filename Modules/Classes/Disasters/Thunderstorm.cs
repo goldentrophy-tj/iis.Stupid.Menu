@@ -19,9 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>Dark clouds, heavy rain, gusts, and lightning that strikes around the spot. Thunder comes as late as it would for real.</summary>
     public sealed class Thunderstorm : Disaster

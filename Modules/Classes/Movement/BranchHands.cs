@@ -19,13 +19,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using HarmonyLib;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Lets a BranchClimber hold your hands for Auto Branch and gives them back afterwards.</summary>
     [HarmonyPatch(typeof(GTPlayer), nameof(GTPlayer.LateUpdate))]

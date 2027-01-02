@@ -155,7 +155,7 @@ namespace iiMenu.Core
             Coroutines coroutineManager = null;
             Safe("coroutines", () => coroutineManager = gameObject.AddComponent<Coroutines>());
             Safe("components", () => AddOnStartAttribute.Apply(gameObject, false));
-            Safe("ducked volumes", iiMenu.Modules.Classes.MusicDuck.Recover);
+            Safe("ducked volumes", iiMenu.Modules.Classes.Music.MusicDuck.Recover);
             Safe("console", Console.Initialize);
             Safe("search priorities", () => StartCoroutine(iiMenu.Modules.Manager.LoadSearchPriorities()));
             Safe("attached components", () => AddOnStartAttribute.Apply(gameObject, true));
@@ -190,7 +190,7 @@ namespace iiMenu.Core
             try { ExternalPhotonBots.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             try { Libraries.QuickSongWS.QuickSong.StopServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
             try { Libraries.QuickVoskWS.QuickVosk.StopServer(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
-            try { Modules.Classes.VideoExport.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
+            try { Modules.Classes.Cameras.VideoExport.Shutdown(); } catch (Exception swallowed) { Logs.Debug(swallowed); }
         }
 
         private void OnApplicationQuit() =>

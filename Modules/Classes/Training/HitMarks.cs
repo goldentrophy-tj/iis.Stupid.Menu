@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -27,7 +29,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>A cross and a tick where your toy weapons hit, and a text for several tags in a row.</summary>
     public sealed class HitMarks : MonoBehaviour

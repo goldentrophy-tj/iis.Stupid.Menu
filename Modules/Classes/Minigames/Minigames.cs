@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Minigames.Modes;
+using iiMenu.Modules.Classes.Minigames.Party;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -28,7 +32,7 @@ using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>Connects the minigames to the game: the room, where you are, what you see and where you are put.</summary>
     public static class Minigames

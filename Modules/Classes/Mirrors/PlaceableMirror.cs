@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -31,7 +32,7 @@ using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Mirrors
 {
     /// <summary>Mirrors the player can put anywhere. The picture is taken from behind the glass, so it only has to be stretched over it.</summary>
     public static class PlaceableMirror

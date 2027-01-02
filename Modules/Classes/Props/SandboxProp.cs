@@ -19,15 +19,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Training;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     public enum PropMatter : byte { Wood, Metal, Soft, Rubber, Card, Melon, Balloon }
 

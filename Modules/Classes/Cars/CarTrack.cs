@@ -19,12 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Trials;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>A course of Parkour Trials that cars can race on: the way through it, the places at the start and how far everyone is. Plain math, so it runs without the game.</summary>
     public sealed class CarTrack

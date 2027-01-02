@@ -47,16 +47,16 @@ using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Core.Assets;
 using static iiMenu.Modules.Manager;
 using ButtonCollider = iiMenu.Frontend.Classes.ButtonCollider;
-using MenuParticleNetwork = iiMenu.Frontend.Classes.MenuParticleNetwork;
-using MenuCircleLayout = iiMenu.Frontend.Classes.MenuCircleLayout;
-using MenuRetroTheme = iiMenu.Frontend.Classes.MenuRetroTheme;
-using RetroStyle = iiMenu.Frontend.Classes.RetroStyle;
-using MenuSeasonalDecor = iiMenu.Frontend.Classes.MenuSeasonalDecor;
+using MenuParticleNetwork = iiMenu.Frontend.Classes.Themes.MenuParticleNetwork;
+using MenuCircleLayout = iiMenu.Frontend.Classes.Layouts.MenuCircleLayout;
+using MenuRetroTheme = iiMenu.Frontend.Classes.Themes.MenuRetroTheme;
+using RetroStyle = iiMenu.Frontend.Classes.Themes.RetroStyle;
+using MenuSeasonalDecor = iiMenu.Frontend.Classes.Themes.MenuSeasonalDecor;
 using MenuScrollbar = iiMenu.Frontend.Classes.MenuScrollbar;
 using MenuSlider = iiMenu.Frontend.Classes.MenuSlider;
-using MenuSnow = iiMenu.Frontend.Classes.MenuSnow;
-using MenuTopographic = iiMenu.Frontend.Classes.MenuTopographic;
-using Season = iiMenu.Frontend.Classes.Season;
+using MenuSnow = iiMenu.Frontend.Classes.Themes.MenuSnow;
+using MenuTopographic = iiMenu.Frontend.Classes.Themes.MenuTopographic;
+using Season = iiMenu.Frontend.Classes.Themes.Season;
 using Random = UnityEngine.Random;
 using TextMeshPro = TMPro.TextMeshPro;
 
@@ -989,8 +989,8 @@ namespace iiMenu.Frontend
             }
 
             MenuRetroTheme.Apply();
-            iiMenu.Frontend.Classes.MenuScarfaceTheme.Attach(menuBackground);
-            iiMenu.Frontend.Classes.MenuGameSenseTheme.Apply();
+            iiMenu.Frontend.Classes.Themes.MenuScarfaceTheme.Attach(menuBackground);
+            iiMenu.Frontend.Classes.Themes.MenuGameSenseTheme.Apply();
 
             if (particleNetwork)
                 MenuParticleNetwork.Attach(menuBackground);

@@ -26,7 +26,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     /// <summary>The songs of the MIDI folder, for Freeze Dance. A song is only read when a round with it starts.</summary>
     public static class PartySongs

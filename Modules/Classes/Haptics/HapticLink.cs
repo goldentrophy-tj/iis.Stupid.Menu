@@ -29,7 +29,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Valve.Newtonsoft.Json;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Haptics
 {
     /// <summary>Talks to the bHaptics Player on this PC over the WebSocket of their first SDK, which takes any app without an account or a key.</summary>
     public static class HapticLink

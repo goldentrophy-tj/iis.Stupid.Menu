@@ -26,7 +26,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Body
 {
     /// <summary>
     /// Turns the pose of a humanoid skeleton into two gorilla rigs: an upright one for the upper body and an

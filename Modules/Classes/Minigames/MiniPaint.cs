@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>One touch of the brush. The place is measured on the gorilla as it stands before any bone moves, in bytes, the same way it is sent.</summary>
     public struct MiniDot

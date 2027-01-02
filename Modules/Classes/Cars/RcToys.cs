@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -31,7 +33,7 @@ using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>A small car or plane. Whoever owns it works out how it moves, for everybody else it only follows.</summary>
     public sealed class RcToy : MonoBehaviour

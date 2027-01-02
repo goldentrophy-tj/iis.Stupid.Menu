@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Training;
 using System.Collections.Generic;
 using UnityEngine;
 

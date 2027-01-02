@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Pets;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -33,7 +35,7 @@ using System.IO;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Anime
 {
     /// <summary>Small things of the anime mods that others see and hear too. They are sent as numbers, so only add new ones at the end.</summary>
     public enum AnimeSight : byte { Throw, Stretch, Punch, Launch, Snap, Write, Heartbeat, HeartAttack }
@@ -146,7 +148,7 @@ namespace iiMenu.Modules.Classes
         private static readonly List<int> leaving = new List<int>();
         private static readonly MemoryStream buffer = new MemoryStream();
         private static readonly BinaryWriter writer = new BinaryWriter(buffer);
-        private static readonly Anime.Swing[] hands = { new Anime.Swing(true), new Anime.Swing(false) };
+        private static readonly Categories.Anime.Swing[] hands = { new Categories.Anime.Swing(true), new Categories.Anime.Swing(false) };
         private static readonly bool[] grips = new bool[2], petKinds = PetKinds();
         private static int[] targets = Array.Empty<int>();
         private static string room = "";
@@ -164,7 +166,7 @@ namespace iiMenu.Modules.Classes
         private static bool[] PetKinds()
         {
             bool[] made = new bool[256];
-            foreach (AnimeKind kind in Anime.petKinds)
+            foreach (AnimeKind kind in Categories.Anime.petKinds)
                 made[(byte)kind] = true;
             return made;
         }
@@ -461,8 +463,8 @@ namespace iiMenu.Modules.Classes
                 }
                 bool pet = petKinds[(byte)thing.Kind];
                 byte spot = (byte)(pet ? PetPerch.Spot : 0);
-                Color32 tint = pet ? (Color32)Anime.PetTint : default;
-                byte flags = (byte)(pet ? (Anime.PetNaps ? 1 : 0) | (Sharing ? 2 : 0) : 0);
+                Color32 tint = pet ? (Color32)Categories.Anime.PetTint : default;
+                byte flags = (byte)(pet ? (Categories.Anime.PetNaps ? 1 : 0) | (Sharing ? 2 : 0) : 0);
                 sbyte side = pet && now < touchedAt + 0.2f ? touch : (sbyte)NoTouch;
                 if (!resend && now < one.quietAt && one.spot == spot && (spot != 0 || one.position == thing.Position && one.rotation == thing.Rotation) && one.size == thing.Size && one.flags == flags && one.touch == side
                     && one.tint.r == tint.r && one.tint.g == tint.g && one.tint.b == tint.b)
@@ -557,7 +559,7 @@ namespace iiMenu.Modules.Classes
             switch (part)
             {
                 case Part.State:
-                    Stream stream = reader.BaseStream;
+                    System.IO.Stream stream = reader.BaseStream;
                     while (stream.Position < stream.Length)
                     {
                         int length = reader.ReadByte();
@@ -582,11 +584,11 @@ namespace iiMenu.Modules.Classes
                     return;
                 case Part.Say:
                     int line = reader.ReadByte();
-                    if (line >= Anime.Spoken.Length || ++peer.sights > MostSights || peer.rig == null)
+                    if (line >= Categories.Anime.Spoken.Length || ++peer.sights > MostSights || peer.rig == null)
                         return;
                     World();
                     Color color = line < 3 ? new Color(1f, 0.55f, 0.25f) : line == 3 ? new Color(1f, 0.3f, 0.1f) : Color.white;
-                    ToyWorld.Say(peer.rig.headMesh.transform.position + Vector3.up * (0.6f * Mathf.Clamp(peer.rig.scaleFactor, 0.05f, 6f)), Anime.Spoken[line], color, line == 3 ? 1.6f : 1f);
+                    ToyWorld.Say(peer.rig.headMesh.transform.position + Vector3.up * (0.6f * Mathf.Clamp(peer.rig.scaleFactor, 0.05f, 6f)), Categories.Anime.Spoken[line], color, line == 3 ? 1.6f : 1f);
                     return;
                 case Part.Blast:
                     ReadBlast(peer, reader);
@@ -785,7 +787,7 @@ namespace iiMenu.Modules.Classes
         private static void ReadPet(Peer peer, Part part, BinaryReader reader)
         {
             ushort id = reader.ReadUInt16();
-            AnimeThing own = Anime.OwnPet;
+            AnimeThing own = Categories.Anime.OwnPet;
             bool mine = own != null && own.Alive && own.Id == id, carries = mine && loan != null && loan.actor == peer.actor && loan.thing == own;
             switch (part)
             {
@@ -801,15 +803,15 @@ namespace iiMenu.Modules.Classes
                 case Part.Stroke:
                     sbyte side = reader.ReadSByte();
                     if (mine && Sharing && Near(peer, own.Position, Reach + own.Size))
-                        Anime.PetStroked(HandOf(own, side));
+                        Categories.Anime.PetStroked(HandOf(own, side));
                     return;
                 case Part.Ask:
-                    if (!mine || !Sharing || loan != null || Anime.PetBusy || Time.unscaledTime < peer.askAt || !Near(peer, own.Position, Reach + own.Size))
+                    if (!mine || !Sharing || loan != null || Categories.Anime.PetBusy || Time.unscaledTime < peer.askAt || !Near(peer, own.Position, Reach + own.Size))
                         return;
                     peer.askAt = Time.unscaledTime + 0.5f;
                     loan = new Loan { actor = peer.actor, thing = own, since = Time.unscaledTime, heardAt = Time.unscaledTime };
                     loan.track.Push(own.Position, own.Rotation, own.Position, own.Rotation);
-                    Anime.PetLent();
+                    Categories.Anime.PetLent();
                     Begin(Part.Grant);
                     writer.Write(id);
                     Send(peer.actor, true);
@@ -849,7 +851,7 @@ namespace iiMenu.Modules.Classes
         private static void KeepLoan()
         {
             float now = Time.unscaledTime;
-            if (loan != null && (Anime.OwnPet != loan.thing || !loan.thing.Alive || !Sharing || now > loan.heardAt + LoanSilence || now > loan.since + LoanSeconds))
+            if (loan != null && (Categories.Anime.OwnPet != loan.thing || !loan.thing.Alive || !Sharing || now > loan.heardAt + LoanSilence || now > loan.since + LoanSeconds))
                 EndLoan(Vector3.zero, true);
         }
 
@@ -885,11 +887,11 @@ namespace iiMenu.Modules.Classes
             loan = null;
             if (tell)
                 TellEnd(last);
-            if (Anime.OwnPet != last.thing || !last.thing.Alive || !ToyWorld.Exists || !ToyPlayer.Ready)
+            if (Categories.Anime.OwnPet != last.thing || !last.thing.Alive || !ToyWorld.Exists || !ToyPlayer.Ready)
                 return;
             if (last.moved && !tell)
                 last.thing.Set(last.track.Goal, last.thing.Rotation, last.thing.Size);
-            Anime.PetLetGo(way);
+            Categories.Anime.PetLetGo(way);
         }
 
         #endregion
@@ -1145,7 +1147,7 @@ namespace iiMenu.Modules.Classes
             (grips[0], grips[1]) = (left, right);
             if (grabbed == null)
             {
-                if ((pressedLeft || pressedRight) && !Anime.PetHeld)
+                if ((pressedLeft || pressedRight) && !Categories.Anime.PetHeld)
                     Reachable(pressedLeft, pressedRight, left && right);
                 return;
             }
@@ -1156,7 +1158,7 @@ namespace iiMenu.Modules.Classes
             ToyPlayer.Hand(true, out Vector3 leftAt, out Quaternion leftTurn);
             ToyPlayer.Hand(false, out Vector3 rightAt, out Quaternion rightTurn);
             Vector3 between = rightAt - leftAt, moving = ToyPlayer.Velocity + (grabbed.mode == 0 ? (hands[0].Velocity + hands[1].Velocity) * 0.5f : hands[grabbed.mode - 1].Velocity);
-            if (Anime.PetHeld || pet == null || !pet.Alive || (grabbed.mode == 1 ? !left : grabbed.mode == 2 ? !right : !left || !right || between.magnitude > 0.65f * Mathf.Max(scale, size)))
+            if (Categories.Anime.PetHeld || pet == null || !pet.Alive || (grabbed.mode == 1 ? !left : grabbed.mode == 2 ? !right : !left || !right || between.magnitude > 0.65f * Mathf.Max(scale, size)))
             {
                 PutDown(Vector3.ClampMagnitude(moving, 6f * scale), true);
                 return;

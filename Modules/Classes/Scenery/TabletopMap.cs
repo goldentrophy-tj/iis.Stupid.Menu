@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
 using System.Collections.Generic;
@@ -28,7 +30,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>A small live copy of the map you hold in your hands, with everyone on it and markers your friends see too.</summary>
     public sealed class TabletopMap : MonoBehaviour

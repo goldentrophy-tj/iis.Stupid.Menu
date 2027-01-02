@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -32,7 +34,7 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Phone
 {
     /// <summary>A small phone you can hold, use and throw around.</summary>
     public sealed class ToyPhone : MonoBehaviour, IPhoneScreen

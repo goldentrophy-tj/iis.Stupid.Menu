@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -30,7 +33,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>The Fortnite battle royale HUD. It only shows the parts whose mod is on, and rebuilds only what changed.</summary>
     public static class FortHud

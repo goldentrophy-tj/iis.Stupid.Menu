@@ -25,7 +25,7 @@ using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Fills the headset's lenses with a wider or narrower view. 90 degrees is the normal picture.</summary>
     public static class HeadsetFov

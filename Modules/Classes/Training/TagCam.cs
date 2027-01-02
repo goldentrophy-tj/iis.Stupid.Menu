@@ -19,6 +19,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using GorillaGameModes;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -28,7 +33,7 @@ using TMPro;
 using UnityEngine;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>Records where everyone is, and plays the last seconds from the tagger's eyes on a small screen after someone tags you.</summary>
     public sealed class TagCam : MonoBehaviour

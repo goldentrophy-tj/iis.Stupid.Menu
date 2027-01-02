@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Making;
 using BoingKit;
 using iiMenu.Core;
 using System;
@@ -34,7 +35,7 @@ using UnityEngine.UI;
 using Chain = BoingKit.BoingBones.Chain;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>Marks a renderer that takes its color or its whole material from whoever wears the shirt.</summary>
     public sealed class ShirtPaint : MonoBehaviour

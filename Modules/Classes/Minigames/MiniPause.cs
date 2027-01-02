@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Social;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -27,7 +28,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>Turns off everything that changes how you move while you are in a round, and back on after it. What is saved does not change.</summary>
     public static class MiniPause

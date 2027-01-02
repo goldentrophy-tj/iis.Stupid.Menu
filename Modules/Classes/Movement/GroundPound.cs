@@ -19,12 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Slams you into the ground. Only toys, dummies and monsters get knocked over, never players.</summary>
     public sealed class GroundPound : MonoBehaviour

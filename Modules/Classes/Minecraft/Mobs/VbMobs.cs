@@ -19,13 +19,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Play;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Mobs
 {
     /// <summary>The order is in packets. Arrow, WitherSkull and Fangs are what some of them throw or grow, and travel the same way.</summary>
     public enum VbMobKind : byte { Cow, Chicken, Pig, Zombie, Skeleton, Creeper, Spider, Phantom, Wither, EnderDragon, Arrow, WitherSkull, Fangs, Thrown, Villager, Wolf, Sheep, Blaze, Ghast, Piglin, MagmaCube, WitherSkeleton, Fireball, Enderman, EndCrystal, EnderEye }

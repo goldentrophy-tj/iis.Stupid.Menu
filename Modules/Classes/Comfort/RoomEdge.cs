@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.ControllerLooks;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -29,7 +32,7 @@ using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Valve.VR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>Draws where your real play space ends and buzzes a hand that gets near it. Everything is kept in the space of the room, so it follows every mod that moves you.</summary>
     public static class RoomEdge

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System;
 using System.Collections.Generic;
@@ -31,7 +33,7 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>Digs into the game's own map. Cells are cut out of copies of its meshes and colliders, and what is behind them gets block faces. Everything is put back when Minecraft is turned off.</summary>
     public static class VbGround

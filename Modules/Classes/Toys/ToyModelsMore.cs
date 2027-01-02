@@ -23,9 +23,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     // Instruments, planets and the bowling lane
     public static partial class ToyModels

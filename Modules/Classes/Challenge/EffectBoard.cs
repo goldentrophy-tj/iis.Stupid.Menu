@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Stream;
+using iiMenu.Modules.Classes.Toys;
 using System.Collections.Generic;
 using System.Text;
 using iiMenu.Core;
@@ -27,7 +29,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using static iiMenu.Frontend.Keyboard;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Challenge
 {
     /// <summary>Shows the challenge, the vote and the effects that are on, in the headset and on the computer screen.</summary>
     public static class EffectBoard

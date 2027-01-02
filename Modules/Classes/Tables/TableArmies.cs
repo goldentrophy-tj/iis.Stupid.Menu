@@ -22,7 +22,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>One battle. Whole numbers only and always in the same order, so everyone who knows the armies and the seed sees the same fight.</summary>
     public sealed class ArmyBattle

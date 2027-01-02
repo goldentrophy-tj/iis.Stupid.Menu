@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>One place to bet on. Chips lie at chip, which leaves the print readable.</summary>
     public readonly struct CasinoSpot

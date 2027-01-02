@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Core;
 using iiMenu.Libraries.Audio;
 using TMPro;
 using UnityEngine;
 using static iiMenu.Libraries.Core.Assets;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>What the training mods share: their sounds and the text in front of your eyes.</summary>
     internal static class TrainingKit

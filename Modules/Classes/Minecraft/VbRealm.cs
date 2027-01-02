@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>Another world: a closed box far away from every map that is not stored anywhere, because everyone works out the same blocks for it. VbWorld.Chunks only has what was changed in it, where the dug bit means that it is air now.</summary>
     internal abstract class VbRealm

@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     public enum FortFlight : byte { Bullet, Sniper, Rocket, Grenade }
 

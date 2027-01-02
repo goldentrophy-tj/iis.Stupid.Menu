@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -31,10 +32,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyNet;
+using static iiMenu.Modules.Classes.Toys.ToyNet;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>Makes one game out of the Fortnite mods for everyone in the room who has this on. Everybody runs their own things and says what happens to them. Whoever gets hit decides if that counts.</summary>
     public static class FortNet

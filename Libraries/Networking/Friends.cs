@@ -19,6 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Hands;
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Scenery;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using GorillaExtensions;
 using Photon.Pun;

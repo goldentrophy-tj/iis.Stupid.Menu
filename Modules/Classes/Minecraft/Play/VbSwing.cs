@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>How one hand moves, and what counts as hitting a block with it. Speeds and ways are those of the hand alone, without the body.</summary>
     public sealed class VbSwing

@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using System.Collections.Generic;
@@ -27,7 +30,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>Your car and your seat in a car game. It turns on the mods that cars need, and turns them off again when it was the one who did.</summary>
     public static class CarSeat

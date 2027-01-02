@@ -24,7 +24,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     /// <summary>A game where players do more than move, and where some know things the others do not.</summary>
     public abstract class PartyMode : MiniMode

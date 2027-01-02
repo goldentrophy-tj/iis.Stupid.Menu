@@ -19,13 +19,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Scenery;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Extensions;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>What you see of a race: the next gates, item boxes, oil, rockets, shields and the minimap.</summary>
     public sealed class CarRaceView

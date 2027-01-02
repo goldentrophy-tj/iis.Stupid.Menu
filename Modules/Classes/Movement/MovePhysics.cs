@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>The math of Wingsuit and Wall Run, for a player of normal size. It gives the same result at any frame rate.</summary>
     public static class MovePhysics

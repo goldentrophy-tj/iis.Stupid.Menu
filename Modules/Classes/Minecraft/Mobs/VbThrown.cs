@@ -19,10 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Play;
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Mobs
 {
     /// <summary>Everything a player throws: bobbers, snowballs, eggs, pearls and rockets, and what comes out of the water. The host flies them like arrows. Its health says what it is and its facing whose.</summary>
     internal static class VbThrown

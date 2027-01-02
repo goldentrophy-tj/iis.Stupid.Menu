@@ -19,6 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Ground;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Minecraft.Play;
+using iiMenu.Modules.Classes.Movement;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
@@ -38,7 +44,7 @@ using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>The rules of staying alive, without anything of the game in it.</summary>
     public sealed class VbBody
@@ -1729,7 +1735,7 @@ namespace iiMenu.Modules.Classes
         private static void Shove(Vector3 push, bool blast)
         {
             if (KnockbackMultiplier.enabled)
-                push *= Movement.multiplicationAmount / 10f;
+                push *= Categories.Movement.multiplicationAmount / 10f;
             if (KnockbackOverride.enabled || push == Vector3.zero || VbVehiclesPlay.Riding || !blast && Time.time < pushUntil)
                 return;
             bool stands = Time.time < stoodAt + 0.15f || References.Player.BodyOnGround;
@@ -2016,7 +2022,7 @@ namespace iiMenu.Modules.Classes
             }
             Flying = may && !(Controllers.rightJoystick.y < -0.3f && VbGearPlay.OnFloor(ToyPlayer.Head));
             if (Flying)
-                Movement.BarkFly();
+                Categories.Movement.BarkFly();
             (Controllers.leftJoystick, Controllers.rightJoystick) = (left, right);
         }
 #endif

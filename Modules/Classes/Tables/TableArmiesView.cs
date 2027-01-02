@@ -18,6 +18,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
@@ -25,7 +26,7 @@ using System.Linq;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     public static class ArmyArt
     {

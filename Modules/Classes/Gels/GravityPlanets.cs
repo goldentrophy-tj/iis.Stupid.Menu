@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using GorillaTag.Gravity;
 using iiMenu.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Gels
 {
     /// <summary>
     /// Small planets that pull you to their middle. Each one has the game's own PlanetZone, the same thing that turns you on the planets of the space map.

@@ -28,7 +28,7 @@ using System.IO;
 using System.Threading.Tasks;
 using UnityEngine.Networking;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>The packs GorillaShirts offers in the game, straight from its own repository.</summary>
     public static class ShirtPacks

@@ -26,7 +26,7 @@ using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>A shirt and its color. The color is -1 for the color of whoever wears it, or red, green and blue from 0 to 9 in a byte each.</summary>
     public struct ShirtPick : IEquatable<ShirtPick>

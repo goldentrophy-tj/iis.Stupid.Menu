@@ -30,7 +30,7 @@ using UnityEngine;
 using MethodAttributes = Mono.Cecil.MethodAttributes;
 using TypeAttributes = Mono.Cecil.TypeAttributes;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>
     /// The newer shirt files hold scripts of an assembly named GorillaShirts. Unity looks that name up in the assemblies that were loaded from a file or from bytes.

@@ -25,7 +25,7 @@ using UnityEngine;
 using static iiMenu.Frontend.Settings;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public class MenuParticleNetwork : MonoBehaviour
     {

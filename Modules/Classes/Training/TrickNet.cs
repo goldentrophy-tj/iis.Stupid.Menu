@@ -27,7 +27,7 @@ using Photon.Realtime;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>Tells the others in the room what rank your combo has. Only people with Trick Score on see it, and nobody answers.</summary>
     public static class TrickNet

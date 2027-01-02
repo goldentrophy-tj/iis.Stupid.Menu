@@ -23,7 +23,7 @@ using iiMenu.Libraries.Core;
 using System;
 using System.Collections.Generic;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Music
 {
     /// <summary>Makes the sounds of the instruments out of numbers, so no recordings are needed.</summary>
     public static class MusicSynth

@@ -22,7 +22,7 @@
 using iiMenu.Core;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>How the game moves you right now. What you do with your own head and feet is left out, because that never makes anyone sick.</summary>
     public static class ComfortMotion

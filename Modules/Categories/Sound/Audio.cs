@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;

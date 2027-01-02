@@ -25,7 +25,7 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// Keeps the last result of the slow effects of one camera, and decides which of them get drawn again this frame.

@@ -19,12 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     // Sent and saved as numbers, so only add new ones at the end
     public enum ToolKind : byte { Plank, Beam, Plate, Block, Pole, Ramp, Wheel, Thruster, Balloon, Seat }

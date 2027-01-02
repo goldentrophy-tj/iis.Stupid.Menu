@@ -27,7 +27,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     /// <summary>How loud each player is for you, in steps of ten percent, kept by their ID.</summary>
     public static class PlayerVolumes

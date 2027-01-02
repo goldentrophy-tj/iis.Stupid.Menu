@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Haptics;
 using iiMenu.Libraries.Audio;
 using System;
 using System.Collections.Generic;
@@ -26,7 +27,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>Runs every nextbot and monster under one ray budget, and handles being caught.</summary>
     public static class ToyHunters

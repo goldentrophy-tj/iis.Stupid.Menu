@@ -19,9 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>What the blizzard and the sandstorm share: gusts that come and go, what lies on the map and streams over its floor, and the sheets of it that fly past.</summary>
     public abstract class WindStorm : Disaster

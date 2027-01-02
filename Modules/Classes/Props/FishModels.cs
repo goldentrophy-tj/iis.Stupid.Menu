@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -26,7 +27,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Random = System.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Props
 {
     [Flags]
     public enum FishWater : byte { Lake = 1, Sea = 2, Cave = 4, All = 7 }

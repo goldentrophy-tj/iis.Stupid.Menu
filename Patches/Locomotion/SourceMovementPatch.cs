@@ -19,6 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Gels;
+using iiMenu.Modules.Classes.Movement;
 using GorillaLocomotion;
 using HarmonyLib;
 using iiMenu.Modules.Classes;

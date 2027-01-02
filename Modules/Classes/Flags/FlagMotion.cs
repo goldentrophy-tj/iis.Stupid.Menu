@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     public enum FlagState : byte { Held, Worn, Flying, Planted, Lying }
 

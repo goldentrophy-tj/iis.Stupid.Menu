@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Frontend.Classes.Themes;
 using iiMenu.Frontend.Colors;
 using iiMenu.Modules.Classes;
 using System.Collections.Generic;
@@ -28,7 +29,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Layouts
 {
     public static class MenuCircleLayout
     {

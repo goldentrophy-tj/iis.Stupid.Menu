@@ -23,7 +23,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Modes
 {
     public sealed class MiniFallingFloor : MiniMode
     {

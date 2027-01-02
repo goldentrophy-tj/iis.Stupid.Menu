@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Haptics;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Modules.Classes.Pets;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Core;
@@ -31,7 +33,7 @@ using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Anime
 {
     // Friends send these as numbers, so only add new ones at the end
     public enum AnimeKind : byte

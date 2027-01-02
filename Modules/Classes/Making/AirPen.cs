@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -31,7 +32,7 @@ using Valve.Newtonsoft.Json;
 using Object = UnityEngine.Object;
 using UI = iiMenu.Frontend.UI;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>Draws lines in the air that stay there.</summary>
     public sealed class AirPen : IMaker

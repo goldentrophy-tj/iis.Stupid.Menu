@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
 using GorillaExtensions;
 using iiMenu.Extensions;
 using iiMenu.Modules.Categories;

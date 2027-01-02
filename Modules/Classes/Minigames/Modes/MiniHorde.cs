@@ -24,7 +24,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Modes
 {
     public sealed class MiniHorde : MiniMode
     {

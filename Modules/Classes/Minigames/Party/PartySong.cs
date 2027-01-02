@@ -24,7 +24,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames.Party
 {
     /// <summary>A song as a small list of notes that everyone turns into sound on their own computer.</summary>
     public static class PartySong

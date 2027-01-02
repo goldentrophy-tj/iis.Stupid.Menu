@@ -19,13 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Climbing;
 using GorillaLocomotion.Gameplay;
 using iiMenu.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Builders
 {
     /// <summary>A nail, zipline, rail, cannon or target that stands in the map.</summary>
     public sealed class BuildThing

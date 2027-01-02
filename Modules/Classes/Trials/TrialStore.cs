@@ -27,7 +27,7 @@ using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using Valve.Newtonsoft.Json;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Trials
 {
     public sealed class TrialTime
     {

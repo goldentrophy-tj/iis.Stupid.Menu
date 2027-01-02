@@ -30,7 +30,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Textures
 {
     [DefaultExecutionOrder(31000)]
     public class OGTexturesDriver : MonoBehaviour

@@ -30,7 +30,7 @@ using UnityEngine;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Stream
 {
     public static class StreamChat
     {

@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Where a hand led by the cursor goes. Positions are measured from the head, before the player's scale.</summary>
     public class CursorArm

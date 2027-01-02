@@ -26,7 +26,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>The weapon in one hand: how it is held, fired, reloaded and swung.</summary>
     public sealed class ToyHolder

@@ -29,7 +29,7 @@ using System.Linq;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Textures
 {
     /// <summary>Swaps every material in the game for a flat one in the average color of its texture.</summary>
     public static class PotatoMaterials

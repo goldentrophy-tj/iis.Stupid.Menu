@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Matches;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -32,7 +34,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>A bracket board for an evening of scrims. Yours is saved and shown to others with this on, and only you can change it.</summary>
     public static class ScrimBrackets

@@ -39,7 +39,7 @@ namespace iiMenu.Frontend.Colors
 
             targetRenderer = GetComponent<Renderer>();
 
-            if (colors.IsFlat() || Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
+            if (colors.IsFlat() || Classes.Themes.MenuGameSenseTheme.IsSkinned(targetRenderer))
             {
                 Update();
                 Destroy(this);
@@ -56,9 +56,9 @@ namespace iiMenu.Frontend.Colors
             if (colors.transparent)
                 return;
 
-            if (Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
+            if (Classes.Themes.MenuGameSenseTheme.IsSkinned(targetRenderer))
             {
-                Color tint = Classes.MenuGameSenseTheme.Tint(colors);
+                Color tint = Classes.Themes.MenuGameSenseTheme.Tint(colors);
                 if (Frontend.Settings.transparentMenu)
                     tint.a = Frontend.Settings.menuAlpha;
                 if (targetRenderer.sharedMaterial.color != tint)
@@ -127,7 +127,7 @@ namespace iiMenu.Frontend.Colors
             colors = newColors;
             if (targetRenderer == null) return; // Start has not run yet and will pick the new colors up
 
-            if (Classes.MenuGameSenseTheme.IsSkinned(targetRenderer))
+            if (Classes.Themes.MenuGameSenseTheme.IsSkinned(targetRenderer))
             {
                 Update();
                 return;

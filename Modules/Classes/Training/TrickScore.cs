@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using iiMenu.Core;
 using iiMenu.Extensions;
@@ -28,7 +29,7 @@ using TMPro;
 using UnityEngine;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Training
 {
     /// <summary>Shows the combo that TrickRules counts, and the ranks of others.</summary>
     public sealed class TrickScore : MonoBehaviour

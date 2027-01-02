@@ -25,7 +25,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Mirrors
 {
     /// <summary>Draws the glass of every mirror. Each eye has its own picture, which the game's shaders can't do, so the eyes are drawn one by one.</summary>
     public sealed class MirrorPass : ScriptableRenderPass

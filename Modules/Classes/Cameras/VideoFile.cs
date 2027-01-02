@@ -29,7 +29,7 @@ using iiMenu.Core;
 using iiMenu.Libraries.Core;
 using Unity.Collections;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>A running ffmpeg that gets raw pictures on its own thread.</summary>
     public sealed class VideoFile
@@ -74,7 +74,7 @@ namespace iiMenu.Modules.Classes
         {
             try
             {
-                Stream stream = process.StandardInput.BaseStream;
+                System.IO.Stream stream = process.StandardInput.BaseStream;
                 byte[] part = new byte[1 << 20];
                 foreach (NativeArray<byte> picture in waiting.GetConsumingEnumerable())
                 {

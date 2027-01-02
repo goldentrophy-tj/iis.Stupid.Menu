@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Making;
+using iiMenu.Modules.Classes.Toys;
 using GorillaNetworking;
 using GorillaTagScripts.Subscription.AlarmClocks;
 using iiMenu.Extensions;
@@ -28,7 +30,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     public enum FortChestKind : byte { Chest, AmmoBox, Rare }
 

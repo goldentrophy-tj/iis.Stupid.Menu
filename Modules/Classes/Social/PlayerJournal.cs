@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -33,7 +34,7 @@ using UnityEngine;
 using Valve.Newtonsoft.Json;
 using static iiMenu.Frontend.Prompts;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Social
 {
     /// <summary>Counts what you do while it is on, and shows it with charts. It is one file on this computer and nothing is ever sent.</summary>
     public static class PlayerJournal

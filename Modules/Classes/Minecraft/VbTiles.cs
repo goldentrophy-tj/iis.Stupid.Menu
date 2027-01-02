@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using iiMenu.Core;
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ using UnityEngine;
 using MenuAssets = iiMenu.Libraries.Core.Assets;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>Every tile and item picture of Minecraft. All of them are layers of one texture array: first the cells of blocks.png, then those of items.png and of the other pages.</summary>
     public static class VbTiles

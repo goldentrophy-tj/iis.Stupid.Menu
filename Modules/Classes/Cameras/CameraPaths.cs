@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Lighting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +39,7 @@ using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Points the casting camera flies through, on its own clock or on the clock of a replay.</summary>
     public static class CameraPaths

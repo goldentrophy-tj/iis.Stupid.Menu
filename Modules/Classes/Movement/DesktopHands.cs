@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Movement
 {
     /// <summary>Puts your hands somewhere while you play without a headset, so mods that read the hands work there too.</summary>
     public static class DesktopHands

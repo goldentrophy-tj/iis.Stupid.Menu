@@ -35,7 +35,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Extensions.Strings;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     /// <summary>
     /// The wardrobe for shirts made for the GorillaShirts mod by dev9998 (GPL-3.0, github.com/developer9998/GorillaShirts).

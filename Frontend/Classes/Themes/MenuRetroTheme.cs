@@ -29,7 +29,7 @@ using UnityEngine.UI;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Modules.Categories.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public enum RetroStyle { None, Win98, WinXP, Win7 }
 
@@ -41,10 +41,10 @@ namespace iiMenu.Frontend.Classes
         {
             get
             {
-                if (themeType < 0 || themeType >= Themes.Count)
+                if (themeType < 0 || themeType >= Modules.Categories.Settings.Themes.Count)
                     return RetroStyle.None;
 
-                switch (Themes[themeType].Name)
+                switch (Modules.Categories.Settings.Themes[themeType].Name)
                 {
                     case Name98: return RetroStyle.Win98;
                     case NameXP: return RetroStyle.WinXP;

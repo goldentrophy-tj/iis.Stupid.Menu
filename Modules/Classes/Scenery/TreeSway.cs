@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Disasters;
+using iiMenu.Modules.Classes.Textures;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Gameplay;
 using System;
 using System.Collections.Generic;
@@ -28,7 +31,7 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Logs = iiMenu.Core.Logs;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>
     /// Moves leaves, moss, vines and ropes in the wind. The corners are moved in a copy of the map's mesh on the graphics card, so every material
@@ -416,10 +419,10 @@ namespace iiMenu.Modules.Classes
             Vector3 way = new Vector3(Mathf.Sin(Time.time * 0.013f), 0f, Mathf.Cos(Time.time * 0.013f));
             if (BetterDayNightManager.instance != null && BetterDayNightManager.instance.CurrentWeather() == BetterDayNightManager.WeatherType.Raining)
                 target *= 1.6f;
-            if (ToyPlayer.Ready && Disasters.Active.Count > 0)
+            if (ToyPlayer.Ready && Disasters.Disasters.Active.Count > 0)
             {
                 Vector3 air = Vector3.zero;
-                foreach (Disaster disaster in Disasters.Active)
+                foreach (Disaster disaster in Disasters.Disasters.Active)
                     air += disaster.Wind(ToyPlayer.Head);
                 air.y = 0f;
                 if (air.magnitude > 2f)

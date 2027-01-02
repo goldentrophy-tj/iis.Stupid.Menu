@@ -32,7 +32,7 @@ namespace iiMenu.Libraries.Audio
     /// <summary>Sends the sounds of mods through your microphone, for the mods that have their setting for it on.</summary>
     public static class SharedSounds
     {
-        public const string Portals = "Network Portal Gun Sounds", Toys = "Network Toy Sounds", Monsters = "Network Monster Sounds", Anime = "Network Anime Sounds", Fortnite = Modules.Classes.Fort.Sounds, Tables = "Network Table Game Sounds",
+        public const string Portals = "Network Portal Gun Sounds", Toys = "Network Toy Sounds", Monsters = "Network Monster Sounds", Anime = "Network Anime Sounds", Fortnite = Modules.Classes.Fortnite.Fort.Sounds, Tables = "Network Table Game Sounds",
             Guns = "Network Gun Sounds", TagSounds = "Network Tag Sounds", AngryBirds = "Network Angry Birds Sounds", Jumpscare = "Network Jumpscare Sounds";
 
         private sealed class Shared

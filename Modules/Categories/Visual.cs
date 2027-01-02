@@ -19,6 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Builders;
+using iiMenu.Modules.Classes.Cameras;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Matches;
+using iiMenu.Modules.Classes.Social;
+using iiMenu.Modules.Classes.Textures;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Training;
 using GameObjectScheduling;
 using GorillaExtensions;
 using GorillaGameModes;

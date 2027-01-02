@@ -19,13 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Disasters;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Swimming;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Scenery
 {
     /// <summary>Birds that fly off when you get close, butterflies by day, fireflies at night and fish in the water. Only you see them, and only what is around you exists.</summary>
     public sealed class LivingMap : MonoBehaviour

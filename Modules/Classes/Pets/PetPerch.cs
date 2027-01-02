@@ -19,11 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Pets
 {
     /// <summary>Puts pets on the shoulders and the head of a rig. A spot is 0 for none, 1 for the left shoulder, 2 for the right one and 3 for the head.</summary>
     public static class PetPerch

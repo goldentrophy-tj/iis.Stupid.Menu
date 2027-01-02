@@ -22,7 +22,7 @@
 using System;
 using System.Numerics;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sound
 {
     /// <summary>
     /// Takes noise out of a stereo microphone. Steady noise is measured per frequency and taken away from the spectrum (log MMSE),

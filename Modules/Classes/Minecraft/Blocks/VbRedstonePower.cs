@@ -24,7 +24,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>How redstone power goes from block to block. A side is a number in VbWorld.Sides. Other blocks join in by setting their id in the tables here.</summary>
     public static partial class VbRedstone

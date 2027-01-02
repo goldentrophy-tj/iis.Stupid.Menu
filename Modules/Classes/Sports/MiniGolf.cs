@@ -18,6 +18,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -34,7 +36,7 @@ using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Prompts;
 using TextMeshPro = TMPro.TextMeshPro;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     public sealed class GolfCourse
     {
@@ -589,7 +591,7 @@ namespace iiMenu.Modules.Classes
         private static GolfCourse Copy()
         {
             GolfCourse old = Green.Course;
-            return new GolfCourse { name = "", map = Trials.MapName(), scale = old.holes.Count > 0 ? old.scale : Mathf.Clamp(ToyPlayer.Scale, 0.2f, 6f), holes = old.holes.ToList() };
+            return new GolfCourse { name = "", map = Trials.Trials.MapName(), scale = old.holes.Count > 0 ? old.scale : Mathf.Clamp(ToyPlayer.Scale, 0.2f, 6f), holes = old.holes.ToList() };
         }
 
         private static void Place(Vector3 at)
@@ -699,7 +701,7 @@ namespace iiMenu.Modules.Classes
         public static void OpenPage()
         {
             List<Module> page = new List<Module> { new Module { name = "Exit Golf Courses", method = () => Manager.CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true } };
-            string here = ToyPlayer.Ready ? Trials.MapName() : "";
+            string here = ToyPlayer.Ready ? Trials.Trials.MapName() : "";
             List<(string path, GolfCourse course)> found = new List<(string, GolfCourse)>();
             if (Directory.Exists(Folder))
                 foreach (string path in Directory.GetFiles(Folder, "*.json").Take(200))

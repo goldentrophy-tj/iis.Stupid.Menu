@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Challenge;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using GorillaGameModes;
 using iiMenu.Core;
@@ -32,7 +34,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Gels
 {
     /// <summary>
     /// Runs Hamster Ball, Paint Gels and Gravity Planets, and shows them to everyone in the room who has one of the three on.

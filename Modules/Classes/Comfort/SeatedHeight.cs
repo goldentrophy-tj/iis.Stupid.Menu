@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Movement;
 using GorillaLocomotion;
 using HarmonyLib;
 using iiMenu.Core;
@@ -27,7 +28,7 @@ using iiMenu.Libraries.Interface;
 using System.Collections;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Comfort
 {
     /// <summary>
     /// Puts your head higher above your hands. Raising the head and hands together does nothing, because you fall back until

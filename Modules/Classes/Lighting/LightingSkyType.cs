@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// A fixed look for the procedural sky. Settings overrides the shader settings like a preset does,

@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Haptics;
+using iiMenu.Modules.Classes.Lighting;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -35,7 +37,7 @@ using static iiMenu.Frontend.Core;
 using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>Everything the toys (weapons, monsters, TV, phone) need from the game, in one place.</summary>
     public static class ToyPlayer

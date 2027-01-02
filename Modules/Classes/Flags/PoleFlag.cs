@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion.Climbing;
 using iiMenu.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Flags
 {
     /// <summary>A flag on a pole. It starts at the foot of the pole and goes along up.</summary>
     public sealed class PoleFlag

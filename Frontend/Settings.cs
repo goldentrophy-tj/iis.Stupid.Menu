@@ -107,8 +107,8 @@ namespace iiMenu.Frontend
         public static bool doubleMenu;
         // Double Menu only makes sense for the flat layout, so circle, diamond and the retro themes keep it off
         public static bool DoubleMenuActive => doubleMenu && !longMenu &&
-            iiMenu.Frontend.Classes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.RetroStyle.None &&
-            !iiMenu.Frontend.Classes.MenuCircleLayout.Active;
+            iiMenu.Frontend.Classes.Themes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.Themes.RetroStyle.None &&
+            !iiMenu.Frontend.Classes.Layouts.MenuCircleLayout.Active;
         // Half the width of one column when Double Menu splits the menu into two side-by-side pages
         public static float DoubleMenuColumnY => DoubleMenuActive ? (thinMenu ? 0.5f : 0.75f) * templateMenuWidth : 0f;
         // Buttons shown per page, doubled when two pages sit side by side
@@ -119,8 +119,8 @@ namespace iiMenu.Frontend
         public static int TileRows => Mathf.Max(1, Mathf.RoundToInt((PageSize - TileHeaderRows) * ButtonDistance / 0.15f));
         // Layouts that place the rows themselves show the same buttons as a normal list
         public static bool TilesFit => !longMenu && !clickGUI && (templateQuirks & QuirkQuickUI) == 0 &&
-            iiMenu.Frontend.Classes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.RetroStyle.None &&
-            !iiMenu.Frontend.Classes.MenuCircleLayout.Active;
+            iiMenu.Frontend.Classes.Themes.MenuRetroTheme.Active == iiMenu.Frontend.Classes.Themes.RetroStyle.None &&
+            !iiMenu.Frontend.Classes.Layouts.MenuCircleLayout.Active;
         public static bool TilesActive => iiMenu.Modules.Manager.CurrentCategoryName == TileCategory && !Keyboard.isSearching && TilesFit;
         public static bool stretchMenuSize;
         public static bool lockButtonSize;

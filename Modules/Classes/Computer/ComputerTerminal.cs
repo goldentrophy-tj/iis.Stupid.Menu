@@ -32,7 +32,7 @@ using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Computer
 {
     /// <summary>What every computer shows right now.</summary>
     public sealed class ComputerView

@@ -28,7 +28,7 @@ using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>Builds flat shaded low poly meshes. Colors and their shading sit in one shared palette texture, so every toy uses the same material.</summary>
     public sealed partial class ToyMesh

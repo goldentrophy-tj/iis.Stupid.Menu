@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using System;
 using System.Collections.Generic;
@@ -26,7 +27,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     public enum FortPadKind : byte { Bouncer, Directional, Jump, Launch }
     public enum FortGrenadeKind : byte { Shockwave, Impulse }

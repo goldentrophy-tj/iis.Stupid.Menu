@@ -28,7 +28,7 @@ using UnityEngine.Rendering;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Modules.Categories.Settings;
 
-namespace iiMenu.Frontend.Classes
+namespace iiMenu.Frontend.Classes.Themes
 {
     public sealed class MenuScarfaceTheme : MonoBehaviour
     {
@@ -44,8 +44,8 @@ namespace iiMenu.Frontend.Classes
 
         public static void Attach(GameObject background)
         {
-            if (background == null || themeType < 0 || themeType >= Themes.Count ||
-                Themes[themeType].Name != "Scarface" || Manager.GetIndex("Custom Menu Theme")?.enabled == true)
+            if (background == null || themeType < 0 || themeType >= Modules.Categories.Settings.Themes.Count ||
+                Modules.Categories.Settings.Themes[themeType].Name != "Scarface" || Manager.GetIndex("Custom Menu Theme")?.enabled == true)
                 return;
             background.AddComponent<MenuScarfaceTheme>();
         }

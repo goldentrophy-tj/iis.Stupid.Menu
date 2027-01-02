@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Interface;
@@ -27,7 +29,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>Two teams of cars, a huge ball and two goals. Whoever started it keeps the score, and the one who is in it the longest takes over when they leave.</summary>
     public static class CarSoccer

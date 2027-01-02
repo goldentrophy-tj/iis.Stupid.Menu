@@ -31,7 +31,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Music
 {
     /// <summary>One of the music mods, as the others in the room see it.</summary>
     public abstract class MusicPart

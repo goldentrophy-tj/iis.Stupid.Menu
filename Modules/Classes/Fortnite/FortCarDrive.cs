@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>Numbers of one kind of car. Speeds are real size km/h and get scaled down when they are used.</summary>
     public sealed class FortCarKind

@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Gels
 {
     /// <summary>The math and the packet format of Hamster Ball, Paint Gels and Gravity Planets. It needs nothing from the game, so it can be tested without it.</summary>
     public static class GelPhysics

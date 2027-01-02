@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,7 +30,7 @@ using Anime = iiMenu.Modules.Categories.Anime;
 using MenuAssets = iiMenu.Libraries.Core.Assets;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Pets
 {
     /// <summary>The voice of one pet. It works out from how the pet moves when it is picked up, falls or sleeps, so pets of friends sound the same without sending more.</summary>
     public sealed class PetVoice
@@ -92,7 +94,7 @@ namespace iiMenu.Modules.Classes
         private void Load()
         {
             ready = true;
-            string folder = $"{FolderName}/{Anime.PetName(kind)}", path = $"{PluginInfo.BaseDirectory}/{folder}";
+            string folder = $"{FolderName}/{Categories.Anime.PetName(kind)}", path = $"{PluginInfo.BaseDirectory}/{folder}";
             string[] files = Directory.Exists(path) ? Directory.GetFiles(path).Select(Path.GetFileName).Where(file => new[] { ".ogg", ".wav", ".mp3" }.Contains(Path.GetExtension(file).ToLowerInvariant())).ToArray() : new string[0];
             recorded.TryGetValue(kind, out string counts);
             foreach (string moment in moments)

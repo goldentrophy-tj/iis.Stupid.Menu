@@ -19,13 +19,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = System.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Phone
 {
     /// <summary>The settings of the phone, and the colors they stand for.</summary>
     public static class PhoneLook

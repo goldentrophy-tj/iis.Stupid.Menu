@@ -19,11 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft
 {
     /// <summary>What you carry in Minecraft. Nothing is made or lost here: what does not fit waits in Spill.</summary>
     public static class VbBag

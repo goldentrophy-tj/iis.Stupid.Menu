@@ -32,7 +32,7 @@ using UnityEngine;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Stream
 {
     public static class Teleprompter
     {

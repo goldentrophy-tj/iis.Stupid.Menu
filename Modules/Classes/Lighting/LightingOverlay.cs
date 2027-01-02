@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using iiMenu.Libraries.Interface;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>Keeps the menu, notifications and HUDs on the layer the shaders leave alone.</summary>
     public static class LightingOverlay

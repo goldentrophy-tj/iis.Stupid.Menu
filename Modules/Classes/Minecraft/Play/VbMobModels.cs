@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,7 +28,7 @@ using UnityEngine.Rendering;
 using MenuAssets = iiMenu.Libraries.Core.Assets;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>Falls lies down on its side, Stays does nothing, Pops gets small at once.</summary>
     internal enum VbMobEnd { Falls, Stays, Pops }

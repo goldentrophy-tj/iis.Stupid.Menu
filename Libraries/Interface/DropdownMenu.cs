@@ -20,6 +20,7 @@
  */
 
 
+using iiMenu.Modules.Classes.Gore;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -285,7 +286,7 @@ namespace iiMenu.Libraries.Interface
             GameObject canvasObject = new GameObject("Canvas");
             canvasObject.transform.SetParent(transform, false);
             Canvas canvas = canvasObject.AddComponent<Canvas>();
-            iiMenu.Modules.Classes.LightingOverlay.Track(canvasObject);
+            iiMenu.Modules.Classes.Lighting.LightingOverlay.Track(canvasObject);
             canvasTransform = canvasObject.transform;
 
             if (vr)

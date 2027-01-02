@@ -20,11 +20,14 @@
  */
 
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>What redstone needs from the game: where bodies are, the sun, arrows, and what everybody hears.</summary>
     public static class VbRedstoneShow

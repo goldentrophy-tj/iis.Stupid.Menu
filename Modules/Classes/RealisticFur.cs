@@ -20,6 +20,7 @@
  */
 
 
+using iiMenu.Modules.Classes.Shirts;
 using System.Collections.Generic;
 using iiMenu.Core;
 using iiMenu.Extensions;

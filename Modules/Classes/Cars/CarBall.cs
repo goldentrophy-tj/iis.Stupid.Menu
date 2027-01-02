@@ -22,7 +22,7 @@
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>Where the ball is at a moment of the clock of the room, and who touched it last. Positions are next to the middle of the pitch.</summary>
     public struct CarBallState

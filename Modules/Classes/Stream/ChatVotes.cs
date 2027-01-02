@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Stream
 {
     /// <summary>Counts votes and reads the one command out of stream chat. Chat is only ever compared with fixed answers, nothing of it is kept or shown.</summary>
     public sealed class ChatVotes

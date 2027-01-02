@@ -37,7 +37,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Textures
 {
     // Draws a realistic version of every map texture on the GPU once, then swaps the map's shader for one that uses them
     public class RealisticTextures : MonoBehaviour

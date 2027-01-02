@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
 using System;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -26,7 +27,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>A mesh of the map that is drawn, with the dug cells cut out of a copy of it. The map's own mesh is never changed. Most of them can not be read, so their data comes back from the graphics card.</summary>
     internal sealed class VbSkin

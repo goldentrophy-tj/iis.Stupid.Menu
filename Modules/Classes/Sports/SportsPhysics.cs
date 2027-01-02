@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>A physics world of its own. Nothing in the game can touch it, and it only moves when it is told to.</summary>
     public sealed class SportsPhysics

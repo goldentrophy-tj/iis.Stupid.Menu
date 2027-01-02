@@ -21,7 +21,7 @@
 
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Body
 {
     /// <summary>
     /// Where every gorilla of the mech goes. One hangs under the pilot as the chest, and one is bolted to each side

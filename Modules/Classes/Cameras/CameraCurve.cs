@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>The math behind the camera paths: a smooth curve through keys that each have their own time.</summary>
     public static class CameraCurve

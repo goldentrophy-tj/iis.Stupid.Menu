@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Lighting;
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Libraries.Audio;
 using GorillaLocomotion;
 using HarmonyLib;
@@ -732,7 +735,7 @@ namespace iiMenu.Modules.Classes
             player.TeleportTo(player.transform.position + target - ToyPlayer.Camera.position, player.transform.rotation, true);
             player.SetPlayerVelocity(velocity);
             References.LocalRig.transform.rotation = Quaternion.AngleAxis(yaw, up) * References.LocalRig.transform.rotation;
-            Movement.lastPosition = Vector3.zero;
+            Categories.Movement.lastPosition = Vector3.zero;
             Frontend.Settings.closePosition = Vector3.zero;
 
             lastHead = ToyPlayer.Camera.position;

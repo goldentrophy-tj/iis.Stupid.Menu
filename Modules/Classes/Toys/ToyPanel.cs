@@ -26,7 +26,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>A flat screen with buttons you press with a finger. Places are in pixels from the top left.</summary>
     public sealed class ToyPanel

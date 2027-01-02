@@ -23,7 +23,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Lighting
 {
     /// <summary>
     /// Keeps the clouds of the procedural sky in a square picture of everything above the horizon, for VR.

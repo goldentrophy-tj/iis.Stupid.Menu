@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>What a record in a packet is. They are sent as numbers, so only add new ones.</summary>
     public enum MakeKind : byte

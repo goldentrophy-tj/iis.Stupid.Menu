@@ -19,10 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Gore;
+using iiMenu.Modules.Classes.Minecraft.Blocks;
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>Finds the place in the ground of a map where its stronghold is. The same for everyone, from the seed of the world.</summary>
     internal static class VbStronghold

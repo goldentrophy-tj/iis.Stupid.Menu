@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Fortnite
 {
     /// <summary>
     /// Finds places on one map where a chest can stand. It walks through the air of the map in a fixed grid, starting where the

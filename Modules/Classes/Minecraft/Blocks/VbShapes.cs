@@ -22,7 +22,7 @@
 using System;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>The blocks from the start that are not a whole cube.</summary>
     public static partial class VbData

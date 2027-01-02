@@ -19,9 +19,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>Snow that is driven sideways. In the gusts everything turns white and they push you over the slippery ground, in between you can see and walk.</summary>
     public sealed class Blizzard : WindStorm

@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Fortnite;
+using iiMenu.Modules.Classes.Toys;
+using iiMenu.Modules.Classes.Trials;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -33,7 +36,7 @@ using static iiMenu.Frontend.Prompts;
 using static iiMenu.Frontend.Settings;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cars
 {
     /// <summary>Drive a track once to record it, then race on it with laps, items and a minimap. Everyone drives their own car and says what gates they passed.</summary>
     public static class CarRaces
@@ -225,7 +228,7 @@ namespace iiMenu.Modules.Classes
                 Say("red", "That is too short for a track.");
                 return;
             }
-            Trial trial = new Trial { name = "Car Track", kind = Kind, points = recorder.points, map = Trials.MapName(), customMap = Trials.CustomMapName(), author = Trial.Clean(iiMenu.Core.Networking.LocalPlayer?.NickName, 32) };
+            Trial trial = new Trial { name = "Car Track", kind = Kind, points = recorder.points, map = Trials.Trials.MapName(), customMap = Trials.Trials.CustomMapName(), author = Trial.Clean(iiMenu.Core.Networking.LocalPlayer?.NickName, 32) };
             EndRecording();
             bool round = new CarTrack(trial).loop;
             Say("green", round ? $"That is a lap of {trial.Length():0} m." : $"That is a track of {trial.Length():0} m from start to finish.");
@@ -289,7 +292,7 @@ namespace iiMenu.Modules.Classes
             Say("green", $"Race on {chosen.trial.name}. Press Start Car Race again to begin right away.");
         }
 
-        private static bool Ours(CarTrack track) => (track.trial.customMap ?? "") == Trials.CustomMapName();
+        private static bool Ours(CarTrack track) => (track.trial.customMap ?? "") == Trials.Trials.CustomMapName();
 
         // The ground is only loaded while you are close to the map
         private static bool Loaded(CarTrack track) => Ours(track) && Physics.Raycast(track.points[0], Vector3.down, 5f, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore);
@@ -957,7 +960,7 @@ namespace iiMenu.Modules.Classes
             if (!first)
                 return;
             TrialNet.SendTime(race.track.id, milliseconds, false);
-            Say("green", $"Your best lap here: {Trials.Clock(milliseconds)}");
+            Say("green", $"Your best lap here: {Trials.Trials.Clock(milliseconds)}");
         }
 
         private static void Finished(Racer racer)
@@ -966,7 +969,7 @@ namespace iiMenu.Modules.Classes
                 return;
             int place = race.racers.Count(other => other.finished > 0 && other.finished <= racer.finished);
             ToyWorld.Play("beep", ToyPlayer.Head, 0.7f, racer.actor == CarNet.Me ? 1.2f : 0.9f, null);
-            Say("green", $"{(racer.actor == CarNet.Me ? "You" : CarNet.NameOf(racer.actor))} finished at place {place}, {Trials.Clock(racer.finished)}");
+            Say("green", $"{(racer.actor == CarNet.Me ? "You" : CarNet.NameOf(racer.actor))} finished at place {place}, {Trials.Trials.Clock(racer.finished)}");
         }
 
         private static IEnumerable<Racer> Order()
@@ -980,7 +983,7 @@ namespace iiMenu.Modules.Classes
         {
             string text = "<size=130%>Results</size>";
             foreach (Racer racer in race.racers.Where(racer => racer.finished >= 0).OrderBy(racer => racer.finished > 0 ? racer.finished : int.MaxValue))
-                text += $"\n<size=80%>{(racer.actor == CarNet.Me ? "<color=green>You</color>" : CarNet.NameOf(racer.actor))}  {(racer.finished > 0 ? Trials.Clock(racer.finished) : "Did not finish")}{(racer.best > 0 ? $"  <color=grey>lap {Trials.Clock(racer.best)}</color>" : "")}</size>";
+                text += $"\n<size=80%>{(racer.actor == CarNet.Me ? "<color=green>You</color>" : CarNet.NameOf(racer.actor))}  {(racer.finished > 0 ? Trials.Trials.Clock(racer.finished) : "Did not finish")}{(racer.best > 0 ? $"  <color=grey>lap {Trials.Trials.Clock(racer.best)}</color>" : "")}</size>";
             return text;
         }
 
@@ -1007,7 +1010,7 @@ namespace iiMenu.Modules.Classes
                 if (racer == me)
                     break;
             int gone = now - (race.phase == Phase.Race ? race.phaseAt : race.GoAt);
-            return hud = $"<size=130%>{me.ranked}/{race.racers.Count(racer => racer.finished >= 0)}</size>   Lap {Mathf.Max(1, me.lap)}/{race.laps}\n<size=70%>{Trials.Clock(me.finished > 0 ? me.finished : gone)}{(held == Item.None ? "" : $"   <color=#FFD24A>{Names[(int)held]}</color>")}</size>{(gone < 1000 ? "\n<size=170%>Go!</size>" : "")}";
+            return hud = $"<size=130%>{me.ranked}/{race.racers.Count(racer => racer.finished >= 0)}</size>   Lap {Mathf.Max(1, me.lap)}/{race.laps}\n<size=70%>{Trials.Trials.Clock(me.finished > 0 ? me.finished : gone)}{(held == Item.None ? "" : $"   <color=#FFD24A>{Names[(int)held]}</color>")}</size>{(gone < 1000 ? "\n<size=170%>Go!</size>" : "")}";
         }
 
         private static readonly string[] Names = { "", "Boost", "Shield", "Oil", "Rocket" };
@@ -1200,7 +1203,7 @@ namespace iiMenu.Modules.Classes
             Vector3 here = ToyPlayer.Ready ? ToyPlayer.Head : Vector3.zero;
             Manager.modules[Page] = controls.Concat(tracks.OrderBy(track => (track.points[0] - here).sqrMagnitude).Select(track => new Module
             {
-                name = $"OpenCarTrack{track.id:x8}", displayName = $"{track.trial.name} {Strings.Bracket("green", TrialStore.Record(track.id)?.Best(false) is TrialTime time ? Trials.Clock(time.milliseconds) : track.trial.map ?? "")}",
+                name = $"OpenCarTrack{track.id:x8}", displayName = $"{track.trial.name} {Strings.Bracket("green", TrialStore.Record(track.id)?.Best(false) is TrialTime time ? Trials.Trials.Clock(time.milliseconds) : track.trial.map ?? "")}",
                 method = () => OpenTrack(track), isTogglable = false, excludeFromSave = true, toolTip = "Opens the best laps and options of this track."
             })).ToArray();
         }
@@ -1217,9 +1220,9 @@ namespace iiMenu.Modules.Classes
             };
             int line = 0;
             foreach (TrialTime time in TrialStore.Record(track.id)?.clean ?? new List<TrialTime>())
-                page.Add(new Module { name = $"CarTrackLine{line++}", displayName = $"You {Trials.Clock(time.milliseconds)} {Strings.Bracket("grey", Trial.Clean(time.date, 10))}", label = true });
+                page.Add(new Module { name = $"CarTrackLine{line++}", displayName = $"You {Trials.Trials.Clock(time.milliseconds)} {Strings.Bracket("grey", Trial.Clean(time.date, 10))}", label = true });
             foreach ((string name, int milliseconds) in TrialNet.Runners.Where(pair => pair.Value.clean.ContainsKey(track.id)).Select(pair => (Trial.Clean(TrialNet.NameOf(pair.Key), 20), pair.Value.clean[track.id])).OrderBy(entry => entry.Item2))
-                page.Add(new Module { name = $"CarTrackLine{line++}", displayName = $"{name} {Trials.Clock(milliseconds)}", label = true });
+                page.Add(new Module { name = $"CarTrackLine{line++}", displayName = $"{name} {Trials.Trials.Clock(milliseconds)}", label = true });
             Manager.modules[TrackPage] = page.ToArray();
             Manager.CurrentCategoryName = TrackPage;
         }

@@ -26,7 +26,7 @@ using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Ground
 {
     /// <summary>The baked light of one scene of the map: two pictures, and the game blends from one to the other as the day goes on.</summary>
     internal sealed class VbPaper

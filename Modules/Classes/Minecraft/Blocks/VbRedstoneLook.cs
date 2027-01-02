@@ -25,7 +25,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Blocks
 {
     /// <summary>The models of the redstone blocks. The numbers are the ones of Minecraft's models, with z turned around.</summary>
     public static partial class VbRedstone

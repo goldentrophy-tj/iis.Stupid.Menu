@@ -1692,8 +1692,8 @@ namespace iiMenu.Modules.Categories
             if (iiMenu.Backend.Preferences.IsApplyingPreferences) return;
             if (state == "on")
             {
-                iiMenu.Modules.Classes.PlayerJournal.Used(name);
-                iiMenu.Modules.Classes.ModOfTheDay.Used(name);
+                iiMenu.Modules.Classes.Social.PlayerJournal.Used(name);
+                iiMenu.Modules.Classes.Social.ModOfTheDay.Used(name);
             }
             if (!modHistory) return;
 

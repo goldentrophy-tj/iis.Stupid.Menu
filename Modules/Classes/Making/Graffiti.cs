@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Libraries.Interface;
 using System;
@@ -30,7 +31,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using UI = iiMenu.Frontend.UI;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Making
 {
     /// <summary>A spray can for the walls of the maps.</summary>
     public sealed class Graffiti : IMaker

@@ -22,7 +22,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     public enum HandShape { None, Circle, Zigzag, Spiral, Check }
     public enum HandSign { None, ThumbsUp, ThumbsDown, PointUp }

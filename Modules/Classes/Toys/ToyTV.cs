@@ -25,7 +25,7 @@ using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>A screen in the world that shows your PC desktop. Touching it moves the real mouse.</summary>
     public static class ToyTV

@@ -26,7 +26,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.ControllerLooks
 {
     /// <summary>Which controller models exist, how to tell them apart, where they sit and how their files are read.</summary>
     public static class NetworkedControllerData

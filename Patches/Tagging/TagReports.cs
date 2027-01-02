@@ -33,7 +33,7 @@ namespace iiMenu.Patches.Tagging
 
         public static bool Prefix(NetPlayer taggedPlayer, NetPlayer taggingPlayer)
         {
-            return !blacklistedPlayers.Contains(taggingPlayer) && !invinciblePlayers.Contains(taggedPlayer) && !Modules.Classes.FortHealth.RefusesTag(taggedPlayer, taggingPlayer);
+            return !blacklistedPlayers.Contains(taggingPlayer) && !invinciblePlayers.Contains(taggedPlayer) && !Modules.Classes.Fortnite.FortHealth.RefusesTag(taggedPlayer, taggingPlayer);
         }
     }
 
@@ -46,7 +46,7 @@ namespace iiMenu.Patches.Tagging
         {
             taggedPlayer = null;
             touchedPlayer = null;
-            if (!Modules.Classes.FortHealth.BlocksTouch(rig))
+            if (!Modules.Classes.Fortnite.FortHealth.BlocksTouch(rig))
                 return true;
             touchedPlayer = rig.creator;
             __result = false;

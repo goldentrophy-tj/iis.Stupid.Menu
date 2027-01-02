@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minigames.Modes;
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using iiMenu.Core;
@@ -29,7 +31,7 @@ using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     /// <summary>The paint on the gorillas of Camo Hide and Seek, and the brush and the pointer that go with it.</summary>
     public static class MiniCamoView

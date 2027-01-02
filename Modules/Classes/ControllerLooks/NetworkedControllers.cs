@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Controls;
@@ -35,12 +36,12 @@ using UnityEngine.Rendering;
 using UnityEngine.XR;
 using Valve.VR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
-using Data = iiMenu.Modules.Classes.NetworkedControllerData;
+using Data = iiMenu.Modules.Classes.ControllerLooks.NetworkedControllerData;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 using InputDevice = UnityEngine.XR.InputDevice;
 using Object = UnityEngine.Object;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.ControllerLooks
 {
     /// <summary>
     /// Shows your controllers where you hold them, and tells other users of this mod which ones they are through a player

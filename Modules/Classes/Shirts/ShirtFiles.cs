@@ -27,7 +27,7 @@ using System.Linq;
 using System.Text;
 using Valve.Newtonsoft.Json;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Shirts
 {
     public enum ShirtPart { Body, Head, LeftUpper, LeftLower, LeftHand, RightUpper, RightLower, RightHand }
 
@@ -94,7 +94,7 @@ namespace iiMenu.Modules.Classes
         }
 
         /// <summary>Throws when this is not a whole asset bundle. Unity only logs an error for those, and may crash on a cut off one.</summary>
-        public static void CheckBundle(Stream stream)
+        public static void CheckBundle(System.IO.Stream stream)
         {
             if (stream.Length > LargestBundle)
                 throw new InvalidDataException("The shirt is too big");
@@ -123,7 +123,7 @@ namespace iiMenu.Modules.Classes
         }
 
         /// <summary>Reads an old shirt. The bundle is only unpacked when asked for.</summary>
-        public static LegacyData ReadLegacy(Stream file, bool withBundle, out byte[] bundle)
+        public static LegacyData ReadLegacy(System.IO.Stream file, bool withBundle, out byte[] bundle)
         {
             bundle = null;
             using ZipArchive zip = new ZipArchive(file, ZipArchiveMode.Read, true);
@@ -156,7 +156,7 @@ namespace iiMenu.Modules.Classes
         // The size a zip claims can be a lie, so this counts what comes out
         private static byte[] ReadEntry(ZipArchiveEntry entry, long most)
         {
-            using Stream from = entry.Open();
+            using System.IO.Stream from = entry.Open();
             using MemoryStream to = new MemoryStream();
             byte[] part = new byte[81920];
             int read;

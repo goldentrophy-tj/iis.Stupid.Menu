@@ -32,7 +32,7 @@ using System.Threading.Tasks;
 using Valve.Newtonsoft.Json;
 using Valve.Newtonsoft.Json.Linq;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Stream
 {
     /// <summary>Reads Twitch and YouTube live chat without an account. Everything here runs off the main thread and uses no Unity API.</summary>
     public sealed class StreamChatClient

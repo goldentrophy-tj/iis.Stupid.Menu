@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>Builds meshes for DisasterFx.Solid: vertex colors with the glow in the alpha, and where each piece flies in the second uv.</summary>
     public sealed class DisasterMesh

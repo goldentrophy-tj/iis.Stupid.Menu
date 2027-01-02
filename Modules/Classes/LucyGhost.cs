@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Body;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using iiMenu.Libraries.Audio;
@@ -85,7 +86,7 @@ namespace iiMenu.Modules.Classes
             warned = wasInRoom = false;
             wasBlue = wasRed = true;
             if (!HumanRig.InVR)
-                Movement.StartLook();
+                Categories.Movement.StartLook();
         }
 
         public static void Disable()
@@ -349,7 +350,7 @@ namespace iiMenu.Modules.Classes
         private static void Move()
         {
             if (!HumanRig.InVR)
-                Movement.WASDLook();
+                Categories.Movement.WASDLook();
 
             Transform head = References.HeadCollider.transform;
             if (state == ChaseState.Grabbing)

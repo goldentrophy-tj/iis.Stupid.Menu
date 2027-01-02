@@ -19,6 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Sound;
+using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using GorillaExtensions;
 using GorillaGameModes;

@@ -31,7 +31,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Tables
 {
     /// <summary>Finds the others in the room who have Table Games on, and carries packets between them. Nobody else gets more than one hello.</summary>
     public static class TableNet

@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>A hammer or a boomerang on its way, and back to the hand that threw it.</summary>
     public sealed class ToyFlight

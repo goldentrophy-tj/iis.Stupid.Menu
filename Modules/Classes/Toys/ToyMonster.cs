@@ -21,9 +21,9 @@
 
 using iiMenu.Libraries.Audio;
 using UnityEngine;
-using static iiMenu.Modules.Classes.ToyKit;
+using static iiMenu.Modules.Classes.Toys.ToyKit;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Toys
 {
     public enum ToyMonsterKind { Zombies, Watcher, Dropper, Brute, Statue }
 
@@ -581,7 +581,7 @@ namespace iiMenu.Modules.Classes
         {
             if (kind == ToyMonsterKind.Watcher)
             {
-                if (!voice.isPlaying && Sound("static") is AudioClip hiss)
+                if (!voice.isPlaying && ToyKit.Sound("static") is AudioClip hiss)
                 {
                     voice.clip = hiss;
                     voice.loop = true;
@@ -615,7 +615,7 @@ namespace iiMenu.Modules.Classes
                 return;
             growlAt = Time.time + Random.Range(3f, 8f) * (mode == Mode.Chase ? 0.5f : 1f);
             voice.loop = false;
-            voice.clip = Sound(kind == ToyMonsterKind.Dropper ? "screech" : "growl");
+            voice.clip = ToyKit.Sound(kind == ToyMonsterKind.Dropper ? "screech" : "growl");
             voice.pitch = kind == ToyMonsterKind.Dropper ? 1.7f : kind == ToyMonsterKind.Brute ? 0.6f : Random.Range(0.85f, 1.25f);
             voice.volume = (kind == ToyMonsterKind.Dropper ? 0.25f : 0.7f) * ToyWorld.Volume;
             voice.Play();

@@ -20,7 +20,7 @@
  */
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Sports
 {
     /// <summary>A ball that rolls over the real ground. It follows a plane through many points around it, so the edges between the triangles of a map do not make it hop.</summary>
     public sealed class GolfBall

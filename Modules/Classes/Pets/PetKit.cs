@@ -19,14 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
-using static iiMenu.Modules.Classes.Pixiu;
+using static iiMenu.Modules.Classes.Pets.Pixiu;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Pets
 {
     /// <summary>
     /// The shared half of a sculpted pet. A pet gives its parts in Sculpt, puts them on joints in Build and moves the joints in Pose.

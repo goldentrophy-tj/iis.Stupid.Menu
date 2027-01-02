@@ -24,7 +24,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minigames
 {
     // What a mode sends by itself. Every mode checks what it gets, and a packet for another mode is dropped.
     public sealed partial class MiniMatch

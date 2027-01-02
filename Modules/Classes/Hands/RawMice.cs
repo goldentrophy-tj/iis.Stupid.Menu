@@ -25,7 +25,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Hands
 {
     /// <summary>
     /// Tells several mice apart, which Unity can't. Windows gives raw input of a kind of device to one window of a program only, so while this runs

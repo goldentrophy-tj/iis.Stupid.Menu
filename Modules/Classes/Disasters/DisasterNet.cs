@@ -31,7 +31,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Disasters
 {
     /// <summary>
     /// Finds the others in the room who have Disaster Networking on, and tells them what you started and stopped.

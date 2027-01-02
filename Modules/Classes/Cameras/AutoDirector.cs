@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using iiMenu.Libraries.Core;
 using UnityEngine;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Picks who the casting camera watches.</summary>
     public static class AutoDirector

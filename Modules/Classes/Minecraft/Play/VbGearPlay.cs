@@ -19,6 +19,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Minecraft.Blocks;
+using iiMenu.Modules.Classes.Minecraft.Mobs;
+using iiMenu.Modules.Classes.Toys;
 using GorillaLocomotion;
 using GorillaLocomotion.Swimming;
 using iiMenu.Core;
@@ -33,7 +36,7 @@ using static iiMenu.Frontend.Settings;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Minecraft.Play
 {
     /// <summary>Throwing and fishing with the hand, the shield, the wings and the totem, and how all of it looks on you and on the others.</summary>
     public static class VbGearPlay

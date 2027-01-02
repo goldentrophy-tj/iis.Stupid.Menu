@@ -25,7 +25,7 @@ using iiMenu.Modules.Categories;
 using UnityEngine;
 using static iiMenu.Frontend.Settings;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Cameras
 {
     /// <summary>Widens the cameras on the computer while you move fast. The view other mods set is the minimum.</summary>
     public static class SpeedFov

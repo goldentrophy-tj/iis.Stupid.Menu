@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Toys;
 using iiMenu.Core;
 using iiMenu.Extensions;
 using TMPro;
@@ -30,7 +31,7 @@ using static iiMenu.Frontend.Resources.Fonts;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Libraries.Controls.Controllers;
 
-namespace iiMenu.Modules.Classes
+namespace iiMenu.Modules.Classes.Stream
 {
     /// <summary>A text panel on the wrist, in front of the player or in the world, with a text area that is cut off at its edges.</summary>
     public sealed class HeadsetPanel
