@@ -36,7 +36,8 @@ namespace iiMenu.Modules.Classes
         public static Func<Vector3Int, bool> MapHere = _ => true;
 
         private static readonly System.Random dice = new System.Random();
-        private static readonly List<(int who, Bounds box)> bodies = new List<(int, Bounds)>();
+        /// <summary>The ones of this tick.</summary>
+        internal static readonly List<(int who, Bounds box)> bodies = new List<(int, Bounds)>();
         private static readonly HashSet<int> counted = new HashSet<int>();
         private static long quietUntil = -1;
 
@@ -337,7 +338,7 @@ namespace iiMenu.Modules.Classes
         private static void ObserverLater(Vector3Int cell)
         {
             ushort value = VbWorld.Get(cell);
-            Change(cell, (ushort)(value ^ 8 << 8), value >> 8 & 7 ^ 1);
+            Change(cell, (ushort)(value ^ 8 << 8), (value >> 8 & 7) % 6 ^ 1);
         }
 
         /// <summary>Something that flies hit a block. Arrows keep a target on for longer.</summary>

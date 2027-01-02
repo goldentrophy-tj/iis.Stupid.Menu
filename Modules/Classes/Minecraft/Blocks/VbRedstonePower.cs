@@ -407,14 +407,17 @@ namespace iiMenu.Modules.Classes
             return VbData.Blocks[(byte)value].slots == 0 ? -1 : VbWorld.Boxes.TryGetValue(cell, out VbBox box) ? Fullness(box) : 0;
         }
 
-        public static int Fullness(VbBox box)
+        public static int Fullness(VbBox box) => Scale(Full(box, 0f), box.slots.Length);
+
+        internal static float Full(VbBox box, float full)
         {
-            float full = 0f;
             foreach (VbStack stack in box.slots)
                 if (!stack.Empty)
                     full += (float)stack.count / stack.Item.stack;
-            return full == 0f ? 0 : 1 + (int)(full / box.slots.Length * 14f);
+            return full;
         }
+
+        internal static int Scale(float full, int slots) => full == 0f ? 0 : 1 + (int)(full / slots * 14f);
 
         /// <summary>What a comparator reads from this cell is different now. Blocks that change their value or their box do not need it.</summary>
         public static void TellReaders(Vector3Int cell)

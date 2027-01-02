@@ -519,9 +519,18 @@ namespace iiMenu.Modules.Classes
         /// <summary>What a comparator reads from a chest. A big one counts as one box.</summary>
         internal static int Fullness(Vector3Int cell)
         {
-            VbStack[] In(Vector3Int at) => VbWorld.Boxes.TryGetValue(at, out VbBox box) ? box.slots : new VbStack[VbWorld.CrateSlots];
-            Vector3Int first = First(cell, out Vector3Int? second);
-            return VbRedstone.Fullness(new VbBox { slots = second.HasValue ? In(first).Concat(In(second.Value)).ToArray() : In(first) });
+            float full = 0f;
+            int slots = 0;
+            void Add(Vector3Int at)
+            {
+                bool there = VbWorld.Boxes.TryGetValue(at, out VbBox box);
+                full = there ? VbRedstone.Full(box, full) : full;
+                slots += there ? box.slots.Length : VbWorld.CrateSlots;
+            }
+            Add(First(cell, out Vector3Int? second));
+            if (second.HasValue)
+                Add(second.Value);
+            return VbRedstone.Scale(full, slots);
         }
 
         private static bool Joined(Vector3Int cell, int meta)

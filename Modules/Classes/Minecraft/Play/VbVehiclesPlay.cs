@@ -545,7 +545,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>The wheels of the nearest carts that roll.</summary>
         private static void Hear()
         {
-            AudioClip clip = VbSounds.Clip("minecart");
+            AudioClip clip = models.Count == 0 ? null : VbSounds.Clip("minecart");
             int used = 0;
             if (clip != null)
                 foreach (KeyValuePair<VbVehicle, Model> pair in models.Where(one => !one.Key.Boat && one.Value.way.sqrMagnitude > 0.04f && (one.Value.at - ToyPlayer.Head).sqrMagnitude < 144f).OrderBy(one => (one.Value.at - ToyPlayer.Head).sqrMagnitude).Take(wheels.Length))

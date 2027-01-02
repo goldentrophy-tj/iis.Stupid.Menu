@@ -90,7 +90,7 @@ namespace iiMenu.Modules.Classes
 
         private static bool Haul(Vector3Int cell)
         {
-            int meta = VbWorld.Meta(VbWorld.Get(cell)), to = meta & 7;
+            int meta = VbWorld.Meta(VbWorld.Get(cell)), to = (meta & 7) % 6;
             if ((meta & 8) != 0 || !(VbWorld.BoxAt(cell) is VbBox box))
                 return false;
             bool gives = false, takes = false;
@@ -196,7 +196,7 @@ namespace iiMenu.Modules.Classes
             if (slot < 0)
                 return;
             ushort value = VbWorld.Get(cell);
-            int side = value >> 8 & 7;
+            int side = (value >> 8 & 7) % 6;
             Vector3Int front = cell + VbWorld.Sides[side];
             VbStack stack = box.slots[slot], one = Some(stack, 1), back = default;
             if ((byte)value == VbData.Dropper && VbWorld.BlockAt(front)?.slots > 0)

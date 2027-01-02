@@ -99,7 +99,7 @@ namespace iiMenu.Modules.Classes
         private static void PistonLater(Vector3Int cell)
         {
             ushort value = VbWorld.Get(cell);
-            int front = value >> 8 & 7;
+            int front = (value >> 8 & 7) % 6;
             bool sticky = (byte)value == VbData.StickyPiston;
             Vector3Int ahead = cell + VbWorld.Sides[front];
             if ((value >> 8 & 8) == 0)

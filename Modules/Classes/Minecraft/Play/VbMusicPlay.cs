@@ -42,7 +42,7 @@ namespace iiMenu.Modules.Classes
             public float retryAt;
             public AudioSource source;
             public AudioClip clip;
-            public bool gone;
+            public bool gone, over;
         }
 
         private sealed class Shown
@@ -181,9 +181,16 @@ namespace iiMenu.Modules.Classes
                     songs[cell] = song = new Song { disc = disc };
                     if (at < 3f)
                         VbHud.Say("Now Playing: " + VbMusic.Discs[disc].title);
-                    Start(song, cell);
+                    if (!Over(disc, at))
+                        Start(song, cell);
                 }
-                else if (song.clip != null && !song.source.isPlaying && at < song.clip.length - 2f && Time.time > song.retryAt)
+                if (Over(disc, at))
+                {
+                    song.over = true;
+                    if (song.source == null || !song.source.isPlaying)
+                        Free(song);
+                }
+                else if (song.over || song.clip != null && !song.source.isPlaying && at < song.clip.length - 2f && Time.time > song.retryAt)
                     // The audio was restarted, or it was put in again before it was noticed
                     Start(song, cell);
                 else if (song.clip != null)
@@ -193,9 +200,13 @@ namespace iiMenu.Modules.Classes
 
         private static float Away(Vector3Int cell) => Vector3.Distance(VbWorld.Middle(cell), ToyPlayer.Head);
 
+        // The files are up to a second longer than the songs in Minecraft
+        private static bool Over(int disc, float at) => at > VbMusic.Discs[disc].seconds + 1f;
+
         private static void Start(Song song, Vector3Int cell)
         {
             Free(song);
+            song.over = false;
             song.retryAt = Time.time + 5f;
             string path = $"{VbSounds.Folder}/Music/{VbMusic.Discs[song.disc].file}.ogg";
             MenuAssets.LoadSoundFromURL($"{PluginInfo.ServerResourcePath}/{path}", path, clip =>
@@ -204,15 +215,13 @@ namespace iiMenu.Modules.Classes
                 MenuAssets.audioFilePool.Remove(path);
                 if (clip == null)
                     return;
-                if (song.gone || song.clip != null || root == null)
+                VbMusic.DiscIn(cell, out float at);
+                if (song.gone || song.clip != null || root == null || at >= clip.length - 0.1f)
                 {
                     Object.Destroy(clip);
                     return;
                 }
                 song.clip = clip;
-                VbMusic.DiscIn(cell, out float at);
-                if (at >= clip.length - 0.1f)
-                    return;
                 if (song.source == null)
                 {
                     song.source = ToyWorld.Speaker("Jukebox", root);

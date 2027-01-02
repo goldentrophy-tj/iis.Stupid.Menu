@@ -306,7 +306,7 @@ namespace iiMenu.Modules.Classes
             Of(VbData.Observer).aim = spot => VbWorld.Value(VbData.Observer, Looks(spot));
             Of(VbData.Observer).near = ObserverNear;
             Of(VbData.Observer).later = (cell, _) => ObserverLater(cell);
-            Of(VbData.Observer).gone = (cell, value) => VbWorld.Tell(cell + VbWorld.Sides[value >> 8 & 7 ^ 1]);
+            Of(VbData.Observer).gone = (cell, value) => VbWorld.Tell(cell + VbWorld.Sides[(value >> 8 & 7) % 6 ^ 1]);
             Weak[VbData.Observer] = Strong[VbData.Observer] = (_, meta, side) => (meta & 8) != 0 && side == (meta & 7 ^ 1) ? 15 : 0;
             Joins[VbData.Observer] = (meta, side) => side == (meta & 7 ^ 1);
             foreach (byte id in new[] { VbData.Comparator, VbData.RedstoneTorch, VbData.RedstoneBlock, VbData.Lever, VbData.StoneButton, VbData.OakButton, VbData.StonePlate, VbData.OakPlate, VbData.LightPlate, VbData.HeavyPlate, VbData.TripwireHook, VbData.Target, VbData.DaylightDetector })
@@ -331,7 +331,7 @@ namespace iiMenu.Modules.Classes
             head.loot = (_, __, ___) => Array.Empty<VbStack>();
             head.gone = (cell, value) =>
             {
-                Vector3Int body = cell - VbWorld.Sides[value >> 8 & 7];
+                Vector3Int body = cell - VbWorld.Sides[(value >> 8 & 7) % 6];
                 if ((IdAt(body) == VbData.Piston || IdAt(body) == VbData.StickyPiston) && VbWorld.Get(body) >> 8 == (value >> 8 & 7 | 8))
                     VbWorld.Break(body, !VbWorld.Creative);
             };

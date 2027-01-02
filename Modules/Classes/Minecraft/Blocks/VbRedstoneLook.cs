@@ -87,15 +87,15 @@ namespace iiMenu.Modules.Classes
             VbData.Blocks[VbData.RedstoneTorch].reach = meta => (meta & 7) == 0 ? Box(6f, 0f, 6f, 10f, 10f, 10f) : Turn(Box(5.5f, 3f, 11f, 10.5f, 13f, 16f), (meta & 7) - 1);
 
             VbPart Slab(int top) => new VbPart(0f, 0f, 0f, 16f, 2f, 16f, SmoothStone, SmoothStone, top, SmoothStone, SmoothStone, SmoothStone);
-            VbPart[][] repeaters = Enumerable.Range(0, 64).Select(meta =>
+            VbPart[][][] repeaters = Enumerable.Range(0, 16).Select(state =>
             {
-                bool on = (meta & 16) != 0;
-                float rear = 8f - 2f * (meta >> 2 & 3);
-                return VbPart.Turns(Slab(on ? RepeaterTopOn : RepeaterTop), Torch(7f, 12f, on), (meta & 32) != 0 ? new VbPart(2f, 2f, rear, 14f, 4f, rear + 2f, LockBar) { uv = new[] { Cut(6f, 7f, 8f, 9f), Cut(6f, 7f, 8f, 9f), Cut(2f, 7f, 14f, 9f), default, Cut(2f, 7f, 14f, 9f), Cut(2f, 7f, 14f, 9f) } } : Torch(7f, rear, on))[meta & 3];
+                bool on = (state & 4) != 0;
+                float rear = 8f - 2f * (state & 3);
+                return VbPart.Turns(Slab(on ? RepeaterTopOn : RepeaterTop), Torch(7f, 12f, on), (state & 8) != 0 ? new VbPart(2f, 2f, rear, 14f, 4f, rear + 2f, LockBar) { uv = new[] { Cut(6f, 7f, 8f, 9f), Cut(6f, 7f, 8f, 9f), Cut(2f, 7f, 14f, 9f), default, Cut(2f, 7f, 14f, 9f), Cut(2f, 7f, 14f, 9f) } } : Torch(7f, rear, on));
             }).ToArray();
-            Look(VbData.Repeater, (meta, _) => repeaters[meta & 63], SmoothStone);
-            VbPart[][] comparators = Enumerable.Range(0, 16).Select(meta => VbPart.Turns(Slab((meta & 8) != 0 ? ComparatorTopOn : ComparatorTop), Torch(4f, 3f, (meta & 8) != 0), Torch(10f, 3f, (meta & 8) != 0), Torch(7f, 12f, (meta & 4) != 0, 4f))[meta & 3]).ToArray();
-            Look(VbData.Comparator, (meta, _) => comparators[meta & 7 | (meta >> 3 != 0 ? 8 : 0)], SmoothStone);
+            Look(VbData.Repeater, (meta, _) => repeaters[meta >> 2 & 15][meta & 3], SmoothStone);
+            VbPart[][][] comparators = Enumerable.Range(0, 4).Select(state => VbPart.Turns(Slab((state & 2) != 0 ? ComparatorTopOn : ComparatorTop), Torch(4f, 3f, (state & 2) != 0), Torch(10f, 3f, (state & 2) != 0), Torch(7f, 12f, (state & 1) != 0, 4f))).ToArray();
+            Look(VbData.Comparator, (meta, _) => comparators[meta >> 2 & 1 | (meta >> 3 != 0 ? 2 : 0)][meta & 3], SmoothStone);
 
             VbPart[] Stick(bool on)
             {

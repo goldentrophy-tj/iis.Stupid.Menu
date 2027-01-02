@@ -63,12 +63,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Cleared -= OnCleared;
             VbMagic.Crush = (_, __, ___) => { };
             OnCleared();
-            if (letters != null)
-            {
-                Material paint = letters.GetComponent<ParticleSystemRenderer>().sharedMaterial;
-                Object.Destroy(paint.mainTexture);
-                Object.Destroy(paint);
-            }
+            VbMusicPlay.Drop(letters);
             Object.Destroy(root.gameObject);
             foreach (Mesh mesh in meshes)
                 Object.Destroy(mesh);
@@ -237,28 +232,14 @@ namespace iiMenu.Modules.Classes
         {
             if (letters != null)
                 return letters;
-            GameObject holder = new GameObject("Letters");
-            holder.transform.SetParent(root, false);
-            letters = holder.AddComponent<ParticleSystem>();
-            letters.Stop();
-            ParticleSystem.MainModule main = letters.main;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 100;
-            main.playOnAwake = false;
-            ParticleSystem.EmissionModule emission = letters.emission;
-            emission.enabled = false;
-            ParticleSystem.ShapeModule shape = letters.shape;
-            shape.enabled = false;
+            VbMusicPlay.Puff(ref letters, VbMagic.Glyphs, 100);
+            ParticleSystem.ColorOverLifetimeModule fade = letters.colorOverLifetime;
+            fade.enabled = false;
             ParticleSystem.TextureSheetAnimationModule sheet = letters.textureSheetAnimation;
             sheet.enabled = true;
             sheet.numTilesX = sheet.numTilesY = 2;
             sheet.frameOverTime = 0f;
             sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
-            Texture2D picture = new Texture2D(VbTiles.Size, VbTiles.Size, TextureFormat.RGBA32, false) { name = "iiMenu_VbLetters", filterMode = FilterMode.Point };
-            picture.SetPixels32(VbTiles.Pixels(VbMagic.Glyphs));
-            picture.Apply(false, true);
-            holder.GetComponent<ParticleSystemRenderer>().sharedMaterial = new Material(ToyPlayer.SpriteShader) { mainTexture = picture };
-            letters.Play();
             return letters;
         }
         #endregion

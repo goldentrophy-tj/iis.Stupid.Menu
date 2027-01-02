@@ -152,7 +152,6 @@ namespace iiMenu.Modules.Classes
         /// <summary>For the networking: when it said what about this one.</summary>
         internal VbRideState sent;
         internal float sentAt = -99f, heardAt;
-        internal float hitAt = -99f;
 
         internal VbVehicle(ushort id, VbRideKind kind, Vector3 position, float yaw)
         {
@@ -254,7 +253,6 @@ namespace iiMenu.Modules.Classes
         private static int source;
         private static ushort lastId;
         private static readonly System.Random dice = new System.Random();
-        private static readonly List<(int who, Bounds box)> bodies = new List<(int, Bounds)>();
         private static readonly HashSet<int> pushed = new HashSet<int>();
         private static readonly List<VbVehicle> turn = new List<VbVehicle>();
 
@@ -298,7 +296,7 @@ namespace iiMenu.Modules.Classes
         {
             Vector3 from = cell + new Vector3(0.2f, 0f, 0.2f), to = cell + new Vector3(0.8f, 0.8f, 0.8f);
             foreach (VbVehicle one in All)
-                if (!one.Boat && (kind == null || one.kind == kind) && Overlap(one.Body.min, one.Body.max, from, to))
+                if (!one.Boat && (kind == null || one.kind == kind) && one.Body is Bounds body && Overlap(body.min, body.max, from, to))
                     return one;
             return null;
         }
@@ -310,7 +308,8 @@ namespace iiMenu.Modules.Classes
             far = reach;
             foreach (VbVehicle one in All)
             {
-                Vector3 low = one.Body.min * VbWorld.Cell - from, high = one.Body.max * VbWorld.Cell - from;
+                Bounds body = one.Body;
+                Vector3 low = body.min * VbWorld.Cell - from, high = body.max * VbWorld.Cell - from;
                 float first = 0f, last = far;
                 for (int i = 0; i < 3; i++)
                 {
@@ -469,8 +468,6 @@ namespace iiMenu.Modules.Classes
             Stamp = VbWorld.Now;
             if (All.Count == 0)
                 return;
-            bodies.Clear();
-            VbRedstone.Bodies(bodies);
             turn.Clear();
             turn.AddRange(All);
             foreach (VbVehicle one in turn)
@@ -550,7 +547,7 @@ namespace iiMenu.Modules.Classes
         {
             Bounds body = one.Body;
             pushed.Clear();
-            foreach ((int who, Bounds box) in bodies)
+            foreach ((int who, Bounds box) in VbRedstone.bodies)
             {
                 Vector3 from = box.min / VbWorld.Cell, to = box.max / VbWorld.Cell;
                 if (who >= 0 && one.SeatOf(who) >= 0 || !Overlap(body.min, body.max, from, to) || !pushed.Add(who))
@@ -560,7 +557,8 @@ namespace iiMenu.Modules.Classes
             Vector3 low = body.min - new Vector3(0.2f, 0f, 0.2f), high = body.max + new Vector3(0.2f, 0f, 0.2f);
             foreach (VbVehicle other in All)
             {
-                if (other == one || !Overlap(low, high, other.Body.min, other.Body.max))
+                // No two are wider than this together
+                if (other == one || Mathf.Abs(other.at.x - one.at.x) > 2f || Mathf.Abs(other.at.z - one.at.z) > 2f || !(other.Body is Bounds near) || !Overlap(low, high, near.min, near.max))
                     continue;
                 Vector3 away = Away(other.at - one.at) * 0.05f;
                 if (one.Boat || other.Boat)
