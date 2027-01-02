@@ -94,8 +94,8 @@ namespace iiMenu.Modules.Classes
                 }
             if (least > 1e-3f)
                 block = VbStuffs.Block(best, 0f, cell);
-            else if (shell.Around(middle, out VbSource source, out float near, out _))
-                block = source.stuff == VbStuff.Snow && near < 1.25f && BlockOf(cell + Vector3Int.up) == VbData.Snow ? VbData.MossLoam : VbStuffs.Block(source.stuff, near, cell);
+            else if (Ground(middle) || Walled(cell))
+                block = !shell.Around(middle, out VbSource source, out float near, out _) ? (byte)(Walled(cell) ? VbData.Basalt : 0) : source.stuff == VbStuff.Snow && near < 1.25f && BlockOf(cell + Vector3Int.up) == VbData.Snow ? VbData.MossLoam : VbStuffs.Block(source.stuff, near, cell);
             return blocks[cell] = block;
         }
 
@@ -400,7 +400,7 @@ namespace iiMenu.Modules.Classes
             }
 
             // Without a surface in between it goes on the way it was
-            bool deep = lines.Count == 0 && Bare(cell);
+            bool deep = lines.Count == 0 && Bare(cell) && (Ground(VbWorld.Middle(cell)) || shell.Shut(VbWorld.Middle(cell)));
             int kept = start;
             byte block = 0;
             for (int i = start; i < to.Count; i++)
@@ -412,7 +412,7 @@ namespace iiMenu.Modules.Classes
                 middle[v] = (piece.v.x + piece.v.y + piece.v.z + piece.v.w) * 0.25f;
                 // Walls that are a few millimeters apart would leave a slit
                 bool slit = piece.u.y - piece.u.x < 0.005f || piece.v.z + piece.v.w - piece.v.x - piece.v.y < 0.01f;
-                if (!deep && !slit && !shell.Inside(middle) && !shell.Void(middle))
+                if (!deep && !slit && !Ground(middle))
                     continue;
                 if (block == 0)
                     block = Covering(beyond, middle);
@@ -497,6 +497,16 @@ namespace iiMenu.Modules.Classes
                 }
                 return best == most ? Lip : Mathf.Max(best + 0.01f, Lip);
             }
+        }
+
+        private bool Ground(Vector3 point) => shell.Inside(point) || shell.Void(point);
+
+        private bool Walled(Vector3Int cell)
+        {
+            for (int side = 0; side < 6; side++)
+                if (Faces(cell + VbWorld.Sides[side]) is List<Piece> pieces && pieces.Exists(piece => piece.side == (side ^ 1)))
+                    return true;
+            return false;
         }
 
         private bool Bare(Vector3Int cell)

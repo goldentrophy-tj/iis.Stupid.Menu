@@ -52,7 +52,7 @@ namespace iiMenu.Modules.Classes
         private static readonly (VbStuff stuff, string[] words)[] names =
         {
             (VbStuff.Leaves, new[] { "leaf", "leaves", "foliage", "bush", "fern", "ivy", "shrub", "flower", "seaweed", "kelp", "canopy", "pcone" }),
-            (VbStuff.Crystal, new[] { "crystal", "glass", "icicle", "_ice", "iceblock", "window", "gem" }),
+            (VbStuff.Crystal, new[] { "crystal", "glass", "icicle", "_ice", "iceblock", "window", "gemstone" }),
             (VbStuff.Trunk, new[] { "trunk", "trnk", "bark", "stump", "treeroot", "smalltree", "treebranch", "_log", "log_", "cactus" }),
             (VbStuff.Planks, new[] { "wood", "plank", "crate", "barrel", "table", "bench", "fence", "shelf", "cabin", "log", "pier", "bridge", "deck", "ladder", "door", "desk", "chair", "hut", "roof", "treehouse", "boat", "sign" }),
             (VbStuff.Metal, new[] { "metal", "steel", "iron", "pipe", "rail", "cart", "vent", "elevator", "train", "machine", "lamp", "light", "pole", "duct", "beam", "girder", "container", "car_", "vehicle", "satellite", "ship" }),
@@ -100,7 +100,7 @@ namespace iiMenu.Modules.Classes
                     return VbData.Heartwood;
                 case VbStuff.Leaves:
                     return VbData.Fronds;
-                case VbStuff.Crystal when deep < 2f:
+                case VbStuff.Crystal when deep < 0.25f:
                     return VbData.Glass;
                 case VbStuff.Planks when deep < 2f:
                     return VbData.Planks;

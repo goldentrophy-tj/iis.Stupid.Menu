@@ -402,6 +402,16 @@ namespace iiMenu.Modules.Classes
             return a + ab * (vb / (va + vb + vc)) + ac * (vc / (va + vb + vc));
         }
 
+        /// <summary>With the map close on every side it is a crack or a pocket in the ground.</summary>
+        internal bool Shut(Vector3 point)
+        {
+            held.Clear();
+            foreach (Vector3 way in ways)
+                if (Look(point, way, out _) > 4f)
+                    return false;
+            return true;
+        }
+
         private bool Below(Vector3 point)
         {
             Vector3Int box = Box(point);

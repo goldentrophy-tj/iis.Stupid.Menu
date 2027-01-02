@@ -451,7 +451,10 @@ namespace iiMenu.Modules.Classes
                     solid.transform.SetParent(chunk.body.transform, false);
                     chunk.solids[kind] = solid.AddComponent<MeshCollider>();
                     // Rows of the game's MaterialDatasSO: pitground, woodensupport, rockwall2
-                    solid.AddComponent<GorillaSurfaceOverride>().overrideIndex = kind == 0 ? 7 : kind == 1 ? 13 : 1;
+                    GorillaSurfaceOverride surface = solid.AddComponent<GorillaSurfaceOverride>();
+                    surface.overrideIndex = kind == 0 ? 7 : kind == 1 ? 13 : 1;
+                    // The game makes rockwall2 slippery
+                    surface.slidePercentageOverride = 0.03f;
                     chunk.shapes[kind] = new Mesh { name = "iiMenu_VbSolid" };
                 }
                 mesher.shapes[kind].Upload(chunk.shapes[kind]);
@@ -1667,7 +1670,7 @@ namespace iiMenu.Modules.Classes
                 int lit = -1;
                 foreach (VbPit.Piece piece in pit.Faces(cell))
                 {
-                    int axis = piece.side >> 1, u = (axis + 1) % 3, v = (axis + 2) % 3, side = piece.side ^ 1, tile = VbTiles.Face(piece.block, 0, side);
+                    int axis = piece.side >> 1, u = (axis + 1) % 3, v = (axis + 2) % 3, side = piece.side ^ 1, tile = VbTiles.Face(piece.block == VbData.Glass ? VbData.Snow : piece.block, 0, side);
                     if (lit != piece.side)
                     {
                         lit = piece.side;

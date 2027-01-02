@@ -171,6 +171,16 @@ namespace iiMenu.Modules.Classes
             return zone == GTZone.customMaps ? $"{zone} {GorillaTagScripts.VirtualStumpCustomMaps.CustomMapManager.GetRoomMapId()._id}" : zone.ToString();
         }
 
+        // Other maps lie below this one, and a tunnel into them still belongs to the world it was dug in
+        private static bool InTunnel()
+        {
+            Vector3Int head = VbWorld.CellAt(ToyPlayer.Head);
+            for (int i = 0; i < 27; i++)
+                if (VbWorld.IsDug(head + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)))
+                    return true;
+            return false;
+        }
+
         // Walking along the border of two maps must not swap the world all the time
         private static void Look()
         {
@@ -179,7 +189,7 @@ namespace iiMenu.Modules.Classes
                 return;
             lookAt = now + 0.5f;
             string found = VbRealm.Of(ToyPlayer.Head) != null ? null : FindMap();
-            if (found == null || found == Map)
+            if (found == null || found == Map || Map != "" && InTunnel())
             {
                 nextMap = null;
                 return;

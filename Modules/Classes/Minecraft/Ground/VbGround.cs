@@ -456,7 +456,8 @@ namespace iiMenu.Modules.Classes
         private static readonly HashSet<string> plain = new HashSet<string>
         {
             "Transform", "MeshFilter", "MeshRenderer", "MeshCollider", "BoxCollider", "CapsuleCollider", "SphereCollider", "LODGroup", "GorillaSurfaceOverride", "MaterialCombinerPerRendererMono", "GorillaCaveCrystal", "TapInnerGlow", "InspectorNote",
-            "StaticLodGroupExcluder", "StaticLodGroup", "EdMeshCombinerModifierUVOffset", "FlagForBaking", "HoverboardCantHover", "HoverboardGrindRail", "EdDoNotMeshCombine", "DisableOtherObjectsWhileActive"
+            "StaticLodGroupExcluder", "StaticLodGroup", "EdMeshCombinerModifierUVOffset", "FlagForBaking", "HoverboardCantHover", "HoverboardGrindRail", "EdDoNotMeshCombine", "DisableOtherObjectsWhileActive",
+            "SlingshotProjectileHitNotifier", "HitTargetNetworkState", "HitTargetScoreDisplay"
         };
         private static readonly Regex moving = new Regex("Rigidbody|Animat|PhotonView|Platform|Door|Elevator|Shuttle|Terminal|Holdable|Kiosk|Actor|Mole|Arcade|SuperInfection|GhostReactor|Builder|ATM_UI|Store|Cosmetic|Station|ScoreBoard|Spawner|Wardrobe|Firework|SplineFollow|Rotat|Button|Quest|FriendDisplay|Stand$|Obstacle");
 
@@ -477,7 +478,7 @@ namespace iiMenu.Modules.Classes
             at.GetComponents(parts);
             foreach (Component part in parts)
                 most = Mathf.Max(most, Kind(part));
-            return most;
+            return most == 2 && (at.name == "HitTargets" || at.TryGetComponent(out HitTargetNetworkState _)) ? 0 : most;
         }
 
         private static bool Scenery(Collider collider)
@@ -1319,7 +1320,10 @@ namespace iiMenu.Modules.Classes
                     wall.solids[kind] = solid.AddComponent<MeshCollider>();
                     wall.solids[kind].cookingOptions = Cooking;
                     // Rows of the game's MaterialDatasSO: pitground, woodensupport, rockwall2
-                    solid.AddComponent<GorillaSurfaceOverride>().overrideIndex = kind == 0 ? 7 : kind == 1 ? 13 : 1;
+                    GorillaSurfaceOverride surface = solid.AddComponent<GorillaSurfaceOverride>();
+                    surface.overrideIndex = kind == 0 ? 7 : kind == 1 ? 13 : 1;
+                    // The game makes rockwall2 slippery
+                    surface.slidePercentageOverride = 0.03f;
                     wallColliders.Add(wall.solids[kind]);
                 }
                 wall.solids[kind].sharedMesh = mesher.shapes[kind].count == 0 ? null : wall.next[kind];
