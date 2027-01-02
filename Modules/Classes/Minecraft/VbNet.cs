@@ -93,6 +93,8 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static readonly Dictionary<int, float> greeted = new Dictionary<int, float>(), asked = new Dictionary<int, float>();
         private static readonly Dictionary<int, int> bad = new Dictionary<int, int>();
         private static readonly HashSet<int> answers = new HashSet<int>(), asks = new HashSet<int>();
+        /// <summary>Who went quiet while they were in the world you host. What changed since then did not reach them.</summary>
+        private static readonly HashSet<int> missed = new HashSet<int>();
         private static readonly List<int> old = new List<int>();
 
         private static readonly Queue<byte[]> certain = new Queue<byte[]>(), acts = new Queue<byte[]>();
@@ -318,6 +320,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             EmptyChanges();
             held.Clear();
             placed.Clear();
+            missed.Clear();
             sentMobs.Clear();
             coming.SetLength(0);
             lostAt = ignoreChecks = 0f;
@@ -389,7 +392,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             if (peers.TryGetValue(actor, out Peer peer))
                 return peer;
-            peers[actor] = peer = new Peer { actor = actor, heardAt = Time.unscaledTime };
+            peers[actor] = peer = new Peer { actor = actor, heardAt = Time.unscaledTime, stale = missed.Remove(actor) };
             targets = peers.Keys.ToArray();
             return peer;
         }
@@ -399,8 +402,12 @@ namespace iiMenu.Modules.Classes.Minecraft
             answers.Remove(actor);
             asks.Remove(actor);
             VbGear.Others.Remove(actor);
-            if (peers.Remove(actor))
-                targets = peers.Keys.ToArray();
+            if (!peers.TryGetValue(actor, out Peer peer))
+                return;
+            if (peer.live && state == State.Hosting)
+                missed.Add(actor);
+            peers.Remove(actor);
+            targets = peers.Keys.ToArray();
         }
 
         private static bool HeadOf(Peer peer, out Vector3 head, out float scale)
@@ -532,6 +539,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                 peer.stale = false;
             }
             EmptyChanges();
+            missed.Clear();
             sentMobs.Clear();
             state = State.Hosting;
             stateAt = Time.unscaledTime;
@@ -1427,9 +1435,12 @@ namespace iiMenu.Modules.Classes.Minecraft
                 case Part.Check:
                 {
                     ulong theirs = from.ReadUInt64();
-                    if (!host || state != State.Guest || held.Count > 0 || Time.unscaledTime < ignoreChecks)
+                    if (!host || state != State.Guest || Time.unscaledTime < ignoreChecks)
                         return;
-                    if (theirs == sum)
+                    ulong mine = sum;
+                    foreach (KeyValuePair<Vector3Int, ushort> one in held)
+                        mine ^= Mix(one.Key, VbWorld.Get(one.Key)) ^ Mix(one.Key, one.Value);
+                    if (theirs == mine)
                     {
                         checkFails = 0;
                         return;
