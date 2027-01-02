@@ -324,7 +324,7 @@ namespace iiMenu.Modules.Classes
             if (!Floor(point))
                 return true;
             float least = 1f;
-            bool front = false, wall = false;
+            bool front = false, big = false;
             foreach (int triangle in Near(point - Vector3.one, point + Vector3.one))
             {
                 VbSource source = SourceOf(triangle);
@@ -338,13 +338,15 @@ namespace iiMenu.Modules.Classes
                     continue;
                 least = far;
                 front = side >= 0f;
-                wall = !source.sheet;
+                big = !source.sheet;
             }
             Hold(point);
-            int behind = 0;
+            bool wall = big && !front;
+            int behind = 0, close = 0;
             for (int i = 0; i < ways.Length; i++)
             {
-                Look(point, ways[i], out int hit);
+                if (Look(point, ways[i], out int hit) < 2.5f)
+                    close++;
                 if (hit < 0 && ways[i].y < 0f)
                     behind += 2;
                 else if (hit >= 0 && !sources[from[hit]].sheet && Vector3.Dot(ways[i], normals[hit]) > 0f)
@@ -353,8 +355,8 @@ namespace iiMenu.Modules.Classes
                     wall = true;
                 }
             }
-            // High up in the air nothing is below either, but there is no wall to be behind
-            return wall && behind > (front ? 3 : 2);
+            // High up in the air nothing is below either, but there is no wall to be behind. Next to the front of one it takes a crack with something on most sides
+            return (wall || big && close > 5) && behind > (front ? 3 : 2);
         }
 
         private bool Floor(Vector3 point)
