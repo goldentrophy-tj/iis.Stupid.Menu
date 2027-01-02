@@ -401,6 +401,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
         private void Wait()
         {
             int step = VbMobs.Dice.Next(2) == 0 && VbMobs.Covered(Position + Vector3.up * 0.3f) ? 0 : 1;
+            // Fish come sooner in the rain
+            if (VbRain.Raining && VbMobs.Dice.Next(4) == 0 && VbRain.Falls(VbWorld.CellAt(Position)))
+                step++;
             if (nibble > 0)
             {
                 if (--nibble == 0)

@@ -124,7 +124,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
 
         private void TickEnderman(float seconds)
         {
-            if (VbWorld.Block(VbWorld.Get(VbWorld.CellAt(Position + Vector3.up * 0.2f))) == VbData.Water && VbMobs.Now >= blinkAt)
+            if (VbMobs.Now >= blinkAt && VbWorld.CellAt(Position + Vector3.up * 0.2f) is Vector3Int feet && (VbWorld.Block(VbWorld.Get(feet)) == VbData.Water || VbRain.Falls(feet)))
             {
                 Blink(Position, 8f);
                 Hurt(1f, Vector3.zero, null);

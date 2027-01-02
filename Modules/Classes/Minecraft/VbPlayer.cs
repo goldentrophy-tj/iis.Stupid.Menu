@@ -1687,7 +1687,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             byte up = VbWorld.Block(VbWorld.Get(VbWorld.CellAt(head))), down = VbWorld.Block(VbWorld.Get(VbWorld.CellAt(feet)));
             Body.Breath = VbMagic.Best(VbBag.Worn, VbSpell.Respiration);
             Body.Cool = VbMagic.Best(VbBag.Worn, VbSpell.FireProtection);
-            Body.Tick(step, up == VbData.Water || up == VbData.Magma, up == VbData.Water || down == VbData.Water, up == VbData.Magma || down == VbData.Magma, hurtInside);
+            Body.Tick(step, up == VbData.Water || up == VbData.Magma, up == VbData.Water || down == VbData.Water || Body.Burning > 0f && VbRain.Falls(VbWorld.CellAt(head)), up == VbData.Magma || down == VbData.Magma, hurtInside);
         }
 
         internal static readonly Action<float, string> hurtInside = (damage, cause) => Hurt(damage, cause, Vector3.zero, false);

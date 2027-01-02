@@ -108,6 +108,12 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             VbPart[][] cauldrons = VbBrewing.Cauldrons();
             cauldron.look = (meta, _) => cauldrons[Math.Min(meta, VbBrewing.LavaFull)];
             cauldron.metas = VbBrewing.LavaFull + 1;
+            cauldron.random = cell =>
+            {
+                int full = VbWorld.Meta(VbWorld.Get(cell));
+                if (full < VbBrewing.LavaFull - 1 && VbRain.Falls(cell))
+                    VbWorld.Set(cell, VbWorld.Value(Cauldron, full + 1));
+            };
             cauldron.shine = meta => meta == VbBrewing.LavaFull ? 15 : 0;
             cauldron.ask = (meta, item) => item != null && VbBrewing.Dip(meta, item.id, VbBrewing.Hand().magic, out _, out _) ? VbAsk.Takes : VbAsk.No;
             cauldron.hint = (meta, item) => item == null || !VbBrewing.Dip(meta, item.id, VbBrewing.Hand().magic, out int to, out _) ? null : to == 0 || to < meta ? "Fill" : "Pour in";

@@ -304,6 +304,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
 
         internal static void Burn(Vector3Int cell)
         {
+            if (VbRain.Raining && All.TryGetValue(cell, out int old) && dice.NextDouble() < 0.2 + old * 0.03 && VbRain.Falls(cell))
+            {
+                VbWorld.Set(cell, 0);
+                return;
+            }
             if (!Spreads)
             {
                 VbWorld.Later(cell, 15 + dice.Next(5));

@@ -471,6 +471,11 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         internal static void Dry(Vector3Int cell)
         {
             int wet = VbWorld.Meta(VbWorld.Get(cell));
+            if (VbRain.Falls(cell))
+            {
+                VbWorld.Set(cell, VbWorld.Value(VbData.Farmland, 7));
+                return;
+            }
             for (int x = -4; x <= 4; x++)
                 for (int z = -4; z <= 4; z++)
                     for (int y = 0; y < 2; y++)

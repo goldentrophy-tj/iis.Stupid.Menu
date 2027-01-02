@@ -114,7 +114,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         {
             cause = (cause ?? "").Replace("<", "");
             deathText = cause == "Fall" ? "You fell too far" : cause == "Hunger" ? "You starved" : cause == "Drowning" ? "You ran out of air" : cause == "Lava" || cause == "Fire" ? "You burned up" :
-                cause == "Wall" ? "You flew into a wall" : cause == "Blast" ? "You were blown up" : cause.Length == 0 ? "" : "Killed by " + (cause.Length > 24 ? cause.Substring(0, 24) : cause);
+                cause == "Wall" ? "You flew into a wall" : cause == "Blast" ? "You were blown up" : cause == "Lightning" ? "You were struck by lightning" : cause.Length == 0 ? "" : "Killed by " + (cause.Length > 24 ? cause.Substring(0, 24) : cause);
         }
 
         private static string bossName;

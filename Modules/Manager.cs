@@ -41,6 +41,7 @@ using iiMenu.Modules.Classes.Lighting;
 using iiMenu.Modules.Classes.Making;
 using iiMenu.Modules.Classes.Matches;
 using iiMenu.Modules.Classes.Minecraft;
+using iiMenu.Modules.Classes.Minecraft.Play;
 using iiMenu.Modules.Classes.Minecraft.Blocks;
 using iiMenu.Modules.Classes.Minecraft.Mobs;
 using iiMenu.Modules.Classes.Minigames;
@@ -2383,6 +2384,7 @@ namespace iiMenu.Modules
                 new Module { name = "Minecraft Keep Inventory", aliases = new[] { "Keep Items" }, enableMethod =() => VbPlayer.KeepInventory = true, disableMethod =() => VbPlayer.KeepInventory = false, toolTip = "Keeps your items and levels when you die in Minecraft.", legal = true},
                 new Module { name = "Minecraft BGM", method = VbSounds.PlayMusic, disableMethod = VbSounds.StopMusic, toolTip = "Plays background music while Minecraft is on, with other songs in creative.", legal = true},
                 new Module { name = "Minecraft Day Cycle", aliases = new[] { "Minecraft Time", "Day And Night" }, enableMethod = VbTime.Enable, method = VbTime.Update, disableMethod = VbTime.Disable, toolTip = "Makes a day and a night last 20 minutes together, like in Minecraft. Use a Minecraft bed at night to skip to the morning.", legal = true},
+                new Module { name = "Minecraft Weather", aliases = new[] { "Minecraft Rain", "Minecraft Lightning", "Minecraft Thunder" }, method = VbWeather.Update, disableMethod = VbWeather.Disable, toolTip = "Makes it rain 10 to 20 minutes of every hour while Minecraft is on, sometimes with lightning. Rain puts out fire and waters farms, and lightning burns.", legal = true},
                 new Module { name = "Clear Minecraft World", method =() => VbGame.ClearWorld(), isTogglable = false, toolTip = "Removes every block, item and creature of Minecraft.", legal = true},
 
                 new Module { name = "Disable Minecraft Networking", enableMethod =() => VbNet.Off = true, disableMethod =() => VbNet.Off = false, toolTip = "Keeps your Minecraft world to yourself. Without this, everyone on the same map who has Minecraft on is in one world.", legal = true},

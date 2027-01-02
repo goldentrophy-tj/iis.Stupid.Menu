@@ -488,7 +488,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
             if (Clock >= nextLook)
             {
                 nextLook = Clock + 2f;
-                Night = VbTime.On ? VbTime.Night : ToyPlayer.TimeOfDay(out bool _).IndexOf("night", StringComparison.OrdinalIgnoreCase) >= 0;
+                Night = VbRain.Storm || (VbTime.On ? VbTime.Night : ToyPlayer.TimeOfDay(out bool _).IndexOf("night", StringComparison.OrdinalIgnoreCase) >= 0);
                 VbMobModels.Dress();
             }
             spare = Mathf.Min(spare + delta, Step * 3f);
