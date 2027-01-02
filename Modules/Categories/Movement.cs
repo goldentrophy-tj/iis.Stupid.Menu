@@ -1079,6 +1079,34 @@ namespace iiMenu.Modules.Categories
         }
 
         private static float nextWalkJump;
+        public static int walkSpeed = 10, walkHeight;
+        private static float WalkLift => walkHeight * 0.05f * References.Player.scale;
+
+        private static void WalkJump()
+        {
+            nextWalkJump = Time.time + 0.6f;
+            BotAddVelocity(Vector3.up * 4f);
+        }
+
+        private static Vector3 WalkVelocity(Vector3 direction, bool sprint) =>
+            direction * ((sprint ? 7f : 4f) * walkSpeed * 0.1f * References.Player.scale);
+
+        // Nothing slows you down off the floor, so this also steers
+        private static bool HoldWalkHeight(Vector3 walk)
+        {
+            Rigidbody body = References.Rigidbody;
+            if (walkHeight == 0 || body.isKinematic || Time.time < nextWalkJump - 0.25f)
+                return false;
+            float s = References.Player.scale, feet = References.BodyCollider.bounds.extents.y;
+            if (!Physics.Raycast(References.BodyCollider.transform.position, Vector3.down, out RaycastHit ground, feet + WalkLift + 0.3f * s, References.Player.locomotionEnabledLayers))
+                return false;
+            Vector3 velocity = body.linearVelocity;
+            Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
+            velocity += Vector3.MoveTowards(flat, walk, 30f * s * Time.deltaTime) - flat;
+            velocity.y = Mathf.MoveTowards(velocity.y, Mathf.Clamp((WalkLift - (ground.distance - feet)) * 10f, -3f * s, 3f * s), 60f * s * Time.deltaTime);
+            body.linearVelocity = velocity;
+            return true;
+        }
 
         public static void EnableWalkSimulator()
         {
@@ -1109,7 +1137,11 @@ namespace iiMenu.Modules.Categories
         {
             if (XRSettings.isDeviceActive)
             {
+                if (rightPrimary && Time.time > nextWalkJump && WalkGrounded())
+                    WalkJump();
                 AutoWalk();
+                if (!autoWalking)
+                    HoldWalkHeight(Vector3.zero);
                 return;
             }
 
@@ -1141,20 +1173,18 @@ namespace iiMenu.Modules.Categories
             if (UnityInput.GetKey(Key.A)) direction -= right;
             direction += forward * gamepadMove.y + right * gamepadMove.x;
 
-            if (!source && direction != Vector3.zero)
-                BotAddVelocity(direction.normalized * BotChaseSpeed * (UnityInput.GetKey(Key.LeftShift) || gamepadSprint ? 2f : 1f));
+            bool sprint = UnityInput.GetKey(Key.LeftShift) || gamepadSprint;
+            if (!source && !HoldWalkHeight(WalkVelocity(direction.normalized, sprint)) && direction != Vector3.zero)
+                BotAddVelocity(direction.normalized * BotChaseSpeed * walkSpeed * 0.1f * (sprint ? 2f : 1f));
 
             if (!source && (UnityInput.GetKey(Key.Space) || gamepadJump) && Time.time > nextWalkJump)
-            {
-                nextWalkJump = Time.time + 0.6f;
-                BotAddVelocity(Vector3.up * 4f);
-            }
+                WalkJump();
 
             bool grabbing = ((source || !MouseHands.enabled) && Mouse.current != null && Mouse.current.leftButton.isPressed) || rightGrab;
             SetRightHandHeld(grabbing);
             ApplyHeldInput();
 
-            AnimateWalkHands(direction != Vector3.zero, UnityInput.GetKey(Key.LeftShift) || gamepadSprint, grabbing);
+            AnimateWalkHands(direction != Vector3.zero, sprint, grabbing);
             MouseHands.Update();
         }
 
@@ -1186,12 +1216,12 @@ namespace iiMenu.Modules.Categories
         }
 
         private static bool WalkGrounded() =>
-            Physics.Raycast(new Ray(References.BodyCollider.transform.position, Vector3.down), References.BodyCollider.bounds.extents.y + 0.3f * References.Player.scale, References.Player.locomotionEnabledLayers);
+            Physics.Raycast(new Ray(References.BodyCollider.transform.position, Vector3.down), References.BodyCollider.bounds.extents.y + 0.3f * References.Player.scale + WalkLift, References.Player.locomotionEnabledLayers);
 
         private static (Vector3 point, Vector3 normal) WalkGroundBelow(Vector3 point, WalkLimb limb)
         {
             float s = References.Player.scale;
-            if (Physics.Raycast(point + Vector3.up * 0.4f * s, Vector3.down, out RaycastHit hit, 1.3f * s, References.Player.locomotionEnabledLayers))
+            if (Physics.Raycast(point + Vector3.up * 0.4f * s, Vector3.down, out RaycastHit hit, 1.3f * s + WalkLift, References.Player.locomotionEnabledLayers))
                 return (hit.point, hit.normal);
 
             return (point, limb.planted ? limb.plantNormal : Vector3.up);
@@ -2434,9 +2464,10 @@ namespace iiMenu.Modules.Categories
             Vector3 forward = Vector3.ProjectOnPlane(BotHead.forward, Vector3.up).normalized;
             Vector3 right = Vector3.ProjectOnPlane(BotHead.right, Vector3.up).normalized;
             Vector3 flat = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
-            Vector3 target = (forward * joy.y + right * joy.x) * ((leftJoystickClick ? 7f : 4f) * s);
+            Vector3 target = WalkVelocity(forward * joy.y + right * joy.x, leftJoystickClick);
             body.linearVelocity += Vector3.MoveTowards(flat, target, (WalkGrounded() ? 30f : 8f) * s * Time.deltaTime) - flat;
 
+            HoldWalkHeight(target);
             AnimateWalkHands(true, leftJoystickClick, false);
             for (int i = 0; i < 2; i++)
             {
