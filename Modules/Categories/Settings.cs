@@ -3277,12 +3277,21 @@ namespace iiMenu.Modules.Categories
         public static void ApplyGunDirection(int index) => GunDirection = index;
         public static void ApplyGunLineQuality(int index) { gunLineQualityIndex = index; GunLineQuality = GunQualityValues[index]; }
 
+        private static bool FrozenInMenu => physicalMenu ? isMenuButtonHeld : menu != null;
+        private static Vector3 frozenHeadPosition;
+
+        public static void FreezePlayerHere()
+        {
+            closePosition = References.Rigidbody.transform.position;
+            frozenHeadPosition = References.HeadCollider.transform.position;
+        }
+
         public static void FreezePlayerInMenu()
         {
-            if (physicalMenu ? isMenuButtonHeld : menu != null)
+            if (FrozenInMenu)
             {
                 if (closePosition == Vector3.zero)
-                    closePosition = References.Rigidbody.transform.position;
+                    FreezePlayerHere();
                 else
                     References.Rigidbody.transform.position = closePosition;
                 References.Rigidbody.linearVelocity = new Vector3(0f, 0f, 0f);
@@ -3290,6 +3299,40 @@ namespace iiMenu.Modules.Categories
             else
                 closePosition = Vector3.zero;
         }
+
+        public static void DisableFreezePlayerInMenu()
+        {
+            closePosition = Vector3.zero;
+            if (Manager.GetIndex("Noclip in Menu").enabled)
+                Toggle("Noclip in Menu");
+        }
+
+        public static void NoclipInMenu()
+        {
+            if (!Manager.GetIndex("Freeze Player in Menu").enabled)
+            {
+                Notifications.SendFormat("red", "ERROR", "Turn on Freeze Player in Menu first.");
+                Toggle("Noclip in Menu");
+                return;
+            }
+
+            SetNoclipInMenu(FrozenInMenu);
+        }
+
+        public static void DisableNoclipInMenu() => SetNoclipInMenu(false);
+
+        private static void SetNoclipInMenu(bool enabled)
+        {
+            if (Movement.noclipInMenu == enabled)
+                return;
+
+            Movement.SetNoclipInMenu(enabled);
+
+            // The game sweeps the head from here, so walking through a wall in the menu ends in front of that wall
+            if (!enabled)
+                References.Player.lastHeadPosition = References.Player.lastOpenHeadPosition = frozenHeadPosition;
+        }
+
         public static void FreezeRigInMenu()
         {
             if (menu != null)
@@ -5035,76 +5078,115 @@ namespace iiMenu.Modules.Categories
 
         public static void LoadPreferences() => Preferences.Load();
 
+        private const int WallOrder = 10000;
         private static readonly List<Renderer> wallRenderers = new List<Renderer>();
         private static readonly List<Graphic> wallGraphics = new List<Graphic>();
-        private static readonly List<TMP_Text> wallTexts = new List<TMP_Text>();
-        private static readonly Dictionary<Material, Material> wallMaterials = new Dictionary<Material, Material>();
-        private static Shader wallShader;
+        private static readonly List<Canvas> wallCanvases = new List<Canvas>();
+        private static readonly List<Material> wallMaterials = new List<Material>();
+        private static readonly Vector3[] wallCorners = new Vector3[4];
+        private static Bounds wallBounds;
+        private static Transform wallDepth;
+        private static Material wallDepthMaterial;
 
+        // An invisible sphere around the menu is drawn after the world and moves the depth behind the menu.
+        // The menu is drawn after that with its own materials, so its parts still hide each other.
         public static void MenuThroughWalls()
         {
-            if (wallShader == null)
-                wallShader = Canvas.GetDefaultCanvasMaterial().shader;
-
-            if (reference != null && reference.TryGetComponent(out Renderer pointer))
-                DrawThroughWalls(pointer, 4900);
-
-            if (menu == null)
+            if (menu == null || menu.transform.lossyScale.x < 0.0001f)
                 return;
 
-            menu.GetComponentsInChildren(true, wallRenderers);
-            foreach (Renderer renderer in wallRenderers)
+            if (wallDepthMaterial == null)
             {
-                if (!renderer.TryGetComponent(out TMP_Text _))
-                    DrawThroughWalls(renderer, 4000 + Mathf.Clamp(Mathf.RoundToInt((menuLayout != null ? menuLayout : menu.transform).InverseTransformPoint(renderer.bounds.center).x * 500f), 0, 450));
+                wallDepthMaterial = new Material(GameObj.FindShader("Hidden/Internal-Colored")) { renderQueue = 2501 };
+                wallDepthMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+                wallDepthMaterial.SetInt("_ZWrite", 1);
+                wallDepthMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Front);
+                wallDepthMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+                wallDepthMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
             }
 
-            menu.GetComponentsInChildren(true, wallGraphics);
+            if (wallDepth == null || wallDepth.parent != menu.transform)
+            {
+                GameObject depth = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                depth.name = "WallDepth";
+                Object.DestroyImmediate(depth.GetComponent<Collider>());
+                Renderer renderer = depth.GetComponent<Renderer>();
+                renderer.sharedMaterial = wallDepthMaterial;
+                renderer.sortingOrder = WallOrder;
+                wallDepth = depth.transform;
+                wallDepth.SetParent(menu.transform, false);
+            }
+
+            wallBounds = new Bounds(menu.transform.position, Vector3.zero);
+            DrawThroughWalls(menu);
+            DrawThroughWalls(reference);
+            DrawThroughWalls(lKeyReference);
+            DrawThroughWalls(rKeyReference);
+            DrawThroughWalls(VRKeyboard);
+
+            wallDepth.position = wallBounds.center;
+            Vectors.WorldScale(wallDepth.gameObject, Vector3.one * (wallBounds.size.magnitude * 1.1f));
+        }
+
+        private static void DrawThroughWalls(GameObject root)
+        {
+            if (root == null)
+                return;
+
+            root.GetComponentsInChildren(true, wallRenderers);
+            foreach (Renderer renderer in wallRenderers)
+            {
+                if (renderer.transform == wallDepth)
+                    continue;
+
+                renderer.GetSharedMaterials(wallMaterials);
+
+                // Solid parts come before see-through ones, like they do without the setting
+                int order = renderer.sortingOrder % WallOrder + (wallMaterials.Any(material => material != null && material.renderQueue < 2600) ? WallOrder : WallOrder * 2);
+                if (renderer.sortingOrder != order)
+                    renderer.sortingOrder = order;
+
+                if (wallMaterials.Any(IsOpaque))
+                {
+                    // These two own their materials and keep changing their colors, everything else can share them
+                    if (!renderer.TryGetComponent(out MenuTopographic _) && !renderer.TryGetComponent(out MenuSeasonalDecor _))
+                    {
+                        wallMaterials.Clear();
+                        wallMaterials.AddRange(renderer.materials);
+                        foreach (Material material in wallMaterials)
+                            OwnedAssets.Track(renderer.gameObject, material);
+                    }
+
+                    foreach (Material material in wallMaterials)
+                        if (IsOpaque(material))
+                            material.renderQueue = 2501 + material.renderQueue / 100;
+                }
+
+                if (renderer.enabled && renderer.gameObject.activeInHierarchy)
+                    wallBounds.Encapsulate(renderer.bounds);
+            }
+
+            root.GetComponentsInChildren(true, wallCanvases);
+            foreach (Canvas canvas in wallCanvases)
+            {
+                if ((canvas.isRootCanvas || canvas.overrideSorting) && canvas.sortingOrder < WallOrder)
+                    canvas.sortingOrder += WallOrder * 2;
+            }
+
+            root.GetComponentsInChildren(false, wallGraphics);
             foreach (Graphic graphic in wallGraphics)
             {
                 if (graphic is TMP_Text)
                     continue;
 
-                Material material = graphic.material;
-                if (wallMaterials.ContainsValue(material))
-                    continue;
-
-                if (!wallMaterials.TryGetValue(material, out Material overlay) || overlay == null)
-                {
-                    overlay = new Material(material) { renderQueue = 4600 };
-                    overlay.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
-                    wallMaterials[material] = overlay;
-                }
-
-                graphic.material = overlay;
-            }
-
-            menu.GetComponentsInChildren(true, wallTexts);
-            foreach (TMP_Text text in wallTexts)
-            {
-                text.Chams();
-                if (text.fontSharedMaterial.renderQueue != 4700)
-                    text.fontMaterial.renderQueue = 4700;
+                graphic.rectTransform.GetWorldCorners(wallCorners);
+                foreach (Vector3 corner in wallCorners)
+                    wallBounds.Encapsulate(corner);
             }
         }
 
-        private static void DrawThroughWalls(Renderer renderer, int queue)
-        {
-            if (renderer.TryGetComponent(out MenuTopographic lines))
-            {
-                lines.DrawThroughWalls(queue);
-                return;
-            }
-
-            Material material = renderer.material;
-            if (material.shader != wallShader)
-            {
-                material.shader = wallShader;
-                material.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
-            }
-
-            material.renderQueue = queue;
-        }
+        private static bool IsOpaque(Material material) =>
+            material != null && material.renderQueue <= (int)UnityEngine.Rendering.RenderQueue.GeometryLast;
 
         public static void Panic() => ReloadOnce(TurnEverythingOff);
 

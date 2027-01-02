@@ -3837,16 +3837,42 @@ namespace iiMenu.Modules.Categories
 
         private static int PlatformLayer => LayerMask.NameToLayer("BuilderProp");
 
+        private static readonly List<MeshCollider> clippedColliders = new List<MeshCollider>();
+        public static bool noclipInMenu;
+
         public static void UpdateClipColliders(bool enabled)
         {
+            if (enabled)
+            {
+                if (noclipInMenu)
+                    return;
+
+                foreach (MeshCollider v in clippedColliders)
+                    if (v != null)
+                        v.enabled = true;
+
+                clippedColliders.Clear();
+                return;
+            }
+
             int platformLayer = PlatformLayer;
             foreach (MeshCollider v in Resources.FindObjectsOfTypeAll<MeshCollider>())
             {
-                if (v.gameObject.layer == platformLayer)
+                if (!v.enabled || v.gameObject.layer == platformLayer)
                     continue;
 
-                v.enabled = enabled;
+                v.enabled = false;
+                clippedColliders.Add(v);
             }
+        }
+
+        public static void SetNoclipInMenu(bool enabled)
+        {
+            noclipInMenu = enabled;
+            if (enabled)
+                UpdateClipColliders(false);
+            else if (!noclip && !(platformMode == 4 && (leftplat != null || rightplat != null)))
+                UpdateClipColliders(true);
         }
 
         public static void Noclip()

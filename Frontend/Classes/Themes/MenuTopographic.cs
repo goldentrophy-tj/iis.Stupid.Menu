@@ -96,12 +96,6 @@ namespace iiMenu.Frontend.Classes
             material.SetFloat("_Clock", clock);
         }
 
-        public void DrawThroughWalls(int queue)
-        {
-            material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
-            material.renderQueue = queue;
-        }
-
         private void SetStereoKeywords(ScriptableRenderContext context, Camera camera)
         {
             XRSettings.StereoRenderingMode mode = XRSettings.stereoRenderingMode;
