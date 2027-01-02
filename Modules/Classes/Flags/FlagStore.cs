@@ -52,7 +52,8 @@ namespace iiMenu.Modules.Classes.Flags
     public static class FlagStore
     {
         private const string Bundle = "flags-v1";
-        private const int Across = 18, Down = 8, LargestPicture = 512, LargestFile = 32 * 1024 * 1024;
+        private const int Across = 18, Down = 8, LargestPicture = 512;
+        public const int LargestFile = 32 * 1024 * 1024;
         private static readonly string[] extensions = { ".png", ".jpg", ".jpeg" };
 
         public static readonly List<FlagKind> Kinds = new List<FlagKind>();
@@ -86,6 +87,8 @@ namespace iiMenu.Modules.Classes.Flags
             BuildMeshes();
             LoadSaved();
             ReadFolder();
+            if (ArtStore.HasOwn)
+                AddDrawing();
             Choose(Find(chosenKey) ?? Chosen, false);
             RenderPipelineManager.beginCameraRendering += SetStereo;
             string path = AssetBundleLoader.PathFor(Bundle);
@@ -101,7 +104,7 @@ namespace iiMenu.Modules.Classes.Flags
         {
             sheet = bundle.LoadAsset<Texture2DArray>("Flags");
             cloth = new Material(bundle.LoadAsset<Shader>("Flag"));
-            List<FlagKind> own = Kinds.Where(kind => kind.file != null).ToList();
+            List<FlagKind> own = Kinds.Where(kind => kind.file != null || kind == ArtStore.Drawn).ToList();
             Kinds.Clear();
             string[] lines = bundle.LoadAsset<TextAsset>("FlagList").text.Split('\n');
             for (int i = 0; i < lines.Length; i++)
@@ -127,7 +130,7 @@ namespace iiMenu.Modules.Classes.Flags
             open = false;
             RenderPipelineManager.beginCameraRendering -= SetStereo;
             foreach (FlagKind kind in Kinds)
-                if (kind.picture != null)
+                if (kind.picture != null && kind != ArtStore.Drawn)
                     Object.Destroy(kind.picture);
             Kinds.Clear();
             foreach (Object asset in new Object[] { cloth, plain, clothMesh, poleMesh, topMesh })
@@ -159,8 +162,8 @@ namespace iiMenu.Modules.Classes.Flags
         }
 
         /// <summary>The flag someone else has, or a plain one in its color when this version does not know it.</summary>
-        public static FlagKind Theirs(FlagRecord record) =>
-            (record.code.Length > 0 ? Find(record.code) : null) ?? new FlagKind { code = record.code, aspect = record.aspect, color = record.color };
+        public static FlagKind Theirs(int user, FlagRecord record) =>
+            (record.code == ArtStore.Drawn.code ? ArtNet.KindOf(user) : record.code.Length > 0 ? Find(record.code) : null) ?? new FlagKind { code = record.code, aspect = record.aspect, color = record.color };
 
         public static void Choose(FlagKind kind, bool save = true)
         {
@@ -201,6 +204,13 @@ namespace iiMenu.Modules.Classes.Flags
         }
 
         #region Own images
+
+        public static void AddDrawing()
+        {
+            ArtStore.Show();
+            if (!Kinds.Contains(ArtStore.Drawn))
+                Kinds.Add(ArtStore.Drawn);
+        }
 
         public static void ReadFolder()
         {

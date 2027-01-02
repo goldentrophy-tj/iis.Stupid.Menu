@@ -51,6 +51,7 @@ namespace iiMenu.Modules.Classes.Flags
 
         public static bool FriendsOnly
         {
+            get => friendsOnly;
             set
             {
                 if (friendsOnly == value)
@@ -183,7 +184,7 @@ namespace iiMenu.Modules.Classes.Flags
                     Forget(user);
         }
 
-        private static bool Allowed(int actor) => !friendsOnly || Friends.IsPlayerFriend(PhotonNetwork.CurrentRoom.GetPlayer(actor));
+        public static bool Allowed(int actor) => !friendsOnly || Friends.IsPlayerFriend(PhotonNetwork.CurrentRoom.GetPlayer(actor));
 
         private static void Receive(EventData data)
         {

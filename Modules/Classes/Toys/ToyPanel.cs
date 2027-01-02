@@ -199,16 +199,23 @@ namespace iiMenu.Modules.Classes.Toys
         /// <summary>Presses what a mouse points at.</summary>
         public void Click(Ray ray)
         {
-            if (!new Plane(root.forward, root.position).Raycast(ray, out float away))
-                return;
-            Vector3 local = root.InverseTransformPoint(ray.GetPoint(away));
-            Vector2 spot = new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y);
-            if (new Rect(Vector2.zero, size).Contains(spot))
+            if (Aim(ray, out Vector2 spot))
                 clickedFrame = Time.frameCount;
             Press(spot, false);
         }
 
-        private void Press(Vector2 spot, bool left)
+        /// <summary>Where a mouse or a hand points at. False when that is next to the screen.</summary>
+        public bool Aim(Ray ray, out Vector2 spot)
+        {
+            spot = -Vector2.one;
+            if (!new Plane(root.forward, root.position).Raycast(ray, out float away))
+                return false;
+            Vector3 local = root.InverseTransformPoint(ray.GetPoint(away));
+            spot = new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y);
+            return new Rect(Vector2.zero, size).Contains(spot);
+        }
+
+        public void Press(Vector2 spot, bool left)
         {
             if (Time.unscaledTime < pressAt)
                 return;

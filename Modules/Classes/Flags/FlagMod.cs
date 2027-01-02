@@ -78,6 +78,7 @@ namespace iiMenu.Modules.Classes.Flags
             ToyWorld.Use(User);
             ToyKit.Warm("swing", "thud", "click");
             FlagStore.Open();
+            ArtNet.Use(User);
             FlagNet.Enable();
             Wear(Make());
         }
@@ -94,6 +95,7 @@ namespace iiMenu.Modules.Classes.Flags
                 foreach (PoleFlag flag in flags)
                     flag.Remove();
             others.Clear();
+            ArtNet.Drop(User);
             foreach (Hand hand in hands)
                 hand.grip = hand.primary = false;
             FlagStore.Close();
@@ -107,6 +109,7 @@ namespace iiMenu.Modules.Classes.Flags
             if (!ToyWorld.Uses(User))
                 Start();
             FlagNet.Update();
+            ArtNet.Update();
 
             float delta = Time.deltaTime;
             if (delta <= 0f)
@@ -459,6 +462,17 @@ namespace iiMenu.Modules.Classes.Flags
             hand.stays = true;
         }
 
+        public static bool HoldsDrawing => hands[0].flag?.kind == ArtStore.Drawn || hands[1].flag?.kind == ArtStore.Drawn;
+
+        public static void HoldDrawing()
+        {
+            if (!Get())
+                return;
+            FlagStore.AddDrawing();
+            Choose(ArtStore.Drawn);
+            TakeOut();
+        }
+
         private static PoleFlag Loose()
         {
             foreach (Hand hand in hands)
@@ -552,7 +566,24 @@ namespace iiMenu.Modules.Classes.Flags
                     Change(flag, FlagStore.Find(flag.kind.code) ?? FlagStore.Chosen);
             foreach (List<PoleFlag> flags in others.Values)
                 foreach (PoleFlag flag in flags)
-                    flag.Show(FlagStore.Find(flag.kind.code) ?? flag.kind);
+                    if (flag.kind.code != ArtStore.Drawn.code)
+                        flag.Show(FlagStore.Find(flag.kind.code) ?? flag.kind);
+        }
+
+        public static void RedrawMine()
+        {
+            foreach (PoleFlag flag in Own)
+                if (flag.kind == ArtStore.Drawn)
+                    Change(flag, flag.kind);
+        }
+
+        public static void RedrawTheirs(int user)
+        {
+            if (!others.TryGetValue(user, out List<PoleFlag> flags))
+                return;
+            foreach (PoleFlag flag in flags)
+                if (flag.kind.code == ArtStore.Drawn.code)
+                    flag.Show(ArtNet.KindOf(user) ?? new FlagKind { code = flag.kind.code, aspect = flag.kind.aspect, color = flag.kind.color });
         }
 
         #endregion
@@ -584,14 +615,14 @@ namespace iiMenu.Modules.Classes.Flags
             {
                 if (flags.Count >= FlagRecord.MostFlags + 3)
                     return;
-                flags.Add(flag = new PoleFlag(record.id, FlagStore.Theirs(record), record.size, record.length));
+                flags.Add(flag = new PoleFlag(record.id, FlagStore.Theirs(user, record), record.size, record.length));
             }
             else
             {
                 if (flag.size != record.size || flag.length != record.length)
                     flag.Resize(record.size, record.length);
                 if (flag.kind.code != record.code || record.code.Length == 0)
-                    flag.Show(FlagStore.Theirs(record));
+                    flag.Show(FlagStore.Theirs(user, record));
             }
 
             bool landed = !made && record.state >= FlagState.Planted && flag.resting.foot != record.foot;
