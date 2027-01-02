@@ -110,6 +110,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             string sound = null;
             if (block == VbData.Crate && (flipped & 4) != 0 && meta >> 3 != 2)
                 sound = (meta & 4) != 0 ? "chest_open" : "chest_close";
+            else if (block == VbData.EnderChest && (flipped & 4) != 0)
+                sound = (meta & 4) != 0 ? "ender_open" : "ender_close";
             else if (block == VbData.Barrel && (flipped & 8) != 0)
                 sound = (meta & 8) != 0 ? "barrel_open" : "barrel_close";
             else if (block == VbData.Campfire && (flipped & 4) != 0)
@@ -154,7 +156,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static void Tell(Vector3Int cell, int side)
         {
             byte block = VbWorld.Block(VbWorld.Get(cell));
-            if (block == VbData.Crate || block == VbData.Barrel)
+            if (block == VbData.Crate || block == VbData.Barrel || block == VbData.EnderChest)
                 VbWorld.Do(new VbAction { kind = VbAct.Apply, cell = cell, id = side, point = VbWorld.Middle(cell) });
         }
         #endregion

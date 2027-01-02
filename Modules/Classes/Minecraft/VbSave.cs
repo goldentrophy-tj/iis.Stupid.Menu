@@ -97,7 +97,7 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         private static string Folder => Path.Combine(PluginInfo.BaseDirectory, "Minecraft", Clean(Map));
         private static string FileOf(string name) => Path.Combine(Folder, Clean(name) + ".voxels");
-        private static bool Nothing => VbWorld.Count == 0 && VbWorld.DugCount == 0 && VbWorld.Drops.Count == 0 && VbVehicles.All.Count == 0 && VbBag.Slots.All(stack => stack.Empty) && VbBag.Worn.All(stack => stack.Empty) && VbBag.Off[0].Empty;
+        private static bool Nothing => VbWorld.Count == 0 && VbWorld.DugCount == 0 && VbWorld.Drops.Count == 0 && VbVehicles.All.Count == 0 && VbBag.Slots.All(stack => stack.Empty) && VbBag.Worn.All(stack => stack.Empty) && VbBag.Ender.All(stack => stack.Empty) && VbBag.Off[0].Empty;
 
         #region On and off
         public static void Enable()

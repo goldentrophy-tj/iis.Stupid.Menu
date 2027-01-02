@@ -45,7 +45,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             { "dig_soft", 6 }, { "dig_stone", 6 }, { "dig_wood", 6 }, { "dig_snow", 4 },
             { "break_soft", 4 }, { "break_stone", 4 }, { "break_wood", 4 }, { "break_snow", 4 },
             { "place", 4 }, { "door", 4 }, { "pickup", 1 }, { "eat", 3 }, { "hurt", 3 }, { "splash", 3 },
-            { "chest_open", 1 }, { "chest_close", 3 }, { "barrel_open", 2 }, { "barrel_close", 1 }, { "campfire", 6 }, { "fizz", 1 }, { "frame_add", 4 }, { "frame_turn", 4 },
+            { "chest_open", 1 }, { "chest_close", 3 }, { "ender_open", 1 }, { "ender_close", 1 }, { "barrel_open", 2 }, { "barrel_close", 1 }, { "campfire", 6 }, { "fizz", 1 }, { "frame_add", 4 }, { "frame_turn", 4 },
             { "enchant", 3 }, { "anvil_use", 1 }, { "anvil_land", 1 }, { "anvil_break", 1 }, { "grindstone", 3 },
             { "brew", 2 }, { "bottle_empty", 2 }, { "drink", 1 }, { "potion_break", 3 },
             { "fuse", 1 }, { "fire", 0 }, { "boom", 4 }, { "swing", 4 },

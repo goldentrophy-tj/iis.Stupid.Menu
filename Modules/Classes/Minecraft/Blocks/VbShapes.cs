@@ -29,23 +29,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
     {
         static partial void AddShapes()
         {
-            const int side = VbTiles.CrateSide, top = VbTiles.CrateTop, inside = VbTiles.CrateIn;
-            // The bottom ten rows of the picture are the box, the five above them the lid
-            Vector4 lid = new Vector4(1f, 1f, 15f, 6f);
-            VbPart box = new VbPart(1f, 0f, 1f, 15f, 10f, 15f, side, side, inside, top, side, side);
-            VbPart Part(Quaternion turn, VbPart part)
-            {
-                part.pivot = new Vector3(8f, 9f, 15f);
-                part.turn = turn;
-                return part;
-            }
-            VbPart[] Chest(Quaternion turn) => new[]
-            {
-                box,
-                Part(turn, new VbPart(1f, 9f, 1f, 15f, 14f, 15f, side, side, top, inside, side, side) { uv = new[] { lid, lid, default, default, lid, lid } }),
-                Part(turn, new VbPart(7f, 7f, 0f, 9f, 11f, 1f, VbTiles.Latch))
-            };
-            VbPart[][] closed = VbPart.Turns(Chest(Quaternion.identity)), open = VbPart.Turns(Chest(VbPart.Euler(80f, 0f, 0f)));
+            VbPart[][] closed = Chests(VbTiles.CrateSide, VbTiles.CrateTop, VbTiles.CrateIn, VbTiles.Latch, 0f), open = Chests(VbTiles.CrateSide, VbTiles.CrateTop, VbTiles.CrateIn, VbTiles.Latch, 80f);
             Blocks[Crate].look = (meta, _) => ((meta & 4) != 0 ? open : closed)[meta & 3];
             Blocks[Crate].high = 0.875f;
 
@@ -60,6 +44,22 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             };
             VbPart[][] foot = VbPart.Turns(Bed(VbTiles.BedFootTop, VbTiles.BedFootSide, VbTiles.BedFootEnd, 0f)), pillow = VbPart.Turns(Bed(VbTiles.BedTop, VbTiles.BedSide, VbTiles.BedHeadEnd, 13f));
             Blocks[Bedroll].look = (meta, _) => ((meta & 8) != 0 ? pillow : foot)[meta & 3];
+        }
+
+        private static VbPart[][] Chests(int side, int top, int inside, int latch, float open)
+        {
+            // The bottom ten rows of the picture are the box, the five above them the lid
+            Vector4 lid = new Vector4(1f, 1f, 15f, 6f);
+            VbPart Part(VbPart part)
+            {
+                part.pivot = new Vector3(8f, 9f, 15f);
+                part.turn = open == 0f ? Quaternion.identity : VbPart.Euler(open, 0f, 0f);
+                return part;
+            }
+            return VbPart.Turns(
+                new VbPart(1f, 0f, 1f, 15f, 10f, 15f, side, side, inside, top, side, side),
+                Part(new VbPart(1f, 9f, 1f, 15f, 14f, 15f, side, side, top, inside, side, side) { uv = new[] { lid, lid, default, default, lid, lid } }),
+                Part(new VbPart(7f, 7f, 0f, 9f, 11f, 1f, latch)));
         }
     }
 }

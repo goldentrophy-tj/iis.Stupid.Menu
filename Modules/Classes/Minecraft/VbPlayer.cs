@@ -721,7 +721,9 @@ namespace iiMenu.Modules.Classes.Minecraft
                 {
                     case VbData.Door: return (VbWorld.Meta(VbWorld.Get(look.cell)) & 4) != 0 ? "Close" : "Open";
                     case VbData.Crate:
+                    case VbData.EnderChest:
                     case VbData.Kiln: return "Open";
+                    case VbData.Cake: return Food < VbBody.Most - 0.5f || IsCreative ? "Eat" : null;
                     case VbData.Workbench: return "Craft";
                     case VbData.Bedroll: return Home == look.cell ? null : "Wake up here";
                     case VbData.BlastKeg: return Lights(held) ? "Light" : null;
@@ -1335,6 +1337,15 @@ namespace iiMenu.Modules.Classes.Minecraft
                 case VbData.Kiln:
                     VbHud.OpenBox(cell);
                     return true;
+                case VbData.EnderChest:
+                    VbHud.OpenBox(cell);
+                    return true;
+                case VbData.Cake:
+                    if (!IsCreative && Food >= VbBody.Most - 0.5f)
+                        return false;
+                    Body.Eat(VbHome.SliceFood);
+                    VbSounds.Play("eat", ToyPlayer.Head);
+                    return Apply(VbAsk.Yes, cell, null);
                 case VbData.Workbench:
                     VbHud.Toggle();
                     return true;

@@ -394,6 +394,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             AddColors();
             AddSigns();
             AddBuild();
+            AddHome();
             AddFire();
         }
 
@@ -413,6 +414,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         static partial void AddColors();
         static partial void AddSigns();
         static partial void AddBuild();
+        static partial void AddHome();
         static partial void AddFire();
 
         /// <summary>The cell in front of someone with this turn.</summary>

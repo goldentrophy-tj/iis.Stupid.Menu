@@ -30,7 +30,7 @@ namespace iiMenu.Modules.Classes.Minecraft
     public static class VbBag
     {
         public const int Size = 27, Bar = 9;
-        private const byte Version = 1;
+        private const byte Version = 2;
         private const int MostSpill = 128;
 
         /// <summary>The first nine are the hotbar.</summary>
@@ -42,6 +42,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static VbStack Carried;
         /// <summary>What lies in the window of an enchanting table, an anvil or a grindstone. It comes back when that closes.</summary>
         public static readonly VbStack[] Work = new VbStack[2];
+
+        /// <summary>What is in every ender chest. Only you see it, so it is here and not in the world.</summary>
+        public static readonly VbStack[] Ender = new VbStack[27];
 
         /// <summary>The other hand. It only ever holds what Other allows.</summary>
         public static readonly VbStack[] Off = new VbStack[1];
@@ -292,6 +295,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (!CanMake(recipe, bench))
                 return false;
             VbStack[] after = (VbStack[])Slots.Clone();
+            List<VbStack> back = new List<VbStack>();
             foreach ((ushort id, int count) in recipe.needs)
             {
                 int left = count;
@@ -300,6 +304,8 @@ namespace iiMenu.Modules.Classes.Minecraft
                         if (pass == 0 ? !after[i].Empty && after[i].id == id : recipe.Takes(id, after[i]))
                         {
                             int taken = Math.Min(left, after[i].count);
+                            if (after[i].Item.leaves != 0)
+                                back.Add(new VbStack(after[i].Item.leaves, taken));
                             after[i] = Less(after[i], taken);
                             left -= taken;
                         }
@@ -308,6 +314,9 @@ namespace iiMenu.Modules.Classes.Minecraft
             }
             if (!AddTo(after, recipe.makes).Empty)
                 return false;
+            foreach (VbStack stack in back)
+                if (!AddTo(after, stack).Empty)
+                    return false;
             after.CopyTo(Slots, 0);
             Tell();
             return true;
@@ -402,6 +411,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             Array.Clear(Slots, 0, Size);
             Array.Clear(Worn, 0, Worn.Length);
+            Array.Clear(Ender, 0, Ender.Length);
             Off[0] = default;
             Array.Clear(Work, 0, Work.Length);
             Spill.Clear();
@@ -434,13 +444,16 @@ namespace iiMenu.Modules.Classes.Minecraft
             to.Write((byte)count);
             for (int i = 0; i < count; i++)
                 VbWorld.WriteStack(to, rest[i]);
+            foreach (VbStack stack in Ender)
+                VbWorld.WriteStack(to, stack);
             VbPlayer.Write(to);
         }
 
         /// <summary>Changes nothing when the data is broken. Throws InvalidDataException or EndOfStreamException then.</summary>
         public static void Read(BinaryReader from)
         {
-            if (from.ReadByte() != Version)
+            int version = from.ReadByte();
+            if (version != 1 && version != Version)
                 throw new InvalidDataException("bag version");
             int chosen = from.ReadByte();
             VbStack[] slots = new VbStack[Size], worn = new VbStack[3];
@@ -462,9 +475,13 @@ namespace iiMenu.Modules.Classes.Minecraft
             List<VbStack> rest = new List<VbStack>();
             for (int i = 0; i < count; i++)
                 rest.Add(VbWorld.ReadStack(from));
+            VbStack[] ender = new VbStack[Ender.Length];
+            for (int i = 0; i < ender.Length && version > 1; i++)
+                ender[i] = VbWorld.ReadStack(from);
             VbPlayer.Read(from);
 
             slots.CopyTo(Slots, 0);
+            ender.CopyTo(Ender, 0);
             worn.CopyTo(Worn, 0);
             Off[0] = off;
             Spill.Clear();

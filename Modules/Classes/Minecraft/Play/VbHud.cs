@@ -697,7 +697,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             if (shop != null)
                 return ShopWindow;
             byte block = !box.HasValue ? (byte)0 : VbVehicles.IsBox(box.Value) ? VbVehicles.Find(box.Value.x) != null ? VbData.Crate : (byte)0 : VbWorld.Block(VbWorld.Get(box.Value));
-            return block == VbData.Barrel ? VbData.Crate : block == VbData.Crate || block == VbData.Kiln || Windows.ContainsKey(block) ? block : (byte)0;
+            return block == VbData.Barrel ? VbData.Crate : block == VbData.Crate || block == VbData.Kiln || block == VbData.EnderChest || Windows.ContainsKey(block) ? block : (byte)0;
         }
 
         /// <summary>The windows of other blocks: what stands at the top, and what draws it with the left edge. Files in Play put theirs in here, and open them with OpenBox.</summary>
@@ -864,7 +864,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
             else if (Windows.TryGetValue((byte)kind, out (string title, Action<float> draw) own))
                 bag.Text(own.title, left + 8f, Top + 6f, ink, 0f, false);
             else
-                bag.Text(kind == VbData.Crate ? Lower > 0 ? "Large Chest" : VbWorld.BlockAt(box.Value)?.name ?? "Minecart with Chest" : "Furnace", kind == VbData.Kiln ? left + 88f : left + 8f, Top + 6f, ink, kind == VbData.Kiln ? 0.5f : 0f, false);
+                bag.Text(kind != VbData.Kiln ? Lower > 0 ? "Large Chest" : VbWorld.BlockAt(box.Value)?.name ?? "Minecart with Chest" : "Furnace", kind == VbData.Kiln ? left + 88f : left + 8f, Top + 6f, ink, kind == VbData.Kiln ? 0.5f : 0f, false);
             if (!book || table)
                 bag.Text("Inventory", left + 8f, Top + Lower + 73f, ink, 0f, false);
             if (kind != 0)
@@ -1062,6 +1062,15 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
                 }
                 return;
             }
+            if (kind == VbData.EnderChest)
+            {
+                for (int i = 0; i < VbBag.Ender.Length; i++)
+                {
+                    int slot = i;
+                    Slot(left + 7f + i % 9 * 18f, Top + 17f + i / 9 * 18f, VbBag.Ender[i], one => VbBag.Press(ref VbBag.Ender[slot], one));
+                }
+                return;
+            }
             Slot(left + 55f, Top + 16f, In(0), one => PressBox(0, one));
             Slot(left + 55f, Top + 52f, In(1), one => PressBox(1, one));
             Rect done = new Rect(left + 111f, Top + 30f, 26f, 26f);
@@ -1131,6 +1140,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static readonly Dictionary<ushort, string> shapes = new Dictionary<ushort, string>
         {
             [VbData.WoodStairs] = "a..aa.aaa", [VbData.StoneStairs] = "a..aa.aaa", [VbData.WoodSlab] = "aaa......", [VbData.StoneSlab] = "aaa......", [VbData.Fence] = "abaaba...", [VbData.Wall] = "aaaaaa...", [VbData.GlassPane] = "aaaaaa...", [VbData.IronBars] = "aaaaaa...", [VbData.Sign] = "aaaaaa.b.",
+            [VbData.Cake] = "aaabcbddd", [VbData.EnderChest] = "aaaabaaaa",
             [VbData.Clay] = "aa.aa....", [VbData.Brick] = "aa.aa....",
             [VbData.Crate] = "aaaa.aaaa", [VbData.Jukebox] = "aaaabaaaa", [VbData.Campfire] = ".a.abaccc", [VbData.Lantern] = "aaaabaaaa", [VbData.ItemFrame] = "aaaabaaaa", [VbData.Bookshelf] = "aaabbbaaa", [VbData.Door] = "aa.aa.aa.", [VbData.Ladder] = "a.aaaaa.a", [VbData.Bucket] = "...a.a.a.", [VbData.Slinger] = ".aba.ba.a", [VbData.BlastKeg] = "abab.baba", [VbData.Bedroll] = "bbbaaa.b.", [VbData.Workbench] = "aaa.a..a.",
             [VbData.Snow] = "aa.aa....", [VbData.Shield] = "abaaaa.a.", [VbData.FishingRod] = "..a.aba.b", [VbData.Repeater] = "...abaccc", [VbData.Comparator] = ".a.abaccc", [VbData.TripwireHook] = "a..b..c..", [VbData.Target] = ".a.aba.a.", [VbData.RedstoneLamp] = ".a.aba.a.", [VbData.Observer] = "aaabbcaaa", [VbData.Piston] = "aaabcbbdb", [VbData.Dispenser] = "aaaabaaca", [VbData.Dropper] = "aaaa.aaba",

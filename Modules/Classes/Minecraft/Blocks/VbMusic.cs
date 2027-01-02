@@ -568,7 +568,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             int meta = VbWorld.Meta(value);
             if (block == VbData.Crate && meta >> 3 != 0 && !Joined(cell, meta))
                 VbWorld.Set(cell, VbWorld.Value(block, meta & 7));
-            if ((meta & (block == VbData.Crate ? 4 : 8)) != 0 && !VbWorld.Waits(cell))
+            if ((meta & (block == VbData.Barrel ? 8 : 4)) != 0 && !VbWorld.Waits(cell))
                 VbWorld.Later(cell, 50);
         }
 
@@ -602,7 +602,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         private static void Lid(Vector3Int cell, bool open)
         {
             ushort value = VbWorld.Get(cell);
-            int bit = VbWorld.Block(value) == VbData.Crate ? 4 : 8;
+            int bit = VbWorld.Block(value) == VbData.Barrel ? 8 : 4;
             VbWorld.Set(cell, VbWorld.Value(VbWorld.Block(value), VbWorld.Meta(value) & ~bit | (open ? bit : 0)));
         }
         #endregion
