@@ -224,7 +224,7 @@ namespace iiMenu.Modules.Classes
     public static class VbPlayer
     {
         public const float Reach = 2.6f, MobReach = 2.2f;
-        private const float RepeatPlace = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, SwingSpeed = 2.8f, PourTime = 4f, DrinkTime = 1.6f;
+        private const float RepeatPlace = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, PourTime = 4f, DrinkTime = 1.6f;
         // Parts of the whole pull and meters between the hands. A shorter pull than the least puts the arrow back
         internal const float LeastPull = 0.15f, StringRest = VbMesh.BowSize * VbMesh.StringAt, FullPull = 0.5f, StringNear = 0.12f;
         private const float ArrowSize = 0.6f;
@@ -239,12 +239,12 @@ namespace iiMenu.Modules.Classes
             public VbStack potion;
         }
 
-        private struct Look
+        public struct Look
         {
             /// <summary>Mine is a part of the map that can be dug, and ground its cell.</summary>
             public bool any, map, mine;
             public Vector3Int cell, before, ground;
-            public Vector3 point;
+            public Vector3 point, normal;
             public float far;
         }
 
@@ -279,6 +279,24 @@ namespace iiMenu.Modules.Classes
         private static readonly bool[] climbing = new bool[2], stroked = new bool[2];
         internal static bool Climbs(bool left) => climbing[left ? 0 : 1];
 
+        /// <summary>A block that was dug a bit and left.</summary>
+        private struct Dent
+        {
+            public Vector3Int cell;
+            public ushort with;
+            public float dug, at;
+        }
+
+        private static readonly Dent[] dents = new Dent[6];
+        private static readonly VbSwing[] swings = { new VbSwing(), new VbSwing() };
+        private static readonly VbSwing.Ray ray = (from, way, reach) => Cast(from, way, reach, false);
+        private static Look late;
+        private static Vector3Int lateCell;
+        private static float lateWorth, lateUntil, struckAt, dugAt, carried, steadyFrom, steadyUntil;
+        private static bool lateLeft, steadyLeft, digMap;
+        private static ushort swungWith;
+        private static Vector3 steadyWay, steadyAt;
+
         private static Action<int, VbStack> before, mine;
         private static GameObject root, model, arrow;
         private static LineRenderer frame;
@@ -291,13 +309,13 @@ namespace iiMenu.Modules.Classes
         private static Vector3Int digging, broken, framed, pourCell;
         private static ushort digWith;
         private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil;
-        private static bool on, hadTrigger, hadGrip, placing, eating, pulling, strung, stickOut, hadBag, overUi, floating, swung, pouring;
+        private static bool on, hadTrigger, hadGrip, placing, eating, pulling, strung, stickOut, hadBag, overUi, floating, pouring;
         private static int pullSlot, pullButtons, hadButtons;
         private static float pulled, pullFrom;
         private static Vector3 pullWay;
         private static VbStack pour;
-        private static float pourAt, touchedAt;
-        private static Vector3 lastTip, lastBody, diedAt;
+        private static float pourAt, touchedAt, stoodAt;
+        private static Vector3 lastBody, diedAt;
 
         #region On and off
         public static void Enable()
@@ -408,7 +426,9 @@ namespace iiMenu.Modules.Classes
 
             float step = Mathf.Min(Time.deltaTime, 0.1f);
             if (References.Player.IsHandTouching(false))
-                touchedAt = Time.time;
+                touchedAt = stoodAt = Time.time;
+            if (References.Player.IsHandTouching(true))
+                stoodAt = Time.time;
             VbOreTouch.Walk();
             Live(step);
             Move(step);
@@ -439,7 +459,8 @@ namespace iiMenu.Modules.Classes
                 if (cross.activeSelf)
                     cross.SetActive(false);
                 Hint = null;
-                Tip(out lastTip);
+                swings[0].Reset();
+                swings[1].Reset();
                 return;
             }
 
@@ -451,7 +472,7 @@ namespace iiMenu.Modules.Classes
             Work(trigger, step, from, way);
             if (!grip || hadGrip || climbing[1] || !VbVillagePlay.Use())
                 Use(grip && !climbing[1] && !VbVehiclesPlay.Grip(grip, grip && !hadGrip, from, way, look.any ? look.far : Reach), step);
-            Swing();
+            Swing(trigger, step);
             hadTrigger = trigger;
             hadGrip = grip;
             hadButtons = LeftButtons;
@@ -515,6 +536,7 @@ namespace iiMenu.Modules.Classes
                     found.any = true;
                     found.cell = cell;
                     found.before = last;
+                    found.normal = last - cell;
                     found.far = gone * VbWorld.Cell;
                     break;
                 }
@@ -565,7 +587,7 @@ namespace iiMenu.Modules.Classes
                 push[axis] = off[axis] > 0f ? 1 : -1;
                 beside += push;
             }
-            found = new Look { any = true, map = true, cell = beside, before = beside, point = hit.point, far = hit.distance };
+            found = new Look { any = true, map = true, cell = beside, before = beside, point = hit.point, normal = hit.normal, far = hit.distance };
             found.mine = VbGround.Hit(hit, out found.ground);
             return found;
         }
@@ -655,7 +677,8 @@ namespace iiMenu.Modules.Classes
         {
             if (dug > 0f)
                 VbMesh.Crack(digging, 0f);
-            dug = Using = 0f;
+            dug = Using = lateUntil = struckAt = 0f;
+            Array.Clear(dents, 0, dents.Length);
             eating = placing = Idle = false;
             LetGo();
         }
@@ -673,7 +696,7 @@ namespace iiMenu.Modules.Classes
                 // It is read while you aim, so digging starts at once
                 if (look.mine && held != null && (held.tool != VbTool.None || held.ask != null || held.id < 256 && VbData.Blocks[held.id].stays != null))
                     VbGround.Ask(look.ground, out _);
-                if (dug > 0f && (!swung || Time.time > nextHit + 3f))
+                if (dug > 0f && Time.time > dugAt + VbSwing.Keep)
                     StopDig();
                 return;
             }
@@ -688,29 +711,69 @@ namespace iiMenu.Modules.Classes
             }
             if (!hadTrigger && !look.any)
                 VbSounds.Play("swing", from, 0.4f);
-            if (look.mine)
+            VbGround.Answer map = default;
+            // Swinging with the trigger held digs what was hit, not what the hand happens to point at
+            if (Time.time < struckAt + 0.6f)
             {
-                if (VbGround.Ask(look.ground, out VbGround.Answer map) && map.block != 0)
-                    Dig(look.ground, step, map);
+                if (!digMap || VbGround.Ask(digging, out map) && map.block != 0)
+                    Dig(digging, step, late, map);
+            }
+            else if (look.mine)
+            {
+                if (VbGround.Ask(look.ground, out map) && map.block != 0)
+                    Dig(look.ground, step, look, map);
                 else if (dug > 0f)
                     StopDig();
             }
             else if (look.any && !look.map)
-                Dig(look.cell, step);
+                Dig(look.cell, step, look);
             else if (dug > 0f)
                 StopDig();
         }
 
+        /// <summary>Leaves the block. What was dug stays for a while.</summary>
         private static void StopDig()
         {
-            if (dug > 0f)
-                VbMesh.Crack(digging, 0f);
+            if (dug <= 0f)
+                return;
+            VbMesh.Crack(digging, 0f);
+            int oldest = 0;
+            for (int i = 1; i < dents.Length; i++)
+                if (dents[i].at < dents[oldest].at)
+                    oldest = i;
+            dents[oldest] = new Dent { cell = digging, with = digWith, dug = dug, at = dugAt };
             dug = 0f;
-            swung = false;
+        }
+
+        private static void Begin(Vector3Int cell, ushort with)
+        {
+            if (cell == digging && with == digWith)
+                return;
+            StopDig();
+            digging = cell;
+            digWith = with;
+            for (int i = 0; i < dents.Length; i++)
+                if (dents[i].cell == cell && dents[i].with == with)
+                {
+                    dug = Time.time < dents[i].at + VbSwing.Keep ? dents[i].dug : 0f;
+                    dents[i] = default;
+                }
+        }
+
+        private static void Forget(Vector3Int cell)
+        {
+            if (dug > 0f && cell == digging)
+            {
+                VbMesh.Crack(cell, 0f);
+                dug = 0f;
+            }
+            for (int i = 0; i < dents.Length; i++)
+                if (dents[i].cell == cell)
+                    dents[i] = default;
         }
 
         /// <summary>The map is set when it is a piece of the map and not a block.</summary>
-        private static void Dig(Vector3Int cell, float seconds, VbGround.Answer map = default)
+        private static void Dig(Vector3Int cell, float seconds, Look at, VbGround.Answer map = default, bool hit = false, bool left = false)
         {
             VbBlock block = map.block != 0 ? VbData.Blocks[map.block] : VbWorld.BlockAt(cell);
             // A client waits for the host to say that it is gone
@@ -720,37 +783,34 @@ namespace iiMenu.Modules.Classes
                 VbOreTouch.Touch(cell);
             VbItem held = VbBag.HeldItem;
             ushort with = held?.id ?? 0;
-            if (cell != digging || with != digWith)
-            {
-                StopDig();
-                digging = cell;
-                digWith = with;
-            }
+            Begin(cell, with);
+            digMap = map.block != 0;
+            dugAt = Time.time;
             float time = IsCreative ? 0.2f : VbData.DigTime(block, held, VbBag.Held.magic) / Body.DigSpeed;
             if (block.hardness < 0f && !IsCreative || time < 0f)
                 return;
             dug += seconds / Mathf.Max(time, 0.05f);
             string kind = VbSounds.Kind(block);
-            if (Time.time >= nextDigSound)
+            if (hit || Time.time >= nextDigSound)
             {
                 nextDigSound = Time.time + 0.26f;
                 VbSounds.Play("dig_" + kind, VbWorld.Middle(cell), 0.6f);
-                ToyPlayer.Vibrate(false, 0.35f, 0.04f);
+                if (!hit)
+                    ToyPlayer.Vibrate(false, 0.35f, 0.04f);
             }
             if (dug < 1f)
             {
                 VbMesh.Crack(cell, dug, map.cover);
-                if (Time.time >= nextChip)
+                if (hit || Time.time >= nextChip)
                 {
                     nextChip = Time.time + 0.05f;
-                    Vector3 way = look.point - VbWorld.Middle(cell), side = Vector3.zero;
-                    int axis = Widest(way);
-                    side[axis] = Mathf.Sign(way[axis]);
-                    VbMesh.Chip(look.point, side, map.block != 0 ? VbWorld.Value(map.block) : VbWorld.Get(cell));
+                    for (int i = hit ? 6 : 1; i > 0; i--)
+                        VbMesh.Chip(at.point, at.normal, map.block != 0 ? VbWorld.Value(map.block) : VbWorld.Get(cell));
                 }
                 return;
             }
-            StopDig();
+            Forget(cell);
+            struckAt = 0f;
             broken = cell;
             brokeAt = Time.time;
             if (!IsCreative)
@@ -759,7 +819,7 @@ namespace iiMenu.Modules.Classes
                 if (VbData.Harvests(block, held) && VbMagic.Level(VbBag.Held.magic, VbSpell.SilkTouch) == 0)
                     Learn(block.learn + Random.Range(0, block.learnMore + 1));
             }
-            ToyPlayer.Vibrate(false, 0.9f, 0.07f);
+            ToyPlayer.Vibrate(left, 0.9f, 0.07f);
             VbWorld.Do(new VbAction { kind = map.block != 0 ? VbAct.Mine : VbAct.Break, cell = cell, value = with, id = map.block, point = VbWorld.Middle(cell), magic = VbBag.Held.magic });
             if (!IsCreative && held != null && (held.tool != VbTool.None || VbGear.Cuts(block, held)))
                 WearTool();
@@ -773,7 +833,7 @@ namespace iiMenu.Modules.Classes
             VbHud.Say("Your tool broke");
         }
 
-        private static void Strike(VbMob mob, Vector3 way, float power)
+        private static void Strike(VbMob mob, Vector3 way, float power, bool left = false)
         {
             nextHit = Time.time + HitEvery;
             VbItem held = VbBag.HeldItem;
@@ -781,7 +841,7 @@ namespace iiMenu.Modules.Classes
             float damage = (VbBrewingPlay.Blow(held?.damage ?? 1f) + VbMobs.Edge(magic, mob.Kind)) * power;
             lastHit = mob;
             VbSounds.Play("swing", mob.Center, 0.5f);
-            ToyPlayer.Vibrate(false, 1f, 0.08f);
+            ToyPlayer.Vibrate(left, 1f, 0.08f);
             VbWorld.Do(new VbAction { kind = VbAct.HitMob, id = mob.Id, value = held?.id ?? 0, amount = damage, point = mob.Center, push = (Vector3.ProjectOnPlane(way, Vector3.up).normalized * VbMagic.Push(magic) + Vector3.up * 0.4f) * 3.5f, magic = magic });
             if (IsCreative)
                 return;
@@ -790,44 +850,122 @@ namespace iiMenu.Modules.Classes
                 WearTool();
         }
 
-        private static void Tip(out Vector3 tip)
+        /// <summary>Really hitting with a tool or a fist counts too, but not walking or climbing on your hands.</summary>
+        private static void Swing(bool trigger, float step)
         {
-            ToyPlayer.Hand(false, out Vector3 hand, out Quaternion rotation);
-            tip = VbMesh.HeldEnd(hand, rotation, ToyPlayer.Scale);
-        }
-
-        /// <summary>Really swinging a tool counts too, but not pushing yourself along the ground with it.</summary>
-        private static void Swing()
-        {
-            Tip(out Vector3 tip);
-            Vector3 from = lastTip, move = tip - from;
-            lastTip = tip;
-            VbItem held = VbBag.HeldItem;
-            float length = move.magnitude;
-            if (!Vr || held == null || held.tool == VbTool.None || hadTrigger || Time.time < nextHit || Time.time < touchedAt + 0.25f || length < 0.001f || length > ToyPlayer.Scale)
+            if (!Vr)
                 return;
-            float speed = (move / Mathf.Max(Time.deltaTime, 0.001f) - ToyPlayer.Velocity).magnitude / ToyPlayer.Scale;
-            if (speed < SwingSpeed)
-                return;
-            Vector3 way = move / length;
-            float power = Mathf.Clamp(speed / 5f, 0.6f, 1.3f);
-            VbMob mob = VbMobs.Aim(from, way, length, 0.1f, out float _);
-            if (mob != null)
+            float scale = ToyPlayer.Scale, now = Time.time;
+            // The game throws the body off what a hand hits, and the next hit would miss
+            Vector3 back = steadyAt - References.Player.transform.position;
+            bool steady = now < steadyUntil;
+            if (steady && VbSwing.Climbs(back, steadyWay, scale))
             {
-                Strike(mob, way, power);
+                steadyUntil = 0f;
+                steady = false;
+                carried = 2f;
+            }
+            carried = VbSwing.Carry(carried, now < steadyUntil + 0.15f ? 0f : References.Player.AveragedVelocity.magnitude / scale, step);
+            if (steady && !References.Player.IsHandTouching(steadyLeft))
+                ToyPlayer.Push(Vector3.ClampMagnitude(back, 0.3f * scale) * 15f - ToyPlayer.Velocity);
+            else if (steady && now < steadyFrom + 1f)
+                steadyUntil = Mathf.Max(steadyUntil, now + 0.2f);
+            VbGround.Answer map = default;
+            if (now < lateUntil && VbGround.Ask(lateCell, out map))
+            {
+                lateUntil = 0f;
+                if (map.block != 0)
+                    Dig(lateCell, lateWorth, late, map, true, lateLeft);
+            }
+            VbItem held = VbBag.HeldItem;
+            bool tool = held != null && held.tool != VbTool.None;
+            ushort with = held?.id ?? 0;
+            if (with != swungWith || with == VbData.Slinger || eating)
+            {
+                swungWith = with;
+                swings[0].Reset();
+                swings[1].Reset();
                 return;
             }
-            if (VbVehiclesPlay.Hit(from, way, length))
-                return;
-            Look hit = Cast(from, way, length, false);
-            VbGround.Answer map = default;
-            if (!hit.any || hit.map && !(hit.mine && VbGround.Ask(hit.ground, out map) && map.block != 0))
-                return;
-            nextHit = Time.time + 0.3f;
-            ToyPlayer.Vibrate(false, 0.8f, 0.06f);
-            // What was dug stays for the next swing
-            Dig(hit.map ? hit.ground : hit.cell, 0.55f * power, map);
-            swung = dug > 0f;
+            Transform turn = References.Player.turnParent.transform;
+            for (int i = 0; i < 2; i++)
+            {
+                bool left = i == 0;
+                VbSwing swing = swings[i];
+                if (climbing[i] || ToyGrab.Busy[i] || left && tool)
+                {
+                    swing.Reset();
+                    continue;
+                }
+                ToyPlayer.Hand(left, out Vector3 hand, out Quaternion rotation);
+                Vector3 tip = tool ? VbMesh.HeldEnd(hand, rotation, scale) : hand;
+                swing.Track(Quaternion.Inverse(turn.rotation) * (tip - turn.position) / scale, now);
+                if (!swing.Ready)
+                    continue;
+                Vector3 move = turn.rotation * swing.Move * scale, velocity = turn.rotation * swing.Velocity, from = tip - move, way = velocity.normalized;
+                float speed = velocity.magnitude, far = move.magnitude + VbSwing.Lead(tool) * scale;
+                Look hit = default;
+                // A tool in a hand that just held on to something is not swung
+                bool free = tool ? now > touchedAt + 0.25f : carried < VbSwing.Still, found = free && VbSwing.Find(ray, tip, hand, move, velocity, scale, tool, ToyPlayer.Grip(left), carried, now - stoodAt, out hit);
+                if (found)
+                    far = Mathf.Clamp(Vector3.Dot(hit.point - from, way), 0f, far);
+                if (free && speed > VbSwing.Fast)
+                {
+                    VbMob mob = VbMobs.Aim(from, way, far, 0.1f, out float _);
+                    if (mob != null && Vector3.Dot(way, mob.Center - from) > 0f)
+                    {
+                        if (now < nextHit)
+                            continue;
+                        swing.Spend(now);
+                        Strike(mob, way, Mathf.Clamp(speed / 5f, 0.6f, 1.3f), left);
+                        continue;
+                    }
+                    if (VbVehiclesPlay.Hit(from, way, far))
+                    {
+                        swing.Spend(now);
+                        continue;
+                    }
+                }
+                if (!found)
+                {
+                    // The map takes a moment to answer, so ask before the hit
+                    if (carried < VbSwing.Still && (hit = Cast(tip, way, 0.6f * scale, false)).mine)
+                        VbGround.Ask(hit.ground, out _);
+                    continue;
+                }
+                if (hit.map && !hit.mine)
+                    continue;
+                swing.Spend(now);
+                if (!tool && hit.normal.y > -0.6f)
+                {
+                    steadyFrom = now;
+                    steadyUntil = now + 0.4f;
+                    steadyLeft = left;
+                    steadyWay = hit.normal;
+                    steadyAt = References.Player.transform.position;
+                }
+                ToyPlayer.Vibrate(left, 0.8f, 0.06f);
+                Vector3Int cell = dug > 0f && hit.mine == digMap && VbSwing.Stays(hit.point, digging) ? digging : hit.mine ? hit.ground : hit.cell;
+                late = hit;
+                if (trigger)
+                {
+                    Begin(cell, with);
+                    digMap = hit.mine;
+                    struckAt = now;
+                    nextDigSound = nextChip = 0f;
+                    continue;
+                }
+                float worth = VbSwing.Worth(now - dugAt);
+                if (!hit.mine || VbGround.Ask(cell, out map) && map.block != 0)
+                    Dig(cell, worth, hit, hit.mine ? map : default, true, left);
+                else
+                {
+                    lateCell = cell;
+                    lateWorth = worth;
+                    lateLeft = left;
+                    lateUntil = now + 1f;
+                }
+            }
         }
         #endregion
 
@@ -1265,8 +1403,8 @@ namespace iiMenu.Modules.Classes
         {
             if (pouring && cell == pourCell && now == (pour.id == VbData.WaterBucket ? VbData.Water : VbData.Magma))
                 EndPour(new VbStack(VbData.Bucket));
-            if (dug > 0f && cell == digging && VbWorld.Block(was) != VbWorld.Block(now))
-                StopDig();
+            if (VbWorld.Block(was) != VbWorld.Block(now))
+                Forget(cell);
             if (cell == broken && VbWorld.Block(was) != VbWorld.Block(now))
                 brokeAt = 0f;
         }
