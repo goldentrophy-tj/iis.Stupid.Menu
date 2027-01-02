@@ -111,16 +111,18 @@ namespace iiMenu.Modules.Classes
         private static readonly Stopwatch clock = new Stopwatch();
 
         // What the other thread works on. The main thread leaves it alone until the task is done
-        private static readonly List<Vector3Int> jobDig = new List<Vector3Int>(), jobAsked = new List<Vector3Int>();
+        private static readonly List<Vector3Int> jobDig = new List<Vector3Int>(), jobAsked = new List<Vector3Int>(), jobWarm = new List<Vector3Int>();
         private static readonly List<Site> jobSites = new List<Site>(), jobNew = new List<Site>(), jobSolids = new List<Site>();
-        private static readonly List<Drawn> jobDrawn = new List<Drawn>(), jobSkins = new List<Drawn>();
+        private static readonly List<Drawn> jobDrawn = new List<Drawn>(), jobSkins = new List<Drawn>(), jobUnpack = new List<Drawn>();
         private static readonly List<(Vector3Int cell, Answer answer)> jobAnswers = new List<(Vector3Int, Answer)>();
         private static readonly List<(Vector3 center, float reach)> jobBlasts = new List<(Vector3, float)>();
         private static readonly List<(Vector3Int cell, byte block, float reach)> jobBlown = new List<(Vector3Int, byte, float)>();
         private static readonly List<VbSkin> jobCuts = new List<VbSkin>();
         private static readonly Dictionary<Vector3Int, VbChunk> jobChunks = new Dictionary<Vector3Int, VbChunk>();
         private static readonly HashSet<Vector3Int> jobChanged = new HashSet<Vector3Int>();
-        private static readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>();
+        private static readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>(), redo = new HashSet<Vector3Int>();
+        /// <summary>Everything around these is made ready while there is nothing else to do, so the next cells open at once.</summary>
+        private static readonly HashSet<Vector3Int> warm = new HashSet<Vector3Int>();
         private static List<(Vector3Int at, int turn)> holds, jobHolds, heldHolds;
         private static int holdsAt;
         private static readonly List<Vector3Int> jobGlows = new List<Vector3Int>();
@@ -129,7 +131,7 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<Vector3Int, VbGlow> glows = new Dictionary<Vector3Int, VbGlow>();
         private static readonly HashSet<Vector3Int> jobToned = new HashSet<Vector3Int>();
         private static Dictionary<Vector3Int, Color[]> newTones;
-        private static bool repaint, jobPaint, lookAgain;
+        private static bool repaint, jobPaint, hurry;
         private static float nextPaper;
         private static int jobWalls, step;
         private static bool jobAgain, jobLight;
@@ -161,7 +163,7 @@ namespace iiMenu.Modules.Classes
             return null;
         }
 
-        public static bool Busy => dig.Count + blasts.Count > 0 || wanted.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
+        public static bool Busy => dig.Count + blasts.Count + wanted.Count + redo.Count + warm.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
 
         #region On and off
         public static void Enable()
@@ -203,6 +205,8 @@ namespace iiMenu.Modules.Classes
             meshers.Clear();
             scenery.Clear();
             wanted.Clear();
+            redo.Clear();
+            warm.Clear();
             glows.Clear();
             foreach (VbPaper paper in papers.Values)
                 paper.Free();
@@ -222,11 +226,12 @@ namespace iiMenu.Modules.Classes
                 site.solid?.Free();
                 site.solid = null;
             }
+            // What was read of the map is the same in every world
             foreach (Drawn one in drawn)
-            {
-                one.skin?.Free();
-                one.skin = null;
-            }
+                if (enabled)
+                    one.skin?.Reset();
+                else
+                    one.skin?.Free();
             foreach (Wall wall in walls.Values)
                 Remove(wall);
             bool inside = Light.Count > 0 && Light.ContainsKey(VbWorld.CellAt(Head));
@@ -240,6 +245,7 @@ namespace iiMenu.Modules.Classes
             Walls = new HashSet<Vector3Int>();
             pit = pit == null ? null : new VbPit(pit.shell);
             relight = again = false;
+            readyAt = Vector3.positiveInfinity;
             if (inside)
                 GetOut();
         }
@@ -263,7 +269,7 @@ namespace iiMenu.Modules.Classes
             Close();
             if (state != State.Idle)
             {
-                wanted.UnionWith(jobGlows);
+                redo.UnionWith(jobGlows);
                 repaint |= jobPaint || jobNewLight;
             }
             state = State.Idle;
@@ -300,11 +306,7 @@ namespace iiMenu.Modules.Classes
 
         private static Vector3 Head => ToyPlayer.Ready ? ToyPlayer.Head : Vector3.zero;
 
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode _)
-        {
-            Walk(scene);
-            lookAgain = true;
-        }
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode _) => Walk(scene);
 
         private static void OnSceneUnloaded(Scene _)
         {
@@ -328,6 +330,28 @@ namespace iiMenu.Modules.Classes
                     batches.Remove(drawn[i].mesh);
                     drawn.RemoveAt(i);
                 }
+            HashSet<int> there = new HashSet<int>();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                there.Add(SceneManager.GetSceneAt(i).handle);
+            foreach (KeyValuePair<(int scene, int map), VbPaper> paper in new List<KeyValuePair<(int, int), VbPaper>>(papers))
+            {
+                if (there.Contains(paper.Key.scene) || !paper.Value.Gone)
+                    continue;
+                papers.Remove(paper.Key);
+                foreach (KeyValuePair<Vector3Int, VbGlow> glow in new List<KeyValuePair<Vector3Int, VbGlow>>(glows))
+                    if (glow.Value.Uses(paper.Value))
+                    {
+                        glows.Remove(glow.Key);
+                        if (walls.ContainsKey(glow.Key))
+                            redo.Add(glow.Key);
+                        else
+                        {
+                            Tones = new Dictionary<Vector3Int, Color[]>(Tones);
+                            Tones.Remove(glow.Key);
+                        }
+                    }
+                paper.Value.Free();
+            }
         }
         #endregion
 
@@ -412,6 +436,19 @@ namespace iiMenu.Modules.Classes
                 asked.Add(cell);
             return false;
         }
+
+        private static Vector3 readyAt = Vector3.positiveInfinity;
+
+        /// <summary>Reads the map around a hand that may dig soon.</summary>
+        public static void Ready(Vector3 hand)
+        {
+            if (!enabled || (hand - readyAt).sqrMagnitude < 9f)
+                return;
+            readyAt = hand;
+            if (warm.Count > 3)
+                warm.Clear();
+            warm.Add(VbWorld.CellAt(hand));
+        }
         #endregion
 
         #region Finding the map
@@ -473,7 +510,7 @@ namespace iiMenu.Modules.Classes
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 Walk(SceneManager.GetSceneAt(i));
-            while (walk.Count > 0 && clock.Elapsed.TotalMilliseconds < Budget)
+            while (walk.Count > 0 && clock.Elapsed.TotalMilliseconds < (Few ? Quick : Budget))
             {
                 Transform at = walk.Pop();
                 // What a zone that nobody is in turned off still counts, so the ground is the same for everyone
@@ -516,7 +553,7 @@ namespace iiMenu.Modules.Classes
             else
                 bounds = Moved(new Bounds(((BoxCollider)collider).center, ((BoxCollider)collider).size), at.localToWorldMatrix);
             sites.Add(new Site { collider = collider, bounds = bounds });
-            recheck |= Light.Count > 0;
+            recheck |= NearDug(bounds, Around);
         }
 
         private static void AddDrawn(MeshFilter filter, MeshRenderer renderer, Transform at)
@@ -537,8 +574,25 @@ namespace iiMenu.Modules.Classes
                 if (!batch)
                     one.place = renderer.lightmapScaleOffset;
             }
-            one.bounds.Add(batch && at.gameObject.activeInHierarchy ? renderer.bounds : Moved(mesh.bounds, one.matrix));
-            recheck |= Light.Count > 0;
+            Bounds bounds = batch && at.gameObject.activeInHierarchy ? renderer.bounds : Moved(mesh.bounds, one.matrix);
+            one.bounds.Add(bounds);
+            recheck |= NearDug(bounds, 1f);
+            // A new part of the map can light what is next to it
+            if (renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534)
+                foreach (Vector3Int chunk in Tones.Keys)
+                    if (Lit(chunk).Intersects(bounds))
+                        redo.Add(chunk);
+        }
+
+        private static bool NearDug(Bounds bounds, float far)
+        {
+            if (Light.Count == 0)
+                return false;
+            bounds.Expand(far * 2f);
+            foreach (Vector3Int chunk in walls.Keys)
+                if (bounds.Intersects(Lit(chunk)))
+                    return true;
+            return false;
         }
 
         private static Bounds Moved(Bounds from, Matrix4x4 by)
@@ -639,11 +693,27 @@ namespace iiMenu.Modules.Classes
             // The lists are in use on the other thread while it chooses
             if (state != State.Choosing)
                 Look();
+            State at;
+            do
+            {
+                at = state;
+                Go();
+            }
+            while (state != at && state != State.Idle && clock.Elapsed.TotalMilliseconds < Limit);
+        }
+
+        // For a moment it may take more, so you do not wait for the block you are at
+        private const float Quick = 2f;
+        private static bool Few => asked.Count > 0 || dig.Count > 0 && dig.Count <= 4;
+        private static float Limit => hurry ? Mathf.Max(Budget, Quick) : Budget;
+
+        private static void Go()
+        {
             switch (state)
             {
                 case State.Idle:
                     // Everything that is there has to be found first, or a wall would be missing
-                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count > 0 || holds != null || relight || recheck || repaint) && VbTiles.Ready)
+                    if (walk.Count == 0 && (dig.Count + asked.Count + blasts.Count + wanted.Count + redo.Count + warm.Count > 0 || holds != null || relight || recheck || repaint) && VbTiles.Ready)
                         Begin();
                     break;
                 case State.Choosing:
@@ -730,6 +800,8 @@ namespace iiMenu.Modules.Classes
             jobSites.Clear();
             jobSolids.Clear();
             jobDrawn.Clear();
+            bool now = dig.Count + asked.Count + blasts.Count > 0 || holds != null || relight || recheck || repaint;
+            hurry = Few;
             jobDig.AddRange(dig);
             jobAsked.AddRange(asked);
             jobBlasts.Clear();
@@ -744,24 +816,51 @@ namespace iiMenu.Modules.Classes
             jobDay = VbMesh.day;
             jobGlows.Clear();
             jobLit.Clear();
+            jobWarm.Clear();
+            wanted.ExceptWith(glows.Keys);
             foreach (Vector3Int cell in jobDig)
-                if (!glows.ContainsKey(VbWorld.ChunkOf(cell)))
-                    wanted.Add(VbWorld.ChunkOf(cell));
-            foreach (Vector3Int chunk in wanted)
-                if (!glows.ContainsKey(chunk))
-                    jobGlows.Add(chunk);
-            // A new part of the map can light what is next to it
-            if (lookAgain)
-                foreach (Vector3Int chunk in glows.Keys)
-                    if (!jobGlows.Contains(chunk))
-                        jobGlows.Add(chunk);
-            lookAgain = false;
-            wanted.Clear();
+                if (!glows.ContainsKey(VbWorld.ChunkOf(cell)) && !jobGlows.Contains(VbWorld.ChunkOf(cell)))
+                    jobGlows.Add(VbWorld.ChunkOf(cell));
+            if (jobDig.Count <= 4)
+            {
+                if (jobDig.Count + jobAsked.Count > 0)
+                    warm.Clear();
+                warm.UnionWith(jobDig);
+                warm.UnionWith(jobAsked);
+                foreach (Vector3Int cell in jobDig)
+                    Beside(cell, true);
+            }
+            if (!now)
+            {
+                // One at a time, so what you dig never waits long
+                foreach (HashSet<Vector3Int> from in new[] { wanted, redo })
+                    foreach (Vector3Int chunk in from)
+                        if (jobGlows.Count == 0)
+                            jobGlows.Add(chunk);
+                if (jobGlows.Count == 0)
+                {
+                    jobWarm.AddRange(warm);
+                    foreach (Vector3Int cell in jobWarm)
+                        Beside(cell, false);
+                }
+            }
+            wanted.ExceptWith(jobGlows);
+            redo.ExceptWith(jobGlows);
             jobPaint = repaint;
             repaint = false;
 
             Next(State.Choosing);
             task = Task.Run(Choose);
+
+            void Beside(Vector3Int cell, bool anew)
+            {
+                for (int i = 0; i < 27; i++)
+                {
+                    Vector3Int one = cell + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1);
+                    if ((anew || !answers.ContainsKey(one)) && !VbWorld.IsDug(one) && !jobAsked.Contains(one))
+                        jobAsked.Add(one);
+                }
+            }
         }
 
         /// <summary>On the other thread: which objects and meshes are near enough to matter.</summary>
@@ -769,6 +868,8 @@ namespace iiMenu.Modules.Classes
         {
             HashSet<Vector3Int> near = new HashSet<Vector3Int>(jobDig), cut = new HashSet<Vector3Int>(jobDig);
             near.UnionWith(jobAsked);
+            near.UnionWith(jobWarm);
+            float around = jobWarm.Count > 0 ? Around + 8f : Around;
             foreach ((Vector3 center, float far) in jobBlasts)
                 foreach ((Vector3Int cell, _) in VbWorld.Ball(center, far))
                     near.Add(cell);
@@ -785,19 +886,20 @@ namespace iiMenu.Modules.Classes
                 cut.UnionWith(pit.dug);
             }
             List<(Bounds box, List<Bounds> cells)> wide = Boxes(near), exact = Boxes(cut);
-            Bounds reach = Outer(wide, Around), close = Outer(wide, VbCutter.More);
+            Bounds reach = Outer(wide, around), close = Outer(wide, jobWarm.Count > 0 ? 3f : VbCutter.More);
             foreach (Site site in sites)
             {
                 if (!reach.Intersects(site.bounds))
                     continue;
-                if (!site.known && Near(wide, site.bounds, Around, false))
+                if (!site.known && (jobWarm.Count == 0 || jobSites.Count < 40) && Near(wide, site.bounds, around, false))
                     jobSites.Add(site);
                 if ((site.solid == null || jobDig.Count > 0) && Near(exact, site.bounds, VbCutter.More, true))
                     jobSolids.Add(site);
             }
             // Those that are looked at are read already, so that they are there when the cell is dug
-            List<(Bounds, List<Bounds>)> looked = Boxes(new HashSet<Vector3Int>(jobAsked));
+            List<(Bounds, List<Bounds>)> looked = Boxes(new HashSet<Vector3Int>(jobDig.Count > 0 ? nothing : jobWarm.Count > 0 ? jobWarm : jobAsked));
             jobSkins.Clear();
+            jobUnpack.Clear();
             List<Bounds> lit = jobGlows.ConvertAll(Lit);
             foreach (Drawn one in drawn)
             {
@@ -808,12 +910,14 @@ namespace iiMenu.Modules.Classes
                     if (close.Intersects(bounds))
                     {
                         use |= (one.skin == null || !one.skin.Cuts || jobDig.Count > 0) && Near(exact, bounds, VbCutter.More, true);
-                        seen |= one.skin == null && Near(looked, bounds, VbCutter.More, true);
+                        seen |= (one.skin == null || !one.skin.Ready) && Near(looked, bounds, jobWarm.Count > 0 ? 3f : VbCutter.More, true);
                     }
                 if (use)
                     jobDrawn.Add(one);
                 if (one.skin == null && (use || seen || shines))
                     jobSkins.Add(one);
+                else if (jobWarm.Count > 0 && seen && one.skin.Read && jobUnpack.Count < 2)
+                    jobUnpack.Add(one);
             }
         }
 
@@ -859,14 +963,14 @@ namespace iiMenu.Modules.Classes
         {
             for (; step < jobSites.Count; step++)
             {
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 if (Load(jobSites[step]))
                     jobNew.Add(jobSites[step]);
             }
             for (; step - jobSites.Count < jobSkins.Count; step++)
             {
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 Drawn one = jobSkins[step - jobSites.Count];
                 one.skin = one.mesh == null ? null : new VbSkin(one.mesh, one.matrix, one.users);
@@ -882,7 +986,7 @@ namespace iiMenu.Modules.Classes
                     return;
                 if (one.papers != null)
                     continue;
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 one.papers = new VbPaper[one.mesh == null ? 0 : one.mesh.subMeshCount];
                 foreach ((MeshRenderer user, int first, int count) in one.lit)
@@ -902,7 +1006,7 @@ namespace iiMenu.Modules.Classes
                 LightmapData[] all = LightmapSettings.lightmaps;
                 foreach (VbPaper paper in papers.Values)
                 {
-                    if (clock.Elapsed.TotalMilliseconds > Budget)
+                    if (clock.Elapsed.TotalMilliseconds > Limit)
                         return;
                     paper.Load(all);
                 }
@@ -914,7 +1018,7 @@ namespace iiMenu.Modules.Classes
                     return;
             for (int first = jobSites.Count + jobSkins.Count; step - first < jobSolids.Count; step++)
             {
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 Site site = jobSolids[step - first];
                 if (site.solid == null && site.collider != null && site.known)
@@ -968,6 +1072,8 @@ namespace iiMenu.Modules.Classes
                 pit.Again();
                 jobChanged.UnionWith(pit.chunks.Keys);
             }
+            foreach (Drawn one in jobUnpack)
+                one.skin.Unpack();
             foreach (Drawn one in jobDrawn)
                 one.skin.Cut(jobDig, pit.dug, cutter);
             pit.Rims(jobAgain ? pit.dug : changed, jobCuts);
@@ -1088,10 +1194,21 @@ namespace iiMenu.Modules.Classes
 
         private static void Worked()
         {
+            bool more = jobSites.Count + jobSkins.Count + jobUnpack.Count + jobAsked.Count > 0;
             Close();
             (heldHolds, jobHolds) = (jobHolds ?? heldHolds, null);
-            if (answers.Count > 400 || jobDig.Count > 0 || jobAgain)
+            if (answers.Count > 1000 || jobDig.Count > 4 || jobAgain)
                 answers.Clear();
+            foreach (Vector3Int cell in jobDig)
+                for (int i = 0; i < 27 && answers.Count > 0; i++)
+                    answers.Remove(cell + new Vector3Int(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1));
+            if (jobWarm.Count > 0)
+                foreach (Vector3Int cell in jobWarm)
+                    if (!more)
+                        warm.Remove(cell);
+                    else
+                        foreach (Vector3Int side in VbWorld.Sides)
+                            wanted.Add(VbWorld.ChunkOf(cell + side * 3));
             foreach ((Vector3Int cell, Answer answer) in jobAnswers)
                 answers[cell] = answer;
             foreach ((Vector3Int cell, byte block, float reach) in jobBlown)
@@ -1119,14 +1236,14 @@ namespace iiMenu.Modules.Classes
         {
             for (; step < jobSolids.Count; step++)
             {
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 if (jobSolids[step].solid is VbSolid solid && solid.Prepare())
                     bakes.Add((solid.Baking, solid.Options));
             }
             for (; step - jobSolids.Count < jobWalls; step++)
             {
-                if (clock.Elapsed.TotalMilliseconds > Budget)
+                if (clock.Elapsed.TotalMilliseconds > Limit)
                     return;
                 VbMesher mesher = meshers[step - jobSolids.Count];
                 if (!walls.TryGetValue(mesher.at, out Wall wall))

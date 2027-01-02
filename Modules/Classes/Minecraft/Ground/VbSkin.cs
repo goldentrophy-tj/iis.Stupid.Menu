@@ -63,6 +63,7 @@ namespace iiMenu.Modules.Classes
 
         public bool Failed { get; private set; }
         public bool Read => waiting == 0;
+        public bool Ready => Failed || grid != null;
         /// <summary>It was cut before, so it has every dug cell already.</summary>
         public bool Cuts { get; private set; }
 
@@ -111,25 +112,42 @@ namespace iiMenu.Modules.Classes
             });
         }
 
-        /// <summary>Puts the map's own mesh back.</summary>
-        public void Free()
+        /// <summary>Puts the map's own mesh back, but keeps what was read.</summary>
+        public void Reset()
         {
             foreach (MeshFilter user in users)
                 if (user != null && copy != null && user.sharedMesh == copy)
                     user.sharedMesh = source;
+            if (copy != null)
+                UnityEngine.Object.DestroyImmediate(copy);
+            if (stale != null)
+                UnityEngine.Object.DestroyImmediate(stale);
+            copy = stale = null;
+            hurt.Clear();
+            Array.Clear(more, 0, more.Length);
+            indexShort = null;
+            indexLong = null;
+            used = upTo = sent = filled = indexUsed = 0;
+            room = count + Spare;
+            Cuts = changed = false;
+        }
+
+        public void Free()
+        {
+            Reset();
             AsyncGPUReadback.WaitAllRequests();
             foreach (NativeArray<byte> stream in streams)
                 if (stream.IsCreated)
                     stream.Dispose();
             if (rawIndex.IsCreated)
                 rawIndex.Dispose();
-            if (copy != null)
-                UnityEngine.Object.DestroyImmediate(copy);
         }
 
         #region Cutting, on the other thread
-        private void Unpack()
+        public void Unpack()
         {
+            if (Ready)
+                return;
             index = new int[rawIndex.Length / (wide ? 4 : 2)];
             if (wide)
                 NativeArray<int>.Copy(rawIndex.Reinterpret<int>(1), index);
@@ -203,8 +221,7 @@ namespace iiMenu.Modules.Classes
             if (!Cuts)
             {
                 Cuts = true;
-                if (index == null)
-                    Unpack();
+                Unpack();
                 cells = dug;
                 for (int i = 0; i < streamCount; i++)
                     more[i] = new byte[(room - count) * strides[i]];
@@ -252,8 +269,7 @@ namespace iiMenu.Modules.Classes
         {
             if (Failed || !Find(VertexAttribute.TexCoord1, out int stream, out int offset, out VertexAttributeDescriptor found))
                 return;
-            if (index == null)
-                Unpack();
+            Unpack();
             HashSet<int> done = new HashSet<int>();
             Vector3 min = around.min, max = around.max;
             Vector3Int low = Box(min), high = Box(max);

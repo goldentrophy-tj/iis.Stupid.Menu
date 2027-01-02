@@ -55,6 +55,7 @@ namespace iiMenu.Modules.Classes
         public VbPaper(Renderer user) => this.user = user;
 
         public bool Read => waiting == 0;
+        public bool Gone => user == null;
 
         /// <summary>True when the light is not what it was when it was last read.</summary>
         public bool Old(LightmapData[] all) => user != null && user.lightmapIndex >= 0 && user.lightmapIndex < all.Length && all[user.lightmapIndex] is LightmapData data && data.lightmapColor != null
@@ -143,6 +144,8 @@ namespace iiMenu.Modules.Classes
         private bool any;
 
         public VbGlow(Vector3Int chunk) => start = (Vector3)(chunk * VbChunk.Size) * VbWorld.Cell;
+
+        public bool Uses(VbPaper paper) => Array.Exists(spots, spot => spot.paper == paper);
 
         /// <summary>A lit triangle of the map that is near.</summary>
         public void Add(Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, VbPaper paper)

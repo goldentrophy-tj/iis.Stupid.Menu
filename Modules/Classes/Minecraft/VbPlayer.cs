@@ -696,6 +696,8 @@ namespace iiMenu.Modules.Classes
                 // It is read while you aim, so digging starts at once
                 if (look.mine && held != null && (held.tool != VbTool.None || held.ask != null || held.id < 256 && VbData.Blocks[held.id].stays != null))
                     VbGround.Ask(look.ground, out _);
+                if (held != null && held.tool != VbTool.None)
+                    VbGround.Ready(from);
                 if (dug > 0f && Time.time > dugAt + VbSwing.Keep)
                     StopDig();
                 return;
