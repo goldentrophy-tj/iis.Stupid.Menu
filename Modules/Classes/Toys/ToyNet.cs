@@ -122,6 +122,9 @@ namespace iiMenu.Modules.Classes.Toys
         public const int RoundOwner = -1000000;
         public static Action<ushort, float> RoundHit;
 
+        /// <summary>True while a friend with an old version needs your anime mods from here.</summary>
+        public static bool CarriesAnime => Sharing && AnimeFx.Own.Count > 0 && !AnimeNet.Covers(targets);
+        private static float animeAt;
         private static bool Sharing => targets.Length > 0 && Round == null;
 
         public static ushort NextId() => ++lastId == 0 ? ++lastId : lastId;
@@ -212,7 +215,7 @@ namespace iiMenu.Modules.Classes.Toys
 
         public static void AnimeGone(ushort id)
         {
-            if (!Sharing)
+            if (!Sharing || AnimeNet.Covers(targets))
                 return;
             actions.Write((byte)Part.AnimeGone);
             actions.Write(id);
@@ -220,7 +223,7 @@ namespace iiMenu.Modules.Classes.Toys
 
         public static void Moment(AnimeMoment moment, Vector3 position, Quaternion rotation, float size)
         {
-            if (!Sharing)
+            if (!Sharing || AnimeNet.Covers(targets))
                 return;
             actions.Write((byte)Part.AnimeMoment);
             actions.Write((byte)moment);
@@ -303,8 +306,12 @@ namespace iiMenu.Modules.Classes.Toys
             WriteHunters();
             WriteHeld();
             WriteProps();
-            foreach (AnimeThing thing in AnimeFx.Own)
+            bool anime = CarriesAnime && Time.unscaledTime > animeAt;
+            if (anime)
+                animeAt = Time.unscaledTime + AnimeNet.Pace - 0.05f;
+            for (int i = 0; anime && i < AnimeFx.Own.Count; i++)
             {
+                AnimeThing thing = AnimeFx.Own[i];
                 states.Write((byte)Part.Anime);
                 states.Write(thing.Id);
                 states.Write((byte)thing.Kind);

@@ -34,14 +34,15 @@ namespace iiMenu.Modules.Classes.Props
         private const float Blend = 0.13f;
         private Vector3 at, to;
         private Quaternion turn, turnTo;
-        private float left;
+        private float left, heardAt;
         private bool started;
 
         public void Push(Vector3 position, Quaternion rotation, float jump = 8f)
         {
             if (!started || (position - at).sqrMagnitude > jump * jump)
                 (at, turn, started) = (position, rotation, true);
-            (to, turnTo, left) = (position, rotation, Blend);
+            float gap = Time.unscaledTime - heardAt;
+            (to, turnTo, left, heardAt) = (position, rotation, gap < 0.9f ? Mathf.Max(Blend, gap * 1.25f) : Blend, Time.unscaledTime);
         }
 
         public void Now(float delta, out Vector3 position, out Quaternion rotation)

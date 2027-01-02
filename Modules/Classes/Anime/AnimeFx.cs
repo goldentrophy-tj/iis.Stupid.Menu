@@ -22,6 +22,7 @@
 using iiMenu.Modules.Classes.Haptics;
 using iiMenu.Modules.Classes.Toys;
 using iiMenu.Modules.Classes.Pets;
+using iiMenu.Modules.Classes.Props;
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Core;
 using System;
@@ -46,7 +47,8 @@ namespace iiMenu.Modules.Classes.Anime
         Blocky, Noob, Pichu, Pikachu, Cubone, Vulpix, Minccino, Emolga, Poipole, Squirtle, Cubchoo, Dedenne,
         Buneary, Sprigatito, Riolu, Mimikyu, Eevee, Jigglypuff, Garfield, Perry, Jake, Gary,
         Luna, Jiji, Happy, Kirara, Pochita, Akamaru, Appa, Totoro, Chopper, Ranga, RyoOhki, Ein,
-        Note, Eyes, Sylveon
+        Note, Eyes, Sylveon,
+        Ball, Dot
     }
 
     public enum AnimeMoment : byte { BlackFlash, Slash, Haki, DomainOpen, DomainClose, Vanish, Death, Burst, Love, Explosion, CoreHello, CoreFall, CoreLand, CoreLookUp, CoreNag, CoreFell, CoreTagged, CoreTag, CoreChased, CoreThrown }
@@ -232,6 +234,11 @@ namespace iiMenu.Modules.Classes.Anime
                         eye.localRotation = Quaternion.Euler(0f, 180f, 0f);
                         eye.localScale = new Vector3(0.09f, 0.07f, 1f);
                     }
+                    return;
+                case AnimeKind.Ball:
+                case AnimeKind.Dot:
+                    if (Guest)
+                        (Kind == AnimeKind.Ball ? PetFetch.BallModel() : PetFetch.DotModel()).transform.SetParent(holder.transform, false);
                     return;
                 case AnimeKind.Fish:
                     Color32 scales = ToyKit.Rgb(150, 178, 190), fin = ToyKit.Rgb(108, 138, 152);

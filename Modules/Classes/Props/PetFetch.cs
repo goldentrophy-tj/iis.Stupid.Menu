@@ -38,6 +38,7 @@ namespace iiMenu.Modules.Classes.Props
 
         private static GameObject ball, dot, pointer;
         private static PropThing ballThing, dotThing;
+        private static AnimeThing ballSeen, dotSeen;
         private static readonly ToyGrab grab = new ToyGrab { half = Vector3.one * 0.05f };
         private static Vector3 position, velocity, lastHand, handSpeed, spin;
         private static bool on, summoned, resting, thrown, held;
@@ -55,6 +56,9 @@ namespace iiMenu.Modules.Classes.Props
 
         /// <summary>Your pet is on the way for something, so it is not called back to you.</summary>
         public static bool Busy { get; private set; }
+
+        /// <summary>How many packets of the prop mods go out next to the one of the anime mods.</summary>
+        public static int Streams => ((ball != null || dot != null) && PropNet.Peers.Count > 0 ? 1 : 0) + (carrying && target != null ? 1 : 0);
 
         #region Looks
 
@@ -104,6 +108,7 @@ namespace iiMenu.Modules.Classes.Props
             ball = null;
             PropNet.Remove(ballThing);
             ballThing = null;
+            AnimeFx.Remove(ref ballSeen);
             thrown = held = summoned = false;
             carrier = 0;
             grab.Release();
@@ -116,6 +121,7 @@ namespace iiMenu.Modules.Classes.Props
             dot = null;
             PropNet.Remove(dotThing);
             dotThing = null;
+            AnimeFx.Remove(ref dotSeen);
         }
 
         public static void Update()
@@ -148,6 +154,7 @@ namespace iiMenu.Modules.Classes.Props
                 {
                     ball = BallModel();
                     ballThing = PropNet.Add(PropKind.Ball, hand, Quaternion.identity, Scale);
+                    ballSeen = AnimeFx.Spawn(AnimeKind.Ball, hand, Quaternion.identity, Scale);
                 }
                 if (!summoned)
                 {
@@ -199,6 +206,7 @@ namespace iiMenu.Modules.Classes.Props
             ballThing.position = position;
             ballThing.rotation = look.rotation;
             ballThing.size = look.localScale.x;
+            ballSeen.Set(position, ballThing.rotation, ballThing.size);
             ballThing.extra = (ushort)((thrown ? Thrown : 0) | (carriedAway ? carrier : carriedHere ? Mine : 0) << 1);
             if ((position - ToyPlayer.Head).sqrMagnitude > 6400f)
                 RemoveBall();
@@ -292,10 +300,12 @@ namespace iiMenu.Modules.Classes.Props
             {
                 dot = DotModel();
                 dotThing = PropNet.Add(PropKind.Dot, hit.point, Quaternion.identity);
+                dotSeen = AnimeFx.Spawn(AnimeKind.Dot, hit.point, Quaternion.identity);
             }
             dotThing.position = hit.point + hit.normal * 0.003f;
             dotThing.rotation = Quaternion.LookRotation(-hit.normal);
             dot.transform.SetPositionAndRotation(dotThing.position, dotThing.rotation);
+            dotSeen.Set(dotThing.position, dotThing.rotation, 1f);
             dotAt = Time.time;
         }
 
@@ -387,7 +397,7 @@ namespace iiMenu.Modules.Classes.Props
 
             if (target != null && Time.time > tellAt)
             {
-                tellAt = Time.time + 0.1f;
+                tellAt = Time.time + AnimeNet.Pace;
                 Vector3 now = mouth;
                 ushort id = target.id;
                 PropNet.Tell(PropNet.Part.Carry, writer =>

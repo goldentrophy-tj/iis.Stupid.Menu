@@ -19,6 +19,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Modules.Classes.Anime;
 using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
@@ -324,7 +325,7 @@ namespace iiMenu.Modules.Classes.Props
 
             if (Time.unscaledTime > sendAt)
             {
-                sendAt = Time.unscaledTime + SendInterval;
+                sendAt = Time.unscaledTime + (mods.Count == 1 && PetFetch.Streams > 0 ? AnimeNet.Pace : SendInterval);
                 if (targets.Length > 0)
                     SendAll();
                 else

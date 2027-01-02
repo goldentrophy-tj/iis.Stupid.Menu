@@ -20,6 +20,7 @@
  */
 
 using iiMenu.Modules.Classes.Pets;
+using iiMenu.Modules.Classes.Props;
 using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
@@ -48,11 +49,11 @@ namespace iiMenu.Modules.Classes.Anime
     {
         private const string Command = "anime", User = "AnimeNet";
         private const byte Version = 1;
-        private const int LargestPacket = 1024, MostPackets = 60, MostThings = 16, MostPets = 6, MostEffects = 24, MostMoments = 8, MostSights = 10, NoTouch = -128;
-        private const float SendInterval = 0.1f, Blend = 0.125f, Quiet = 1f, Silence = 3.5f, SeenFrom = 40f, BigSeenFrom = 200f, LoanSeconds = 60f, LoanSilence = 1.5f, Reach = 4f;
+        private const int LargestPacket = 1024, MostPackets = 60, MostThings = 16, MostPets = 6, MostEffects = 24, MostMoments = 8, MostSights = 10, NoTouch = -128, MostWaiting = 12;
+        private const float SendInterval = 0.1f, Blend = 0.125f, Quiet = 1f, Silence = 3.5f, SeenFrom = 40f, BigSeenFrom = 200f, LoanSeconds = 60f, LoanSilence = 1.5f, Reach = 4f, WorldStays = 6f, MostMessages = 400f;
 
         // Every packet is the version, one of these, and what belongs to it. Unknown ones are skipped, so only add new ones at the end
-        private enum Part : byte { Hello = 1, Bye, State, Gone, Moment, Sight, Say, Blast, Stroke, Ask, Grant, Carry, Release, End }
+        private enum Part : byte { Hello = 1, Bye, State, Gone, Moment, Sight, Say, Blast, Stroke, Ask, Grant, Carry, Release, End, Bundle }
         private enum Stick : byte { None, Body, Hands, Left, Right }
 
         private struct Track
@@ -63,8 +64,8 @@ namespace iiMenu.Modules.Classes.Anime
 
             public Vector3 Goal => to;
 
-            public void Push(Vector3 from, Quaternion turnFrom, Vector3 position, Quaternion rotation) =>
-                (at, turn, to, turnTo, left) = (from, turnFrom, position, rotation, Blend);
+            public void Push(Vector3 from, Quaternion turnFrom, Vector3 position, Quaternion rotation, float gap = 0f) =>
+                (at, turn, to, turnTo, left) = (from, turnFrom, position, rotation, gap < 0.9f ? Mathf.Max(Blend, gap * 1.25f) : Blend);
 
             // Even steps over a bit more than one packet, so the legs see one speed and not ten bursts a second
             public void Now(float delta, out Vector3 position, out Quaternion rotation)
@@ -98,9 +99,11 @@ namespace iiMenu.Modules.Classes.Anime
             public VRRig rig;
             /// <summary>On is that they told you they are here, and told is that you told them.</summary>
             public bool on, told, friend;
+            /// <summary>What they said with their hello, and what you said with yours. Old versions say nothing.</summary>
+            public byte hello, toldHello;
             public readonly List<Remote> things = new List<Remote>();
             public int packets, moments, sights, made;
-            public float countAt, petAt = -99f, askAt = -99f, goneAt = -99f, bigAt = -99f, blastAt = -99f, domainAt = -99f;
+            public float heardAt = -99f, countAt, petAt = -99f, askAt = -99f, goneAt = -99f, bigAt = -99f, blastAt = -99f, domainAt = -99f;
             public ushort gone, domain;
         }
 
@@ -112,7 +115,7 @@ namespace iiMenu.Modules.Classes.Anime
             public Quaternion rotation;
             public float size, quietAt;
             public Color32 tint;
-            public byte flags, jump, spot;
+            public byte flags, jump, sentJump, spot;
             public sbyte touch;
         }
 
@@ -136,24 +139,34 @@ namespace iiMenu.Modules.Classes.Anime
             public Quaternion turn, wrist;
         }
 
+        private sealed class Waiting
+        {
+            public Part part;
+            public int to;
+            public byte[] packet;
+            public bool certain;
+            public float at;
+        }
+
         public static bool FriendsOnly, Sharing = true;
 
         private static readonly string[] mods =
         {
-            "Aura", "Attack", "SpiritBomb", "InstantTransmission", "Domain", "Purple", "BlackFlash", "Slashes", "Ninja", "Rubber", "Haki", "Explosion", "DeathNote", "ShinigamiEyes", "Pixiu", "Menacing", "Water"
+            "Aura", "Attack", "SpiritBomb", "InstantTransmission", "Domain", "Purple", "BlackFlash", "Slashes", "Ninja", "Rubber", "Haki", "Explosion", "DeathNote", "ShinigamiEyes", "Pixiu", "Menacing", "Water", "Pet Fetch"
         };
         private static readonly Dictionary<int, Peer> peers = new Dictionary<int, Peer>();
         private static readonly List<Sent> sent = new List<Sent>();
         private static readonly List<Remote> ranked = new List<Remote>();
-        private static readonly List<int> leaving = new List<int>();
+        private static readonly List<int> leaving = new List<int>(), greet = new List<int>(), bye = new List<int>();
+        private static readonly List<Waiting> waiting = new List<Waiting>();
         private static readonly MemoryStream buffer = new MemoryStream();
         private static readonly BinaryWriter writer = new BinaryWriter(buffer);
         private static readonly Categories.Anime.Swing[] hands = { new Categories.Anime.Swing(true), new Categories.Anime.Swing(false) };
         private static readonly bool[] grips = new bool[2], petKinds = PetKinds();
         private static int[] targets = Array.Empty<int>();
         private static string room = "";
-        private static float tickAt, rankAt, sendAt, onUntil, wideUntil, touchedAt = -99f, strokeAt, buzzAt, strangerBigAt;
-        private static bool on, wide, greeted, worldUsed, resend;
+        private static float tickAt, rankAt, sendAt, onUntil, wideUntil, touchedAt = -99f, strokeAt, buzzAt, strangerBigAt, worldUntil;
+        private static bool on, wide, greeted, worldUsed, resend, watching, playing, bundles, spoke;
         private static sbyte touch;
         private static Loan loan;
         private static Grabbed grabbed;
@@ -176,19 +189,54 @@ namespace iiMenu.Modules.Classes.Anime
         /// <summary>Friends also send their anime mods with the other toys, for old versions of the menu. Those are not shown twice.</summary>
         public static bool Shows(int actor) => peers.TryGetValue(actor, out Peer peer) && Active(peer);
 
+        // A hello says that bundles are understood, and whether that player has an anime mod on or only answers a friend
+        private const byte Bundles = 1, Lively = 2;
+        private static byte HelloByte => (byte)(Bundles | (Time.unscaledTime < wideUntil ? Lively : 0));
+
+        /// <summary>How long to wait between packets. Everything of anime and pets shares ten a second, and less in a room where many send.</summary>
+        public static float Pace
+        {
+            get
+            {
+                int senders = 1;
+                foreach (Peer peer in peers.Values)
+                    if (Time.unscaledTime < peer.heardAt + 2f)
+                        senders++;
+                return Mathf.Max(SendInterval, senders * (1 + targets.Length) / MostMessages) * (1 + (ToyNet.CarriesAnime ? 1 : 0) + PetFetch.Streams);
+            }
+        }
+
+        /// <summary>True when all of these get your anime mods from here, so they are not sent with the other toys too.</summary>
+        public static bool Covers(int[] actors)
+        {
+            foreach (int actor in actors)
+                if (!peers.TryGetValue(actor, out Peer peer) || !Active(peer) || (peer.hello & Bundles) == 0)
+                    return false;
+            return true;
+        }
+
         private static bool OfPets(AnimeMoment moment) => moment == AnimeMoment.Love || moment >= AnimeMoment.CoreHello && moment <= AnimeMoment.CoreThrown;
 
         #region Finding each other
+
+        /// <summary>Shows the anime mods of others without having one on yourself.</summary>
+        public static void Watch(bool watch)
+        {
+            watching = watch;
+            if (!watch)
+                onUntil = wideUntil = 0f;
+        }
 
         public static void Update()
         {
             Enter();
             bool can = ToyNet.Enabled && InRoom && ToyPlayer.Ready;
             float now = Time.unscaledTime;
-            if (can && Uses())
+            playing = Uses();
+            if (can && (playing || watching))
                 onUntil = wideUntil = now + 2f;
             // A friend's anime mods show up without having one on yourself, like all their other toys
-            if (can && ToyWorld.Uses(ToyNet.User))
+            if (can && (ToyWorld.Uses(ToyNet.User) || FriendPlays()))
                 onUntil = now + 2f;
             bool wasOn = on, wasWide = wide;
             on = can && now < onUntil;
@@ -200,15 +248,26 @@ namespace iiMenu.Modules.Classes.Anime
                     Meet();
             }
             if (!on)
+            {
+                LeaveWorld();
                 return;
+            }
 
             WatchJumps();
             KeepLoan();
             Show();
             if (now < sendAt)
                 return;
-            sendAt = now + SendInterval;
-            SendThings();
+            SendTick();
+            sendAt = Mathf.Max(sendAt, now + Pace);
+        }
+
+        private static bool FriendPlays()
+        {
+            foreach (Peer peer in peers.Values)
+                if (peer.friend && peer.on && (peer.hello & Lively) != 0)
+                    return true;
+            return false;
         }
 
         private static bool Uses()
@@ -230,6 +289,7 @@ namespace iiMenu.Modules.Classes.Anime
                 Forget(peer);
             peers.Clear();
             sent.Clear();
+            waiting.Clear();
             targets = Array.Empty<int>();
             on = wide = greeted = false;
             tickAt = 0f;
@@ -262,24 +322,28 @@ namespace iiMenu.Modules.Classes.Anime
                 foreach (int actor in Friends.GetAllNetworkActorNumbers())
                     if (!peers.ContainsKey(actor))
                         peers[actor] = new Peer { actor = actor, friend = true };
+            byte hello = HelloByte;
+            greet.Clear();
+            bye.Clear();
             if (wide && !greeted)
             {
                 greeted = true;
                 Begin(Part.Hello);
+                writer.Write(hello);
                 Raise(new RaiseEventOptions { Receivers = ReceiverGroup.Others }, true);
                 foreach (Peer peer in peers.Values)
-                    peer.told = true;
+                    (peer.told, peer.toldHello) = (true, hello);
             }
 
             int count = 0;
             foreach (Peer peer in peers.Values)
             {
                 bool want = on && (wide || peer.friend);
-                if (want != peer.told)
+                if (want != peer.told || want && hello != peer.toldHello)
                 {
                     peer.told = want;
-                    Begin(want ? Part.Hello : Part.Bye);
-                    Send(peer.actor, true);
+                    peer.toldHello = hello;
+                    (want ? greet : bye).Add(peer.actor);
                     resend = true;
                 }
                 if (Active(peer))
@@ -293,9 +357,26 @@ namespace iiMenu.Modules.Classes.Anime
             }
 
             targets = count == 0 ? Array.Empty<int>() : new int[count];
+            bundles = true;
             foreach (Peer peer in peers.Values)
                 if (Active(peer))
+                {
                     targets[--count] = peer.actor;
+                    bundles &= (peer.hello & Bundles) != 0;
+                }
+
+            Greet(greet, Part.Hello);
+            Greet(bye, Part.Bye);
+        }
+
+        private static void Greet(List<int> actors, Part part)
+        {
+            if (actors.Count == 0)
+                return;
+            Begin(part);
+            if (part == Part.Hello)
+                writer.Write(HelloByte);
+            Raise(new RaiseEventOptions { TargetActors = actors.ToArray() }, true);
         }
 
         private static void Forget(Peer peer)
@@ -316,12 +397,13 @@ namespace iiMenu.Modules.Classes.Anime
         private static void World()
         {
             worldUsed = true;
+            worldUntil = Time.unscaledTime + WorldStays;
             ToyWorld.Use(User);
         }
 
         private static void LeaveWorld()
         {
-            if (!worldUsed || ExplosionFx.Busy)
+            if (!worldUsed || on && (ExplosionFx.Busy || Time.unscaledTime < worldUntil))
                 return;
             foreach (Peer peer in peers.Values)
                 foreach (Remote remote in peer.things)
@@ -342,11 +424,103 @@ namespace iiMenu.Modules.Classes.Anime
             writer.Write((byte)part);
         }
 
-        private static void Raise(RaiseEventOptions options, bool certain) =>
-            PhotonNetwork.RaiseEvent(Friends.FriendByte, new object[] { Command, buffer.ToArray() }, options, certain ? SendOptions.SendReliable : SendOptions.SendUnreliable);
+        private static void Raise(RaiseEventOptions options, bool certain, byte[] packet = null)
+        {
+            sendAt = Mathf.Max(sendAt, Time.unscaledTime) + SendInterval;
+            PhotonNetwork.RaiseEvent(Friends.FriendByte, new object[] { Command, packet ?? buffer.ToArray() }, options, certain ? SendOptions.SendReliable : SendOptions.SendUnreliable);
+        }
 
-        private static void Send(int target, bool certain) => Raise(new RaiseEventOptions { TargetActors = new[] { target } }, certain);
-        private static void SendAll(bool certain) => Raise(new RaiseEventOptions { TargetActors = targets }, certain);
+        private static void SendAll(bool certain) => Send(0, certain);
+
+        /// <summary>Waits for the next packet, and goes to everyone when the target is 0.</summary>
+        private static void Send(int target, bool certain)
+        {
+            Part part = (Part)buffer.GetBuffer()[1];
+            if (targets.Length == 0)
+                return;
+            // Only the newest place of a carried pet counts
+            if (part == Part.Carry || part == Part.Stroke)
+                waiting.RemoveAll(one => one.part == part && one.to == target);
+            waiting.Add(new Waiting { part = part, to = target, packet = buffer.ToArray(), certain = certain, at = Time.unscaledTime });
+            if (waiting.Count <= MostWaiting)
+                return;
+            int least = 0;
+            for (int i = 1; i < waiting.Count; i++)
+                if (Weight(waiting[i].part) < Weight(waiting[least].part))
+                    least = i;
+            waiting.RemoveAt(least);
+        }
+
+        private static int Weight(Part part)
+        {
+            switch (part)
+            {
+                case Part.Stroke:
+                    return 0;
+                case Part.Sight:
+                    return 1;
+                case Part.Say:
+                    return 2;
+                case Part.Moment:
+                case Part.Blast:
+                case Part.Carry:
+                    return 3;
+                default:
+                    return 4;
+            }
+        }
+
+        private static bool Directed(Part part) => part >= Part.Stroke && part <= Part.End;
+
+        // One packet with everything. While someone with an old version listens, the things that happen once take turns with the state
+        private static void SendTick()
+        {
+            DropGone();
+            waiting.RemoveAll(one => Weight(one.part) < 4 && Time.unscaledTime > one.at + 1f);
+            if (targets.Length == 0)
+            {
+                waiting.Clear();
+                return;
+            }
+            RaiseEventOptions options = new RaiseEventOptions { TargetActors = targets };
+            if (!bundles)
+            {
+                spoke = !spoke && waiting.Count > 0;
+                if (spoke)
+                {
+                    Waiting one = waiting[0];
+                    waiting.RemoveAt(0);
+                    if (one.to != 0)
+                        options.TargetActors = new[] { one.to };
+                    Raise(options, one.certain, one.packet);
+                    return;
+                }
+                Begin(Part.State);
+                WriteThings();
+                if (buffer.Length > 2)
+                    Raise(options, false);
+                return;
+            }
+
+            bool certain = false;
+            Begin(Part.Bundle);
+            foreach (Waiting one in waiting)
+            {
+                bool directed = Directed(one.part);
+                writer.Write((byte)(one.packet.Length - 2 + (directed ? 4 : 0)));
+                writer.Write((byte)one.part);
+                if (directed)
+                    writer.Write(one.to);
+                writer.Write(one.packet, 2, one.packet.Length - 2);
+                certain |= one.certain;
+            }
+            waiting.Clear();
+            writer.Write((byte)0);
+            long head = buffer.Length;
+            WriteThings();
+            if (buffer.Length > head || head > 3)
+                Raise(options, certain);
+        }
 
         private static void Pose(Vector3 position, Quaternion rotation)
         {
@@ -424,7 +598,7 @@ namespace iiMenu.Modules.Classes.Anime
             }
         }
 
-        private static void SendThings()
+        private static void DropGone()
         {
             for (int i = sent.Count - 1; i >= 0; i--)
             {
@@ -441,11 +615,16 @@ namespace iiMenu.Modules.Classes.Anime
                 }
                 sent.RemoveAt(i);
             }
+        }
 
-            if (AnimeFx.Own.Count == 0)
-                return;
+        // What an eye would not see is left for the packet that goes out every second anyway
+        private static bool Still(Sent one, AnimeThing thing, Color32 tint) =>
+            (one.position - thing.Position).sqrMagnitude < 0.0001f * thing.Size * thing.Size && Mathf.Abs(Quaternion.Dot(one.rotation, thing.Rotation)) > 0.99996f && Mathf.Abs(one.size - thing.Size) <= 0.01f * thing.Size
+            && Mathf.Abs(one.tint.r - tint.r) + Mathf.Abs(one.tint.g - tint.g) + Mathf.Abs(one.tint.b - tint.b) < 24;
+
+        private static void WriteThings()
+        {
             float now = Time.unscaledTime;
-            Begin(Part.State);
             for (int i = 0; i < AnimeFx.Own.Count; i++)
             {
                 AnimeThing thing = AnimeFx.Own[i];
@@ -466,16 +645,12 @@ namespace iiMenu.Modules.Classes.Anime
                 Color32 tint = pet ? (Color32)Categories.Anime.PetTint : default;
                 byte flags = (byte)(pet ? (Categories.Anime.PetNaps ? 1 : 0) | (Sharing ? 2 : 0) : 0);
                 sbyte side = pet && now < touchedAt + 0.2f ? touch : (sbyte)NoTouch;
-                if (!resend && now < one.quietAt && one.spot == spot && (spot != 0 || one.position == thing.Position && one.rotation == thing.Rotation) && one.size == thing.Size && one.flags == flags && one.touch == side
-                    && one.tint.r == tint.r && one.tint.g == tint.g && one.tint.b == tint.b)
+                if (!resend && now < one.quietAt && one.spot == spot && one.flags == flags && one.touch == side && one.jump == one.sentJump && Still(one, thing, tint))
                     continue;
-                (one.position, one.rotation, one.size, one.tint, one.flags, one.touch, one.spot, one.quietAt) = (thing.Position, thing.Rotation, thing.Size, tint, flags, side, spot, now + Quiet);
-                if (targets.Length > 0)
-                    Record(one, pet);
+                (one.position, one.rotation, one.size, one.tint, one.flags, one.touch, one.spot, one.sentJump, one.quietAt) = (thing.Position, thing.Rotation, thing.Size, tint, flags, side, spot, one.jump, now + Quiet);
+                Record(one, pet);
             }
             resend = false;
-            if (buffer.Length > 2)
-                SendAll(false);
         }
 
         private static void Record(Sent one, bool pet)
@@ -526,11 +701,13 @@ namespace iiMenu.Modules.Classes.Anime
             // Never dropped by a flood, since they only set one flag
             if (part == Part.Hello || part == Part.Bye)
             {
+                peer.hello = part == Part.Hello && packet.Length > 2 ? packet[2] : (byte)0;
                 if (peer.on == (part == Part.Hello))
                     return;
                 peer.on = !peer.on;
                 resend = true;
-                tickAt = 0f;
+                // Many can say hello at once, and they get one answer together
+                tickAt = Mathf.Min(tickAt, Time.unscaledTime + 0.2f);
                 return;
             }
             if (Time.unscaledTime > peer.countAt + 1f)
@@ -541,6 +718,7 @@ namespace iiMenu.Modules.Classes.Anime
             if (++peer.packets > MostPackets || !Active(peer))
                 return;
 
+            peer.heardAt = Time.unscaledTime;
             try
             {
                 using (MemoryStream stream = new MemoryStream(packet, 2, packet.Length - 2, false))
@@ -559,16 +737,10 @@ namespace iiMenu.Modules.Classes.Anime
             switch (part)
             {
                 case Part.State:
-                    System.IO.Stream stream = reader.BaseStream;
-                    while (stream.Position < stream.Length)
-                    {
-                        int length = reader.ReadByte();
-                        long next = stream.Position + length;
-                        if (length < 26 || next > stream.Length)
-                            return;
-                        ReadThing(peer, reader, length);
-                        stream.Position = next;
-                    }
+                    ReadThings(peer, reader);
+                    return;
+                case Part.Bundle:
+                    ReadBundle(peer, reader);
                     return;
                 case Part.Moment:
                     ReadMoment(peer, reader);
@@ -597,6 +769,37 @@ namespace iiMenu.Modules.Classes.Anime
                     ReadPet(peer, part, reader);
                     return;
             }
+        }
+
+        private static void ReadThings(Peer peer, BinaryReader reader)
+        {
+            System.IO.Stream stream = reader.BaseStream;
+            while (stream.Position < stream.Length)
+            {
+                int length = reader.ReadByte();
+                long next = stream.Position + length;
+                if (length < 26 || next > stream.Length)
+                    return;
+                ReadThing(peer, reader, length);
+                stream.Position = next;
+            }
+        }
+
+        private static void ReadBundle(Peer peer, BinaryReader reader)
+        {
+            System.IO.Stream stream = reader.BaseStream;
+            for (int count = 0, length = reader.ReadByte(); length != 0; length = reader.ReadByte())
+            {
+                Part part = (Part)reader.ReadByte();
+                long next = stream.Position + length;
+                if (++count > MostWaiting || next > stream.Length)
+                    return;
+                bool mine = !Directed(part) || reader.ReadInt32() == PhotonNetwork.LocalPlayer.ActorNumber;
+                if (mine && part > Part.State && part < Part.Bundle)
+                    Read(peer, part, reader);
+                stream.Position = next;
+            }
+            ReadThings(peer, reader);
         }
 
         // Only what it looks like. It never pushes you, and nothing of yours gets hit
@@ -681,7 +884,7 @@ namespace iiMenu.Modules.Classes.Anime
                 return;
 
             bool shown = remote.near && remote.thing != null && remote.thing.Alive && remote.jump == jump && (position - remote.thing.Position).sqrMagnitude < 900f;
-            remote.track.Push(shown ? remote.thing.Position : position, shown ? remote.thing.Rotation : rotation, position, rotation);
+            remote.track.Push(shown ? remote.thing.Position : position, shown ? remote.thing.Rotation : rotation, position, rotation, now - remote.seenAt);
             remote.grows = size > remote.size;
             remote.size = size;
             remote.jump = jump;
@@ -1014,7 +1217,9 @@ namespace iiMenu.Modules.Classes.Anime
             int pets = 0, effects = 0;
             foreach (Remote remote in ranked)
             {
-                bool near = remote.away < RangeOf(remote.kind) && (remote.IsPet ? pets++ < MostPets : remote.peer.friend || effects++ < MostEffects);
+                // Those with a prop mod on already get the ball and the dot from PropNet
+                bool twin = (remote.kind == AnimeKind.Ball || remote.kind == AnimeKind.Dot) && PropNet.Peers.ContainsKey(remote.peer.actor);
+                bool near = !twin && remote.away < RangeOf(remote.kind) && (remote.IsPet ? pets++ < MostPets : remote.peer.friend || effects++ < MostEffects);
                 bool made = remote.thing != null && remote.thing.Alive;
                 if (near && !made)
                 {
@@ -1105,7 +1310,7 @@ namespace iiMenu.Modules.Classes.Anime
                     continue;
                 thing.Pet.Naps = remote.naps;
                 thing.Pet.Paint(remote.tint);
-                if (remote.open && grabbed?.pet != remote)
+                if (Touchable(remote) && grabbed?.pet != remote)
                     Rub(remote);
             }
         }
@@ -1113,6 +1318,9 @@ namespace iiMenu.Modules.Classes.Anime
         #endregion
 
         #region Touching theirs
+
+        // Only watching never takes your hands
+        private static bool Touchable(Remote remote) => remote.open && (playing || remote.peer.friend);
 
         private static void Rub(Remote remote)
         {
@@ -1223,7 +1431,7 @@ namespace iiMenu.Modules.Classes.Anime
             foreach (Remote remote in ranked)
             {
                 AnimeThing pet = remote.thing;
-                if (!remote.near || !remote.open || pet?.Pet == null || !pet.Alive)
+                if (!remote.near || !Touchable(remote) || pet?.Pet == null || !pet.Alive)
                     continue;
                 float size = pet.Size;
                 if (both && !pet.Pet.HasHandles)
