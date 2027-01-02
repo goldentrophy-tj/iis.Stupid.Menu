@@ -1315,6 +1315,9 @@ namespace iiMenu.Modules.Categories
                 pet.Pet.Paint(PetTint);
             }
 
+            if (PetCalled() && !petHeld)
+                BringPet(head, way, size, near);
+
             PetPerch.Keep(pet);
             petHands[0].Track();
             petHands[1].Track();
@@ -1471,6 +1474,46 @@ namespace iiMenu.Modules.Categories
         }
 
         #endregion
+
+        private static int petTaps;
+        private static float petTapAt;
+        private static bool petTapped;
+
+        private static bool PetCalled()
+        {
+            bool trigger = ToyPlayer.Trigger(false), tap = trigger && !petTapped;
+            petTapped = trigger;
+            if (!ToyPlayer.Grip(false) || Time.time > petTapAt + 0.4f)
+                petTaps = 0;
+            if (!tap || !ToyPlayer.Grip(false))
+                return false;
+            petTapAt = Time.time;
+            if (++petTaps < 3)
+                return false;
+            petTaps = 0;
+            return true;
+        }
+
+        private static void BringPet(Vector3 head, Vector3 way, float size, float near)
+        {
+            if (AnimeNet.Lent)
+                AnimeNet.TakeBack();
+            PetPerch.Spot = 0;
+            petMoves = petTossed = false;
+            petStuck = 0f;
+            petWay = Vector3.zero;
+
+            float ahead = 1.1f * near;
+            if (HitsMap(head, head + way * ahead, 0.1f * Scale, out RaycastHit wall))
+                ahead = Mathf.Max(0f, wall.distance - 0.2f * size);
+            Vector3 spot = head + way * ahead;
+            petFalls = !Ground(spot, 8f * Scale, out Vector3 floor);
+            spot = petFalls ? spot : floor;
+            petRoam = spot;
+            petRoamAt = Time.time + 4f;
+            pet.Set(spot, Quaternion.LookRotation(-way + Vector3.forward * 0.001f), size);
+            ToyWorld.Puff(spot + Vector3.up * (0.15f * size), Vector3.zero, new Color(1f, 1f, 1f, 0.7f), 0.4f * size, 0.4f);
+        }
 
         private static float PetAway(Vector3 head)
         {
