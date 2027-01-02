@@ -195,6 +195,7 @@ namespace iiMenu.Modules.Classes
             using NativeArray<byte> image = ImageConversion.EncodeNativeArrayToPNG(pixels, GraphicsFormat.R8G8B8A8_SRGB, (uint)width, (uint)height);
             Directory.CreateDirectory(Folder);
             File.WriteAllBytes(path, image.ToArray());
+            PhotoWall.Develop(pixels.AsReadOnlySpan(), width, height);
         }
 
         public static void OpenFolder()

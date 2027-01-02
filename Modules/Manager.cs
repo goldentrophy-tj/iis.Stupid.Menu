@@ -1971,6 +1971,7 @@ namespace iiMenu.Modules
                 new Module { name = "Throw Flag", method = FlagMod.ThrowAhead, isTogglable = false, toolTip = "Throws a flag where you are looking.", legal = true},
                 new Module { name = "Wear Flag", aliases = new[] { "Flag On Back", "Cape" }, method = FlagMod.WearOne, isTogglable = false, toolTip = "Puts a flag on your back.", legal = true},
                 new Module { name = "Remove All Flags", method = FlagMod.RemoveAll, isTogglable = false, toolTip = "Removes every flag you have out.", legal = true},
+                new Module { name = "Making Mods", aliases = new[] { "Drawing Mods", "Art Mods", "Creative Mods" }, method =() => CurrentCategoryName = "Making Mods", isTogglable = false, toolTip = "Opens the pen, graffiti, photo, sign, tier list and note mods. Only friends who have one of them on see what you make.", legal = true},
 
                 new Module { name = "Challenge Mode", aliases = new[] { "Every Time I Get Tagged", "Faster Each Tag", "More Realistic Each Tag", "Random Effects" }, enableMethod = ChallengeMode.Enable, method = ChallengeMode.Update, disableMethod = ChallengeMode.Disable, toolTip = "Changes one more thing every time you get tagged, like your speed, your size or how real the game looks.", settings = "Change Challenge Style"},
                 new Module { name = "Undo Challenge Step", method = ChallengeMode.Undo, isTogglable = false, toolTip = "Takes back the last change of Challenge Mode."},
@@ -4009,6 +4010,70 @@ namespace iiMenu.Modules
 
             [CustomShirts.Wardrobe] = CustomShirts.Start(),
 
+            ["Making Mods"] = new[]
+            {
+                new Module { name = "Exit Making Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+
+                new Module { name = "Air Pen", displayName = $"Air Pen {Bracket("green", "G")}", aliases = new[] { "3D Pen", "Tilt Brush", "Draw In The Air", "Ruler", "Eraser", "Marker" }, settings = "Change Air Pen Color", enableMethod = AirPen.Enable, method = AirPen.Update, disableMethod = AirPen.Disable, toolTip = "Draws lines in the air that stay. Hold <color=green>grip</color> for the pen and <color=green>trigger</color> to draw. <color=green>primary</color> undoes and <color=green>secondary</color> opens the colors. On desktop hold right click and left click.", legal = true},
+                new Module { name = "Air Pen Colors", method = AirPen.OpenPanel, isTogglable = false, toolTip = "Opens or closes the board with the colors and tools of Air Pen.", legal = true},
+                new Module { name = "Undo Air Pen", method = AirPen.Undo, isTogglable = false, toolTip = "Removes the last line you drew.", legal = true},
+                new Module { name = "Clear Air Pen", method = AirPen.ClearMine, isTogglable = false, toolTip = "Removes everything you drew with Air Pen.", legal = true},
+                new Module { name = "Save Drawing", method = AirPen.AskSave, isTogglable = false, toolTip = "Saves what you drew with Air Pen to a file.", legal = true},
+                new Module { name = "Saved Drawings", aliases = new[] { "Load Drawing" }, method = AirPen.OpenSaved, isTogglable = false, toolTip = "Opens your saved drawings, to put one in front of you again.", legal = true},
+
+                new Module { name = "Graffiti", displayName = $"Graffiti {Bracket("green", "G")}", aliases = new[] { "Spray Can", "Spray Paint", "Stencil", "Paint Walls", "Tagging Walls" }, settings = "Change Spray Color", enableMethod = Graffiti.Enable, method = Graffiti.Update, disableMethod = Graffiti.Disable, toolTip = "Sprays paint on walls. Hold <color=green>grip</color> for the can, shake it, and hold <color=green>trigger</color> to spray. <color=green>primary</color> also shakes it and <color=green>secondary</color> opens the colors. On desktop hold right click and left click.", legal = true},
+                new Module { name = "Graffiti Colors", method = Graffiti.OpenPanel, isTogglable = false, toolTip = "Opens or closes the board with the colors and stencils of Graffiti.", legal = true},
+                new Module { name = "Clear Graffiti", method = Graffiti.ClearMine, isTogglable = false, toolTip = "Removes all of your paint from the walls.", legal = true},
+                new Module { name = "Open Stencil Folder", aliases = new[] { "Custom Stencils" }, method = Graffiti.OpenFolder, isTogglable = false, toolTip = "Opens the folder for your own stencils. Put a PNG or JPG in it. Others only see a cloud of paint where you use one.", legal = true},
+
+                new Module { name = "Photo Wall", displayName = $"Photo Wall {Bracket("green", "G")}", aliases = new[] { "Photo Prints", "Polaroid", "Photo Album", "Picture Frame" }, enableMethod = PhotoWall.Enable, method = PhotoWall.Update, disableMethod = PhotoWall.Disable, toolTip = "Prints the photos you take. Hold <color=green>grip</color> to carry one, and let go at a wall to pin it there, or at a friend to hand it over. <color=green>secondary</color> throws it away.", legal = true},
+                new Module { name = "Print Photo", method = PhotoWall.OpenPhotos, isTogglable = false, toolTip = "Opens your photos, to print one of them.", legal = true},
+                new Module { name = "Pin Photo", method = PhotoWall.PinAhead, isTogglable = false, toolTip = "Pins your newest loose photo on the wall you are looking at.", legal = true},
+                new Module { name = "Give Photo", method = PhotoWall.GiveNearest, isTogglable = false, toolTip = "Hands your newest loose photo to the friend closest to you. They have to take it.", legal = true},
+                new Module { name = "Take Offered Photo", method = PhotoWall.TakeOffered, isTogglable = false, toolTip = "Takes the photo a friend is handing you.", legal = true},
+                new Module { name = "Take Down Photo", method = PhotoWall.TakeDown, isTogglable = false, toolTip = "Removes the pinned photo you are looking at.", legal = true},
+                new Module { name = "Open Photo Wall Folder", method = PhotoWall.OpenFolder, isTogglable = false, toolTip = "Opens the folder with the photos from your walls.", legal = true},
+
+                new Module { name = "Hand Sign", aliases = new[] { "Custom Sign", "Text Board", "Placard", "Hold Sign", "Mute Sign" }, settings = "Change Sign Picture", enableMethod = SignBoard.Enable, method = SignBoard.Update, disableMethod = SignBoard.Disable, toolTip = "Puts a board with your own text or a picture in your hand.", legal = true},
+                new Module { name = "Set Sign Text", method = SignBoard.AskText, isTogglable = false, toolTip = "Changes what your sign says. The name filter of the game has to allow it.", legal = true},
+
+                new Module { name = "Tier List Board", aliases = new[] { "Tier Maker", "Ranking Board" }, settings = "Only I Move Tier Cards", enableMethod = TierBoard.Enable, method = TierBoard.Update, disableMethod = TierBoard.Disable, toolTip = "Puts up a board with rows from S to F. Touch a card and slide it to another row, or drag it with the mouse. Hold <color=green>grip</color> on the board to move it.", legal = true},
+                new Module { name = "Bring Tier List Here", method = TierBoard.Summon, isTogglable = false, toolTip = "Moves your tier list board in front of you.", legal = true},
+                new Module { name = "Open Tier List Folder", aliases = new[] { "Custom Tier List" }, method = TierBoard.OpenFolder, isTogglable = false, toolTip = "Opens the folder for your own lists. Put in a text file with one card on each line, or a folder with pictures. Others only see the names.", legal = true},
+
+                new Module { name = "Sticky Notes", aliases = new[] { "Map Notes", "Post It", "Reminders" }, settings = "Change Note Color", enableMethod = StickyNotes.Enable, method = StickyNotes.Update, disableMethod = StickyNotes.Disable, toolTip = "Shows the notes you left in the maps. Hold <color=green>grip</color> on one to move it.", legal = true},
+                new Module { name = "Leave Note", method = () => StickyNotes.Leave(false), isTogglable = false, toolTip = "Leaves a note where you are looking. Only you see it, also the next time you come here.", legal = true},
+                new Module { name = "Leave Shared Note", method = () => StickyNotes.Leave(true), isTogglable = false, toolTip = "Leaves a note where you are looking. Friends in your room see it too while Sticky Notes is on.", legal = true},
+                new Module { name = "Remove Note", method = StickyNotes.RemoveNearest, isTogglable = false, toolTip = "Removes the note you are looking at.", legal = true},
+                new Module { name = "Note List", method = StickyNotes.OpenList, isTogglable = false, toolTip = "Shows all of your notes and where they are.", legal = true},
+
+                new Module { name = "Hide Creations", aliases = new[] { "Hide Drawings", "Clear Player Drawings", "Block Creations" }, method = Making.OpenPeople, isTogglable = false, toolTip = "Opens a list of friends, to hide or clear what one of them makes.", legal = true},
+                new Module { name = "Clear Creations Of Others", method = Making.ClearOthers, isTogglable = false, toolTip = "Removes everything other people made so far, only for you.", legal = true},
+            },
+            ["Making Settings"] = new[]
+            {
+                new Module { name = "Exit Making Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
+
+                new Module { name = "Creations For Everyone", aliases = new[] { "Share Creations With Everyone" }, enableMethod =() => Making.Everyone = true, disableMethod =() => Making.Everyone = false, toolTip = "Shows what you make to everyone in the room who also has this on, and shows you theirs. Without this, only friends see it.", legal = true},
+                new Module { name = "Disable Creations Of Others", enableMethod =() => Making.Off = true, disableMethod =() => Making.Off = false, toolTip = "Hides the drawings, paint, photos, signs, tier lists and notes of other people, and keeps yours to yourself.", legal = true},
+
+                ButtonHelper.Create("Change Air Pen Color", () => Making.ColorNames, 4, v => AirPen.Color = v, "Changes the color of Air Pen.", legal: true),
+                ButtonHelper.CreateNumeric("Change Air Pen Width", 1, 20, 4, AirPen.SetWidth, v => v.ToString(), "Changes how thick the lines of Air Pen are.", legal: true),
+                ButtonHelper.Create("Change Air Pen Tool", () => AirPen.Tools, 0, AirPen.SetTool, "Changes what Air Pen does. The ruler draws straight lines and shows how long they are.", legal: true),
+
+                ButtonHelper.Create("Change Spray Color", () => Making.ColorNames, 4, v => Graffiti.Color = v, "Changes the color of Graffiti.", legal: true),
+                ButtonHelper.CreateNumeric("Change Spray Width", 2, 20, 10, v => Graffiti.Cap = v * 0.1f, v => v * 10 + "%", "Changes how wide Graffiti sprays. It also gets wider further away from the wall.", legal: true),
+                ButtonHelper.Create("Change Stencil", () => Graffiti.StencilNames, 0, Graffiti.SetStencil, "Changes the stencil of Graffiti. Your own pictures go in the stencil folder.", legal: true),
+                ButtonHelper.CreateNumeric("Change Stencil Size", 1, 20, 4, v => Graffiti.StencilSize = v * 0.1f, v => v * 10 + " cm", "Changes how big the stencils of Graffiti are.", legal: true),
+                new Module { name = "Disable Can Shaking", aliases = new[] { "Endless Spray Paint" }, enableMethod =() => Graffiti.NoShaking = true, disableMethod =() => Graffiti.NoShaking = false, toolTip = "Keeps the spray can full, so you never have to shake it.", legal = true},
+
+                ButtonHelper.Create("Change Sign Hand", () => new[] { "Right", "Left" }, 0, v => SignBoard.Left = v == 1, "Changes which hand holds the sign.", legal: true),
+                ButtonHelper.Create("Change Sign Color", () => Making.ColorNames, 6, v => SignBoard.Color = v, "Changes the color of your sign.", legal: true),
+                ButtonHelper.Create("Change Sign Picture", () => SignBoard.Pictures, 0, v => SignBoard.Picture = v, "Changes the picture on your sign.", legal: true),
+
+                new Module { name = "Only I Move Tier Cards", aliases = new[] { "Lock Tier List" }, enableMethod =() => TierBoard.Locked = true, disableMethod =() => TierBoard.Locked = false, toolTip = "Stops friends from moving the cards on your tier list board.", legal = true},
+                ButtonHelper.Create("Change Note Color", () => Making.ColorNames, 6, v => StickyNotes.Color = v, "Changes the color of the next sticky notes you leave.", legal: true),
+            },
             ["Phone Settings"] = new[]
             {
                 new Module { name = "Exit Phone Settings", method =() => CurrentCategoryName = "Fun Settings", isTogglable = false, toolTip = "Returns you back to the fun settings menu.", legal = true},
@@ -4681,6 +4746,7 @@ namespace iiMenu.Modules
                 new Module { name = "Phone Settings", method =() => CurrentCategoryName = "Phone Settings", isTogglable = false, toolTip = "Opens the settings for Phone.", legal = true},
                 new Module { name = "Haptic Suit Settings", aliases = new[] { "bHaptics Settings", "TactSuit Settings" }, method =() => CurrentCategoryName = "Haptic Suit Settings", isTogglable = false, toolTip = "Opens the settings for Haptic Suit.", legal = true},
                 new Module { name = "Flag Settings", method =() => CurrentCategoryName = "Flag Settings", isTogglable = false, toolTip = "Opens the settings for Flags.", legal = true},
+                new Module { name = "Making Settings", aliases = new[] { "Drawing Settings", "Graffiti Settings" }, method =() => CurrentCategoryName = "Making Settings", isTogglable = false, toolTip = "Opens the settings for the making mods.", legal = true},
 
                 ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
                 ButtonHelper.Create("Change Colorblind Type", () => Classes.Access.ColorHelp.TypeNames, Classes.Access.ColorHelp.Type, v => { Classes.Access.ColorHelp.Type = v; Classes.Access.ColorHelp.SetMatrix(); }, "Changes which color blindness Colorblind Help is for.", legal: true, aliases: new[] { "Protanopia", "Deuteranopia", "Tritanopia" }),

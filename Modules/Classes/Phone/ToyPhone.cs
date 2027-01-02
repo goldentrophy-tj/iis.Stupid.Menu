@@ -996,6 +996,7 @@ namespace iiMenu.Modules.Classes
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, $"Phone {DateTime.Now:yyyy-MM-dd HH-mm-ss-fff}.jpg");
             File.WriteAllBytes(path, encoded);
+            PhotoWall.Develop(pixels, width, height);
             return path;
         }
 
