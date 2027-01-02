@@ -2469,11 +2469,22 @@ namespace iiMenu.Modules.Categories
 
             HoldWalkHeight(target);
             AnimateWalkHands(true, leftJoystickClick, false);
+            KeepWalkHands();
+        }
+
+        private static void KeepWalkHands()
+        {
             for (int i = 0; i < 2; i++)
             {
                 Transform hand = WalkController(i);
                 walkHandsLeft[i] = (hand.localPosition, hand.localRotation);
             }
+        }
+
+        private static void ForgetWalkHands()
+        {
+            walkWasGrounded = walkWasMoving = false;
+            walkLeft.placed = walkRight.placed = false;
         }
 
         private static Transform WalkController(int i) =>
@@ -2498,21 +2509,20 @@ namespace iiMenu.Modules.Categories
             if (!autoWalking)
                 return;
             autoWalking = false;
-            walkWasGrounded = walkWasMoving = false;
-            walkLeft.placed = walkRight.placed = false;
+            ForgetWalkHands();
         }
 
         // Hands the game tracks push you off the floor, so the steps would make you hop. Without controllers they never do.
         [HarmonyPatch(typeof(ConnectedControllerHandler), nameof(ConnectedControllerHandler.LeftValid), MethodType.Getter)]
         public class WalkLeftHandPatch
         {
-            public static void Postfix(ref bool __result) => __result &= !autoWalking;
+            public static void Postfix(ref bool __result) => __result &= !autoWalking && !BotInVR;
         }
 
         [HarmonyPatch(typeof(ConnectedControllerHandler), nameof(ConnectedControllerHandler.RightValid), MethodType.Getter)]
         public class WalkRightHandPatch
         {
-            public static void Postfix(ref bool __result) => __result &= !autoWalking;
+            public static void Postfix(ref bool __result) => __result &= !autoWalking && !BotInVR;
         }
 
         public static void AutoFunnyRun()
@@ -4131,6 +4141,7 @@ namespace iiMenu.Modules.Categories
             if (sizeScale < 0.05f)
                 sizeScale = 0.05f;
 
+            Friends.ShareSize(sizeScale);
             References.LocalRig.transform.localScale = Vector3.one * sizeScale;
             References.LocalRig.NativeScale = sizeScale;
             References.Player.nativeScale = sizeScale;
@@ -5325,14 +5336,79 @@ namespace iiMenu.Modules.Categories
         private static Vector3 escapeDirection = Vector3.forward;
 
         #region Helpers
-        private static Transform BotHead => References.HeadCollider.transform;
+        private static Transform BotHead => BotInVR ? botHead : References.HeadCollider.transform;
+
+        // The headset turns your head back every frame, so in VR the bot steers with a head of its own
+        private static Transform botHead;
+        private static int botFrame = -10, botScrambled = -10;
+        private static bool BotInVR => botHead != null && Time.frameCount - botFrame <= 1;
+
+        private static void RunVRBot()
+        {
+            Transform head = References.HeadCollider.transform;
+            if (!BotInVR)
+            {
+                if (botHead == null)
+                {
+                    botHead = new GameObject("iiMenu_BotHead").transform;
+                    UnityEngine.Object.DontDestroyOnLoad(botHead.gameObject);
+                }
+                botHead.rotation = Quaternion.Euler(0f, head.eulerAngles.y, 0f);
+                ForgetWalkHands();
+            }
+
+            botFrame = Time.frameCount;
+            botHead.position = head.position;
+            AnimateWalkHands(Time.time - lastMoveIntent < 0.1f, false, false);
+            KeepWalkHands();
+        }
+
+        private static void PauseVRBot()
+        {
+            if (BotInVR)
+            {
+                walkHandsReturned = Time.time;
+                botFrame = -10;
+                ForgetWalkHands();
+                SetRightHandHeld(false);
+            }
+            ReturnWalkHands();
+        }
+
+        // Shows others the head of the bot and not yours
+        [HarmonyPatch(typeof(VRRig), nameof(VRRig.PostTick))]
+        public class BotRigPatch
+        {
+            public static void Postfix(VRRig __instance)
+            {
+                if (!BotInVR || !__instance.isLocal || !__instance.enabled)
+                    return;
+
+                __instance.transform.rotation = Quaternion.Euler(0f, botHead.eulerAngles.y, 0f);
+                __instance.head.MapMine(__instance.scaleFactor, __instance.playerOffsetTransform);
+                __instance.leftHand.MapMine(__instance.scaleFactor, __instance.playerOffsetTransform);
+                __instance.rightHand.MapMine(__instance.scaleFactor, __instance.playerOffsetTransform);
+                __instance.head.rigTarget.rotation = Time.frameCount - botScrambled <= 1 ? UnityEngine.Random.rotation : botHead.rotation * Quaternion.Euler(__instance.head.trackingRotationOffset);
+            }
+        }
 
         private static bool Escaping => Time.time < escapeUntil;
 
-        private static void BotTick()
+        private static bool BotTick()
         {
+            if (XRSettings.isDeviceActive)
+            {
+                if (menu != null || References.Rigidbody.isKinematic)
+                {
+                    PauseVRBot();
+                    return false;
+                }
+                RunVRBot();
+            }
+
             ApplyHeldInput();
             UpdateStuck();
+            return true;
         }
 
         // Flags the bot as stuck when it keeps pushing but barely moves, then sends it the way with the most open space.
@@ -5398,12 +5474,16 @@ namespace iiMenu.Modules.Categories
             References.Rigidbody.AddForce(force, ForceMode.VelocityChange);
         }
 
+        // These pushes are added every frame, and a headset has fewer of them
+        private static void BotPush(Vector3 force) =>
+            BotAddVelocity(BotInVR ? force * (Time.deltaTime * 144f) : force);
+
         private static void StepForward(float speedMultiplier = 1f)
         {
             if (Escaping)
                 BotHead.forward = escapeDirection;
 
-            BotAddVelocity(BotHead.forward * BotChaseSpeed * speedMultiplier);
+            BotPush(BotHead.forward * BotChaseSpeed * speedMultiplier);
         }
 
         private static void Wander(float speedMultiplier)
@@ -5441,6 +5521,7 @@ namespace iiMenu.Modules.Categories
 
         public static void StopBot()
         {
+            PauseVRBot();
             SetRightHandHeld(false);
             fakeMod = "";
             randomWalk = false;
@@ -5601,7 +5682,10 @@ namespace iiMenu.Modules.Categories
                 References.Rigidbody.linearVelocity = Vector3.zero;
                 References.Player.RightHand.controllerTransform.position += Vector3.up * 0.35f;
                 References.Player.LeftHand.controllerTransform.position += Vector3.up * 0.35f;
-                BotHead.position = ownerRig.rightHand.rigTarget.position;
+                if (BotInVR)
+                    References.Player.transform.position += ownerRig.rightHand.rigTarget.position - BotHead.position;
+                else
+                    BotHead.position = ownerRig.rightHand.rigTarget.position;
             }
         }
         #endregion
@@ -5631,21 +5715,26 @@ namespace iiMenu.Modules.Categories
             return true;
         }
 
-        private static void ScrambleHead() =>
+        private static void ScrambleHead()
+        {
+            botScrambled = Time.frameCount;
             References.LocalRig.head.rigTarget.forward = RandomVector3(360f);
+        }
 
         public static void SelfBot()
         {
-            BotTick();
-
             if (!iiMenu.Core.Networking.InRoom)
             {
+                PauseVRBot();
                 metPlayers.Clear();
                 if (!LockOwner)
                     ownerId = "";
 
                 return;
             }
+
+            if (!BotTick())
+                return;
 
             UpdateOwner();
             VRRig ownerRig = GetOwnerRig();
@@ -5770,9 +5859,13 @@ namespace iiMenu.Modules.Categories
         #region Infection Chase Bot
         private static void TagChaseBot(params GameModeType[] modes)
         {
-            BotTick();
-
             if (!InMode(modes))
+            {
+                PauseVRBot();
+                return;
+            }
+
+            if (!BotTick())
                 return;
 
             if (References.LocalRig.IsTagged())
@@ -5792,9 +5885,13 @@ namespace iiMenu.Modules.Categories
 
         public static void GuardianPlayBot()
         {
-            BotTick();
-
             if (!InMode(GameModeType.Guardian))
+            {
+                PauseVRBot();
+                return;
+            }
+
+            if (!BotTick())
                 return;
 
             NetPlayer me = iiMenu.Core.Networking.LocalPlayer;
@@ -5806,9 +5903,13 @@ namespace iiMenu.Modules.Categories
 
         public static void HuntChaseBot()
         {
-            BotTick();
-
             if (!InMode(GameModeType.HuntDown))
+            {
+                PauseVRBot();
+                return;
+            }
+
+            if (!BotTick())
                 return;
 
             NetPlayer target = ManagerRegistry.GorillaHuntManager.GetTargetOf(iiMenu.Core.Networking.LocalPlayer);
@@ -5817,9 +5918,13 @@ namespace iiMenu.Modules.Categories
 
         public static void PaintbrawlKillBot()
         {
-            BotTick();
-
             if (!InMode(GameModeType.Paintbrawl))
+            {
+                PauseVRBot();
+                return;
+            }
+
+            if (!BotTick())
                 return;
 
             VRRig target = References.LocalRig.GetClosestUntagged();
@@ -5843,7 +5948,7 @@ namespace iiMenu.Modules.Categories
 
             Vector3 direction = GetBestDirection(target.transform.position);
             BotHead.forward = direction;
-            BotAddVelocity(direction * BotChaseSpeed);
+            BotPush(direction * BotChaseSpeed);
         }
 
         private static void Evade(Func<VRRig, bool> isThreat)
@@ -5877,7 +5982,7 @@ namespace iiMenu.Modules.Categories
                             BotAddVelocity(BotHead.up * BotChaseSpeed * 1.6f);
                         else
                         {
-                            References.Player.transform.LookAt(closestRig.transform.position);
+                            (BotInVR ? BotHead : References.Player.transform).LookAt(closestRig.transform.position);
                             BotAddVelocity(BotHead.right * BotChaseSpeed * 3f);
                         }
 
