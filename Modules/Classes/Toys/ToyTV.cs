@@ -124,9 +124,6 @@ namespace iiMenu.Modules.Classes.Toys
                 Object.Destroy(frameMesh);
 
             float pixel = Width / (Wide + Edge * 2f), height = ScreenHeight, full = height + Bar + Edge * 2f;
-            GameObject body = new ToyMesh().Box(new Vector3(0f, 0f, 0.02f), new Vector3(Width, full * pixel, 0.03f), ToyKit.Rgb(26, 27, 31))
-                .Box(new Vector3(0f, 0f, 0.045f), new Vector3(Width * 0.7f, full * pixel * 0.6f, 0.03f), ToyKit.Rgb(18, 19, 22)).Make("Body", stand.transform);
-            frameMesh = body.GetComponent<MeshFilter>().sharedMesh;
             if (screenMaterial == null)
             {
                 screenMaterial = new Material(ToyPlayer.UnlitShader) { color = Color.white };
@@ -134,10 +131,9 @@ namespace iiMenu.Modules.Classes.Toys
                 cursorMaterial.color = new Color(1f, 0.85f, 0.2f, 0.9f);
             }
             screenMaterial.mainTexture = picture;
-            screen = ToyKit.Quad("Screen", body.transform, screenMaterial);
-            screen.transform.localPosition = new Vector3(0f, Bar * 0.5f * pixel, 0f);
-            screen.transform.localScale = new Vector3(Wide * pixel, height * pixel, 1f);
-            cursor = ToyKit.Quad("Cursor", body.transform, cursorMaterial);
+            screen = Model(stand.transform, Wide / height, screenMaterial, out _);
+            frameMesh = screen.transform.parent.GetComponent<MeshFilter>().sharedMesh;
+            cursor = ToyKit.Quad("Cursor", screen.transform.parent, cursorMaterial);
             cursor.transform.localScale = Vector3.one * 0.016f;
 
             panel = new ToyPanel("Controls", stand.transform, new Vector2(Wide + Edge * 2f, full), Width);
@@ -163,6 +159,19 @@ namespace iiMenu.Modules.Classes.Toys
             grab.center = Vector3.zero;
             grab.half = new Vector3(Width * 0.5f, full * pixel * 0.5f, 0.03f);
             BuildKeyboard(full * pixel);
+        }
+
+        /// <summary>The TV without anything to press, for friends too. Bar is the middle of the part under the screen.</summary>
+        internal static MeshRenderer Model(Transform stand, float aspect, Material material, out float bar)
+        {
+            float pixel = Width / (Wide + Edge * 2f), height = Wide / aspect, full = height + Bar + Edge * 2f;
+            GameObject body = new ToyMesh().Box(new Vector3(0f, 0f, 0.02f), new Vector3(Width, full * pixel, 0.03f), ToyKit.Rgb(26, 27, 31))
+                .Box(new Vector3(0f, 0f, 0.045f), new Vector3(Width * 0.7f, full * pixel * 0.6f, 0.03f), ToyKit.Rgb(18, 19, 22)).Make("Body", stand);
+            MeshRenderer made = ToyKit.Quad("Screen", body.transform, material);
+            made.transform.localPosition = new Vector3(0f, Bar * 0.5f * pixel, 0f);
+            made.transform.localScale = new Vector3(Wide * pixel, height * pixel, 1f);
+            bar = height * -0.5f * pixel;
+            return made;
         }
 
         private static void BuildKeyboard(float tvHeight)
@@ -282,10 +291,11 @@ namespace iiMenu.Modules.Classes.Toys
 
             Vector3 way = stand.transform.position - ToyPlayer.Camera.position;
             bool seen = way.magnitude < 3f * stand.transform.localScale.x || Vector3.Angle(ToyPlayer.Camera.forward, way) < 80f;
+            bool watched = TvNet.Watched(TvKind.Desktop);
             if (capture != null)
             {
-                capture.Paused = !seen;
-                if (seen && capture.TryTake(out byte[] pixels, out int width, out int height))
+                capture.Paused = !seen && !watched;
+                if ((seen || watched && Time.unscaledTime > drawnAt + 0.1f) && capture.TryTake(out byte[] pixels, out int width, out int height))
                     Show(pixels, width, height);
                 else if (Time.unscaledTime > drawnAt + 1f)
                     Draw();
@@ -298,6 +308,7 @@ namespace iiMenu.Modules.Classes.Toys
                 ToyPlayer.StyleText(notice, text);
                 screenMaterial.color = text.Length > 0 ? new Color(0.12f, 0.12f, 0.14f) : Color.white;
             }
+            TvNet.Show(TvKind.Desktop, stand.transform, Wide / ScreenHeight, text.Length == 0 ? picture : null);
 
             panel.Update();
             if (panel == null || rebuild)
@@ -429,6 +440,7 @@ namespace iiMenu.Modules.Classes.Toys
 
         public static void Disable()
         {
+            TvNet.Hide(TvKind.Desktop);
             ReleaseMouse();
             capture?.Stop();
             capture = null;

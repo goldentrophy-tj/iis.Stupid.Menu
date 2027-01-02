@@ -283,11 +283,9 @@ namespace iiMenu.Modules.Classes.Emulators
             cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             float pixel = Width / (Wide + Edge * 2f), full = High + Bar + Edge * 2f;
-            GameObject body = new ToyMesh().With(ToyFinish.Satin, 0.0012f).Block(new Vector3(0f, 0f, 0.021f), new Vector3(Width + 0.02f, full * pixel + 0.02f, 0.036f), 0.01f, ToyKit.Rgb(30, 31, 36))
-                .Block(new Vector3(0f, 0f, 0.05f), new Vector3(Width * 0.7f, full * pixel * 0.6f, 0.04f), 0.014f, ToyKit.Rgb(20, 21, 25)).Make("Body", stand.transform);
-            frameMesh = body.GetComponent<MeshFilter>().sharedMesh;
             screenMaterial = new Material(ToyPlayer.UnlitShader) { color = Color.white };
-            screen = ToyKit.Quad("Screen", stand.transform, screenMaterial);
+            screen = Model(stand.transform, screenMaterial, out _);
+            frameMesh = screen.transform.parent.GetComponent<MeshFilter>().sharedMesh;
 
             panel = new ToyPanel("Controls", stand.transform, new Vector2(Wide + Edge * 2f, full), Width);
             panel.root.localPosition = Vector3.back * 0.001f;
@@ -320,9 +318,19 @@ namespace iiMenu.Modules.Classes.Emulators
 
             grab.center = Vector3.zero;
             grab.half = new Vector3(Width * 0.5f, full * pixel * 0.5f, 0.04f);
-            Fit(16, 9);
+            Fit(screen.transform, 16f, 9f);
             Show(program.Window == IntPtr.Zero ? consolePage : playPage);
             ComeHere();
+        }
+
+        /// <summary>The TV without anything to press, for friends too. Bar is the middle of the part under the screen.</summary>
+        internal static MeshRenderer Model(Transform stand, Material material, out float bar)
+        {
+            float pixel = Width / (Wide + Edge * 2f), full = High + Bar + Edge * 2f;
+            GameObject body = new ToyMesh().With(ToyFinish.Satin, 0.0012f).Block(new Vector3(0f, 0f, 0.021f), new Vector3(Width + 0.02f, full * pixel + 0.02f, 0.036f), 0.01f, ToyKit.Rgb(30, 31, 36))
+                .Block(new Vector3(0f, 0f, 0.05f), new Vector3(Width * 0.7f, full * pixel * 0.6f, 0.04f), 0.014f, ToyKit.Rgb(20, 21, 25)).Make("Body", stand);
+            bar = High * -0.5f * pixel;
+            return ToyKit.Quad("Screen", body.transform, material);
         }
 
         private static Rect Cell(int index, int columns, int rows)
@@ -421,11 +429,11 @@ namespace iiMenu.Modules.Classes.Emulators
                 Rest();
         }
 
-        private static void Fit(int width, int height)
+        internal static void Fit(Transform screen, float width, float height)
         {
             float pixel = Width / (Wide + Edge * 2f), size = Mathf.Min(Wide / width, High / height) * pixel;
-            screen.transform.localPosition = new Vector3(0f, Bar * 0.5f * pixel, 0f);
-            screen.transform.localScale = new Vector3(width * size, height * size, 1f);
+            screen.localPosition = new Vector3(0f, Bar * 0.5f * pixel, 0f);
+            screen.localScale = new Vector3(width * size, height * size, 1f);
         }
 
         private static void Show(byte[] pixels, int width, int height)
@@ -439,7 +447,7 @@ namespace iiMenu.Modules.Classes.Emulators
                 upload = new Texture2D(width, height, TextureFormat.BGRA32, false);
                 picture = new RenderTexture(width, height, 0) { useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
                 screenMaterial.mainTexture = picture;
-                Fit(width, height);
+                Fit(screen.transform, width, height);
             }
             upload.LoadRawTextureData(pixels);
             upload.Apply(false);
@@ -486,7 +494,9 @@ namespace iiMenu.Modules.Classes.Emulators
                 shownNotice = text;
                 ToyPlayer.StyleText(notice, text);
             }
-            screenMaterial.color = play && text.Length == 0 && picture != null ? Color.white : new Color(0.05f, 0.05f, 0.06f);
+            bool lit = play && text.Length == 0 && picture != null;
+            screenMaterial.color = lit ? Color.white : new Color(0.05f, 0.05f, 0.06f);
+            TvNet.Show(TvKind.Emulator, stand.transform, picture != null ? picture.width / (float)picture.height : 16f / 9f, lit ? picture : null);
 
             panel.Update();
             if (stand == null)
@@ -714,6 +724,7 @@ namespace iiMenu.Modules.Classes.Emulators
         public static void Disable()
         {
             on = false;
+            TvNet.Hide(TvKind.Emulator);
             ReleaseMouse();
             LetGo();
             taking = false;
