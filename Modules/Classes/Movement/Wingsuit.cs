@@ -140,7 +140,7 @@ namespace iiMenu.Modules.Classes
 
         private void FixedUpdate()
         {
-            if (!ToyPlayer.Ready || open <= 0f || Grounded || WallRun.Running || GroundPound.Falling)
+            if (!ToyPlayer.Ready || open <= 0f || Grounded || WallRun.Running || GroundPound.Falling || Builds.Riding)
                 return;
             Rigidbody body = References.Rigidbody;
             float unit = ToyPlayer.Scale * SpeedScale, delta = Time.fixedDeltaTime;

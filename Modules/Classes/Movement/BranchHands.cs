@@ -51,7 +51,7 @@ namespace iiMenu.Modules.Classes
                 return;
             }
 
-            hold &= !player.isClimbing && !player.InWater && !player.disableMovement && !player.LeftHandRef.isHolding && !player.RightHandRef.isHolding && !HumanRig.HoldsHands && !LucyGhost.Floating && !WallRun.Running;
+            hold &= !player.isClimbing && !player.InWater && !player.disableMovement && !player.LeftHandRef.isHolding && !player.RightHandRef.isHolding && !HumanRig.HoldsHands && !LucyGhost.Floating && !WallRun.Running && !Builds.Riding;
             if (!hold && !climbing && returning <= 0f)
                 return;
 

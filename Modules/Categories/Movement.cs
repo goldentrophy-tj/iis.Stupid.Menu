@@ -1104,6 +1104,13 @@ namespace iiMenu.Modules.Categories
                 return;
             }
 
+            if (Builds.Moving)
+            {
+                MouseHands.Update(false);
+                WASDLook();
+                return;
+            }
+
             bool source = sourceDriver != null;
             if (!source)
                 WASDLook(true);
@@ -1765,9 +1772,11 @@ namespace iiMenu.Modules.Categories
 
         public static void WASDFly()
         {
-            if (LucyGhost.Floating)
+            if (LucyGhost.Floating || Builds.Moving)
             {
                 MouseHands.Update(false);
+                if (!menu && !LucyGhost.Floating)
+                    WASDLook();
                 return;
             }
 

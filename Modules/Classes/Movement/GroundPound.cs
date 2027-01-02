@@ -73,7 +73,7 @@ namespace iiMenu.Modules.Classes
 
         private void Update()
         {
-            if (Falling || !ToyPlayer.Ready || !Pushed || Touching || References.Player.isClimbing || References.Player.InWater || Below(Feet + LeastHeight * ToyPlayer.Scale, out _))
+            if (Falling || Builds.Riding || !ToyPlayer.Ready || !Pushed || Touching || References.Player.isClimbing || References.Player.InWater || Below(Feet + LeastHeight * ToyPlayer.Scale, out _))
                 return;
             Falling = true;
             since = Time.time;

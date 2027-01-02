@@ -76,7 +76,7 @@ namespace iiMenu.Modules.Classes
             Vector3 velocity = body.linearVelocity / scale;
             if (!Running)
             {
-                if (Time.time < restUntil || GroundPound.Falling || References.Player.isClimbing || References.Player.InWater || References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false) || !Find(velocity, scale) || OnGround(0.35f, scale))
+                if (Time.time < restUntil || GroundPound.Falling || Builds.Riding || References.Player.isClimbing || References.Player.InWater || References.Player.IsHandTouching(true) || References.Player.IsHandTouching(false) || !Find(velocity, scale) || OnGround(0.35f, scale))
                     return;
                 Running = true;
                 since = Time.time;
