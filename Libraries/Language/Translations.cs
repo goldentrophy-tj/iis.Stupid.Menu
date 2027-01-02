@@ -132,6 +132,10 @@ namespace iiMenu.Libraries.Language
                             translation = translation.Replace($"{{{i}}}", sprites[i]);
                         }
 
+                        // Persian translations come back with a stray < before brackets in tags
+                        if (!text.Contains("<[") && !text.Contains("<]"))
+                            translation = translation.Replace("<[", "[").Replace("<]", "]");
+
                         File.WriteAllText(filePath, translation);
                     }
                     catch (Exception e)
@@ -148,6 +152,28 @@ namespace iiMenu.Libraries.Language
             if (string.IsNullOrEmpty(translation)) yield break;
             translateCache[text] = translation;
             onTranslated?.Invoke(translation);
+        }
+
+        /// <summary>Translates words of other players. They are kept neither on disk nor in memory. Gives null when it fails.</summary>
+        public static IEnumerator TranslateUnsaved(string text, string code, Action<string> onDone)
+        {
+            WWWForm form = new WWWForm();
+            form.AddField("q", text);
+            using UnityWebRequest request = UnityWebRequest.Post($"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={code}&dt=t", form);
+            request.timeout = 8;
+            yield return request.SendWebRequest();
+
+            string translation = null;
+            if (request.result == UnityWebRequest.Result.Success)
+                try
+                {
+                    if (JArray.Parse(request.downloadHandler.text)[0] is JArray sentences)
+                        translation = string.Concat(sentences.Select(sentence => (string)sentence[0]));
+                }
+                catch (Exception e) { Logs.LogError($"Caption translation parse error: {e}"); }
+            else
+                Logs.LogWarning($"Caption translation failed: {request.error}");
+            onDone(translation);
         }
 
         // Writes each text the way it is said in plain letters. Texts that could not be converted are left out.

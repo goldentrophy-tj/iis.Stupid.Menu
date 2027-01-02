@@ -304,6 +304,7 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Rounding Amount", 1, 40, 10, Modules.Categories.Settings.ApplyRoundingAmount, v => (v / 10f).ToString("0.0") + "x", "Changes how round the corners are when Round Menu is on. 1.0x is the default.", legal: true),
                 ButtonHelper.CreateNumeric("Change Overflow Text Scale", 1, 30, 10, Modules.Categories.Settings.ApplyOverflowTextScale, v => (v / 10f).ToString("0.0") + "x", "Changes the text scale used by Overflow Mode. 1.0x is the default.", legal: true),
                 ButtonHelper.Create("Change Menu Language", () => Modules.Categories.Settings.LanguageNames, 0, Modules.Categories.Settings.ApplyMenuLanguage, "Changes the language of the menu.", legal: true),
+                new Module { name = "Right To Left Text", aliases = new[] { "Arabic Text", "Hebrew Text", "Persian Text", "RTL" }, enableMethod =() => Classes.Access.RightToLeft.SetMod(true), disableMethod =() => Classes.Access.RightToLeft.SetMod(false), toolTip = "Shows Arabic, Persian and Hebrew names and text with joined letters in the right order. The menu languages do this by themselves.", legal = true},
                 ButtonHelper.Create("Change Menu Theme", () => Modules.Categories.Settings.Themes.Select(t => t.Name).ToArray(), themeType, Modules.Categories.Settings.ApplyMenuTheme, toolTip: "Changes the theme of the menu.", legal: true),
                 new Module { name = "Templates Keep Menu Name", enableMethod =() => { templateKeepsName = true; Modules.Categories.Settings.ApplyMenuTemplate(menuTemplateIndex); }, disableMethod =() => { templateKeepsName = false; Modules.Categories.Settings.ApplyMenuTemplate(menuTemplateIndex); }, toolTip = "Stops menu templates from changing the menu name, so your own name stays.", legal = true},
                 ButtonHelper.Create("Change Menu Template", () => Modules.Categories.Settings.MenuTemplateNames, 0, Modules.Categories.Settings.ApplyMenuTemplate, "Applies a preset look and layout to the menu. It only overrides menu visual settings while active, without changing or toggling your own settings. Default uses your own settings.", legal: true),
@@ -424,6 +425,10 @@ namespace iiMenu.Modules
                 ButtonHelper.Create("Change Close Sound", () => Sounds.OpenCloseStyles, 0, Modules.Categories.Settings.ApplyCloseSound, "Changes the sound that plays when the menu closes with Dynamic Sounds on.", legal: true, onCycle: _ => Sounds.Play(Sounds.DefaultSounds["Close"], global: true, vibrate: false)),
                 new Module { name = "Global Dynamic Sounds", toolTip = "Plays the dynamic sounds through your microphone.", legal = true},
                 ButtonHelper.Create("Change Narration Voice", () => Modules.Categories.Settings.NarratorNames, narratorIndex, Modules.Categories.Settings.ApplyNarrationVoice, "Changes the voice of the narrator.", legal: true),
+                new Module { name = "Read Menu Aloud", aliases = new[] { "Screen Reader", "Speak Menu", "Narrate Menu", "Accessibility" }, settings = "Change Reading Voice", enableMethod = Classes.Access.MenuReader.Enable, method = Classes.Access.MenuReader.Update, disableMethod = Classes.Access.MenuReader.Disable, toolTip = "Says the name and tooltip of the button you point at, and on or off after you press it.", legal = true},
+                ButtonHelper.Create("Change Reading Voice", () => Classes.Access.MenuReader.VoiceNames, Classes.Access.MenuReader.VoiceKind, v => Classes.Access.MenuReader.VoiceKind = v, "Changes who reads the menu. Computer works without internet, Narrator is your narration voice and is slower.", legal: true),
+                ButtonHelper.CreateNumeric("Change Reading Speed", 1, 10, Classes.Access.MenuReader.Speed, v => Classes.Access.MenuReader.Speed = v, v => v.ToString(), "Changes how fast the Computer voice of Read Menu Aloud speaks.", legal: true),
+                new Module { name = "Read Names Only", enableMethod =() => Classes.Access.MenuReader.NamesOnly = true, disableMethod =() => Classes.Access.MenuReader.NamesOnly = false, toolTip = "Makes Read Menu Aloud leave out the tooltips.", legal = true},
                 ButtonHelper.Create("Change Button Sound", () => Sounds.SoundList["Buttons"].Keys.ToArray(), 0, v => Modules.Categories.Settings.ApplyButtonSound(Sounds.SoundList["Buttons"].Keys.ToArray()[v]), toolTip: "Changes the button click sound.", legal: true,
                     onCycle: _ =>
                     {
@@ -1759,6 +1764,9 @@ namespace iiMenu.Modules
                 new Module { name = "Info Watch", enableMethod = Visual.WatchOn, method = Visual.WatchStep, disableMethod = Visual.WatchOff, toolTip = "Puts a watch on your hand that tells you the time and your FPS."},
                 new Module { name = "Speed Lines", aliases = new[] { "Wind Lines", "Motion Lines", "Whoosh Lines", "Anime Speed Lines" }, settings = "Change Speed Line Amount", enableMethod = Visual.SpeedLines.Enable, disableMethod = Visual.SpeedLines.Disable, toolTip = "Makes thin lines rush past the edges of your view when you move fast.", legal = true},
                 new Module { name = "Proximity Alert", method = Visual.ProximityAlert, disableMethod = Visual.DisableProximityAlert, toolTip = "Turns the edges of your screen red when someone is close behind you.", settings = "Change Proximity Alert Range"},
+                new Module { name = "Colorblind Help", aliases = new[] { "Color Blind Mode", "Protanopia", "Deuteranopia", "Tritanopia", "Accessibility" }, settings = "Change Colorblind Type", enableMethod = Classes.Access.ColorHelp.Enable, method = Classes.Access.ColorHelp.Update, disableMethod = Classes.Access.ColorHelp.Disable, toolTip = "Changes the colors of your view for color blindness, and puts patterns on tagged players.", legal = true},
+                new Module { name = "Sound Radar", aliases = new[] { "Sound Indicator", "Visualize Sounds", "Deaf Mode", "Accessibility" }, settings = "Change Sound Radar Size", enableMethod = Classes.Access.SoundRadar.Enable, method = Classes.Access.SoundRadar.Update, disableMethod = Classes.Access.SoundRadar.Disable, toolTip = "Shows where the hand taps, voices and tags you can hear come from on a ring around your view.", legal = true},
+                new Module { name = "Slip Colors", aliases = new[] { "Grip Colors", "Surface Colors", "Show Slippery Surfaces" }, settings = "Change Slip Colors Range", enableMethod = Classes.Access.SlipColors.Enable, method = Classes.Access.SlipColors.Update, disableMethod = Classes.Access.SlipColors.Disable, toolTip = "Tints surfaces near you by grip. Green is normal, yellow is slippery, blue is ice and red is an ice wall you can't climb.", legal = true},
                 new Module { name = "Movement Heatmap", method = Visual.MovementHeatmap, disableMethod = Visual.DisableMovementHeatmap, toolTip = "Colors the ground where you spend the most time."},
                 new Module { name = "Leaderboard Info", enableMethod =() => ScoreboardLines.enabled = true, method = Visual.LeaderboardInfo, disableMethod =() => ScoreboardLines.enabled = false, toolTip = "Shows info next to players' names on the leaderboard."},
 
@@ -3233,6 +3241,9 @@ namespace iiMenu.Modules
                 new Module { name = "Exit Sound Mods", method =() => CurrentCategoryName = "Main", isTogglable = false, toolTip = "Returns you back to the main page.", legal = true},
 
                 new Module { name = "Voice Captions", enableMethod = Voice.EnableCaptions, method = Voice.TickCaptions, disableMethod = Voice.DisableCaptions, toolTip = "Notifies you with what other players say, labeled with their name in their player color. Runs offline through the QuickVosk speech recognizer, which is downloaded the first time you use it.", legal = true },
+                new Module { name = "Overhead Captions", aliases = new[] { "Subtitles", "Speech Bubbles", "Caption Bubbles" }, enableMethod = Classes.Access.OverheadCaptions.Enable, method = Classes.Access.OverheadCaptions.Update, disableMethod = Classes.Access.OverheadCaptions.Disable, toolTip = "Shows what players say in a bubble over their head. Works on your computer through the same QuickVosk download as Voice Captions.", legal = true },
+                new Module { name = "Translate Captions", enableMethod =() => Classes.Access.OverheadCaptions.Translate = true, disableMethod =() => Classes.Access.OverheadCaptions.Translate = false, toolTip = "Translates Overhead Captions. This sends what other players say to Google Translate.", legal = true },
+                ButtonHelper.Create("Change Caption Language", Classes.Access.OverheadCaptions.LanguageChoices, Classes.Access.OverheadCaptions.Language, v => Classes.Access.OverheadCaptions.Language = v, "Changes the language Translate Captions translates to.", legal: true),
                 new Module { name = "Profanity Reporter", enableMethod = Voice.EnableProfanityReporter, method = Voice.TickProfanityReporter, disableMethod = Voice.DisableProfanityReporter, toolTip = "Listens to what players say and reports them for toxicity after their language is repeatedly flagged as profane, or immediately when they use slurs." },
                 new Module { name = "Profanity Muter", enableMethod = Voice.EnableProfanityMuter, method = Voice.TickProfanityMuter, disableMethod = Voice.DisableProfanityMuter, toolTip = "Mutes players as soon as what they say is flagged as profane or as a slur." },
                 
@@ -4635,6 +4646,12 @@ namespace iiMenu.Modules
                 new Module { name = "Flag Settings", method =() => CurrentCategoryName = "Flag Settings", isTogglable = false, toolTip = "Opens the settings for Flags.", legal = true},
 
                 ButtonHelper.Create("Change Echolocation Mode", () => Echolocation.ModeNames, Echolocation.modeIndex, Echolocation.ApplyMode, "Sound reacts to talking and hand taps. Movement only reacts to players moving."),
+                ButtonHelper.Create("Change Colorblind Type", () => Classes.Access.ColorHelp.TypeNames, Classes.Access.ColorHelp.Type, v => { Classes.Access.ColorHelp.Type = v; Classes.Access.ColorHelp.SetMatrix(); }, "Changes which color blindness Colorblind Help is for.", legal: true, aliases: new[] { "Protanopia", "Deuteranopia", "Tritanopia" }),
+                ButtonHelper.CreateNumeric("Change Colorblind Strength", 1, 10, Classes.Access.ColorHelp.Strength, v => { Classes.Access.ColorHelp.Strength = v; Classes.Access.ColorHelp.SetMatrix(); }, v => v * 10 + "%", "Changes how much Colorblind Help moves the colors.", legal: true),
+                new Module { name = "Disable Tag Patterns", enableMethod =() => Classes.Access.ColorHelp.NoPatterns = true, disableMethod =() => Classes.Access.ColorHelp.NoPatterns = false, toolTip = "Stops Colorblind Help from drawing patterns on players.", legal = true},
+                ButtonHelper.CreateNumeric("Change Sound Radar Size", 5, 15, Classes.Access.SoundRadar.Size, v => Classes.Access.SoundRadar.Size = v, v => v * 10 + "%", "Changes how big the ring of Sound Radar is.", legal: true),
+                ButtonHelper.CreateNumeric("Change Slip Colors Range", 2, 20, Classes.Access.SlipColors.Range, v => Classes.Access.SlipColors.Range = v, v => v + "m", "Changes how far from you Slip Colors tints surfaces.", legal: true),
+                new Module { name = "Hide Normal Grip", enableMethod =() => Classes.Access.SlipColors.HideNormal = true, disableMethod =() => Classes.Access.SlipColors.HideNormal = false, toolTip = "Makes Slip Colors only tint surfaces that slide.", legal = true},
                 ButtonHelper.CreateNumeric("Change Toy Volume", 0, 10, 6, v => ToyWorld.Volume = v / 10f, v => v * 10 + "%", "Changes how loud the weapons, monsters and the phone are.", legal: true),
                 ButtonHelper.CreateNumeric("Change Audio Boost", 4, 16, 8, v => Audio.audioBoost = v / 4f, v => v * 25 + "%", "Changes how loud Audio Boost makes the game.", legal: true),
                 new Module { name = SharedSounds.Toys, toolTip = "Also sends the sounds of your weapons, props, tank, phone and test dummies to other players through your microphone, mixed in with your voice."},
@@ -5737,6 +5754,9 @@ namespace iiMenu.Modules
                     }
             }
 
+            if (fromMenu)
+                Classes.Access.MenuReader.Pressed(buttonText);
+
             iiMenu.Libraries.Interface.Notifications.arraylistVersion++;
 
             if (clickGUI) return;
@@ -5964,6 +5984,8 @@ namespace iiMenu.Modules
             }
             else
                 Logs.LogError($"{buttonText} does not exist");
+
+            Classes.Access.MenuReader.Pressed(buttonText);
 
             if (!clickGUI && reload)
                 SoftReloadMenu();

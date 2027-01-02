@@ -156,11 +156,13 @@ namespace iiMenu.Modules.Categories
         public static int langInd;
         public static readonly string[] LanguageNames = {
             "English", "Español", "Français", "Deutsch", "日本語",
-            "Italiano", "Português", "Nederlands", "Русский", "Polski"
+            "Italiano", "Português", "Nederlands", "Русский", "Polski",
+            "Arabic", "Persian", "Hebrew"
         };
 
         public static readonly string[] LanguageCodes = {
-            "en", "es", "fr", "de", "ja", "it", "pt", "nl", "ru", "pl"
+            "en", "es", "fr", "de", "ja", "it", "pt", "nl", "ru", "pl",
+            "ar", "fa", "iw"
         };
 
         public static readonly string[] MenuButtonNames = { "Primary", "Secondary", "Grip", "Trigger", "Joystick" };
@@ -2531,6 +2533,7 @@ namespace iiMenu.Modules.Categories
             Translations.translateCache.Clear();
             Translations.language = LanguageCodes[index];
             translate = index != 0;
+            Classes.Access.RightToLeft.SetLanguage(LanguageCodes[index]);
         }
 
         public static void ApplyMenuButton(int index) => menuButtonIndex = index;
@@ -4382,6 +4385,7 @@ namespace iiMenu.Modules.Categories
         private static GameObject menuPointerLine;
         private static GameObject menuPointerMenu;
         private static bool menuPointerTriggerHeld;
+        internal static iiMenu.Frontend.Classes.ButtonCollider menuPointerHovered;
         private static readonly List<iiMenu.Frontend.Classes.ButtonCollider> menuPointerButtons = new List<iiMenu.Frontend.Classes.ButtonCollider>();
 
         public static void MenuPointer()
@@ -4423,6 +4427,7 @@ namespace iiMenu.Modules.Categories
                     hovered = button;
                 }
             }
+            menuPointerHovered = hovered;
 
             if (menuPointerLine == null)
             {
@@ -4458,6 +4463,7 @@ namespace iiMenu.Modules.Categories
         private static void HideMenuPointer()
         {
             menuPointerMenu = null;
+            menuPointerHovered = null;
             menuPointerTriggerHeld = false;
             iiMenu.Frontend.Classes.MenuSlider.PointerDown = false;
 

@@ -1,0 +1,39 @@
+// Editor script that builds the access-v1 bundle. Needs everything of this folder in Assets/Access.
+// Unity.exe -batchmode -quit -projectPath <project> -buildTarget Win64 -executeMethod BuildAccess.Run
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+public static class BuildAccess
+{
+    private const string Folder = "Assets/Access";
+
+    public static void Run()
+    {
+        AssetDatabase.Refresh();
+        // Without a pipeline in the project every variant is stripped
+        ScriptableObject renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+        AssetDatabase.CreateAsset(renderer, Folder + "/renderer.asset");
+        UniversalRenderPipelineAsset pipeline = UniversalRenderPipelineAsset.Create((ScriptableRendererData)renderer);
+        AssetDatabase.CreateAsset(pipeline, Folder + "/pipeline.asset");
+        GraphicsSettings.defaultRenderPipeline = pipeline;
+
+        Directory.CreateDirectory("Out");
+        string[] shaders = Directory.GetFiles(Folder, "*.shader").Select(path => path.Replace('\\', '/')).ToArray();
+        foreach (string path in shaders)
+        {
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
+            Material material = new Material(shader);
+            for (int pass = 0; pass < material.passCount; pass++)
+                ShaderUtil.CompilePass(material, pass, true);
+            foreach (var message in ShaderUtil.GetShaderMessages(shader))
+                Debug.Log($"T: {message.severity} {path} {message.file}:{message.line} {message.message}");
+        }
+        BuildPipeline.BuildAssetBundles("Out", new[] { new AssetBundleBuild { assetBundleName = "access-v1", assetNames = shaders } },
+            BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
+        Debug.Log("T: built " + shaders.Length + " shaders, " + new FileInfo("Out/access-v1").Length + " bytes");
+    }
+}

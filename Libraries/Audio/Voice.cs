@@ -52,12 +52,13 @@ namespace iiMenu.Libraries.Audio
     public static class Voice
     {
         public static bool CaptionsEnabled;
+        public static bool OverheadEnabled;
         public static bool ProfanityReports;
         public static bool ProfanityMutes;
 
         private static bool rawCapture;
         public static bool Capture { get => rawCapture; set => rawCapture = value; }
-        private static bool Buffering => rawCapture || CaptionsEnabled || ProfanityReports || ProfanityMutes;
+        private static bool Buffering => rawCapture || CaptionsEnabled || OverheadEnabled || ProfanityReports || ProfanityMutes;
 
         public static event Action<VRRig, float[], int> OnVoiceFrame;
 
@@ -66,7 +67,7 @@ namespace iiMenu.Libraries.Audio
         private const float MinPeak = 0.02f;
         private const float MaxBufferSeconds = 15f;
 
-        private static readonly ConcurrentQueue<(string Name, string Color, string Text)> captions = new ConcurrentQueue<(string, string, string)>();
+        private static readonly ConcurrentQueue<(string UserId, string Name, string Color, string Text)> captions = new ConcurrentQueue<(string, string, string, string)>();
         private static readonly Dictionary<VRRig, VoiceBuffer> buffers = new Dictionary<VRRig, VoiceBuffer>();
         private static readonly object bufferLock = new object();
 
@@ -230,6 +231,18 @@ namespace iiMenu.Libraries.Audio
             ResetIfIdle();
         }
 
+        public static void EnableOverhead()
+        {
+            OverheadEnabled = true;
+            EnsureProgramOrPrompt("Overhead Captions");
+        }
+
+        public static void DisableOverhead()
+        {
+            OverheadEnabled = false;
+            ResetIfIdle();
+        }
+
         public static void EnableProfanityReporter()
         {
             ProfanityReports = true;
@@ -273,8 +286,13 @@ namespace iiMenu.Libraries.Audio
             EnsureServer();
             FlushBuffers();
 
-            while (captions.TryDequeue(out (string Name, string Color, string Text) caption))
-                Notifications.Send($"<color=grey>[</color><color=#{caption.Color}>{caption.Name}</color><color=grey>]</color> {caption.Text}");
+            while (captions.TryDequeue(out (string UserId, string Name, string Color, string Text) caption))
+            {
+                if (CaptionsEnabled)
+                    Notifications.Send($"<color=grey>[</color><color=#{caption.Color}>{caption.Name}</color><color=grey>]</color> {caption.Text}");
+                if (OverheadEnabled)
+                    Modules.Classes.Access.OverheadCaptions.Heard(caption.UserId, caption.Text);
+            }
 
             DrainModeration();
         }
@@ -388,8 +406,8 @@ namespace iiMenu.Libraries.Audio
             if (string.IsNullOrEmpty(text))
                 return;
 
-            if (CaptionsEnabled)
-                captions.Enqueue((name, color, text));
+            if (CaptionsEnabled || OverheadEnabled)
+                captions.Enqueue((userId, name, color, text));
 
             if (ProfanityReports || ProfanityMutes)
                 await ModerateAsync(userId, name, text).ConfigureAwait(false);
