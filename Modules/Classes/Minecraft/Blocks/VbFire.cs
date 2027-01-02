@@ -21,6 +21,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace iiMenu.Modules.Classes
@@ -116,17 +117,16 @@ namespace iiMenu.Modules.Classes
         internal static VbPart[][] Looks()
         {
             Vector4 all = new Vector4(0f, 0.5f, 16f, 16f);
-            VbPart Sheet(float y, float z, float lean)
+            VbPart Sheet(float y, float z, float lean, float length)
             {
-                VbPart sheet = new VbPart(0f, y, z, 16f, y + 22f, z, Flame) { uv = new[] { all, all, all, all, all, all }, pivot = new Vector3(8f, y, z), turn = VbPart.Euler(lean, 0f, 0f) };
+                VbPart sheet = new VbPart(0f, y, z, 16f, y + length, z, Flame) { uv = new[] { all, all, all, all, all, all }, pivot = new Vector3(8f, y, z), turn = VbPart.Euler(lean, 0f, 0f) };
                 sheet.glow = sheet.clear = sheet.soft = sheet.even = true;
                 return sheet;
             }
             // The front of a block is the side of -z
-            VbPart[][] wall = VbPart.Turns(Sheet(0f, 0.3f, 0f), Sheet(0f, 5f, -12f)), rim = VbPart.Turns(Sheet(0f, 1f, 8f), Sheet(0f, 8f, -20f));
-            VbPart[] hangs = VbPart.Turned(new[] { Sheet(0f, 0.3f, 24f), Sheet(0f, 0.3f, 50f) }, VbPart.Euler(90f, 0f, 0f));
+            VbPart[][] wall = VbPart.Turns(Sheet(0f, 0.2f, 0f, 22.4f)), cross = VbPart.Turns(Sheet(0.3f, 12.1f, -22.5f, 24.2f)), under = VbPart.Turns(Sheet(15.8f, 0f, 112.5f, 17.3f));
             List<VbPart> ground = new List<VbPart>();
-            foreach (VbPart[] side in rim)
+            foreach (VbPart[] side in wall.Concat(cross))
                 ground.AddRange(side);
             VbPart[][] looks = new VbPart[32][];
             looks[0] = ground.ToArray();
@@ -135,7 +135,7 @@ namespace iiMenu.Modules.Classes
                 List<VbPart> parts = new List<VbPart>();
                 for (int side = 0; side < 6; side++)
                     if ((meta & Bit(side)) != 0)
-                        parts.AddRange(side == 2 ? hangs : wall[side == 0 ? 3 : side == 1 ? 1 : side == 4 ? 2 : 0]);
+                        parts.AddRange(side == 2 ? under[0].Concat(under[2]) : wall[side == 0 ? 3 : side == 1 ? 1 : side == 4 ? 2 : 0]);
                 looks[meta] = parts.ToArray();
             }
             return looks;
