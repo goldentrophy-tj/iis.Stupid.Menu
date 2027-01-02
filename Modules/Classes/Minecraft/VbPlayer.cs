@@ -1684,9 +1684,8 @@ namespace iiMenu.Modules.Classes
             if (!on || !Alive || !ToyPlayer.Ready)
                 return;
             Vector3 head = ToyPlayer.Head, push = VbMobs.Blast(center, reach, head + Vector3.down * (0.4f * ToyPlayer.Scale), 0.2f * ToyPlayer.Scale, 0.47f * ToyPlayer.Scale);
-            // Water makes you float too, but only who flies in creative stays where they are
-            if (push.sqrMagnitude > 0.01f && (!IsCreative || !floating || VbGearPlay.Gliding || Fluid(head) || Fluid(head + Vector3.down * (0.25f * ToyPlayer.Scale))))
-                Shove(push * (1f - 0.15f * VbMagic.Best(VbBag.Worn, VbSpell.BlastProtection)), true);
+            if (push.sqrMagnitude > 0.01f && !Flying)
+                Shove(Vector3.ClampMagnitude(push * (1f - 0.15f * VbMagic.Best(VbBag.Worn, VbSpell.BlastProtection)), 7f), true);
             float near = 1f - (head - center).magnitude / (reach * VbWorld.Cell * 1.6f);
             if (near > 0f)
                 Hurt(damage * near, "Blast", push);
