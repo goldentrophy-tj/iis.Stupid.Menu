@@ -100,14 +100,14 @@ namespace iiMenu.Modules.Classes
             kind = Mathf.Clamp(kind, 0, All.Length - 1);
             GameObject made = new GameObject("iiMenu_Fish");
             made.transform.SetParent(ToyWorld.Root, false);
-            Mesh mesh = Shape(All[kind]);
+            Mesh mesh = Shape(All[kind], false).Make();
             made.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = made.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = Skin(kind);
+            renderer.sharedMaterial = Skin(kind, false);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             OwnedAssets.Track(made, mesh);
-            made.AddComponent<FishBody>().Take(mesh);
+            made.AddComponent<FishBody>().Take(mesh, kind);
             return made;
         }
 
@@ -121,12 +121,12 @@ namespace iiMenu.Modules.Classes
 
         #region Shape
 
-        private const int Rings = 26, Sides = 16;
         // Places on the texture. The body has the lower three quarters, and the strip above is for fins, the eye and plain colors
-        private const float BodyHigh = 0.75f, FinWide = 0.74f;
+        private const float ScaleSize = 0.58f, BodyHigh = 0.75f, FinWide = 0.74f;
 
-        private sealed class Builder
+        internal sealed class Builder
         {
+            public bool fine;
             public readonly List<Vector3> points = new List<Vector3>();
             public readonly List<Vector2> uvs = new List<Vector2>();
             public readonly List<int> faces = new List<int>();
@@ -148,13 +148,21 @@ namespace iiMenu.Modules.Classes
             /// <summary>A thin sheet between the line on the body and the line on the outside.</summary>
             public void Fin(Func<float, Vector3> root, Func<float, Vector3> edge, int steps = 10)
             {
-                const int rows = 3;
+                int rows = fine ? 8 : 3;
+                steps *= fine ? 5 : 1;
                 int start = points.Count;
                 for (int i = 0; i <= steps; i++)
                     for (int row = 0; row <= rows; row++)
                     {
                         float along = i / (float)steps, out_ = row / (float)rows;
-                        Point(Vector3.Lerp(root(along), edge(along), out_), new Vector2(Mathf.Lerp(0.01f, FinWide - 0.01f, along), Mathf.Lerp(BodyHigh + 0.015f, 0.985f, out_)));
+                        Vector3 from = root(along), way = edge(along) - from;
+                        if (fine)
+                        {
+                            // The rays bend to the back and stick out a bit
+                            way *= 1f - 0.03f * out_ * (1f - Mathf.Abs(Mathf.Sin(along * Mathf.PI * 15f)));
+                            from.z += way.magnitude * 0.07f * Mathf.Sin(out_ * Mathf.PI);
+                        }
+                        Point(from + way * out_, new Vector2(Mathf.Lerp(0.01f, FinWide - 0.01f, along), Mathf.Lerp(BodyHigh + 0.015f, 0.985f, out_)));
                     }
                 for (int i = 0; i < steps; i++)
                     for (int row = 0; row < rows; row++)
@@ -170,6 +178,7 @@ namespace iiMenu.Modules.Classes
                 Vector2 uv = new Vector2(0.875f + 0.03125f + color % 2 * 0.0625f, 0.75f + 0.0625f + color / 2 * 0.125f);
                 Quaternion turn = Quaternion.LookRotation(to - from);
                 int start = points.Count;
+                sides *= fine ? 3 : 1;
                 for (int i = 0; i < sides; i++)
                 {
                     Vector3 way = turn * (Quaternion.Euler(0f, 0f, i * 360f / sides) * Vector3.up);
@@ -185,7 +194,7 @@ namespace iiMenu.Modules.Classes
 
             public void Ball(Vector3 middle, Vector3 radius, Vector3 out_, bool eye, int color = 3)
             {
-                const int rings = 7, sides = 12;
+                int rings = fine ? 18 : 7, sides = fine ? 32 : 12;
                 Quaternion turn = Quaternion.LookRotation(out_);
                 Vector2 plain = new Vector2(0.875f + 0.03125f + color % 2 * 0.0625f, 0.75f + 0.0625f + color / 2 * 0.125f);
                 int start = points.Count;
@@ -203,11 +212,23 @@ namespace iiMenu.Modules.Classes
                         Face(start + ring * sides + side, start + (ring + 1) * sides + side, start + (ring + 1) * sides + next, start + ring * sides + next);
                     }
             }
+
+            public Mesh Make()
+            {
+                Mesh mesh = new Mesh { name = "iiMenu_Fish" };
+                mesh.SetVertices(points);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(faces, 0);
+                mesh.RecalculateBounds();
+                return mesh;
+            }
         }
 
-        private static Mesh Shape(FishKind fish)
+        /// <summary>Fine is for a fish close to your eyes.</summary>
+        internal static Builder Shape(FishKind fish, bool fine)
         {
-            Builder made = new Builder();
+            int Rings = fine ? 72 : 26, Sides = fine ? 48 : 16;
+            Builder made = new Builder { fine = fine };
             float back = -0.5f + fish.tailLong, nose = fish.Is(FishExtra.Sword) ? 0.24f : 0.5f;
             float Z(float along) => Mathf.Lerp(nose, back, along);
             Vector3 Skin(float along, float around)
@@ -232,11 +253,11 @@ namespace iiMenu.Modules.Classes
                 for (int side = 0; side < Sides; side++)
                 {
                     int next = (side + 1) % Sides, a = ring * Sides;
-                    made.Face(a + side, a + next, a + Sides + next, a + Sides + side);
+                    made.Face(a + side, a + Sides + side, a + Sides + next, a + next);
                 }
             int tip = made.Point(new Vector3(0f, (fish.top[0] - fish.bottom[0]) * 0.5f, nose + Mathf.Min(0.03f, (fish.top[0] + fish.bottom[0]) * 0.3f)), new Vector2(0.004f, 0.3f));
             for (int side = 0; side < Sides; side++)
-                made.faces.AddRange(new[] { tip, (side + 1) % Sides, side });
+                made.faces.AddRange(new[] { tip, side, (side + 1) % Sides });
 
             float Top(float along) => At(fish.top, along) * 0.93f;
             float Low(float along) => -At(fish.bottom, along) * 0.93f;
@@ -292,14 +313,15 @@ namespace iiMenu.Modules.Classes
 
                 if (fish.Is(FishExtra.Hammer))
                 {
+                    int parts = fine ? 20 : 6, around = fine ? 28 : 8;
                     // A flat wing on each side of the head, with the eye at its end
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < parts; i++)
                     {
-                        float a = i / 6f, b = (i + 1) / 6f;
+                        float a = i / (float)parts, b = (i + 1f) / parts;
                         Vector3 One(float t) => new Vector3(side * (0.02f + t * 0.125f), 0.002f, nose - 0.012f - t * t * 0.045f);
-                        for (int part = 0; part < 8; part++)
+                        for (int part = 0; part < around; part++)
                         {
-                            float p = part / 8f * Mathf.PI * 2f, q = (part + 1) / 8f * Mathf.PI * 2f;
+                            float p = part * Mathf.PI * 2f / around, q = (part + 1) * Mathf.PI * 2f / around;
                             Vector3 Ring(float t, float angle) => One(t) + new Vector3(0f, Mathf.Sin(angle) * 0.0135f, Mathf.Cos(angle) * Mathf.Lerp(0.044f, 0.03f, t));
                             Vector2 Uv(float angle) => new Vector2(0.3f, (Mathf.Sin(angle) * 0.5f + 0.5f) * 0.66f + 0.03f);
                             made.Face(made.Point(Ring(a, p), Uv(p)), made.Point(Ring(b, p), Uv(p)), made.Point(Ring(b, q), Uv(q)), made.Point(Ring(a, q), Uv(q)), true);
@@ -340,38 +362,32 @@ namespace iiMenu.Modules.Classes
                     made.Tube(at - out_ * 0.004f, at + out_ * 0.035f, 0.0055f, 0.0005f, 2, 4);
                 }
 
-            Mesh mesh = new Mesh { name = "iiMenu_Fish" };
-            mesh.SetVertices(made.points);
-            mesh.SetUVs(0, made.uvs);
-            mesh.SetTriangles(made.faces, 0);
-            mesh.RecalculateBounds();
-            return mesh;
+            return made;
         }
 
         #endregion
 
         #region Paint
 
-        private const int Wide = 512, High = 256;
-
-        private static Material Skin(int kind)
+        internal static Material Skin(int kind, bool fine)
         {
-            if (materials.TryGetValue(kind, out Material skin) && skin != null)
+            int key = fine ? kind + All.Length : kind;
+            if (materials.TryGetValue(key, out Material skin) && skin != null)
                 return skin;
             FishKind fish = All[kind];
-            skin = new Material(ToyPlayer.UnlitShader) { color = fish.side, name = "iiMenu_Fish" };
+            skin = fine ? new Material(Skin(kind, false)) : new Material(ToyPlayer.UnlitShader) { color = fish.side, name = "iiMenu_Fish" };
             OwnedAssets.Track(ToyWorld.Root.gameObject, skin);
-            Fill(skin, fish, kind);
-            return materials[kind] = skin;
+            Fill(skin, fish, kind, fine);
+            return materials[key] = skin;
         }
 
         // Painting takes too long for one frame
-        private static async void Fill(Material skin, FishKind fish, int kind)
+        private static async void Fill(Material skin, FishKind fish, int kind, bool fine)
         {
-            Color32[] pixels = await Task.Run(() => Paint(fish, kind));
+            Color32[] pixels = await Task.Run(() => Paint(fish, kind, fine));
             if (skin == null || !ToyWorld.Exists)
                 return;
-            Texture2D texture = new Texture2D(Wide, High, TextureFormat.RGBA32, true) { name = "iiMenu_" + fish.name, filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp };
+            Texture2D texture = new Texture2D(fine ? 1024 : 512, fine ? 512 : 256, TextureFormat.RGBA32, true) { name = "iiMenu_" + fish.name, filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels);
             texture.Apply(true);
             texture.Compress(false);
@@ -383,8 +399,9 @@ namespace iiMenu.Modules.Classes
 
         private static float Soft(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, (value - from) / (to - from));
 
-        private static Color32[] Paint(FishKind fish, int seed)
+        private static Color32[] Paint(FishKind fish, int seed, bool fine)
         {
+            int Wide = fine ? 1024 : 512, High = Wide / 2;
             Color32[] pixels = new Color32[Wide * High];
             Random random = new Random(seed * 7919 + 3);
             float Roll(float least, float most) => least + (float)random.NextDouble() * (most - least);
@@ -476,11 +493,36 @@ namespace iiMenu.Modules.Classes
 
                     if (!fish.Is(FishExtra.Scaleless) && u > gill)
                     {
-                        // Each row of scales is half a scale further, and they lie over each other
-                        float across = v * 26f, row = Mathf.Floor(across), along = u * longer * 26f + (row % 2f) * 0.5f;
-                        Vector2 inside = new Vector2(along - Mathf.Floor(along), across - row - 0.5f);
-                        float scale = Mathf.Sqrt(inside.x * inside.x + inside.y * inside.y * 1.6f);
-                        color *= Mathf.Lerp(1.07f, 0.8f, Soft(0.6f, 1f, scale)) + (fish.rarity == 3 ? 0.12f : 0.04f) * (1f - scale);
+                        float along = u * longer * 26f, across = v * 26f;
+                        if (fine)
+                        {
+                            // Every scale lies over the ones behind it, so the first one that reaches here is on top
+                            int column = Mathf.FloorToInt((along - ScaleSize) * 2f);
+                            float reach = 1f, high = 0f, own = 0f;
+                            for (int i = 0; i < 4; i++, column++)
+                            {
+                                float half = (column & 1) * 0.5f, middle = Mathf.Round(across - half) + half;
+                                reach = new Vector2(along - column * 0.5f, across - middle).magnitude / ScaleSize;
+                                high = across - middle;
+                                own = Mathf.Abs(Mathf.Sin(column * 127.1f + middle * 311.7f) * 43758.5f) % 1f;
+                                if (reach < 1f)
+                                    break;
+                            }
+                            color *= Mathf.Lerp(0.72f, 1.1f, Soft(0.25f, 0.8f, reach)) * (0.94f + 0.12f * own) * (1f + high * 0.14f);
+                            color *= 1f - 0.3f * Soft(0.92f, 1f, reach);
+                            color = Color.Lerp(color, Color.white, (fish.rarity == 3 ? 0.3f : 0.2f) * (1f - Soft(0f, 0.12f, Mathf.Abs(reach - 0.8f))) * Soft(-0.1f, 0.35f, high) * Soft(0.2f, 0.6f, v));
+                            if (Mathf.Abs(across - 14f) < 0.5f)
+                                color *= Mathf.Lerp(0.72f, 1f, Soft(0.06f, 0.14f, new Vector2(along - Mathf.Floor(along) - 0.5f, (across - 14f) * 0.6f).magnitude));
+                        }
+                        else
+                        {
+                            // Each row of scales is half a scale further, and they lie over each other
+                            float row = Mathf.Floor(across);
+                            along += (row % 2f) * 0.5f;
+                            Vector2 inside = new Vector2(along - Mathf.Floor(along), across - row - 0.5f);
+                            float scale = Mathf.Sqrt(inside.x * inside.x + inside.y * inside.y * 1.6f);
+                            color *= Mathf.Lerp(1.07f, 0.8f, Soft(0.6f, 1f, scale)) + (fish.rarity == 3 ? 0.12f : 0.04f) * (1f - scale);
+                        }
                     }
                     else
                         color *= 0.97f + 0.06f * Mathf.PerlinNoise(u * 60f, v * 40f);
@@ -495,11 +537,21 @@ namespace iiMenu.Modules.Classes
                             color *= Mathf.Lerp(0.4f, 1f, Mathf.Clamp01(new Vector2((u - 0.13f) * longer, v - 0.45f).magnitude / 0.06f));
                         else if (v > 0.12f && v < 0.84f)
                             color *= Mathf.Lerp(0.62f, 1f, Soft(0f, 0.012f, line));
+                        if (fine && !eel && v > 0.1f && v < 0.86f)
+                        {
+                            // The gill cover is round and throws a shadow behind it
+                            float behind = u - gill - 0.045f * Mathf.Cos((v - 0.45f) * 4.2f) + 0.03f, ends = Soft(0.1f, 0.2f, v) * (1f - Soft(0.76f, 0.86f, v));
+                            color *= 1f + ends * (behind < 0f ? 0.16f * (1f - Soft(0f, 0.03f, Mathf.Abs(behind + 0.016f))) : -0.3f * (1f - Soft(0f, 0.04f, behind)));
+                            float cheek = Mathf.Abs(u - gill * 0.72f - 0.03f * Mathf.Cos((v - 0.4f) * 5f) + 0.02f);
+                            color *= 1f - 0.16f * (1f - Soft(0f, 0.008f, cheek)) * Soft(0.16f, 0.26f, v) * (1f - Soft(0.52f, 0.62f, v));
+                        }
                     }
 
                     float mouthLong = fish.Is(FishExtra.Lantern) ? 0.15f : fish.Is(FishExtra.Teeth) ? 0.11f : fish.name == "Largemouth Bass" ? 0.13f : puffer ? 0.025f : 0.06f, mouthAt = (fish.Is(FishExtra.Lantern) ? 0.44f : 0.42f) - u * (fish.Is(FishExtra.Lantern) ? 0.3f : 0.5f);
                     if (u < mouthLong && !fish.Is(FishExtra.Hammer))
                         color *= Mathf.Lerp(0.25f, 1f, Soft(0f, fish.Is(FishExtra.Lantern) ? 0.05f : 0.022f, Mathf.Abs(v - mouthAt)));
+                    if (fine && u < mouthLong * 1.15f && !fish.Is(FishExtra.Hammer))
+                        color = Color.Lerp(color, Color.Lerp(fish.belly, Color.white, 0.3f), 0.4f * (1f - Soft(0f, 0.028f, Mathf.Abs(Mathf.Abs(v - mouthAt) - 0.05f))) * (1f - Soft(0.8f, 1.15f, u / mouthLong)));
                     if (banana)
                         color = Color.Lerp(color, C(96, 70, 32), 1f - Soft(0.015f, 0.05f, u));
 
@@ -521,6 +573,15 @@ namespace iiMenu.Modules.Classes
                     {
                         float ray = Mathf.Abs(Mathf.Sin(u / FinWide * Mathf.PI * 15f));
                         color = (Color)fish.fin * Mathf.Lerp(0.68f, 1.05f, Soft(0.05f, 0.45f, ray)) * Mathf.Lerp(0.85f, 1.1f, v);
+                        if (fine)
+                        {
+                            // The rays split on their way out, with thin skin between them
+                            float split = Mathf.Abs(Mathf.Sin(u / FinWide * Mathf.PI * 45f)), seam = Mathf.Abs(Mathf.Sin(v * 40f + Mathf.Floor(u / FinWide * 15f) * 2f));
+                            color *= 1f - 0.2f * (1f - Soft(0.04f, 0.4f, split)) * Soft(0.35f, 0.75f, v);
+                            color = Color.Lerp(color, Color.white, 0.1f * Soft(0.6f, 1f, ray) * Soft(0.2f, 0.8f, v));
+                            color *= 1f - 0.12f * (1f - Soft(0.05f, 0.3f, seam)) * (1f - Soft(0.1f, 0.3f, ray));
+                            color *= 1f - 0.25f * Soft(0.94f, 1f, v);
+                        }
                         color = Color.Lerp(fish.side, color, Soft(0f, 0.3f, v));
                         if (fish.name == "Clownfish")
                             color = Color.Lerp(color, C(22, 16, 18), Soft(0.82f, 0.88f, v));
@@ -534,6 +595,14 @@ namespace iiMenu.Modules.Classes
                         float far = new Vector2((u - 0.8125f) / 0.125f, v - 0.5f).magnitude * 2f;
                         bool bright = glows || fish.Is(FishExtra.Lantern);
                         color = far < 0.42f ? new Color(0.02f, 0.02f, 0.03f) : far < 0.47f ? new Color(0.15f, 0.11f, 0.05f) : far < 0.84f ? Color.Lerp(bright ? new Color(0.55f, 1f, 0.9f) : new Color(1f, 0.82f, 0.32f), new Color(0.72f, 0.48f, 0.14f), (far - 0.47f) * 1.6f) : (Color)fish.back * 0.45f;
+                        if (fine)
+                        {
+                            float turn = Mathf.Atan2(v - 0.5f, (u - 0.8125f) / 0.125f);
+                            if (far > 0.45f && far < 0.86f)
+                                color *= (0.86f + 0.3f * Mathf.PerlinNoise(turn * 9f + 40f, far * 3f)) * Mathf.Lerp(1.12f, 0.8f, Soft(0.5f, 0.86f, far));
+                            color *= 1f - 0.5f * (1f - Soft(0f, 0.06f, Mathf.Abs(far - 0.85f)));
+                            color = Color.Lerp(color, Color.white, 0.35f * (1f - Soft(0.03f, 0.06f, Mathf.Abs(far - 0.62f))) * Soft(0.75f, 1f, Mathf.Cos(turn + 0.9f)));
+                        }
                         if (new Vector2((u - 0.8125f) / 0.125f + 0.12f, v - 0.63f).magnitude < 0.065f)
                             color = Color.white;
                     }
@@ -555,37 +624,76 @@ namespace iiMenu.Modules.Classes
     public sealed class FishBody : MonoBehaviour
     {
         public float wild = 0.5f;
-        private Mesh mesh;
-        private Vector3[] rest, bent;
+        // In lengths of the fish, so a big one gets its details from further away
+        private const float Near = 5f;
+        private sealed class Look
+        {
+            public Mesh mesh;
+            public Vector3[] rest, bent;
+            public Material skin;
+
+            public Look(Mesh mesh, Material skin)
+            {
+                this.mesh = mesh;
+                this.skin = skin;
+                rest = mesh.vertices;
+                bent = new Vector3[rest.Length];
+            }
+        }
+
+        private Look far, fine, shown;
+        private int kind;
+        private bool asked;
         private float phase;
 
-        internal void Take(Mesh shape)
+        internal void Take(Mesh shape, int fish)
         {
-            mesh = shape;
-            rest = shape.vertices;
-            bent = new Vector3[rest.Length];
+            kind = fish;
+            shown = far = new Look(shape, FishModels.Skin(fish, false));
             phase = UnityEngine.Random.value * 6f;
         }
 
         private void Update()
         {
-            if (wild < 0.01f || !ToyPlayer.Ready || (transform.position - ToyPlayer.Head).sqrMagnitude > 900f)
+            if (!ToyPlayer.Ready)
                 return;
-            Bend(Time.deltaTime);
+            float away = (transform.position - ToyPlayer.Head).magnitude, near = Near * transform.lossyScale.x + 0.4f * ToyPlayer.Scale;
+            if (away < near && !asked)
+                Sharpen();
+            Look now = fine != null && away < (shown == fine ? near * 1.2f : near) ? fine : far;
+            if (now != shown)
+            {
+                shown = now;
+                GetComponent<MeshFilter>().sharedMesh = now.mesh;
+                GetComponent<MeshRenderer>().sharedMaterial = now.skin;
+                Bend(0f);
+            }
+            if (wild >= 0.01f && away < 30f)
+                Bend(Time.deltaTime);
+        }
+
+        private async void Sharpen()
+        {
+            asked = true;
+            FishModels.Builder made = await Task.Run(() => FishModels.Shape(FishModels.All[kind], true));
+            if (this == null || !ToyWorld.Exists)
+                return;
+            fine = new Look(made.Make(), FishModels.Skin(kind, true));
+            OwnedAssets.Track(gameObject, fine.mesh);
         }
 
         internal void Bend(float delta)
         {
             phase += delta * Mathf.Lerp(5f, 26f, wild);
             float strength = Mathf.Lerp(0.05f, 0.17f, wild);
-            for (int i = 0; i < rest.Length; i++)
+            for (int i = 0; i < shown.rest.Length; i++)
             {
-                Vector3 point = rest[i];
+                Vector3 point = shown.rest[i];
                 float back = 0.5f - point.z;
                 point.x += Mathf.Sin(phase - back * 4.2f) * strength * (0.12f + back * back);
-                bent[i] = point;
+                shown.bent[i] = point;
             }
-            mesh.SetVertices(bent);
+            shown.mesh.SetVertices(shown.bent);
         }
     }
 }
