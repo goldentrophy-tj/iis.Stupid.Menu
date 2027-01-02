@@ -77,12 +77,7 @@ namespace iiMenu.Modules.Classes
             OnCleared();
             Slow();
             VbMesh.Sees = false;
-            if (swirls == null)
-                return;
-            Material paint = swirls.GetComponent<ParticleSystemRenderer>().sharedMaterial;
-            Object.Destroy(paint.mainTexture);
-            Object.Destroy(paint);
-            Object.Destroy(swirls.gameObject);
+            VbMusicPlay.Drop(swirls);
             swirls = null;
         }
 
@@ -403,7 +398,7 @@ namespace iiMenu.Modules.Classes
                     corner.anchoredPosition = new Vector2(500f, 250f);
                 else
                     corner.anchorMin = corner.anchorMax = Vector2.one;
-                effects = new VbPaint(corner, vr ? Unit : 1f, 0f, uiMaterial, textMaterial);
+                effects = new VbPaint(corner, vr ? Unit : 1f, uiMaterial, textMaterial);
                 effectsShown = 0;
             }
             if (corner.gameObject.activeSelf == IsOpen)

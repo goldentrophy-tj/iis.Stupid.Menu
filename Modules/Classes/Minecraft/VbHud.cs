@@ -37,11 +37,11 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    /// <summary>The Minecraft HUD, which bends around you like a bowl in VR, and the windows you touch or click.</summary>
+    /// <summary>The Minecraft HUD and the windows you touch or click.</summary>
     public static partial class VbHud
     {
         // Everything is placed in Minecraft's own pixels. In VR one of them is Unit long on the canvas
-        private const float Distance = 1.2f, Unit = 3.4f, Bowl = 937f, BossBowl = -1500f;
+        private const float Distance = 1.2f, Unit = 3.4f;
         private static readonly Color32 white = new Color32(255, 255, 255, 255), black = new Color32(0, 0, 0, 255), grey = new Color32(170, 170, 170, 255), ink = new Color32(64, 64, 64, 255), red = new Color32(255, 85, 85, 255),
             green = new Color32(0, 168, 0, 255), blue = new Color32(85, 85, 255, 255), lime = new Color32(128, 255, 32, 255), aqua = new Color32(85, 255, 255, 255), yellow = new Color32(255, 255, 85, 255);
 
@@ -50,7 +50,7 @@ namespace iiMenu.Modules.Classes
         private static Material uiMaterial, textMaterial;
         private static RectTransform low, middle, high;
         private static VbPaint stack, center, boss;
-        private static int style, lastSlot, stackShown, centerShown, bossShown, health, healthBefore, blinkUntil;
+        private static int style, lastSlot, stackShown, centerShown, bossShown, aboveShown, health, healthBefore, blinkUntil;
         private static string message, deathText;
         private static float messageUntil, nameUntil, iconsAt, hurtAt;
         private static bool on, moving;
@@ -87,7 +87,10 @@ namespace iiMenu.Modules.Classes
                 Object.Destroy(uiMaterial);
             if (textMaterial != null)
                 Object.Destroy(textMaterial);
-            root = null;
+            mirror?.Free();
+            mirror = null;
+            corners[0] = null;
+            root = spare = null;
             uiMaterial = textMaterial = null;
         }
 
@@ -162,15 +165,18 @@ namespace iiMenu.Modules.Classes
             if (vr)
                 root.GetComponent<RectTransform>().sizeDelta = new Vector2(1120f, 720f);
             LightingOverlay.Track(root);
+            spare = new GameObject("Spare");
+            spare.transform.SetParent(root.transform, false);
+            spare.SetActive(false);
             facing = ToyPlayer.Camera.rotation;
 
             low = Group("Low", vr ? 0.5f : 0f, vr ? -327f : 0f);
             middle = Group("Middle", 0.5f, 0f);
             high = Group("High", vr ? 0.5f : 1f, vr ? 320f : 0f);
             float unit = vr ? Unit : 1f;
-            stack = new VbPaint(low, unit, vr ? Bowl : 0f, uiMaterial, textMaterial);
-            center = new VbPaint(middle, unit, 0f, uiMaterial, textMaterial);
-            boss = new VbPaint(high, unit, vr ? BossBowl : 0f, uiMaterial, textMaterial);
+            stack = new VbPaint(low, unit, uiMaterial, textMaterial);
+            center = new VbPaint(middle, unit, uiMaterial, textMaterial);
+            boss = new VbPaint(high, unit, uiMaterial, textMaterial);
             stackShown = centerShown = bossShown = 0;
         }
 
@@ -399,7 +405,8 @@ namespace iiMenu.Modules.Classes
         };
         private static readonly List<ushort> found = new List<ushort>();
         private static ushort[] catalogue;
-        private static GameObject holder;
+        private static GameObject holder, spare;
+        private static readonly RectTransform[] corners = new RectTransform[3];
         private static ToyPanel panel;
         private static VbPaint bag, above;
         private static VbMirror mirror;
@@ -449,9 +456,17 @@ namespace iiMenu.Modules.Classes
             holder.transform.SetParent(ToyWorld.Root, false);
             panel = new ToyPanel("Inventory", holder.transform, new Vector2(Wide, tallness), Wide);
             LightingOverlay.Track(holder);
-            bag = new VbPaint(Corner("All"), 1f, 0f, null, null);
-            mirror = new VbMirror(Corner("You"));
-            above = new VbPaint(Corner("Above"), 1f, 0f, null, null);
+            if (corners[0] == null)
+            {
+                bag = new VbPaint(Corner(0, "All"), 1f, null, null);
+                mirror?.Free();
+                mirror = new VbMirror(Corner(1, "You"));
+                above = new VbPaint(Corner(2, "Above"), 1f, null, null);
+            }
+            else
+                foreach (RectTransform corner in corners)
+                    corner.SetParent(panel.root, false);
+            aboveShown = 0;
             kind = BoxKind();
             bench = NearBench();
             benchAt = Time.time + 0.5f;
@@ -461,9 +476,9 @@ namespace iiMenu.Modules.Classes
             bagDirty = true;
         }
 
-        private static RectTransform Corner(string name)
+        private static RectTransform Corner(int index, string name)
         {
-            RectTransform corner = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            RectTransform corner = corners[index] = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             corner.SetParent(panel.root, false);
             corner.anchorMin = corner.anchorMax = new Vector2(0f, 1f);
             corner.sizeDelta = Vector2.zero;
@@ -484,10 +499,13 @@ namespace iiMenu.Modules.Classes
         {
             hits.Clear();
             hover = null;
+            // Making all the slots and texts again takes longer than a frame, so they wait for the next time
+            if (corners[0] != null && spare != null)
+                foreach (RectTransform corner in corners)
+                    corner.SetParent(spare.transform, false);
             if (holder != null)
                 Object.Destroy(holder);
-            mirror?.Free();
-            mirror = null;
+            mirror?.Rest();
             holder = null;
             panel = null;
         }
@@ -1153,13 +1171,26 @@ namespace iiMenu.Modules.Classes
 
         private static void DrawAbove()
         {
-            above.Begin();
-            bool carrying = !VbBag.Carried.Empty;
+            VbStack carried = VbBag.Carried;
+            bool carrying = !carried.Empty, tells = !carrying && hover != null && (hover.name != null || hover.lines != null || !hover.stack.Empty), cross = pointing && !VbPlayer.Vr && Cursor.lockState == CursorLockMode.Locked;
+            int state = Mix(VbTiles.Hud != null ? 1 : 2, cross ? 1 : 0);
             if (carrying)
-                above.Item(VbBag.Carried, cursor.x - (VbPlayer.Vr ? -2f : 8f), cursor.y - (VbPlayer.Vr ? 18f : 8f));
-            else if (hover != null && (hover.name != null || hover.lines != null || !hover.stack.Empty))
+                state = Mix(Mix(Mix(state, carried.id << 8 | carried.count), carried.wear), carried.magic.GetHashCode());
+            if (tells)
+                state = Mix(state, hover.GetHashCode());
+            if (carrying || tells || cross)
+                state = Mix(state, cursor.GetHashCode());
+            if (!Changed(ref aboveShown, state) && !above.missing)
+            {
+                above.Shine();
+                return;
+            }
+            above.Begin();
+            if (carrying)
+                above.Item(carried, cursor.x - (VbPlayer.Vr ? -2f : 8f), cursor.y - (VbPlayer.Vr ? 18f : 8f));
+            else if (tells)
                 DrawTip(hover);
-            if (pointing && !VbPlayer.Vr && Cursor.lockState == CursorLockMode.Locked)
+            if (cross)
             {
                 Vector2 spot = new Vector2(Mathf.Round(cursor.x), Mathf.Round(cursor.y));
                 above.Fill(spot.x - 2f, spot.y - 2f, 5f, 5f, black, true);
@@ -1313,14 +1344,21 @@ namespace iiMenu.Modules.Classes
         public void Free()
         {
             commands.Dispose();
+            Rest();
+        }
+
+        /// <summary>Lets go of the picture until it is drawn again.</summary>
+        public void Rest()
+        {
             if (picture == null)
                 return;
             picture.Release();
             Object.Destroy(picture);
+            picture = null;
         }
     }
 
-    /// <summary>Draws parts of hud.png, items and text where Minecraft would: in its pixels, with y going down. Flat, or bent around a point that is radius above. Draws everything again each time, with the same objects.</summary>
+    /// <summary>Draws parts of hud.png, items and text where Minecraft would: in its pixels, with y going down. Draws everything again each time, with the same objects.</summary>
     internal sealed class VbPaint
     {
         private readonly RectTransform icons, texts;
@@ -1329,7 +1367,7 @@ namespace iiMenu.Modules.Classes
         private readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         private readonly List<(Image image, ushort id)> shiny = new List<(Image, ushort)>();
         private readonly Material material, textMaterial;
-        private readonly float unit, radius;
+        private readonly float unit;
         private int picture, label;
 
         /// <summary>An item had no picture yet.</summary>
@@ -1337,10 +1375,9 @@ namespace iiMenu.Modules.Classes
 
         public static TMP_FontAsset Font => Minecraft != null ? Minecraft : activeFont;
 
-        public VbPaint(Transform parent, float unit, float radius, Material material, Material textMaterial)
+        public VbPaint(Transform parent, float unit, Material material, Material textMaterial)
         {
             this.unit = unit;
-            this.radius = radius;
             this.material = material;
             this.textMaterial = textMaterial;
             under = Sheet(parent);
@@ -1363,24 +1400,11 @@ namespace iiMenu.Modules.Classes
             sheet.raycastTarget = false;
             if (material != null)
                 sheet.material = material;
-            sheet.bend = Bend;
-            sheet.step = radius == 0f ? float.MaxValue : Mathf.Abs(radius) / unit * 0.035f;
+            sheet.unit = unit;
             return sheet;
         }
 
-        private Vector2 Bend(float x, float y)
-        {
-            if (radius == 0f)
-                return new Vector2(x, -y) * unit;
-            float angle = x * unit / radius, far = radius + y * unit;
-            return new Vector2(Mathf.Sin(angle) * far, radius - Mathf.Cos(angle) * far);
-        }
-
-        private void Put(RectTransform rect, float x, float y)
-        {
-            rect.anchoredPosition = Bend(x, y);
-            rect.localRotation = radius == 0f ? Quaternion.identity : Quaternion.Euler(0f, 0f, x * unit / radius * Mathf.Rad2Deg);
-        }
+        private void Put(RectTransform rect, float x, float y) => rect.anchoredPosition = new Vector2(x, -y) * unit;
 
         public void Begin()
         {
@@ -1510,7 +1534,7 @@ namespace iiMenu.Modules.Classes
             return words;
         }
 
-        /// <summary>How wide it will be. Only for flat ones.</summary>
+        /// <summary>How wide it will be.</summary>
         public float Width(string text)
         {
             if (labels.Count == 0)
@@ -1525,9 +1549,7 @@ namespace iiMenu.Modules.Classes
     public sealed class VbSheet : MaskableGraphic
     {
         private readonly List<(RectInt part, Rect at, Color32 color)> quads = new List<(RectInt, Rect, Color32)>();
-        internal Func<float, float, Vector2> bend;
-        /// <summary>The widest piece that is still straight.</summary>
-        internal float step;
+        internal float unit = 1f;
 
         public override Texture mainTexture => VbTiles.Hud != null ? VbTiles.Hud : base.mainTexture;
 
@@ -1548,18 +1570,15 @@ namespace iiMenu.Modules.Classes
             const float size = VbTiles.HudSize, hair = 0.02f;
             foreach ((RectInt part, Rect at, Color32 color) in quads)
             {
-                int pieces = Mathf.Max(1, Mathf.CeilToInt(at.width / step)), first = mesh.currentVertCount;
-                for (int i = 0; i <= pieces; i++)
+                int first = mesh.currentVertCount;
+                for (int i = 0; i < 2; i++)
                 {
-                    float along = i / (float)pieces, x = at.x + at.width * along, u = Mathf.Lerp(part.x + hair, part.xMax - hair, along) / size;
-                    mesh.AddVert(bend(x, at.y), color, new Vector2(u, 1f - (part.y + hair) / size));
-                    mesh.AddVert(bend(x, at.yMax), color, new Vector2(u, 1f - (part.yMax - hair) / size));
-                    if (i == 0)
-                        continue;
-                    int now = first + i * 2;
-                    mesh.AddTriangle(now - 2, now, now + 1);
-                    mesh.AddTriangle(now + 1, now - 1, now - 2);
+                    float x = (i == 0 ? at.x : at.xMax) * unit, u = (i == 0 ? part.x + hair : part.xMax - hair) / size;
+                    mesh.AddVert(new Vector2(x, -at.y * unit), color, new Vector2(u, 1f - (part.y + hair) / size));
+                    mesh.AddVert(new Vector2(x, -at.yMax * unit), color, new Vector2(u, 1f - (part.yMax - hair) / size));
                 }
+                mesh.AddTriangle(first, first + 2, first + 3);
+                mesh.AddTriangle(first + 3, first + 1, first);
             }
         }
     }

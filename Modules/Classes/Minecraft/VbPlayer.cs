@@ -26,6 +26,7 @@ using iiMenu.Libraries.Networking;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -178,8 +179,8 @@ namespace iiMenu.Modules.Classes
                 hurt((float)left, "Fire");
         }
 
-        /// <summary>A new body that remembers what it learned. Dying costs half of it.</summary>
-        public static VbBody After(VbBody old) => new VbBody { Learned = old.Learned / 2, Seed = old.Seed };
+        /// <summary>A new body that remembers what it learned. Dying costs half of it, unless you keep everything.</summary>
+        public static VbBody After(VbBody old) => new VbBody { Learned = VbPlayer.KeepInventory ? old.Learned : old.Learned / 2, Seed = old.Seed };
 
         public void Write(BinaryWriter to)
         {
@@ -264,6 +265,7 @@ namespace iiMenu.Modules.Classes
         /// <summary>A bucket is on its way to the host.</summary>
         public static bool Waiting => pouring;
         public static Vector3Int? Home;
+        public static bool KeepInventory;
         public static bool Vr => XRSettings.isDeviceActive;
 
         private static readonly Dictionary<int, float> dropSince = new Dictionary<int, float>(), askedDrop = new Dictionary<int, float>();
@@ -277,6 +279,7 @@ namespace iiMenu.Modules.Classes
         private static Action<int, VbStack> before, mine;
         private static GameObject root, model;
         private static LineRenderer frame;
+        private static GameObject cross;
         private static Material frameMaterial;
         private static VbMob lastHit;
         private static ushort shown;
@@ -320,8 +323,9 @@ namespace iiMenu.Modules.Classes
             frame.useWorldSpace = true;
             frame.positionCount = edges.Length;
             frame.widthMultiplier = 0.007f;
-            frame.startColor = frame.endColor = new Color32(255, 196, 92, 210);
+            frame.startColor = frame.endColor = new Color32(0, 0, 0, 210);
             frame.enabled = false;
+            cross = Cross();
             fell = dug = 0f;
             lastBody = Vector3.zero;
             safeUntil = Time.time + 2f;
@@ -363,6 +367,8 @@ namespace iiMenu.Modules.Classes
                 Object.Destroy(model);
             if (frameMaterial != null)
                 Object.Destroy(frameMaterial);
+            if (cross != null)
+                Object.Destroy(cross.GetComponent<MeshFilter>().sharedMesh);
             root = model = null;
             VbWorld.Creative = false;
         }
@@ -423,6 +429,8 @@ namespace iiMenu.Modules.Classes
                 hadTrigger = hadGrip = true;
                 if (frame.enabled)
                     frame.enabled = false;
+                if (cross.activeSelf)
+                    cross.SetActive(false);
                 Hint = null;
                 Tip(out lastTip);
                 return;
@@ -430,6 +438,7 @@ namespace iiMenu.Modules.Classes
 
             look = Aim(out Vector3 from, out Vector3 way);
             Frame();
+            PlaceCross();
             Hint = VbVillagePlay.Hint() ?? VbVehiclesPlay.Hint(from, way, look.any ? look.far : Reach) ?? HintFor();
             bool trigger = ToyPlayer.Trigger(false) || Click(false), grip = ToyPlayer.Grip(false) || Click(true);
             Work(trigger, step, from, way);
@@ -512,6 +521,8 @@ namespace iiMenu.Modules.Classes
             return found;
         }
 
+        private static int Widest(Vector3 way) => Mathf.Abs(way.x) > Mathf.Abs(way.y) ? Mathf.Abs(way.x) > Mathf.Abs(way.z) ? 0 : 2 : Mathf.Abs(way.y) > Mathf.Abs(way.z) ? 1 : 2;
+
         private static bool Through(Bounds box, Vector3 from, Vector3 way)
         {
             float first = 0f, last = float.MaxValue;
@@ -541,7 +552,7 @@ namespace iiMenu.Modules.Classes
             if (VbWorld.MapSolid(beside))
             {
                 Vector3 off = hit.normal;
-                int axis = Mathf.Abs(off.x) > Mathf.Abs(off.y) ? Mathf.Abs(off.x) > Mathf.Abs(off.z) ? 0 : 2 : Mathf.Abs(off.y) > Mathf.Abs(off.z) ? 1 : 2;
+                int axis = Widest(off);
                 Vector3Int push = default;
                 push[axis] = off[axis] > 0f ? 1 : -1;
                 beside += push;
@@ -549,6 +560,39 @@ namespace iiMenu.Modules.Classes
             found = new Look { any = true, map = true, cell = beside, before = beside, point = hit.point, far = hit.distance };
             found.mine = VbGround.Hit(hit, out found.ground);
             return found;
+        }
+
+        /// <summary>Minecraft's crosshair, 9 pixels wide and one thick.</summary>
+        private static GameObject Cross()
+        {
+            const float thin = 0.5f / 9f;
+            GameObject made = new GameObject("Cross");
+            made.transform.SetParent(root.transform, false);
+            Mesh mesh = new Mesh { name = "iiMenu_VbCross" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-0.5f, -thin), new Vector3(-0.5f, thin), new Vector3(0.5f, thin), new Vector3(0.5f, -thin),
+                new Vector3(-thin, thin), new Vector3(-thin, 0.5f), new Vector3(thin, 0.5f), new Vector3(thin, thin),
+                new Vector3(-thin, -0.5f), new Vector3(-thin, -thin), new Vector3(thin, -thin), new Vector3(thin, -0.5f)
+            };
+            mesh.colors32 = Enumerable.Repeat(new Color32(255, 255, 255, 255), 12).ToArray();
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11 };
+            made.AddComponent<MeshFilter>().sharedMesh = mesh;
+            made.AddComponent<MeshRenderer>().sharedMaterial = frameMaterial;
+            made.SetActive(false);
+            return made;
+        }
+
+        private static void PlaceCross()
+        {
+            Transform eye = Vr || TPC == null ? ToyPlayer.Camera : TPC.transform;
+            Vector3 way = look.point - eye.position;
+            // As big from everywhere, and out of the wall it is on
+            float size = way.magnitude * 0.035f;
+            cross.transform.SetPositionAndRotation(look.point - way.normalized * (size * 0.7f), eye.rotation);
+            cross.transform.localScale = Vector3.one * size;
+            if (!cross.activeSelf)
+                cross.SetActive(true);
         }
 
         private static void Frame()
@@ -691,7 +735,7 @@ namespace iiMenu.Modules.Classes
                 {
                     nextChip = Time.time + 0.05f;
                     Vector3 way = look.point - VbWorld.Middle(cell), side = Vector3.zero;
-                    int axis = Mathf.Abs(way.x) > Mathf.Abs(way.y) ? Mathf.Abs(way.x) > Mathf.Abs(way.z) ? 0 : 2 : Mathf.Abs(way.y) > Mathf.Abs(way.z) ? 1 : 2;
+                    int axis = Widest(way);
                     side[axis] = Mathf.Sign(way[axis]);
                     VbMesh.Chip(look.point, side, map.block != 0 ? VbWorld.Value(map.block) : VbWorld.Get(cell));
                 }
@@ -740,7 +784,7 @@ namespace iiMenu.Modules.Classes
         private static void Tip(out Vector3 tip)
         {
             ToyPlayer.Hand(false, out Vector3 hand, out Quaternion rotation);
-            tip = hand + rotation * Vector3.forward * (0.32f * ToyPlayer.Scale);
+            tip = VbMesh.HeldEnd(hand, rotation, ToyPlayer.Scale);
         }
 
         /// <summary>Really swinging a tool counts too, but not pushing yourself along the ground with it.</summary>
@@ -955,7 +999,7 @@ namespace iiMenu.Modules.Classes
                 return false;
             VbStack stack = answer == VbAsk.Takes && !IsCreative ? VbBag.TakeHeld() : default;
             Vector3 off = look.point - VbWorld.Middle(cell);
-            int axis = Mathf.Abs(off.x) > Mathf.Abs(off.y) ? Mathf.Abs(off.x) > Mathf.Abs(off.z) ? 0 : 2 : Mathf.Abs(off.y) > Mathf.Abs(off.z) ? 1 : 2;
+            int axis = Widest(off);
             VbWorld.Do(new VbAction { kind = VbAct.Apply, cell = cell, value = held?.id ?? 0, stack = stack, id = axis * 2 + (off[axis] > 0f ? 0 : 1), point = VbWorld.Middle(cell) });
             ToyPlayer.Vibrate(false, 0.4f, 0.04f);
             if (answer == VbAsk.Wears && !IsCreative)
@@ -1061,25 +1105,11 @@ namespace iiMenu.Modules.Classes
 
         private static bool InSomeone(Vector3Int cell)
         {
-            if (Inside(cell, ToyPlayer.Head, ToyPlayer.Scale))
+            if (VbNet.Inside(cell, ToyPlayer.Head, ToyPlayer.Scale))
                 return true;
             foreach ((VRRig rig, string _) in ToyPlayer.Others())
-                if (Inside(cell, rig.headMesh != null ? rig.headMesh.transform.position : rig.transform.position, rig.scaleFactor))
+                if (VbNet.Inside(cell, rig.headMesh != null ? rig.headMesh.transform.position : rig.transform.position, rig.scaleFactor))
                     return true;
-            return false;
-        }
-
-        private static bool Inside(Vector3Int cell, Vector3 head, float scale)
-        {
-            Vector3 middle = VbWorld.Middle(cell);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 off = head + Vector3.down * (i * 0.16f * scale) - middle;
-                for (int axis = 0; axis < 3; axis++)
-                    off[axis] = Mathf.Max(0f, Mathf.Abs(off[axis]) - VbWorld.Cell * 0.5f);
-                if (off.sqrMagnitude < 0.15f * 0.15f * scale * scale)
-                    return true;
-            }
             return false;
         }
 
@@ -1180,7 +1210,7 @@ namespace iiMenu.Modules.Classes
                 {
                     model = new GameObject("Held");
                     model.transform.SetParent(root.transform, false);
-                    VbMesh.ItemModel(id, model.transform, shiny);
+                    VbMesh.HeldModel(id, model.transform, false, shiny);
                 }
             }
             if (model == null)
@@ -1401,7 +1431,8 @@ namespace iiMenu.Modules.Classes
             StopWork();
             Float(false);
             VbHud.Close();
-            VbBag.Empty();
+            if (!KeepInventory)
+                VbBag.Empty();
             VbHud.Died(cause);
         }
 
