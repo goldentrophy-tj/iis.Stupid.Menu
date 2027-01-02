@@ -25,8 +25,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using iiMenu.Core;
+using iiMenu.Modules.Classes.Emulators;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -327,8 +329,9 @@ namespace iiMenu.Modules.Classes.Phone
             panel.Box(photosPage, new Rect(20f, 70f, 400f, 533f), Color.black, 4f);
             photo = panel.Picture(photosPage, new Rect(20f, 70f, 400f, 533f), null);
             photoLabel = panel.Text(photosPage, new Rect(20f, 610f, Wide - 40f, 40f), "", 24f, color: Color.white);
-            panel.Button(photosPage, new Rect(20f, 660f, 194f, 74f), "Newer", () => ShowPhoto(photoIndex - 1));
-            panel.Button(photosPage, new Rect(226f, 660f, 194f, 74f), "Older", () => ShowPhoto(photoIndex + 1));
+            panel.Button(photosPage, new Rect(20f, 660f, 126f, 74f), "Newer", () => ShowPhoto(photoIndex - 1), height: 28f);
+            panel.Button(photosPage, new Rect(157f, 660f, 126f, 74f), "From PC", AskPicture, () => asking, 28f);
+            panel.Button(photosPage, new Rect(294f, 660f, 126f, 74f), "Older", () => ShowPhoto(photoIndex + 1), height: 28f);
             panel.Button(photosPage, new Rect(20f, 746f, 126f, 74f), "Folder", () => { Directory.CreateDirectory(Folder); ToyPlayer.OpenFolder(Folder); }, height: 28f);
             panel.Button(photosPage, new Rect(157f, 746f, 126f, 74f), "Delete", DeletePhoto, () => deleteUntil > 0f, 28f);
             panel.Button(photosPage, new Rect(294f, 746f, 126f, 74f), "Send", SendPhoto, height: 28f);
@@ -1023,10 +1026,11 @@ namespace iiMenu.Modules.Classes.Phone
 
         #region Photos
 
-        private async void ShowPhoto(int index)
+        private void ShowPhoto(int index)
         {
             deleteUntil = 0f;
-            int ticket = ++loading;
+            fromPC = false;
+            loading++;
             if (photos.Count == 0)
             {
                 photoIndex = 0;
@@ -1035,8 +1039,47 @@ namespace iiMenu.Modules.Classes.Phone
                 return;
             }
             photoIndex = Mathf.Clamp(index, 0, photos.Count - 1);
-            string path = photos[photoIndex];
-            ToyPlayer.StyleText(photoLabel, $"{photoIndex + 1} of {photos.Count}");
+            ShowFile(photos[photoIndex], $"{photoIndex + 1} of {photos.Count}");
+        }
+
+        private static bool asking;
+        private bool fromPC;
+
+        private void AskPicture()
+        {
+            if (asking)
+                return;
+            asking = true;
+            Toast("Photos", "Pick a picture on your PC screen");
+            TaskCompletionSource<string> picked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Thread ask = new Thread(() =>
+            {
+                try { picked.SetResult(EmulatorProgram.Ask("Pick a picture to send", "Pictures (*.png;*.jpg;*.jpeg)\0*.png;*.jpg;*.jpeg\0\0")); }
+                catch (Exception exception) { picked.SetException(exception); }
+            }) { IsBackground = true, Name = "iiMenu Phone Picture" };
+            ask.SetApartmentState(ApartmentState.STA);
+            ask.Start();
+            ShowPicked(picked.Task);
+        }
+
+        private async void ShowPicked(Task<string> picked)
+        {
+            string path = null;
+            try { path = await picked; }
+            catch (Exception exception) { Logs.LogError($"Could not ask for a picture: {exception.Message}"); }
+            asking = false;
+            if (this == null || phone != this || path == null)
+                return;
+            Open(photosPage);
+            deleteUntil = 0f;
+            fromPC = true;
+            ShowFile(path, "Press Send to send it");
+        }
+
+        private async void ShowFile(string path, string label)
+        {
+            int ticket = ++loading;
+            ToyPlayer.StyleText(photoLabel, label);
             byte[] encoded = null;
             try { encoded = await Task.Run(() => File.ReadAllBytes(path)); }
             catch (Exception swallowed) { Logs.LogError($"Could not open the photo: {swallowed.Message}"); }
@@ -1068,7 +1111,7 @@ namespace iiMenu.Modules.Classes.Phone
 
         private void SendPhoto()
         {
-            if (photos.Count == 0 || !photo.enabled)
+            if (!photo.enabled)
                 return;
             int actor = sendTo;
             if (Link.Find(actor) != null)
@@ -1114,7 +1157,7 @@ namespace iiMenu.Modules.Classes.Phone
 
         private void DeletePhoto()
         {
-            if (photos.Count == 0)
+            if (photos.Count == 0 || fromPC)
                 return;
             if (deleteUntil <= 0f)
             {

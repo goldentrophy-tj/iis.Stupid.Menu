@@ -227,10 +227,10 @@ namespace iiMenu.Modules.Classes.Emulators
         }
 
         /// <summary>The window of Windows to pick a file with. Gives null when it was closed. Waits, so not for the main thread.</summary>
-        public static string Ask(string name)
+        public static string Ask(string title, string filter = "Programs (*.exe)\0*.exe\0\0")
         {
             const int most = 2048;
-            OpenFile ask = new OpenFile { size = Marshal.SizeOf<OpenFile>(), filter = "Programs (*.exe)\0*.exe\0\0", file = Marshal.AllocHGlobal(most * 2), maxFile = most, title = $"Where is {name}?", flags = 0x1000 | 0x800 | 0x8 | 0x80000 };
+            OpenFile ask = new OpenFile { size = Marshal.SizeOf<OpenFile>(), filter = filter, file = Marshal.AllocHGlobal(most * 2), maxFile = most, title = title, flags = 0x1000 | 0x800 | 0x8 | 0x80000 };
             Marshal.WriteInt16(ask.file, 0);
             try { return GetOpenFileName(ref ask) ? Marshal.PtrToStringUni(ask.file) : null; }
             finally { Marshal.FreeHGlobal(ask.file); }

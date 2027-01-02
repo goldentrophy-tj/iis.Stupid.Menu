@@ -193,7 +193,7 @@ namespace iiMenu.Modules.Classes.Emulators
             Thread ask = new Thread(() =>
             {
                 string path = null;
-                try { path = EmulatorProgram.Ask(name); }
+                try { path = EmulatorProgram.Ask($"Where is {name}?"); }
                 catch (Exception exception) { Logs.LogError($"Emulator TV: {exception}"); }
                 finished.Enqueue(() =>
                 {
