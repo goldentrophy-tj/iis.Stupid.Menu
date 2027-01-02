@@ -691,6 +691,10 @@ namespace iiMenu.Frontend
             if (homeButton && !QuickActive && Manager.CurrentCategoryName != "Main")
                 AddReturnButton(true);
 
+            if (inTextInput && isKeyboardPc && !QuickActive)
+                CreateIconButton("KeyboardMic", "mic", new Vector2(NextCornerY(false), -0.58f - StretchLength), 0f, new Vector3(0.09f, 0.102f, 0.08f),
+                    iconColorIndex: dictating ? 2 : 1, colors: buttonColors[dictating ^ !swapButtonColors ? 0 : 1]);
+
             if (templateSettingsIconPos.HasValue)
                 CreateIconButton("Settings", "settings", templateSettingsIconPos.Value, 0f, new Vector3(0.09f, 0.102f, 0.08f));
 

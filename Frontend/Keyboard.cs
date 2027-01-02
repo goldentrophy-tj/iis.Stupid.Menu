@@ -21,9 +21,12 @@
 
 using GorillaExtensions;
 using iiMenu.Core;
+using iiMenu.Extensions;
 using iiMenu.Frontend.Classes;
 using iiMenu.Frontend.Colors;
+using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Controls;
+using iiMenu.Libraries.Interface;
 using iiMenu.Modules;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -146,6 +149,104 @@ namespace iiMenu.Frontend
 
         public static void InsertText(string text) => ReplaceRange(SelectionStart, SelectionEnd, text);
 
+        private const string DictationHook = "Keyboard";
+        public static bool dictating;
+        private static bool dictationDone;
+        private static bool micLit;
+        private static string dictated;
+        private static string hypothesis;
+        private static PromptData dictationPrompt;
+        private static int dictationField;
+
+        // The text box that was dictated into is gone, or another one took its place
+        private static bool DictationLost => !inTextInput || menu == null || CurrentPrompt != dictationPrompt || (CurrentPrompt?.Field ?? -1) != dictationField;
+
+        private static string Dictated => $"{dictated} {hypothesis}".Trim();
+
+        private static void ToggleDictation()
+        {
+            if (dictating)
+            {
+                SpeechListener.Finish(DictationHook);
+                return;
+            }
+
+            dictating = true;
+            dictationDone = false;
+            dictated = hypothesis = "";
+            dictationPrompt = CurrentPrompt;
+            dictationField = CurrentPrompt?.Field ?? -1;
+
+            SpeechListener.Listen(DictationHook, new SpeechListener.Hook
+            {
+                Alone = true,
+                Ready = () => Notifications.SendFormat("purple", "VOICE", "Listening...", 3000),
+                Hypothesis = text => ShowDictation(dictated, text),
+                Heard = text => ShowDictation($"{dictated} {text}".Trim(), ""),
+                Finished = () => dictationDone = true,
+                Failed = StopDictation
+            });
+        }
+
+        private static void ShowDictation(string heard, string partial)
+        {
+            dictated = heard;
+            hypothesis = partial;
+            Notifications.SendLive("Voice", $"{"VOICE".FormatTag("green")} {Dictated}");
+        }
+
+        public static void StopDictation()
+        {
+            if (!dictating)
+                return;
+
+            dictating = dictationDone = false;
+            dictationPrompt = null;
+            SpeechListener.Stop(DictationHook);
+        }
+
+        private static void UpdateDictation()
+        {
+            if (dictating && DictationLost)
+                StopDictation();
+            else if (dictationDone)
+            {
+                string text = Dictated.TrimEnd('.');
+                StopDictation();
+
+                if (text.Length > 0)
+                {
+                    InsertDictation(text);
+                    pageNumber = 0;
+
+                    if (!clickGUI)
+                        ReloadMenu();
+                    else
+                        Modules.Categories.Settings.UpdateSearch();
+                }
+            }
+
+            if (micLit == dictating)
+                return;
+
+            micLit = dictating;
+            if (KeyboardKey.keyLookupDictionary.TryGetValue("Mic", out var mic) && mic != null)
+                SetKeyColor(mic, buttonColors[micLit ? 1 : 0]);
+            else if (isKeyboardPc && !clickGUI)
+                ReloadMenu();
+        }
+
+        private static void InsertDictation(string text)
+        {
+            string box = keyboardInput ?? "";
+            if (SelectionStart > 0 && !char.IsWhiteSpace(box[SelectionStart - 1]))
+                text = " " + text;
+            if (SelectionEnd < box.Length && !char.IsWhiteSpace(box[SelectionEnd]))
+                text += " ";
+
+            InsertText(text);
+        }
+
         private static void DeleteText(bool forward, bool word)
         {
             if (HasSelection)
@@ -243,6 +344,8 @@ namespace iiMenu.Frontend
 
         public static void UpdateKeyboard()
         {
+            UpdateDictation();
+
             if (VRKeyboard != null)
             {
                 if (Vector3.Distance(VRKeyboard.transform.position, References.BodyCollider.transform.position) > menuScale && !leftSecondary)
@@ -331,6 +434,10 @@ namespace iiMenu.Frontend
                                 textChanged = false;
                                 CopyText();
                                 break;
+                            case Key.M:
+                                textChanged = false;
+                                ToggleDictation();
+                                break;
                             case Key.X:
                                 CopyText();
                                 if (HasSelection)
@@ -397,6 +504,8 @@ namespace iiMenu.Frontend
         }
         private static void HandleSearchOrPrompt()
         {
+            StopDictation();
+
             if (CurrentPrompt != null)
             {
                 if (Prompts.EndFieldEdit()) return;
@@ -433,6 +542,10 @@ namespace iiMenu.Frontend
             {
                 case "Enter":
                     HandleSearchOrPrompt();
+                    return;
+
+                case "Mic":
+                    ToggleDictation();
                     return;
 
                 case "Escape":

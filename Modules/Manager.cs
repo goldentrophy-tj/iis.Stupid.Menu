@@ -5712,6 +5712,11 @@ namespace iiMenu.Modules
                         Frontend.Prompts.EditField(int.Parse(field["ColorField".Length..]));
                         break;
                     }
+                case "KeyboardMic":
+                    {
+                        PressKeyboardKey("Mic");
+                        break;
+                    }
                 case "PreviousPage":
                     {
                         if (dynamicAnimations)

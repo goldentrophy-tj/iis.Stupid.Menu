@@ -1061,6 +1061,7 @@ namespace iiMenu.Modules.Categories
         {
             inTextInput = false;
             isKeyboardPc = false;
+            StopDictation();
 
             if (lKeyReference != null)
             {
@@ -3573,7 +3574,14 @@ namespace iiMenu.Modules.Categories
 
         public static IEnumerator Timeout(string text)
         {
-            yield return new WaitForSeconds(10f);
+            float left = 10f;
+            while (left > 0f)
+            {
+                if (!SpeechListener.Paused)
+                    left -= Time.deltaTime;
+
+                yield return null;
+            }
 
             CancelModRecognition(text);
         }
@@ -3682,7 +3690,7 @@ namespace iiMenu.Modules.Categories
             assistantDeadline = Time.time + 10f;
             while (Time.time < assistantDeadline)
             {
-                if (LanguageModel.generating)
+                if (LanguageModel.generating || SpeechListener.Paused)
                     assistantDeadline = Time.time + 10f;
 
                 yield return null;

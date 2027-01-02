@@ -47,6 +47,7 @@ namespace iiMenu.Libraries.QuickVoskWS
         public static bool ProgramExists => File.Exists(ProgramPath);
 
         private static Process server;
+        public static bool Running => server != null && !server.HasExited;
         private static ClientWebSocket socket;
         private static int port;
         private static float nextServerStart;
@@ -158,7 +159,7 @@ namespace iiMenu.Libraries.QuickVoskWS
             if (!ProgramExists)
                 return;
 
-            if (Time.time > nextServerStart && (server == null || server.HasExited))
+            if (Time.time > nextServerStart && !Running)
                 StartServer();
         }
 
@@ -169,7 +170,7 @@ namespace iiMenu.Libraries.QuickVoskWS
 
             try
             {
-                if (server != null && !server.HasExited)
+                if (Running)
                     server.Kill();
             }
             catch (Exception swallowed) { Logs.Debug(swallowed); }

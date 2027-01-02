@@ -101,6 +101,7 @@ namespace iiMenu.Libraries.Audio
         private int sentLength;
         private Task<string> partial;
         private Task<string> final;
+        private bool finishing;
 
         /// <summary>Takes the samples instead of turning them into text.</summary>
         public Action<short[]> Listen;
@@ -169,6 +170,9 @@ namespace iiMenu.Libraries.Audio
                     onFinal(text);
             }
 
+            if (finishing && speaking && final == null)
+                SendFinal();
+
             if (speaking && partial == null && final == null && samples.Count - sentLength >= PartialStep)
             {
                 sentLength = samples.Count;
@@ -202,14 +206,28 @@ namespace iiMenu.Libraries.Audio
                 return;
             }
 
-            if (silence < EndSilence && samples.Count < MaxSamples)
+            if (final != null || silence < EndSilence && samples.Count < MaxSamples)
                 return;
 
+            SendFinal();
+        }
+
+        private void SendFinal()
+        {
             final = transcribe(samples.ToArray(), SampleRate);
             samples.Clear();
             speaking = false;
             sentLength = 0;
         }
+
+        /// <summary>Stops recording. Poll still has to run until everything said so far is text.</summary>
+        public void Finish()
+        {
+            finishing = true;
+            waveInReset(handle);
+        }
+
+        public bool Finished => finishing && !speaking && final == null;
 
         public void Dispose()
         {
