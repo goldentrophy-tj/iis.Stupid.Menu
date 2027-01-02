@@ -1958,7 +1958,7 @@ namespace iiMenu.Modules
                 new Module { name = "Desktop TV", aliases = new[] { "Monitor", "PC Screen" }, enableMethod = ToyTV.Enable, method = ToyTV.Update, disableMethod = ToyTV.Disable, toolTip = "Puts a TV in front of you that shows your PC screen. Touch it to click, hold <color=green>grip</color> to move it and use both hands to resize it. Recordings of your headset view will show your desktop.", settings = "Change TV Frame Rate", excludeFromSave = true, legal = true},
                 new Module { name = "Fortnite Mods", method =() => CurrentCategoryName = "Fortnite Mods", isTogglable = false, toolTip = "Opens the Fortnite mods.", legal = true},
                 new Module { name = "Natural Disasters", aliases = new[] { "Weather", "Storms" }, method =() => CurrentCategoryName = "Natural Disasters", isTogglable = false, toolTip = "Opens the natural disasters.", legal = true},
-                new Module { name = "Weapon Mods", method =() => CurrentCategoryName = "Weapon Mods", isTogglable = false, toolTip = "Opens the weapon mods. Only you and your friends see the weapons, and they do nothing to other players.", legal = true},
+                new Module { name = "Sandbox Mods", aliases = new[] { "Weapon Mods", "Weapon Sandbox", "Props", "Crates", "Garry's Mod", "Gmod" }, method =() => CurrentCategoryName = "Sandbox Mods", isTogglable = false, toolTip = "Opens the toy weapons and the props. They do nothing to other players.", legal = true},
                 new Module { name = "Prop Mods", aliases = new[] { "Toys", "Cardboard Box", "Fishing Rod", "Tool Gun", "Gravity Gloves" }, method =() => CurrentCategoryName = "Prop Mods", isTogglable = false, toolTip = "Opens the prop mods: a cardboard box, a fishing rod, gravity gloves and a tool gun.", legal = true},
                 new Module { name = "Monster Mods", method =() => CurrentCategoryName = "Monster Mods", isTogglable = false, toolTip = "Opens the nextbots and monsters. Only you and your friends see them.", legal = true},
                 new Module { name = "Gore Mods", aliases = new[] { "Blood", "MonkeRip", "Dismember" }, method =() => CurrentCategoryName = "Gore Mods", isTogglable = false, toolTip = "Opens the gore mods. They are graphic and meant for people 16 and older. Nobody else sees them."},
@@ -2247,14 +2247,28 @@ namespace iiMenu.Modules
                 new Module { name = "Friends Only Music", enableMethod =() => MusicNet.FriendsOnly = true, disableMethod =() => MusicNet.FriendsOnly = false, toolTip = "Only shows your music mods to your friends, and only shows you theirs.", legal = true},
             },
 
-            ["Weapon Mods"] = new[]
+            ["Sandbox Mods"] = new[]
             {
-                new Module { name = "Exit Weapon Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+                new Module { name = "Exit Sandbox Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
 
                 new Module { name = "Weapon Sandbox", displayName = $"Weapon Sandbox {Bracket("green", "G")}", aliases = new[] { "Guns", "Toy Weapons", "Bow", "Throwing Hammer", "Boomerang" }, enableMethod = ToyHolder.Enable, method = ToyHolder.Update, disableMethod = ToyHolder.Disable, toolTip = "Hold <color=green>grip</color> to hold a toy weapon and <color=green>trigger</color> to use it. <color=green>B or Y</color> switches weapon and <color=green>A or X</color> reloads or sets off charges. Only you see it.", settings = "Change Right Weapon", legal = true},
                 ButtonHelper.Create("Change Right Weapon", () => ToyArsenal.Names, 1, index => ToyHolder.RightWeapon = index, "Changes the weapon in your right hand.", legal: true),
                 ButtonHelper.Create("Change Left Weapon", () => ToyArsenal.Names, 0, index => ToyHolder.LeftWeapon = index, "Changes the weapon in your left hand.", legal: true),
                 new Module { name = "Endless Ammo", enableMethod =() => ToyHolder.EndlessAmmo = true, disableMethod =() => ToyHolder.EndlessAmmo = false, toolTip = "Weapons from the Weapon Sandbox never have to reload.", legal = true},
+
+                new Module { name = "Prop Sandbox", displayName = $"Prop Sandbox {Bracket("green", "G")}", aliases = new[] { "Props", "Crates", "Furniture", "Garry's Mod", "Gmod", "Physics Props" }, enableMethod = PropSandbox.Enable, method = PropSandbox.Update, disableMethod = PropSandbox.Disable, toolTip = "Hold <color=green>grip</color> to grab props with one or both hands. While holding one, <color=green>A or X</color> freezes it in place and <color=green>trigger</color> uses lamps, dynamite and gas bottles. Others with this on can see and move your props too.", settings = "Change Prop", legal = true},
+                new Module { name = "Prop Menu", aliases = new[] { "Spawn Menu", "Q Menu" }, method = PropMenu.Toggle, isTogglable = false, toolTip = "Opens or closes a panel with every prop on it.", legal = true},
+                ButtonHelper.Create("Change Prop", () => PropSandbox.Names, 0, index => PropSandbox.Chosen = index, "Changes which prop you spawn.", legal: true),
+                new Module { name = "Spawn Prop", method = PropSandbox.Spawn, isTogglable = false, toolTip = "Puts the chosen prop in front of you.", legal = true},
+                new Module { name = "Spawn Prop Gun", method = PropSandbox.PlaceGun, toolTip = "Puts the chosen prop where you point.", legal = true},
+                new Module { name = "Remove Prop Gun", method = PropSandbox.RemoveGun, toolTip = "Removes the prop you point at.", legal = true},
+                new Module { name = "Undo Prop", method = PropSandbox.Undo, isTogglable = false, toolTip = "Removes the last prop you spawned.", legal = true},
+                new Module { name = "Freeze Props", method =() => PropSandbox.Freeze(true), isTogglable = false, toolTip = "Freezes all of your props in place.", legal = true},
+                new Module { name = "Unfreeze Props", method =() => PropSandbox.Freeze(false), isTogglable = false, toolTip = "Lets all of your props fall again.", legal = true},
+                ButtonHelper.Create("Change Prop Limit", () => PropSandbox.Limits.Select(limit => limit.ToString()).ToArray(), 2, index => PropSandbox.Most = PropSandbox.Limits[index], "Changes how many props you can have. The oldest one goes when you spawn more.", legal: true),
+                ButtonHelper.Create("Change Prop Scene Slot", () => new[] { "1", "2", "3", "4", "5" }, 0, index => PropSandbox.Slot = index, "Changes which file Save Prop Scene and Load Prop Scene use.", legal: true),
+                new Module { name = "Save Prop Scene", method = PropSandbox.Save, isTogglable = false, toolTip = "Saves your props and where they are to a file.", legal = true},
+                new Module { name = "Load Prop Scene", method = PropSandbox.Load, isTogglable = false, toolTip = "Puts your saved props back where they were, or in front of you when that is far away. This replaces the ones you have.", legal = true},
 
                 new Module { name = "Spawn Shooting Range", method =() => ToyHolder.Place(ToyProp.SpawnRange), isTogglable = false, toolTip = "Puts targets, dummies and bottles in front of you. The targets give points.", legal = true},
                 new Module { name = "Spawn Target", method =() => ToyHolder.Place(() => ToyProp.SpawnAhead(ToyProp.Kind.Target)), isTogglable = false, toolTip = "Puts a target in front of you that gives points.", legal = true},
@@ -2272,7 +2286,7 @@ namespace iiMenu.Modules
                 new Module { name = "Remote Control Camera", aliases = new[] { "RC Camera", "FPV" }, enableMethod =() => RcToys.camera = true, disableMethod =() => RcToys.camera = false, toolTip = "Shows what your toy sees on the screen of the remote. Costs some performance.", legal = true},
                 new Module { name = "Remote Control in Right Hand", enableMethod =() => RcToys.rightHand = true, disableMethod =() => RcToys.rightHand = false, toolTip = "Puts the remote of Remote Control Toys in your right hand.", legal = true},
                 new Module { name = "Invert Toy Plane Pitch", enableMethod =() => RcToys.invertPitch = true, disableMethod =() => RcToys.invertPitch = false, toolTip = "Push the joystick forward to climb with the toy plane, instead of pulling it back.", legal = true},
-                new Module { name = "Clear Weapon Props", method = ToyProp.Clear, isTogglable = false, toolTip = "Removes every target, dummy, crate, barrel and bottle.", legal = true}
+                new Module { name = "Clear Weapon Props", displayName = "Clear Props", method =() => { ToyProp.Clear(); PropSandbox.Clear(); }, isTogglable = false, toolTip = "Removes every prop, target, dummy, crate, barrel and bottle.", legal = true}
             },
 
             ["Monster Mods"] = new[]

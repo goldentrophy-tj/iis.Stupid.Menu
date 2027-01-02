@@ -639,9 +639,9 @@ namespace iiMenu.Modules.Classes
             return Physics.OverlapSphereNonAlloc(position, radius, near, ToyPlayer.PropMask, QueryTriggerInteraction.Collide);
         }
 
-        public static void Explode(Vector3 position, float radius, float damage, bool big = false, bool guest = false, string share = SharedSounds.Toys)
+        public static void Explode(Vector3 position, float radius, float damage, bool big = false, bool guest = false, string share = SharedSounds.Toys, bool tell = true)
         {
-            if (!guest)
+            if (!guest && tell)
                 ToyNet.Exploded(position, radius, big);
             HapticSuit.Blast(position, radius);
             if (!ExplosionFx.Covers(position))

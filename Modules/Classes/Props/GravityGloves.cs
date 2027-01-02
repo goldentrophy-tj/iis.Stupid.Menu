@@ -233,7 +233,7 @@ namespace iiMenu.Modules.Classes
                     continue;
                 Vector3 to = body.worldCenterOfMass - hand;
                 float angle = Vector3.Angle(way, to) - Mathf.Atan2(0.25f, to.magnitude) * Mathf.Rad2Deg;
-                if (to.magnitude < Nearest * scale || angle >= bestAngle || Physics.Linecast(hand, body.worldCenterOfMass, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore))
+                if (to.magnitude < Nearest * scale || angle >= bestAngle || Physics.Linecast(hand, body.worldCenterOfMass, out RaycastHit wall, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) && wall.rigidbody != body)
                     continue;
                 (best, bestAngle) = (body, angle);
             }

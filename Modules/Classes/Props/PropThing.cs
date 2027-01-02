@@ -25,7 +25,7 @@ using UnityEngine;
 namespace iiMenu.Modules.Classes
 {
     // Sent as numbers, so only add new ones at the end
-    public enum PropKind : byte { Ball, Dot, Rod, Bobber, Fish, Tool }
+    public enum PropKind : byte { Ball, Dot, Rod, Bobber, Fish, Tool, Sandbox }
 
     /// <summary>Moves a copy evenly from one packet to the next.</summary>
     public struct PropTrack
@@ -52,7 +52,7 @@ namespace iiMenu.Modules.Classes
         }
     }
 
-    /// <summary>One small thing of the prop mods that others see: a ball, a dot, a rod or a fish.</summary>
+    /// <summary>One thing of the prop mods that others see: a ball, a dot, a rod, a fish or a prop of the sandbox.</summary>
     public sealed class PropThing
     {
         public PropKind kind;
@@ -98,7 +98,7 @@ namespace iiMenu.Modules.Classes
                 throw new System.IO.InvalidDataException("Bad hand in a prop packet");
             if (thing.hand != 0 && thing.position.sqrMagnitude > 1f)
                 thing.position = Vector3.zero;
-            return thing.kind > PropKind.Tool ? null : thing;
+            return thing.kind > PropKind.Sandbox || thing.kind == PropKind.Sandbox && (thing.extra & 63) >= PropDesign.All.Length ? null : thing;
         }
     }
 }

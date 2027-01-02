@@ -39,11 +39,11 @@ namespace iiMenu.Modules.Classes
     {
         private const string Command = "props";
         private const byte Version = 1;
-        private const int LargestPacket = 4096, MostPackets = 40, MostThings = 20;
-        private const float SendInterval = 0.1f, Repeat = 1.5f, Forgotten = 5f, Farthest = 200f;
+        private const int LargestPacket = 4096, MostPackets = 40, MostThings = 20, MostBreaks = 10;
+        private const float SendInterval = 0.1f, Repeat = 1.5f, Forgotten = 5f, Farthest = 200f, MostPush = 25f, MostDamage = 2000f;
 
         // Unknown ones are skipped, so only add new ones at the end
-        public enum Part : byte { Hello = 1, HelloBack, Bye, Look, Things, Gone, Lift, Carry, Release, Build, Poses }
+        public enum Part : byte { Hello = 1, HelloBack, Bye, Look, Things, Gone, Lift, Carry, Release, Build, Poses, Broke, Poke, Drag }
 
         public const byte Boxed = 1, Lifted = 2, Gloves = 4;
 
@@ -54,13 +54,14 @@ namespace iiMenu.Modules.Classes
             public byte look;
             public readonly List<PropThing> things = new List<PropThing>();
             public float since;
-            public int packets;
+            public int packets, breaks;
         }
 
         private static readonly HashSet<string> mods = new HashSet<string>();
         private static readonly Dictionary<int, float> greeted = new Dictionary<int, float>();
         private static readonly Dictionary<int, (float since, int count)> counts = new Dictionary<int, (float, int)>();
-        private static readonly List<ushort> gone = new List<ushort>();
+        private static readonly List<ushort> gone = new List<ushort>(), broke = new List<ushort>();
+        private static readonly Dictionary<PropThing, ToyHit> pokes = new Dictionary<PropThing, ToyHit>();
         private static int[] targets = Array.Empty<int>();
         private static string room;
         private static float sendAt, tidyAt;
@@ -106,7 +107,7 @@ namespace iiMenu.Modules.Classes
                 ManagerRegistry.NetworkingClient.EventReceived -= Receive;
                 Leave();
                 Own.Clear();
-                gone.Clear();
+                Hush();
                 look = sentLook = 0;
             }
             ToyWorld.Drop(mod);
@@ -126,6 +127,33 @@ namespace iiMenu.Modules.Classes
             if (thing != null && Own.Remove(thing))
                 gone.Add(thing.id);
         }
+
+        private static void Hush()
+        {
+            gone.Clear();
+            broke.Clear();
+            pokes.Clear();
+        }
+
+        /// <summary>Call before Remove, so that others see it break.</summary>
+        public static void Broke(ushort id) => broke.Add(id);
+
+        /// <summary>You hit a prop of someone else. Its owner decides what that does.</summary>
+        public static void Poke(PropThing thing, ToyHit hit)
+        {
+            if (pokes.TryGetValue(thing, out ToyHit before))
+                (hit.damage, hit.push, hit.blast, hit.melee) = (hit.damage + before.damage, hit.push + before.push, hit.blast || before.blast, hit.melee && before.melee);
+            pokes[thing] = hit;
+        }
+
+        public static void Drag(PropThing thing, Transform model, Vector3 velocity, bool letGo) => Tell(Part.Drag, writer =>
+        {
+            writer.Write(thing.id);
+            writer.Write(letGo);
+            ToyNet.Write(writer, model.position);
+            ToyNet.Write(writer, model.rotation);
+            ToyNet.SmallVector(writer, velocity);
+        }, letGo, thing.actor);
 
         /// <summary>Call every frame for a thing in your hand. Others then see it in the hand of your gorilla.</summary>
         public static void Hold(PropThing thing, bool left, Transform model)
@@ -206,6 +234,19 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        private static void SendIds(Part part, List<ushort> ids)
+        {
+            if (ids.Count == 0)
+                return;
+            Tell(part, writer =>
+            {
+                writer.Write((byte)Mathf.Min(ids.Count, 255));
+                foreach (ushort id in ids.Take(255))
+                    writer.Write(id);
+            }, true);
+            ids.Clear();
+        }
+
         private static readonly List<PropThing> due = new List<PropThing>();
 
         private static void SendAll()
@@ -215,25 +256,39 @@ namespace iiMenu.Modules.Classes
                 sentLook = look;
                 Tell(Part.Look, writer => writer.Write(look), true);
             }
-            if (gone.Count > 0)
+            SendIds(Part.Broke, broke);
+            SendIds(Part.Gone, gone);
+            foreach (IGrouping<int, KeyValuePair<PropThing, ToyHit>> hits in pokes.GroupBy(pair => pair.Key.actor))
             {
-                Tell(Part.Gone, writer =>
+                KeyValuePair<PropThing, ToyHit>[] some = hits.Take(MostThings).ToArray();
+                Tell(Part.Poke, writer =>
                 {
-                    writer.Write((byte)Mathf.Min(gone.Count, 255));
-                    foreach (ushort id in gone.Take(255))
-                        writer.Write(id);
-                }, true);
-                gone.Clear();
+                    writer.Write((byte)some.Length);
+                    foreach (KeyValuePair<PropThing, ToyHit> pair in some)
+                    {
+                        writer.Write(pair.Key.id);
+                        ToyNet.Write(writer, pair.Value.point);
+                        ToyNet.SmallVector(writer, Vector3.ClampMagnitude(pair.Value.push, MostPush));
+                        ToyNet.Small(writer, Mathf.Clamp(pair.Value.damage, 0f, MostDamage));
+                        writer.Write((byte)((pair.Value.blast ? 1 : 0) | (pair.Value.melee ? 2 : 0)));
+                    }
+                }, true, hits.Key);
             }
+            pokes.Clear();
 
             due.Clear();
             float now = Time.unscaledTime;
             foreach (PropThing thing in Own)
-                if (due.Count < MostThings && (thing.Changed || now > thing.sentAt + Repeat))
-                {
-                    thing.Sent(now);
+                if (thing.Changed || now > thing.sentAt + Repeat)
                     due.Add(thing);
-                }
+            // With more than fit, the ones that waited longest go first
+            if (due.Count > MostThings)
+            {
+                due.Sort((a, b) => a.sentAt.CompareTo(b.sentAt));
+                due.RemoveRange(MostThings, due.Count - MostThings);
+            }
+            foreach (PropThing thing in due)
+                thing.Sent(now);
             if (due.Count > 0)
                 Tell(Part.Things, writer =>
                 {
@@ -260,7 +315,7 @@ namespace iiMenu.Modules.Classes
                     Forget(actor);
                 counts.Clear();
                 greeted.Clear();
-                gone.Clear();
+                Hush();
                 Greet();
             }
             if (!ToyPlayer.Ready || !ToyWorld.Exists)
@@ -273,7 +328,7 @@ namespace iiMenu.Modules.Classes
                     SendAll();
                 else
                 {
-                    gone.Clear();
+                    Hush();
                     sentLook = look;
                 }
             }
@@ -302,6 +357,7 @@ namespace iiMenu.Modules.Classes
                     continue;
                 }
                 Peer peer = Peers[actor];
+                peer.breaks = 0;
                 peer.rig = Players.GetVRRigFromPlayer(player);
                 for (int i = peer.things.Count - 1; i >= 0; i--)
                     if (Time.unscaledTime > peer.things[i].seenAt + Forgotten)
@@ -326,8 +382,11 @@ namespace iiMenu.Modules.Classes
                     PropKind.Rod => Fishing.RodModel(),
                     PropKind.Bobber => Fishing.BobberModel(),
                     PropKind.Tool => ToolGun.GunModel(),
+                    PropKind.Sandbox => SandboxProp.Copy(thing),
                     _ => FishModels.Make(thing.extra & 63)
                 };
+            if (thing.model == null)
+                return;
             Transform model = thing.model.transform;
             if (thing.ledFrame >= Time.frameCount - 1)
                 return;
@@ -428,6 +487,36 @@ namespace iiMenu.Modules.Classes
                             Lose(peer, index);
                     }
                     break;
+                case Part.Broke:
+                    for (int left = reader.ReadByte(); left > 0; left--)
+                    {
+                        ushort id = reader.ReadUInt16();
+                        int index = peer.things.FindIndex(thing => thing.id == id && thing.kind == PropKind.Sandbox);
+                        if (index < 0)
+                            continue;
+                        if (peer.things[index].model != null && ++peer.breaks <= MostBreaks)
+                            peer.things[index].model.GetComponent<SandboxProp>().Shatter(Vector3.zero);
+                        Lose(peer, index);
+                    }
+                    break;
+                case Part.Poke:
+                    for (int left = Mathf.Min(reader.ReadByte(), MostThings); left > 0; left--)
+                    {
+                        ushort id = reader.ReadUInt16();
+                        ToyHit hit = new ToyHit { point = ToyNet.ReadPoint(reader), push = Vector3.ClampMagnitude(ToyNet.ReadSmall(reader), MostPush), damage = ToyNet.ReadNumber(reader, 0f, MostDamage) };
+                        byte flags = reader.ReadByte();
+                        (hit.blast, hit.melee) = ((flags & 1) != 0, (flags & 2) != 0);
+                        if (Near(peer, hit.point))
+                            SandboxProp.PokedBy(id, hit);
+                    }
+                    break;
+                case Part.Drag:
+                {
+                    ushort id = reader.ReadUInt16();
+                    bool letGo = reader.ReadBoolean();
+                    SandboxProp.DraggedBy(peer, id, ToyNet.ReadPoint(reader), ToyNet.ReadRotation(reader), ToyNet.ReadSmall(reader), letGo);
+                    break;
+                }
                 case Part.Lift:
                     CardboardBox.LiftedBy(peer, reader.ReadBoolean());
                     break;
@@ -451,12 +540,13 @@ namespace iiMenu.Modules.Classes
             PropThing thing = peer.things.Find(one => one.id == heard.id);
             if (thing == null)
             {
-                if (peer.things.Count >= MostThings)
+                bool sandbox = heard.kind == PropKind.Sandbox;
+                if (peer.things.Count(one => one.kind == PropKind.Sandbox == sandbox) >= (sandbox ? SandboxProp.MostAnywhere : MostThings))
                     return;
                 heard.actor = peer.actor;
                 peer.things.Add(thing = heard);
             }
-            else if (thing.kind != heard.kind || thing.kind == PropKind.Fish && (thing.extra & 63) != (heard.extra & 63))
+            else if (thing.kind != heard.kind || (thing.kind == PropKind.Fish || thing.kind == PropKind.Sandbox) && (thing.extra & 63) != (heard.extra & 63))
             {
                 if (thing.model != null)
                     Object.Destroy(thing.model);
