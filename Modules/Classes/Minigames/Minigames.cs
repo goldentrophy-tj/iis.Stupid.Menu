@@ -40,7 +40,8 @@ namespace iiMenu.Modules.Classes
         {
             () => new MiniCaptureTheFlag(), () => new MiniHiddenKiller(), () => new MiniCamo(),
             () => new MiniBattleRoyale(), () => new MiniGunGame(), () => new MiniKingOfTheHill(), () => new MiniJuggernaut(), () => new MiniDuel(), () => new MiniHorde(),
-            () => new MiniRedLight(), () => new MiniFallingFloor(), () => new MiniOnlyUp(), () => new MiniLavaRising(), () => new MiniSimonSays(), () => new MiniHideAndSeek()
+            () => new MiniRedLight(), () => new MiniFallingFloor(), () => new MiniOnlyUp(), () => new MiniLavaRising(), () => new MiniSimonSays(), () => new MiniHideAndSeek(),
+            () => new MiniHotPotato(), () => new MiniFreezeDance(), () => new MiniWhoAmI(), () => new MiniBingo(), () => new MiniDrawAndGuess(), () => new MiniDefuse()
         };
 
         private static MiniMatch match;
@@ -152,7 +153,8 @@ namespace iiMenu.Modules.Classes
             if (me.spawn != spawnSeen && !Put(me))
                 return;
 
-            MiniPause.Hold();
+            if (!match.Mode.Stays)
+                MiniPause.Hold();
             if (Time.unscaledTime > moddedAt)
             {
                 moddedAt = Time.unscaledTime + 1f;
@@ -160,7 +162,7 @@ namespace iiMenu.Modules.Classes
                     match.SetReady(me.ready, MiniPause.Modded);
             }
 
-            bool running = match.Phase == MiniPhase.Playing, held = match.Phase == MiniPhase.Countdown || running && match.Mode.Held(me);
+            bool running = match.Phase == MiniPhase.Playing, held = match.Phase == MiniPhase.Countdown && !match.Mode.Stays || running && match.Mode.Held(me);
             if (held)
             {
                 holding = true;
@@ -178,6 +180,7 @@ namespace iiMenu.Modules.Classes
             primaryHeld = primary;
             stage.Update(running);
             MiniCamoView.Update(match, RigOf);
+            PartyView.Show(match, RigOf);
             if (me.health + me.shield < healthSeen - 0.5f && me.In)
             {
                 hud.Hurt();
@@ -197,13 +200,15 @@ namespace iiMenu.Modules.Classes
         /// <summary>Moves you where the host put you. False when that is not a place to go to, and then you leave.</summary>
         private static bool Put(MiniPlayer me)
         {
-            if (!match.world.AllowSpot(match.Origin, me.place, match.OnMap))
+            if (!match.Mode.Stays && !match.world.AllowSpot(match.Origin, me.place, match.OnMap))
             {
                 Notifications.SendFormat("red", "MINIGAMES", match.OnMap ? "You left the minigame, since it is on another map. Go to the host first." : "You left the minigame, since its arena is too far away.");
                 match.Leave();
                 return false;
             }
             spawnSeen = me.spawn;
+            if (match.Mode.Stays)
+                return true;
             if (!match.OnMap && home == null)
                 home = ToyPlayer.Head;
             ToyPlayer.Carry(match.Origin + me.place + Vector3.up * (0.7f * ToyPlayer.Scale), Vector3.zero);
@@ -221,6 +226,7 @@ namespace iiMenu.Modules.Classes
         private static void EndStage()
         {
             LetGo();
+            PartyView.Hide();
             MiniWeapons.Release();
             MiniCamoView.Remove();
             stage?.Remove();

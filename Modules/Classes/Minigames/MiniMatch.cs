@@ -106,7 +106,7 @@ namespace iiMenu.Modules.Classes
         public int Round { get; private set; }
         public int Rounds => RoundCounts[rounds];
         public int BotCount { get; private set; }
-        public bool OnMap => place == 1 && Mode.OnMap;
+        public bool OnMap => place == 1 && Mode.OnMap || Mode.Stays;
         /// <summary>Seconds left in this phase.</summary>
         public float Left { get; private set; }
         /// <summary>Seconds since the round was let go.</summary>
@@ -366,7 +366,7 @@ namespace iiMenu.Modules.Classes
             Winner = 0;
             arenaFor = Roster.Count(player => player.ready);
             MakeArena();
-            if (Round == 1 || OnMap)
+            if (!Mode.Stays && (Round == 1 || OnMap))
             {
                 mapPlaces.Clear();
                 if (!world.FindRoom(OnMap, Arena.reach, Arena.height, Mathf.Max(arenaFor, Mode.MapSpots), out Vector3 origin, mapPlaces) || OnMap && mapPlaces.Count == 0)

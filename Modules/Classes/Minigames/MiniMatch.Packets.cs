@@ -205,6 +205,8 @@ namespace iiMenu.Modules.Classes
         private void Receive(int sender, BinaryReader reader)
         {
             Kind kind = (Kind)reader.ReadByte();
+            if (GotParty(sender, (byte)kind, reader))
+                return;
             MiniPlayer from = Find(sender);
             switch (kind)
             {

@@ -210,7 +210,7 @@ namespace iiMenu.Modules.Classes
                     big = mode.Result ?? (match.Winner == 0 ? "Nobody wins this round" : $"{Name(match.Winner)} {(match.Winner == match.world.Me ? "win" : "wins")} the round");
                     break;
                 case MiniPhase.Finished:
-                    big = match.Rounds == 1 && mode.Result is string result ? result : match.Winner == 0 ? "No winner this time" : match.Winner == match.world.Me ? "You win" : $"{Name(match.Winner)} wins";
+                    big = (match.Rounds == 1 || mode is MiniDefuse) && mode.Result is string result ? result : match.Winner == 0 ? "No winner this time" : match.Winner == match.world.Me ? "You win" : $"{Name(match.Winner)} wins";
                     break;
                 default:
                     big = mode.Shout(me);

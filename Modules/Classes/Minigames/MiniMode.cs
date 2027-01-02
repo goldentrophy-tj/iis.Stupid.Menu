@@ -75,6 +75,8 @@ namespace iiMenu.Modules.Classes
         public virtual bool OnMap => false;
         /// <summary>How many places to look for on the map, at least.</summary>
         public virtual int MapSpots => 4;
+        /// <summary>Everyone stays where they are and keeps their mods. There is no arena.</summary>
+        public virtual bool Stays => false;
         /// <summary>Someone who gets ready during a round drops right in.</summary>
         public virtual bool JoinsLate => false;
         /// <summary>Seconds until TimeUp.</summary>
