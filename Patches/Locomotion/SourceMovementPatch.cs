@@ -36,7 +36,7 @@ namespace iiMenu.Patches.Locomotion
 
         public static void Prefix(GTPlayer __instance)
         {
-            bool hold = enabled || HumanRig.HoldsHands || LucyGhost.Floating || WallRun.Running || Builds.Riding;
+            bool hold = enabled || HumanRig.HoldsHands || LucyGhost.Floating || WallRun.Running || Builds.Riding || PaintGels.Launching;
             if (hold || held)
                 Set(__instance, hold);
             held = hold;

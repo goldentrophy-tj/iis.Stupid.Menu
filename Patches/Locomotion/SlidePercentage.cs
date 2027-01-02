@@ -21,6 +21,7 @@
 
 using GorillaLocomotion;
 using HarmonyLib;
+using iiMenu.Modules.Classes;
 using UnityEngine;
 
 namespace iiMenu.Patches.Locomotion
@@ -42,6 +43,9 @@ namespace iiMenu.Patches.Locomotion
 
             if (minimalSlip)
                 __result *= 0.75f;
+
+            if (PaintGels.Acts)
+                PaintGels.Slide(raycastHit, ref __result);
         }
     }
 }
