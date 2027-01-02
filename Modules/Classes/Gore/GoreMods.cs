@@ -189,6 +189,19 @@ namespace iiMenu.Modules.Classes
 
         public static void DisablePlayers() => Rip.RealPlayers = false;
 
+        public static void EnableTags()
+        {
+            if (Accepted)
+                Run(() => { });
+            TagRip.On = Accepted;
+        }
+
+        public static void DisableTags()
+        {
+            TagRip.On = false;
+            TagRip.EndAll();
+        }
+
         public static void ClearAll()
         {
             if (GoreDriver.Running)

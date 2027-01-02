@@ -155,6 +155,7 @@ namespace iiMenu.Modules.Classes.Gore
 
         public static void ClearAll()
         {
+            TagRip.EndAll();
             Dummies.Clear();
             Splats.Clear();
             Stains.ClearAll();
@@ -182,6 +183,7 @@ namespace iiMenu.Modules.Classes.Gore
 
         void Update()
         {
+            TagRip.Tick();
             if (!ToyPlayer.Ready) return;
             if (rip == null) Ready();
             Dummies.Tick();

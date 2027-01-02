@@ -146,7 +146,7 @@ namespace iiMenu.Modules.Classes.Gore
                 if (!victims.TryGetValue(actor, out Victim victim))
                 {
                     VRRig rig = ArmUtilities.RigOf(actor);
-                    if (rig == null || rig.isOfflineVRRig) return;
+                    if (rig == null || rig.isOfflineVRRig || TagRip.Has(rig)) return;
                     victims[actor] = victim = new Victim { Rig = rig };
                 }
                 seen[actor] = victim.State.Flags;
@@ -202,10 +202,10 @@ namespace iiMenu.Modules.Classes.Gore
             candidates.AddRange(Dummies.Actors);
             if (!RealPlayers) return;
             foreach (VRRig rig in Players.ActiveRigs)
-                if (rig != null && !rig.isOfflineVRRig && rig.Creator != null && rig.mainSkin != null) candidates.Add(rig.Creator.ActorNumber);
+                if (rig != null && !rig.isOfflineVRRig && rig.Creator != null && rig.mainSkin != null && !TagRip.Has(rig)) candidates.Add(rig.Creator.ActorNumber);
         }
 
-        byte FlagsOf(int actor) =>
+        public byte FlagsOf(int actor) =>
             Dummies.Is(actor) ? Dummies.FlagsOf(actor) : victims.TryGetValue(actor, out Victim victim) ? victim.State.Flags : (byte)0;
 
         void DetectGrabs(float now)
@@ -346,7 +346,7 @@ namespace iiMenu.Modules.Classes.Gore
             }
 
             VRRig rig = mark == null && RealPlayers && hit.collider != null ? hit.collider.GetComponentInParent<VRRig>() : null;
-            if (mark == null && (rig == null || rig.isOfflineVRRig || rig.Creator == null)) return;
+            if (mark == null && (rig == null || rig.isOfflineVRRig || rig.Creator == null || TagRip.Has(rig))) return;
             int actor = mark != null ? mark.Actor : rig.Creator.ActorNumber;
             rig = ArmUtilities.RigOf(actor);
             if (rig == null || !ArmUtilities.Nearest(hit.point, rig, FlagsOf(actor), out ArmUtilities.Hit best)) return;

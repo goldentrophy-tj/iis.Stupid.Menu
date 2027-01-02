@@ -45,8 +45,10 @@ namespace iiMenu.Patches.Tagging
         private static void PlaySound(string name) =>
             LoadServerSound($"Audio/Mods/Fun/TagSounds/{name}.ogg", clip => SharedSounds.Play(clip, Frontend.Settings.buttonClickVolume / 10f, SharedSounds.TagSounds));
 
+        [HarmonyPriority(Priority.First)]
         public static void Prefix(NetPlayer player)
         {
+            Modules.Classes.Gore.TagRip.Reported(player);
             if (player == null || InfectedList().Contains(player))
                 return;
             lastTagged = player;

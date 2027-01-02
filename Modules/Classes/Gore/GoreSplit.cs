@@ -91,7 +91,7 @@ namespace iiMenu.Modules.Classes.Gore
                 P.Add(Vector3.Lerp(p0[from], p0[to], f));
                 N.Add(Vector3.Lerp(n0[from], n0[to], f).normalized);
                 U.Add(Vector2.Lerp(u0[from], u0[to], f));
-                W.Add(f < 0.5f ? w0[from] : w0[to]);
+                W.Add(f <= 0.5f ? w0[from] : w0[to]);
                 G.Add(g0[from]);
                 return k;
             };

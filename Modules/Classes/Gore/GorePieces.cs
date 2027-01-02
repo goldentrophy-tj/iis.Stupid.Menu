@@ -65,7 +65,7 @@ namespace iiMenu.Modules.Classes.Gore
             if (rig != null) cuts[rig] = new Cut { At = at, Axis = axis, Time = Time.time };
         }
 
-        public static GameObject[] Spawn(VRRig rig, Part part)
+        public static GameObject[] Spawn(VRRig rig, Part part, bool wholeBody = false)
         {
             SkinnedMeshRenderer skin = rig.mainSkin;
             Mesh source = skin != null ? skin.sharedMesh : null;
@@ -84,6 +84,12 @@ namespace iiMenu.Modules.Classes.Gore
             Object.Destroy(baked);
             bool[] cuttable; Vector3 cutPoint, cutNormal;
             int[] group = Groups(skin, source, positions, rig, part, out cuttable, out cutPoint, out cutNormal);
+            if (part == Part.Head && wholeBody)
+            {
+                // No plane fits between the head and the hunched shoulders, so without a normal the cut runs through the middle of the edges
+                for (int i = 0; i < group.Length; i++) if (group[i] != Gone && group[i] != HeadG) group[i] = TorsoUpper;
+                cuttable = System.Array.ConvertAll(group, g => g != Gone);
+            }
             if (cuttable != null) MeshSplit.Clip(ref positions, ref normals, ref uv, ref weights, ref group, submeshes, cuttable, cutPoint, cutNormal);
 
             Vector3 velocity = Vector3.ClampMagnitude(rig.isOfflineVRRig && ToyPlayer.Ready ? References.Player.RigidbodyVelocity : Vector3.zero, Tuning.MaxPieceSpeed);
@@ -103,11 +109,13 @@ namespace iiMenu.Modules.Classes.Gore
             if (part == Part.Head)
             {
                 GameObject head = Make(rig, MeshSplit.Build(positions, submeshes, group, HeadG, true), positions, normals, uv, velocity,
-                    Tuning.BodyMass * Tuning.HeadMass, Tuning.HeadBox, false);
+                    Tuning.BodyMass * Tuning.HeadMass, Tuning.HeadBox, false, wholeBody);
                 if (head == null) return None;
                 Face(rig, head.transform);
                 Wounds.Carry(ArmUtilities.ActorOf(rig), w => w == Part.Head, head, new[] { head.GetComponent<Rigidbody>() });
-                return new[] { head };
+                if (!wholeBody) return new[] { head };
+                GameObject rest = MakeHalf(rig, group, TorsoUpper, submeshes, positions, normals, uv, weights, skin.bones, velocity, Tuning.BodyMass * (1f - Tuning.HeadMass), fur);
+                return rest == null ? new[] { head } : new[] { head, rest };
             }
 
             bool left = BodyState.IsLeft(part), fore = BodyState.IsForearm(part);
@@ -258,7 +266,7 @@ namespace iiMenu.Modules.Classes.Gore
             return mesh;
         }
 
-        static GameObject Make(VRRig rig, SplitPiece piece, Vector3[] positions, Vector3[] normals, Vector2[] uv, Vector3 velocity, float mass, float boxSize, bool liesDown)
+        static GameObject Make(VRRig rig, SplitPiece piece, Vector3[] positions, Vector3[] normals, Vector2[] uv, Vector3 velocity, float mass, float boxSize, bool liesDown, bool round = false)
         {
             if (piece.Empty) return null;
             SkinnedMeshRenderer skin = rig.mainSkin;
@@ -274,9 +282,21 @@ namespace iiMenu.Modules.Classes.Gore
             Fur(look, materials.Length - 1, Looks.FurOf(skin));
             Stains.Share(rig, go, mesh);
 
-            var box = go.AddComponent<BoxCollider>();
-            box.center = mesh.bounds.center;
-            box.size = Vector3.Max(mesh.bounds.size * boxSize, Vector3.one * 0.04f);
+            Collider box;
+            if (round)
+            {
+                var ball = go.AddComponent<SphereCollider>();
+                ball.center = mesh.bounds.center;
+                ball.radius = Mathf.Max(0.04f, ArmUtilities.HeadSize(rig));
+                box = ball;
+            }
+            else
+            {
+                var cube = go.AddComponent<BoxCollider>();
+                cube.center = mesh.bounds.center;
+                cube.size = Vector3.Max(mesh.bounds.size * boxSize, Vector3.one * 0.04f);
+                box = cube;
+            }
             Ground.Setup(box, Walk);
 
             var body = go.AddComponent<Rigidbody>();
@@ -288,7 +308,7 @@ namespace iiMenu.Modules.Classes.Gore
             body.linearVelocity = velocity;
 
             Keep(go, mesh, new[] { body }, null);
-            Ground.Arrive(new Collider[] { box });
+            Ground.Arrive(new[] { box });
             PieceLife life = go.GetComponent<PieceLife>();
             Quaternion toLocal = Quaternion.Inverse(go.transform.rotation);
             if (liesDown) life.LiesDown(toLocal * rig.transform.up, toLocal * rig.transform.forward);
@@ -460,6 +480,7 @@ namespace iiMenu.Modules.Classes.Gore
             life.Init(limb.Root.GetComponent<MeshFilter>().sharedMesh, limb.Links, limb.Links);
             life.Fur = half.Fur;
             life.Scale = half.Scale;
+            life.Victim = half.Victim;
             foreach (var b in limb.Links)
             {
                 b.GetComponent<PieceLink>().Life = life;
@@ -705,6 +726,23 @@ namespace iiMenu.Modules.Classes.Gore
             while (alive.Count > 0) { var go = alive.Dequeue(); if (go != null) Object.Destroy(go); }
         }
 
+        public static void Own(GameObject piece, int victim)
+        {
+            PieceLife life = piece.GetComponentInParent<PieceLife>();
+            if (life != null) life.Victim = victim;
+        }
+
+        public static void ClearOf(int victim)
+        {
+            for (int i = alive.Count; i > 0; i--)
+            {
+                GameObject root = alive.Dequeue();
+                if (root == null) continue;
+                if (root.GetComponent<PieceLife>().Victim == victim) Object.Destroy(root);
+                else alive.Enqueue(root);
+            }
+        }
+
         public static bool Nearest(Vector3 a, Vector3 b, float reach, out Rigidbody body, out Vector3 at, out bool second)
         {
             body = null; at = a; second = false;
@@ -864,6 +902,7 @@ namespace iiMenu.Modules.Classes.Gore
         public readonly List<Pieces.Limb> Limbs = new List<Pieces.Limb>();
         public Color Fur;
         public float Scale = 1f;
+        public int Victim;
         Rigidbody[] links;
 
         public bool IsTorso(Rigidbody b) => b != null && Limbs.Count > 0 && Bodies.Length > 0 && b == Bodies[0];
