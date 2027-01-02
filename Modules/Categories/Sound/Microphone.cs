@@ -152,6 +152,60 @@ namespace iiMenu.Modules.Categories.Sound
                 }
             };
         }
+        public static readonly string[] NoiseRemovalNames = { "Light", "Strong" };
+        private static bool strongNoiseRemoval = true;
+        public static void ApplyNoiseRemovalStrength(int index)
+        {
+            strongNoiseRemoval = index == 1;
+            if (Voices.NoiseProcessor != null)
+                SetNoiseRemoval(true);
+        }
+        public static void SetNoiseRemoval(bool on)
+        {
+            Voices.NoiseProcessor = null;
+            if (!on) return;
+
+            if (!VoiceRecorder.enabled)
+            {
+                Notifications.SendFormat("red", "ERROR", "Microphone Noise Removal does not work with the Legacy Microphone system.", 4000);
+                Manager.GetIndex("Microphone Noise Removal").SetEnabled(false);
+                return;
+            }
+
+            NoiseRemoval removal = null;
+            Voices.NoiseProcessor = buffer =>
+            {
+                int rate = Voices.Instance.OutputRate;
+                if (removal == null || removal.Rate != rate)
+                    removal = new NoiseRemoval(rate, strongNoiseRemoval);
+                removal.Process(buffer);
+            };
+        }
+        private static float babbleHeight = 1f;
+        public static readonly string[] BabblePitchNames = { "Deep", "Low", "Normal", "High" };
+        public static void ApplyBabblePitch(int index) => babbleHeight = new[] { 0.5f, 0.75f, 1f, 1.35f }[index];
+        public static void SetBabbleVoice(bool on)
+        {
+            Voices.BabbleProcessor = null;
+            if (!on) return;
+
+            if (!VoiceRecorder.enabled)
+            {
+                Notifications.SendFormat("red", "ERROR", "Babble Voice does not work with the Legacy Microphone system.", 4000);
+                Manager.GetIndex("Babble Voice").SetEnabled(false);
+                return;
+            }
+
+            BabbleVoice babble = null;
+            Voices.BabbleProcessor = buffer =>
+            {
+                int rate = Voices.Instance.OutputRate;
+                if (babble == null || babble.Rate != rate)
+                    babble = new BabbleVoice(rate);
+                babble.Height = babbleHeight;
+                babble.Process(buffer);
+            };
+        }
         private static bool SameSides(float[] buffer)
         {
             for (int i = 0; i + 1 < buffer.Length; i += 2)

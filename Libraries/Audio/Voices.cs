@@ -178,6 +178,8 @@ namespace iiMenu.Libraries.Audio
         public static readonly Dictionary<string, Action<float[], float[]>> OutputProcessors = new Dictionary<string, Action<float[], float[]>>();
         /// <summary>Called last, so what it adds is only sent by you and not by the photon bots.</summary>
         public static Action<float[]> LastProcessor;
+        /// <summary>Called first and with nothing but your microphone, before every effect.</summary>
+        public static Action<float[]> NoiseProcessor, BabbleProcessor;
         private float[] botBuffer;
 
         public bool PostProcessClip { get; set; }
@@ -463,6 +465,9 @@ namespace iiMenu.Libraries.Audio
                 int usedFrames = Mathf.FloorToInt(sourcePosition) - lastFrame;
                 lastSamplePosition = (lastFrame + usedFrames) % micFrames;
                 resamplePointer = sourcePosition - Mathf.Floor(sourcePosition);
+
+                NoiseProcessor?.Invoke(microphoneBuffer);
+                BabbleProcessor?.Invoke(microphoneBuffer);
             }
 
             if (!PostProcessClip)

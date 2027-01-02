@@ -1714,6 +1714,7 @@ namespace iiMenu.Modules.Categories
                     isTogglable = false,
                     toolTip = $"Copies {targetName}'s name and color code onto you."
                 },
+                PlayerVolumes.Slider(player, "Player Volume", $"{targetName} Volume"),
                 new Module {
                     name = "Block Player",
                     displayName = $"Block {targetName}",
@@ -2068,13 +2069,13 @@ namespace iiMenu.Modules.Categories
         {
             Blocked.Add(rig);
             rig.DeactivateAllRenderers();
-            rig.voiceAudio.volume = 0f;
+            VoiceVolume.Set(rig, VoiceLayer.Blocked, 0f);
         }
         public static void UnblockPlayer(VRRig rig)
         {
             Blocked.Remove(rig);
             rig.ReactivateAllRenderers();
-            rig.voiceAudio.volume = 1f;
+            VoiceVolume.Set(rig, VoiceLayer.Blocked, 1f);
         }
 
         public static void HandleBlockedPlayers()

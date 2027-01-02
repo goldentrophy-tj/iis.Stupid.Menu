@@ -1266,8 +1266,7 @@ namespace iiMenu.Modules.Categories
         public static void PrioritizeVoice(VRRig target)
         {
             foreach (VRRig rig in Players.ActiveRigs)
-                if (rig.voiceAudio != null && !Settings.Blocked.Contains(rig))
-                    rig.voiceAudio.volume = rig != target ? 0.1f : 2f;
+                VoiceVolume.Set(rig, VoiceLayer.Focus, rig != target ? 0.1f : 1f);
         }
 
         public static void PrioritizeVoiceGun()
@@ -1297,7 +1296,7 @@ namespace iiMenu.Modules.Categories
                 RaycastHit Ray = GunData.Ray;
 
                 foreach (VRRig rig in Players.ActiveRigs)
-                    rig.voiceAudio.volume = rig != lockTarget ? 1f : 0.1f;
+                    VoiceVolume.Set(rig, VoiceLayer.Focus, rig != lockTarget ? 1f : 0.1f);
 
                 if (GetGunInput(true))
                 {
@@ -1318,18 +1317,13 @@ namespace iiMenu.Modules.Categories
             const float clear = 2f;
             foreach (VRRig rig in Players.ActiveRigs)
             {
-                if (rig.IsLocal() || rig.voiceAudio == null || Settings.Blocked.Contains(rig)) continue;
+                if (rig.IsLocal()) continue;
                 float near = 1f - Mathf.InverseLerp(clear, proximityChatRange, rig.Distance(References.HeadCollider.transform.position));
-                rig.voiceAudio.volume = near * near;
+                VoiceVolume.Set(rig, VoiceLayer.Proximity, near * near);
             }
         }
 
-        public static void DisableProximityChat()
-        {
-            foreach (VRRig rig in Players.ActiveRigs)
-                if (rig.voiceAudio != null && !Settings.Blocked.Contains(rig))
-                    rig.voiceAudio.volume = 1f;
-        }
+        public static void DisableProximityChat() => VoiceVolume.Clear(VoiceLayer.Proximity);
 
         private static readonly string[] eightBallAnswers =
         {
@@ -1388,11 +1382,8 @@ namespace iiMenu.Modules.Categories
                 Object.Destroy(fidgetSpinner);
         }
 
-        public static void ResetVoiceAll()
-        {
-            foreach (VRRig rig in Players.ActiveRigs)
-                rig.voiceAudio.volume = 1f;
-        }
+        public static void ResetVoiceAll() => VoiceVolume.Clear(VoiceLayer.Focus);
+
         public static void MuteGun()
         {
             GunLibrary.Target(gunTarget =>

@@ -491,7 +491,7 @@ namespace iiMenu.Frontend
                     else if (VoiceRecorder.enabled)
                     {
                         Voices voices = Voices.Get();
-                        bool enabled = voices.Pitch != 1f;
+                        bool enabled = voices.Pitch != 1f || Voices.BabbleProcessor != null;
                         foreach (string key in voices.PostProcessors.Keys)
                             enabled |= key != Modules.Categories.Sound.Microphone.VoiceJammerProcessor;
                         if (!Soundboard.disableLocalSoundboard)

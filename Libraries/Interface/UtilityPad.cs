@@ -620,7 +620,7 @@ namespace iiMenu.Libraries.Interface
         private static void Prioritize(string id)
         {
             if (priorityId != null && id == null)
-                Fun.DisableProximityChat();
+                Fun.ResetVoiceAll();
             priorityId = id;
         }
         #endregion
