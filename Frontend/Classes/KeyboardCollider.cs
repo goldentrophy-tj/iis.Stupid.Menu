@@ -46,7 +46,7 @@ namespace iiMenu.Frontend.Classes
                 References.Tagger.StartVibration(collider == lKeyCollider, References.Tagger.tagHapticStrength / 2f, References.Tagger.tagHapticDuration / 2f);
 
             References.LocalRig.PlayHandTapLocal(66, collider == lKeyCollider, buttonClickVolume / 10f);
-            PressKeyboardKey(key);
+            ButtonCollider.AfterPhysics(() => PressKeyboardKey(key));
         }
     }
 }

@@ -229,7 +229,7 @@ namespace iiMenu.Frontend
             ButtonCollider collide = hit?.transform.GetComponent<ButtonCollider>();
             if (collide == null) return;
 
-            collide.OnTriggerEnter(buttonCollider);
+            collide.Touch(buttonCollider);
             buttonCooldown = -1f;
         }
 

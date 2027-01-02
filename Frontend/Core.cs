@@ -74,6 +74,8 @@ namespace iiMenu.Frontend
     {
         public static bool UpdateFrame()
         {
+            iiMenu.Frontend.Classes.ButtonCollider.RunTouches();
+
             try { EmergencyExit(); }
             catch (Exception swallowed) { Logs.Debug(swallowed); }
 

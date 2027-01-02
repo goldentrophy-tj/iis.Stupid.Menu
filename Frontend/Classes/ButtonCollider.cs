@@ -21,10 +21,13 @@
 
 using iiMenu.Libraries.Audio;
 using iiMenu.Libraries.Interface;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using static iiMenu.Frontend.Keyboard;
 using static iiMenu.Frontend.Settings;
 using static iiMenu.Modules.Manager;
+using Random = UnityEngine.Random;
 
 namespace iiMenu.Frontend.Classes
 {
@@ -46,8 +49,24 @@ namespace iiMenu.Frontend.Classes
         public iiMenu.Frontend.Colors.ExtGradient appliedColors;
         public iiMenu.Frontend.Colors.ExtGradient templateColors;
 
-        public void OnTriggerEnter(Collider collider)
+        private static readonly Queue<Action> touches = new Queue<Action>();
+
+        // Unity refuses DestroyImmediate inside a physics callback, so mods turned off by a touch would keep their objects
+        public static void AfterPhysics(Action touch) => touches.Enqueue(touch);
+
+        public static void RunTouches()
         {
+            while (touches.Count > 0)
+                try { touches.Dequeue()(); }
+                catch (Exception e) { iiMenu.Core.Logs.LogError($"Error with a button: {e}"); }
+        }
+
+        public void OnTriggerEnter(Collider collider) => AfterPhysics(() => Touch(collider));
+
+        public void Touch(Collider collider)
+        {
+            if (collider == null)
+                return;
             if (!(Time.time > buttonCooldown) ||
                 (collider != buttonCollider && collider != lKeyCollider && collider != rKeyCollider) || joystickMenu ||
                 menu == null) return;
