@@ -172,6 +172,13 @@ namespace iiMenu.Modules.Classes.Minecraft
         public static Vector3 Middle(Vector3Int cell) => ((Vector3)cell + new Vector3(0.5f, 0.5f, 0.5f)) * Cell;
         public static Vector3Int ChunkOf(Vector3Int cell) => new Vector3Int(cell.x >> 4, cell.y >> 4, cell.z >> 4);
         public static bool InReach(Vector3Int cell) => cell.x > -MostReach && cell.x < MostReach && cell.y > -MostReach && cell.y < MostReach && cell.z > -MostReach && cell.z < MostReach;
+        /// <summary>How high you stand on what is in this cell.</summary>
+        internal static float High(Vector3Int cell)
+        {
+            ushort value = Get(cell);
+            return VbData.Blocks[Block(value)]?.High(Meta(value)) ?? 1f;
+        }
+
         public static bool Solid(Vector3Int cell) => BlockAt(cell)?.Solid == true || MapSolid(cell);
         public static bool Open(ushort value) => value == 0 || Block(value) == VbData.Fire || VbData.Blocks[Block(value)]?.shape == VbShape.Fluid;
 

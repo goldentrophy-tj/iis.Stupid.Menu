@@ -576,8 +576,18 @@ namespace iiMenu.Modules.Classes.Minecraft
                 ushort value = VbWorld.Get(cell);
                 if (!VbWorld.Open(value) || VbWorld.Block(value) == VbData.Fire || springs && value != 0 && VbWorld.Meta(value) == 0)
                 {
-                    if (VbData.Blocks[VbWorld.Block(value)].reach is Func<int, Bounds> part && !Through(part(VbWorld.Meta(value)), (at - cell) * 16f, way))
-                        goto next;
+                    if (VbData.Blocks[VbWorld.Block(value)].reach is Func<int, Bounds> part)
+                    {
+                        if (!Through(part(VbWorld.Meta(value)), (at - cell) * 16f, way, out float enters, out int front))
+                            goto next;
+                        // The side of the box it hits, which may be another one than that of the cell
+                        if (enters > 0f)
+                        {
+                            gone = enters / 16f;
+                            last = cell;
+                            last[front] -= turn[front];
+                        }
+                    }
                     found.any = true;
                     found.cell = cell;
                     found.before = last;
@@ -598,9 +608,10 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         private static int Widest(Vector3 way) => Mathf.Abs(way.x) > Mathf.Abs(way.y) ? Mathf.Abs(way.x) > Mathf.Abs(way.z) ? 0 : 2 : Mathf.Abs(way.y) > Mathf.Abs(way.z) ? 1 : 2;
 
-        private static bool Through(Bounds box, Vector3 from, Vector3 way)
+        private static bool Through(Bounds box, Vector3 from, Vector3 way, out float first, out int front)
         {
-            float first = 0f, last = float.MaxValue;
+            first = front = 0;
+            float last = float.MaxValue;
             for (int i = 0; i < 3; i++)
             {
                 if (Mathf.Abs(way[i]) < 1e-5f)
@@ -610,7 +621,11 @@ namespace iiMenu.Modules.Classes.Minecraft
                     continue;
                 }
                 float a = (box.min[i] - from[i]) / way[i], b = (box.max[i] - from[i]) / way[i];
-                first = Mathf.Max(first, Mathf.Min(a, b));
+                if (Mathf.Min(a, b) > first)
+                {
+                    first = Mathf.Min(a, b);
+                    front = i;
+                }
                 last = Mathf.Min(last, Mathf.Max(a, b));
             }
             return first <= last;
@@ -1395,6 +1410,17 @@ namespace iiMenu.Modules.Classes.Minecraft
         {
             if (!look.any)
                 return;
+            // A slab on the free half of the same one, or into the cell next to it that already has one
+            bool flat = Mathf.Abs(look.normal.y) > 0.5f, whole = !look.map && flat && VbBuild.Fills(look.cell, held, look.normal.y > 0f);
+            if (whole || VbBuild.Fills(look.before, held, flat ? look.normal.y < 0f : Mathf.Repeat(look.point.y / VbWorld.Cell, 1f) > 0.5f))
+            {
+                Vector3Int other = whole ? look.cell : look.before;
+                if (InSomeone(other))
+                    return;
+                nextPlace = Time.time + RepeatPlace;
+                Apply(VbAsk.Takes, other, held);
+                return;
+            }
             ushort value = ValueFor(VbData.Blocks[held.places != 0 ? held.places : held.id], look.before, look.cell);
             if (value == 0)
                 return;

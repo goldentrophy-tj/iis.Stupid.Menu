@@ -54,6 +54,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             }
             foreach (byte plant in new[] { ShortGrass, TallGrass, Dandelion, Poppy, Cornflower, OxeyeDaisy, AzureBluet, BerryBush })
                 VbFire.Odds[plant] = (60, 100);
+            VbFire.Odds[WoodStairs] = VbFire.Odds[WoodSlab] = VbFire.Odds[Fence] = (5, 20);
             VbFire.Odds[FenceGate] = VbFire.Odds[Composter] = VbFire.Odds[Barrel] = (5, 20);
             VbFire.Odds[Bookshelf] = VbFire.Odds[Lectern] = (30, 20);
             VbFire.Odds[Target] = (15, 20);

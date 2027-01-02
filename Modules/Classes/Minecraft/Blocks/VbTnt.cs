@@ -178,7 +178,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             }
             // Someone built into it: it stays instead of sinking through everything
             Vector3Int inside = Vector3Int.FloorToInt(one.at + Vector3.up * 0.3f);
-            if (VbWorld.BlockAt(inside) is VbBlock block && block.Solid && one.at.y + 0.3f < inside.y + block.high)
+            if (VbWorld.BlockAt(inside) is VbBlock block && block.Solid && one.at.y + 0.3f < inside.y + VbWorld.High(inside))
             {
                 one.speed.y = 0f;
                 return true;
@@ -187,8 +187,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             for (int i = 0; i < 4; i++)
             {
                 Vector3Int cell = Vector3Int.FloorToInt(new Vector3(one.at.x + ((i & 1) - 0.5f) * 0.9f, y, one.at.z + ((i >> 1) - 0.5f) * 0.9f));
-                if (VbWorld.BlockAt(cell) is VbBlock under && under.Solid && cell.y + under.high <= one.at.y + 0.01f)
-                    ground = Mathf.Max(ground, cell.y + under.high);
+                if (VbWorld.BlockAt(cell) is VbBlock under && under.Solid && cell.y + VbWorld.High(cell) <= one.at.y + 0.01f)
+                    ground = Mathf.Max(ground, cell.y + VbWorld.High(cell));
             }
             if (ground >= y - 0.02f)
             {

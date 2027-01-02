@@ -2021,6 +2021,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             Vector3 place = Vector3.one * -0.5f;
             int light = tile >= 0 || block.Light(VbWorld.Meta(value)) > 0 ? Full : Full + 1;
             spot = -1;
+            row = block.joins && tile < 0 ? value : (ushort)0;
             if (cube[block.id] || fluid[block.id])
                 Box(Matrix4x4.Translate(place), Vector3.zero, Vector3.one, light, side => tile >= 0 ? tile : VbTiles.Face(block.id, VbWorld.Meta(value), side), tile >= 0 ? 3 : partOf[block.id]);
             else
@@ -2094,7 +2095,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         private int spot;
         private VbNear near;
 
-        private ushort Near(int x, int y, int z) => spot < 0 ? (ushort)0 : cells[spot + x + Wide * (y + Wide * z)];
+        private ushort row;
+
+        private ushort Near(int x, int y, int z) => spot < 0 ? y == 0 && z == 0 ? row : (ushort)0 : cells[spot + x + Wide * (y + Wide * z)];
 
         private void Part(VbPart box, Vector3 place, int light, int tile, Surface solid)
         {

@@ -115,6 +115,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         public int metas = 8;
         /// <summary>How high you stand on it, 1 is the whole cell.</summary>
         public float high = 1f;
+        /// <summary>The same by meta, for what is not always as high.</summary>
+        public Func<int, float> tall;
+        /// <summary>Creatures never step onto it. Joins shows arms to both sides in its icon.</summary>
+        public bool fence, joins;
         /// <summary>You can walk through it. Clear is for a cube with holes in its picture, leafy for leaves.</summary>
         public bool passes, clear, leafy;
         /// <summary>With this meta you can walk through it, like an open door.</summary>
@@ -162,6 +166,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         public Func<int, VbItem, bool> holds;
 
         public int Light(int meta) => shine?.Invoke(meta) ?? light;
+        public float High(int meta) => tall?.Invoke(meta) ?? high;
         public bool Solid => !passes && shape != VbShape.Torch && shape != VbShape.Fluid && shape != VbShape.Ladder;
         public bool Opaque => shape == VbShape.Cube;
     }
@@ -388,6 +393,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
             AddEggs();
             AddColors();
             AddSigns();
+            AddBuild();
             AddFire();
         }
 
@@ -406,6 +412,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         static partial void AddEggs();
         static partial void AddColors();
         static partial void AddSigns();
+        static partial void AddBuild();
         static partial void AddFire();
 
         /// <summary>The cell in front of someone with this turn.</summary>

@@ -780,6 +780,8 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
                 if (Blocks(cell, doors))
                 {
                     float there = Top(cell);
+                    if (VbWorld.BlockAt(cell).fence && there > at.y + 0.05f)
+                        return false;
                     if (there >= at.y - down && there <= top.y)
                         y = there;
                     break;
@@ -789,7 +791,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Mobs
 
         private static bool Blocks(Vector3Int cell, bool doors) => Full(cell) && !(doors && VbWorld.Block(VbWorld.Get(cell)) == VbData.Door);
 
-        internal static float Top(Vector3Int cell) => (cell.y + (VbWorld.BlockAt(cell).shape == VbShape.Slab ? 0.5f : VbWorld.BlockAt(cell).high)) * VbWorld.Cell;
+        internal static float Top(Vector3Int cell) => (cell.y + (VbWorld.BlockAt(cell).shape == VbShape.Slab ? 0.5f : VbWorld.High(cell))) * VbWorld.Cell;
 
         /// <summary>If a body of this size fits with its feet here.</summary>
         internal static bool Fits(Vector3 feet, float height, bool doors = false)

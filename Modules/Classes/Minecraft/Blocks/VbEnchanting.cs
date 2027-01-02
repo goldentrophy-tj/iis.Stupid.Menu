@@ -534,7 +534,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Blocks
         }
 
         /// <summary>Silk Touch takes the block itself when it usually gives something else.</summary>
-        private static bool Silky(VbBlock block) => (block.drop != block.id || block.loot != null) && block.pair == null && block.slots == 0 && !block.passes && (block.shape == VbShape.Cube || block.shape == VbShape.Cutout);
+        private static bool Silky(VbBlock block) => (block.drop != block.id || block.loot != null) && block.pair == null && block.slots == 0 && !block.passes && (block.shape == VbShape.Cube || block.shape == VbShape.Cutout || block.id == VbData.GlassPane);
 
         /// <summary>What a block drops when this broke it.</summary>
         internal static IEnumerable<VbStack> Loot(Vector3Int cell, ushort value, VbItem with, ulong magic)

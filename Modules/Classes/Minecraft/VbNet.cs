@@ -1715,6 +1715,9 @@ namespace iiMenu.Modules.Classes.Minecraft
             int costs = block.item != null ? block.item(meta) : block.shape != VbShape.Fluid ? block.id : block.id == VbData.Water ? VbData.WaterBucket : VbData.MagmaBucket;
             if (action.stack.Empty ? !free : action.stack.id != costs && (block.item != null || action.stack.Item?.places != block.id) || action.stack.count != 1)
                 return false;
+            // A double slab is made of two
+            if (block.use == VbBuild.Double && meta >> 4 == 2)
+                return false;
             switch (block.shape)
             {
                 case VbShape.Fluid:

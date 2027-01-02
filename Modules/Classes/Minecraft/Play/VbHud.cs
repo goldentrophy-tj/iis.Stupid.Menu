@@ -1130,6 +1130,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         private static readonly string[] toolShapes = { "aaa.b..b.", "aa.ab..b.", ".a..b..b.", ".a..a..b." }, wearShapes = { "aaaa.a...", "a.aaaaaaa", "a.aa.a..." };
         private static readonly Dictionary<ushort, string> shapes = new Dictionary<ushort, string>
         {
+            [VbData.WoodStairs] = "a..aa.aaa", [VbData.StoneStairs] = "a..aa.aaa", [VbData.WoodSlab] = "aaa......", [VbData.StoneSlab] = "aaa......", [VbData.Fence] = "abaaba...", [VbData.Wall] = "aaaaaa...", [VbData.GlassPane] = "aaaaaa...", [VbData.IronBars] = "aaaaaa...", [VbData.Sign] = "aaaaaa.b.",
             [VbData.Clay] = "aa.aa....", [VbData.Brick] = "aa.aa....",
             [VbData.Crate] = "aaaa.aaaa", [VbData.Jukebox] = "aaaabaaaa", [VbData.Campfire] = ".a.abaccc", [VbData.Lantern] = "aaaabaaaa", [VbData.ItemFrame] = "aaaabaaaa", [VbData.Bookshelf] = "aaabbbaaa", [VbData.Door] = "aa.aa.aa.", [VbData.Ladder] = "a.aaaaa.a", [VbData.Bucket] = "...a.a.a.", [VbData.Slinger] = ".aba.ba.a", [VbData.BlastKeg] = "abab.baba", [VbData.Bedroll] = "bbbaaa.b.", [VbData.Workbench] = "aaa.a..a.",
             [VbData.Snow] = "aa.aa....", [VbData.Shield] = "abaaaa.a.", [VbData.FishingRod] = "..a.aba.b", [VbData.Repeater] = "...abaccc", [VbData.Comparator] = ".a.abaccc", [VbData.TripwireHook] = "a..b..c..", [VbData.Target] = ".a.aba.a.", [VbData.RedstoneLamp] = ".a.aba.a.", [VbData.Observer] = "aaabbcaaa", [VbData.Piston] = "aaabcbbdb", [VbData.Dispenser] = "aaaabaaca", [VbData.Dropper] = "aaaa.aaba",
@@ -1147,7 +1148,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Play
         {
             VbStack[] cells = new VbStack[wide * wide];
             VbItem item = recipe.makes.Item;
-            string shape = item.tool != VbTool.None ? toolShapes[(int)item.tool] : item.wear != VbWear.None ? wearShapes[(int)item.wear] : item.id == VbData.Bedroll && recipe.needs[0].id == VbData.Planks ? "bbbaaa..." : shapes.TryGetValue(item.id, out string own) ? own : item.places == VbData.Sign ? "aaaaaa.b." : recipe.needs.Length == 2 && recipe.needs[0].count == 8 ? "aaaabaaaa" : null;
+            string shape = item.tool != VbTool.None ? toolShapes[(int)item.tool] : item.wear != VbWear.None ? wearShapes[(int)item.wear] : item.id == VbData.Bedroll && recipe.needs[0].id == VbData.Planks ? "bbbaaa..." : shapes.TryGetValue(item.id, out string own) || item.places != 0 && shapes.TryGetValue(item.places, out own) ? own : recipe.needs.Length == 2 && recipe.needs[0].count == 8 ? "aaaabaaaa" : null;
             if (wide == 3 && shape != null && Fits(shape, recipe))
             {
                 for (int i = 0; i < cells.Length; i++)
