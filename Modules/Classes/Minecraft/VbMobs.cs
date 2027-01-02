@@ -1341,6 +1341,11 @@ namespace iiMenu.Modules.Classes
             }
             if (around == VbData.Magma)
                 Hurt(4f, Vector3.zero, null);
+            else if (around == VbData.Fire)
+            {
+                fireUntil = VbMobs.Now + 8f;
+                Hurt(1f, Vector3.zero, null);
+            }
             else if (around == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(value)))
                 Hurt(1f, Vector3.zero, null);
             else if ((Kind == VbMobKind.Zombie || Kind == VbMobKind.Skeleton || Kind == VbMobKind.Phantom) && !VbMobs.Night && around != VbData.Water && VbRealm.Of(Position) == null && !VbMobs.Covered(Position + Vector3.up * Sort.height))
@@ -2346,6 +2351,7 @@ namespace iiMenu.Modules.Classes
                 way = way / length * along;
                 stop = true;
             }
+            bool struck = stop;
             for (float at = 0f; !stop && at <= length; at += 0.2f)
                 if (VbMobs.Full(VbWorld.CellAt(Position + way / length * at)))
                 {
@@ -2365,6 +2371,8 @@ namespace iiMenu.Modules.Classes
             Die(false);
             if (Kind == VbMobKind.WitherSkull || Returns)
                 VbWorld.Explode(Position, 1.6f, Sort.damage);
+            if (Kind == VbMobKind.Fireball && (Returns || !struck))
+                VbFire.Strike(Position, Returns ? 1.6f : 0f);
         }
         #endregion
     }

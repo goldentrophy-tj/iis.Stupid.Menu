@@ -2332,6 +2332,7 @@ namespace iiMenu.Modules
                 new Module { name = "Delete Minecraft World", method =() => VbSave.Delete(), isTogglable = false, toolTip = "Deletes the open world from this PC. Press it twice to confirm.", legal = true},
 
                 new Module { name = "Disable Minecraft Creatures", enableMethod =() => VbMobs.NaturalSpawns = false, disableMethod =() => VbMobs.NaturalSpawns = true, toolTip = "Stops creatures from appearing on their own in Minecraft.", legal = true},
+                new Module { name = "Disable Fire Spread", aliases = new[] { "Minecraft Fire", "Disable Fire Tick" }, enableMethod =() => VbFire.Spreads = false, disableMethod =() => VbFire.Spreads = true, toolTip = "Stops fire in Minecraft from spreading, burning things away and going out on its own.", legal = true},
                 new Module { name = "Spawn Cow", method =() => VbGame.SpawnMob(VbMobKind.Cow), isTogglable = false, toolTip = "Spawns a Cow in front of you.", legal = true},
                 new Module { name = "Spawn Chicken", method =() => VbGame.SpawnMob(VbMobKind.Chicken), isTogglable = false, toolTip = "Spawns a Chicken in front of you.", legal = true},
                 new Module { name = "Spawn Sheep", method =() => VbGame.SpawnMob(VbMobKind.Sheep), isTogglable = false, toolTip = "Spawns a Sheep in front of you.", legal = true},

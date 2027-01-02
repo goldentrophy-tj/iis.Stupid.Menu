@@ -309,6 +309,7 @@ namespace iiMenu.Modules.Classes
                 materials[Water].SetVector(baseMapPlace, new Vector4(1f, 1f, Mathf.Repeat(Time.time * 0.03f, 1f), Mathf.Repeat(Time.time * 0.12f, 1f)));
                 materials[Magma].SetVector(baseMapPlace, new Vector4(1f, 1f, 0f, Mathf.Repeat(Time.time * 0.03f, 1f)));
             }
+            VbTiles.Flicker();
 
             Hear();
             MoveDrops(head);
@@ -1019,6 +1020,8 @@ namespace iiMenu.Modules.Classes
                 foreach ((Vector3Int cell, ushort before, ushort now) in heard)
                 {
                     VbBlock old = VbData.Blocks[VbWorld.Block(before)], made = VbData.Blocks[VbWorld.Block(now)];
+                    if (old?.id == VbData.Fire || made?.id == VbData.Fire)
+                        continue;
                     bool was = old != null && old.shape != VbShape.Fluid, now1 = made != null && made.shape != VbShape.Fluid;
                     Vector3 at = VbWorld.Middle(cell);
                     if (was != now1 && VbRedstone.Pushed(heard, (cell, before, now)))

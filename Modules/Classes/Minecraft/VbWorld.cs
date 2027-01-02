@@ -160,7 +160,7 @@ namespace iiMenu.Modules.Classes
         public static Vector3Int ChunkOf(Vector3Int cell) => new Vector3Int(cell.x >> 4, cell.y >> 4, cell.z >> 4);
         public static bool InReach(Vector3Int cell) => cell.x > -MostReach && cell.x < MostReach && cell.y > -MostReach && cell.y < MostReach && cell.z > -MostReach && cell.z < MostReach;
         public static bool Solid(Vector3Int cell) => BlockAt(cell)?.Solid == true || MapSolid(cell);
-        public static bool Open(ushort value) => value == 0 || VbData.Blocks[Block(value)]?.shape == VbShape.Fluid;
+        public static bool Open(ushort value) => value == 0 || Block(value) == VbData.Fire || VbData.Blocks[Block(value)]?.shape == VbShape.Fluid;
 
         // The chunks of the last Gets, because redstone asks for the same few thousands of times a tick. Also the ones that are not there, without cells
         private static readonly VbChunk[] recent = new VbChunk[64];
@@ -992,14 +992,14 @@ namespace iiMenu.Modules.Classes
         {
             Vector3Int below = cell + Vector3Int.down;
             ushort value = Get(below);
-            return !MapSolid(below) && (value == 0 || Block(value) == block && Meta(value) != 0);
+            return !MapSolid(below) && (value == 0 || Block(value) == VbData.Fire || Block(value) == block && Meta(value) != 0);
         }
 
         private static void Spread(Vector3Int cell, byte block, int far)
         {
             ushort now = Get(cell);
             bool thinner = Block(now) == block && Meta(now) != 0 && Meta(now) != 7 && (far == 7 || Meta(now) > far);
-            if (now != 0 && !thinner || Fluids >= MostFluid || MapSolid(cell) || !Set(cell, Value(block, far)))
+            if (now != 0 && Block(now) != VbData.Fire && !thinner || Fluids >= MostFluid || MapSolid(cell) || !Set(cell, Value(block, far)))
                 return;
             Stir(cell);
         }

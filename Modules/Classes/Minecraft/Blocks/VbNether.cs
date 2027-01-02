@@ -235,7 +235,7 @@ namespace iiMenu.Modules.Classes
         }
 
         private static bool Is(Vector3Int cell, byte block) => VbWorld.Block(VbWorld.Get(cell)) == block;
-        private static bool Free(Vector3Int cell) => VbWorld.Get(cell) == 0 && !VbWorld.MapSolid(cell);
+        private static bool Free(Vector3Int cell) => (VbWorld.Get(cell) == 0 || Is(cell, VbData.Fire)) && !VbWorld.MapSolid(cell);
 
         /// <summary>The frame around this free cell that could be lit. The corners do not have to be there.</summary>
         internal static Frame? FrameAt(Vector3Int cell, int along)

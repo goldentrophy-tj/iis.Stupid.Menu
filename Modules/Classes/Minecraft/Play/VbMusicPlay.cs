@@ -132,6 +132,7 @@ namespace iiMenu.Modules.Classes
             Songs();
             Items();
             Particles();
+            Flames();
         }
 
         #region Looking into a chest
@@ -356,6 +357,30 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        private static void Flames()
+        {
+            if (!VbTiles.Ready)
+                return;
+            foreach (Vector3Int cell in VbFire.All.Keys)
+            {
+                if (Away(cell) > See)
+                    continue;
+                Vector3 middle = VbWorld.Middle(cell);
+                // However much burns, it is about as loud as a few fires
+                if (Random.value * VbFire.All.Count < Step)
+                    VbSounds.Play("fire", middle, Random.Range(0.5f, 1f));
+                if (Random.value > 0.15f)
+                    continue;
+                Color light = VbMesh.LightAt(middle).gamma * 0.4f;
+                light.a = 0.8f;
+                Puff(ref smoke, VbData.SmokePicture, 400).Emit(new ParticleSystem.EmitParams
+                {
+                    position = middle + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(0.1f, 0.7f), Random.Range(-0.4f, 0.4f)) * VbWorld.Cell, velocity = Vector3.up * Random.Range(0.3f, 0.6f),
+                    startLifetime = Random.Range(0.8f, 1.6f), startSize = Random.Range(0.4f, 0.8f) * VbWorld.Cell, startColor = light
+                }, 1);
+            }
+        }
+
         internal static void Drop(params ParticleSystem[] systems)
         {
             foreach (ParticleSystem system in systems)
@@ -405,8 +430,12 @@ namespace iiMenu.Modules.Classes
 
         private static void Burn()
         {
-            if (Time.time < burnAt || !fires.Contains(VbWorld.CellAt(ToyPlayer.Head + Vector3.down * (0.4f * ToyPlayer.Scale))))
+            Vector3Int head = VbWorld.CellAt(ToyPlayer.Head), feet = VbWorld.CellAt(ToyPlayer.Head + Vector3.down * (0.4f * ToyPlayer.Scale));
+            bool inFire = VbFire.All.ContainsKey(head) || VbFire.All.ContainsKey(feet);
+            if (Time.time < burnAt || !inFire && !fires.Contains(feet))
                 return;
+            if (inFire && !VbPlayer.IsCreative)
+                VbPlayer.Body.Burning = Mathf.Max(VbPlayer.Body.Burning, 8f * (1f - 0.15f * VbPlayer.Body.Cool));
             burnAt = Time.time + 0.5f;
             VbPlayer.Hurt(1f, "Fire", Vector3.zero);
         }

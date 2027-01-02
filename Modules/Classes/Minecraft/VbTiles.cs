@@ -326,6 +326,19 @@ namespace iiMenu.Modules.Classes
             }
         }
 
+        private static int flicker;
+
+        /// <summary>Shows the next picture of the flames, 20 in a second like in Minecraft.</summary>
+        internal static void Flicker()
+        {
+            int frame = (int)(Time.time * 20f) % VbFire.Frames + 1;
+            if (atlas == null || frame == flicker || VbFire.All.Count == 0)
+                return;
+            flicker = frame;
+            for (int step = 0; step < Steps; step++)
+                Graphics.CopyTexture(atlas, VbFire.Flame + frame, step, atlas, VbFire.Flame, step);
+        }
+
         /// <summary>Null while the pictures are not there yet.</summary>
         public static Sprite Icon(ushort id)
         {

@@ -565,7 +565,7 @@ namespace iiMenu.Modules.Classes
             for (int i = 0; i < 64 && gone <= most; i++)
             {
                 ushort value = VbWorld.Get(cell);
-                if (!VbWorld.Open(value) || springs && value != 0 && VbWorld.Meta(value) == 0)
+                if (!VbWorld.Open(value) || VbWorld.Block(value) == VbData.Fire || springs && value != 0 && VbWorld.Meta(value) == 0)
                 {
                     if (VbData.Blocks[VbWorld.Block(value)].reach is Func<int, Bounds> part && !Through(part(VbWorld.Meta(value)), (at - cell) * 16f, way))
                         goto next;
@@ -859,6 +859,8 @@ namespace iiMenu.Modules.Classes
                 if (VbData.Harvests(block, held) && VbMagic.Level(VbBag.Held.magic, VbSpell.SilkTouch) == 0)
                     Learn(block.learn + Random.Range(0, block.learnMore + 1));
             }
+            if (block.id == VbData.Fire)
+                VbSounds.Play("fizz", VbWorld.Middle(cell), 0.5f);
             ToyPlayer.Vibrate(left, 0.9f, 0.07f);
             VbWorld.Do(new VbAction { kind = map.block != 0 ? VbAct.Mine : VbAct.Break, cell = cell, value = with, id = map.block, point = VbWorld.Middle(cell), magic = VbBag.Held.magic });
             if (!IsCreative && held != null && (held.tool != VbTool.None || VbGear.Cuts(block, held)))
@@ -1285,6 +1287,8 @@ namespace iiMenu.Modules.Classes
             int axis = Widest(off);
             VbWorld.Do(new VbAction { kind = VbAct.Apply, cell = cell, value = held?.id ?? 0, stack = stack, id = axis * 2 + (off[axis] > 0f ? 0 : 1), point = VbWorld.Middle(cell) });
             ToyPlayer.Vibrate(false, 0.4f, 0.04f);
+            if (!VbWorld.Hosting && held?.id == VbData.FlintAndSteel)
+                VbSounds.Play("flint", VbWorld.Middle(cell), 0.7f);
             if (answer == VbAsk.Wears && !IsCreative)
                 WearTool();
             return true;

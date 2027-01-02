@@ -176,6 +176,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Exploded += OnExploded;
             VbWorld.Cleared += PutBack;
             VbWorld.MapHas = MapHas;
+            VbFire.MapBlock = cell => Ask(cell, out Answer answer) ? answer.block : -1;
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
         }
@@ -191,6 +192,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Exploded -= OnExploded;
             VbWorld.Cleared -= PutBack;
             VbWorld.MapHas = (_, __) => false;
+            VbFire.MapBlock = _ => 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             sites.Clear();

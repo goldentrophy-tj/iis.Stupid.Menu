@@ -77,7 +77,7 @@ namespace iiMenu.Modules.Classes
             { "mob_zombified_piglin_idle", ("mob_pig_idle", 0f) }, { "mob_zombified_piglin_hurt", ("mob_pig_hurt", 0f) }, { "mob_zombified_piglin_die", ("mob_pig_die", 0f) },
             { "mob_magma_cube_hurt", ("dig_soft", 0f) }, { "mob_magma_cube_die", ("break_soft", 0f) },
             { "mob_wither_skeleton_idle", ("mob_skeleton_idle", 0f) }, { "mob_wither_skeleton_hurt", ("mob_skeleton_hurt", 0f) }, { "mob_wither_skeleton_die", ("mob_skeleton_die", 0f) },
-            { "mob_enderman_teleport", ("teleport", 0f) }
+            { "mob_enderman_teleport", ("teleport", 0f) }, { "fire", ("campfire", 0f) }
         };
         private sealed class Sound
         {

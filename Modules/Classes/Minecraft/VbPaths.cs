@@ -186,7 +186,7 @@ namespace iiMenu.Modules.Classes
         private static bool HotCell(Vector3Int cell)
         {
             ushort value = VbWorld.Get(cell);
-            return value != 0 && (VbWorld.Block(value) == VbData.Magma || VbWorld.Block(value) == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(value)));
+            return value != 0 && (VbWorld.Block(value) == VbData.Magma || VbWorld.Block(value) == VbData.Fire || VbWorld.Block(value) == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(value)));
         }
 
         /// <summary>If it burns with its feet here.</summary>
