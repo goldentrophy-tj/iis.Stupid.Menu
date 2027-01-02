@@ -227,7 +227,7 @@ namespace iiMenu.Libraries.Networking
                     if (playerRig == null) continue;
                     if (!starPool.TryGetValue(playerRig, out GameObject playerStar))
                     {
-                        playerStar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        playerStar = Modules.Classes.GlobalScale.Register(GameObject.CreatePrimitive(PrimitiveType.Cube));
                         Destroy(playerStar.GetComponent<Collider>());
 
                         if (starMaterial == null)

@@ -161,7 +161,7 @@ namespace iiMenu.Libraries.Networking
 
                 if (!iconPool.TryGetValue(playerRig, out GameObject playerIndicator))
                 {
-                    playerIndicator = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    playerIndicator = Modules.Classes.GlobalScale.Register(GameObject.CreatePrimitive(PrimitiveType.Cube));
                     Destroy(playerIndicator.GetComponent<Collider>());
 
                     if (iconMaterial == null)
