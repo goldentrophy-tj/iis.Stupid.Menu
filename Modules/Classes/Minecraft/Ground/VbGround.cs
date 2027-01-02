@@ -102,7 +102,7 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<Vector3Int, Answer> answers = new Dictionary<Vector3Int, Answer>();
         private static readonly List<Vector3Int> asked = new List<Vector3Int>(), dig = new List<Vector3Int>();
         private static readonly List<(Vector3 center, float reach)> blasts = new List<(Vector3, float)>();
-        /// <summary>Blown away, but still to be seen until the next job is done.</summary>
+        /// <summary>Dug on the host, but still to be seen until the next job is done. The block is 0 when no blast did it.</summary>
         private static readonly List<(Vector3Int cell, byte block, float reach)> blown = new List<(Vector3Int, byte, float)>();
         private static readonly Dictionary<Vector3Int, Wall> walls = new Dictionary<Vector3Int, Wall>();
         private static readonly HashSet<Collider> wallColliders = new HashSet<Collider>();
@@ -335,6 +335,8 @@ namespace iiMenu.Modules.Classes
                 return;
             }
             dig.Add(cell);
+            if (VbWorld.Hosting)
+                blown.Add((cell, 0, 0f));
             // More at once is a world that loads
             if (dig.Count > 4)
                 return;
@@ -1061,7 +1063,7 @@ namespace iiMenu.Modules.Classes
                     continue;
                 answers[cell] = new Answer { block = block };
                 if (VbWorld.SetDug(cell, true))
-                    blown.Add((cell, block, reach));
+                    blown[blown.Count - 1] = (cell, block, reach);
                 else
                     answers.Remove(cell);
             }
@@ -1137,12 +1139,10 @@ namespace iiMenu.Modules.Classes
             Walls = newWalls;
             VbMesh.MapChanged(jobChanged);
             Next(State.Idle);
-            // Not while another hole is still closed, or things would fall through its floor
-            if (blown.Count == 0 || dig.Count > 0)
-                return;
-            if (VbWorld.Hosting)
-                VbWorld.Crumble(blown);
-            blown.Clear();
+            List<(Vector3Int, byte, float)> open = blown.FindAll(one => Light.ContainsKey(one.cell));
+            blown.RemoveAll(one => Light.ContainsKey(one.cell));
+            if (open.Count > 0 && VbWorld.Hosting)
+                VbWorld.Crumble(open);
         }
 
         private static void Show(VbMesher mesher)

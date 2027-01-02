@@ -592,6 +592,9 @@ namespace iiMenu.Modules.Classes
         {
             if (VbWorld.IsDug(cell))
                 return false;
+            // What is under a hole is only known when the hole is open. Until then it is ground
+            if (VbWorld.IsDug(cell + Vector3Int.up) && !VbGround.Light.ContainsKey(cell + Vector3Int.up))
+                return true;
             if (mapSolid.TryGetValue(cell, out bool solid))
                 return solid;
             if (VbGround.Walls.Contains(cell))

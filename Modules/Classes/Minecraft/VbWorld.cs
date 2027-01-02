@@ -555,12 +555,16 @@ namespace iiMenu.Modules.Classes
             }
             if (Drops.Count >= MostDrops || stack.Empty)
                 return null;
-            Vector3Int cell = CellAt(position);
-            for (int i = 0; i < 64 && !Solid(cell + Vector3Int.down); i++)
-                cell += Vector3Int.down;
-            VbDrop drop = new VbDrop { id = ++lastDrop, stack = stack, position = new Vector3(position.x, cell.y * Cell + 0.12f, position.z) };
+            VbDrop drop = new VbDrop { id = ++lastDrop, stack = stack, position = new Vector3(position.x, Floor(CellAt(position)).y * Cell + 0.12f, position.z) };
             PutDrop(drop);
             return drop;
+        }
+
+        private static Vector3Int Floor(Vector3Int cell)
+        {
+            for (int i = 0; i < 64 && !Solid(cell + Vector3Int.down); i++)
+                cell += Vector3Int.down;
+            return cell;
         }
 
         public static void PutDrop(VbDrop drop)
@@ -764,7 +768,7 @@ namespace iiMenu.Modules.Classes
             Exploded?.Invoke(center, reach, damage);
         }
 
-        /// <summary>Host only. The map was blown away in these cells: what it was made of drops, and what stood on it falls.</summary>
+        /// <summary>Host only. The map is open in these cells now, so what stood on it falls. What a blast took drops too, the block is 0 for the others.</summary>
         internal static void Crumble(List<(Vector3Int cell, byte block, float reach)> blown)
         {
             List<Vector3Int> cells = blown.ConvertAll(one => one.cell);
@@ -774,10 +778,11 @@ namespace iiMenu.Modules.Classes
             {
                 foreach ((Vector3Int cell, byte block, float reach) in blown)
                 {
-                    if (!Creative && Keeps(reach))
+                    if (block != 0 && !Creative && Keeps(reach))
                         foreach (VbStack stack in VbMagic.Loot(cell, block, null, 0))
                             Heap(stack);
                     Tell(cell);
+                    Settle(cell);
                     Loosen(cell, true);
                 }
                 Hear();
@@ -787,11 +792,14 @@ namespace iiMenu.Modules.Classes
                 Spill(cells);
             }
             foreach (VbDrop drop in new List<VbDrop>(Drops.Values))
-                if (hole.Contains(CellAt(drop.position) + Vector3Int.down))
+            {
+                Vector3Int at = CellAt(drop.position);
+                if ((hole.Contains(at) || hole.Contains(at + Vector3Int.down)) && Floor(at) != at)
                 {
                     RemoveDrop(drop.id, 0);
                     AddDrop(drop.stack, drop.position).age = drop.age;
                 }
+            }
         }
 
         internal static IEnumerable<(Vector3Int cell, float power)> Ball(Vector3 center, float reach)
