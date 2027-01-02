@@ -28,7 +28,7 @@ using System.Threading;
 namespace iiMenu.Modules.Classes.Toys
 {
     /// <summary>
-    /// Copies one monitor into memory on its own thread. Uses Desktop Duplication and falls back to GDI. A locked screen,
+    /// Copies one monitor or window into memory on its own thread. Uses Desktop Duplication and falls back to GDI. A locked screen,
     /// a new resolution or a lost graphics device only makes it start over. Has nothing from Unity in it, so it runs in a console too.
     /// </summary>
     public sealed class DesktopCapture
@@ -42,6 +42,7 @@ namespace iiMenu.Modules.Classes.Toys
 
         private readonly object gate = new object();
         private readonly Monitor monitor;
+        private readonly Func<IntPtr> window;
         private readonly int widest;
         private byte[] back = new byte[0], ready = new byte[0], front = new byte[0];
         private int readyWidth, readyHeight;
@@ -55,10 +56,14 @@ namespace iiMenu.Modules.Classes.Toys
 
         public int Rate { set => rate = Math.Max(1, Math.Min(value, 90)); }
 
-        public DesktopCapture(Monitor monitor, int rate, int widest)
+        public DesktopCapture(Monitor monitor, int rate, int widest) : this(monitor, rate, widest, null) { }
+
+        /// <summary>A window instead of a monitor, also while something else is over it. Window gives zero while there is none.</summary>
+        public DesktopCapture(Func<IntPtr> window, int rate, int widest) : this(default(Monitor), rate, widest, window) { }
+
+        private DesktopCapture(Monitor monitor, int rate, int widest, Func<IntPtr> window)
         {
-            this.monitor = monitor;
-            this.widest = widest;
+            (this.monitor, this.widest, this.window) = (monitor, widest, window);
             Rate = rate;
             new Thread(Run) { IsBackground = true, Name = "iiMenu Desktop Capture", Priority = ThreadPriority.BelowNormal }.Start();
         }
@@ -105,6 +110,11 @@ namespace iiMenu.Modules.Classes.Toys
         private void Run()
         {
             Aware();
+            if (window != null)
+            {
+                CopyWindow();
+                return;
+            }
             while (!stopping)
             {
                 try
@@ -389,6 +399,88 @@ namespace iiMenu.Modules.Classes.Toys
 
         #endregion
 
+        #region Window
+
+        [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, int[] area);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int how);
+
+        private void CopyWindow()
+        {
+            IntPtr memory = CreateCompatibleDC(IntPtr.Zero), bitmap = IntPtr.Zero, old = IntPtr.Zero, bits = IntPtr.Zero;
+            int width = 0, height = 0;
+            int[] area = new int[4];
+            Stopwatch clock = Stopwatch.StartNew();
+            double next = 0;
+            while (WaitTurn(clock, ref next))
+            {
+                IntPtr now = window();
+                if (now == IntPtr.Zero)
+                {
+                    Status = "Not running";
+                    Thread.Sleep(200);
+                    continue;
+                }
+                // Windows does not draw a window that is minimized
+                if (IsIconic(now))
+                {
+                    ShowWindow(now, 4);
+                    Thread.Sleep(200);
+                    continue;
+                }
+                if (!GetClientRect(now, area) || area[2] <= 0 || area[3] <= 0)
+                    continue;
+                if (area[2] != width || area[3] != height)
+                {
+                    if (bitmap != IntPtr.Zero)
+                    {
+                        SelectObject(memory, old);
+                        DeleteObject(bitmap);
+                    }
+                    (width, height) = (area[2], area[3]);
+                    bitmap = CreateDIBSection(memory, new[] { 40, width, -height, 1 | 32 << 16, 0, 0, 0, 0, 0, 0 }, 0, out bits, IntPtr.Zero, 0);
+                    if (bitmap == IntPtr.Zero)
+                    {
+                        width = height = 0;
+                        Thread.Sleep(500);
+                        continue;
+                    }
+                    old = SelectObject(memory, bitmap);
+                }
+                if (!PrintWindow(now, memory, 3))
+                    continue;
+                GdiFlush();
+                int step = (width + widest - 1) / widest, w = width / step, h = height / step;
+                byte[] pixels = Back(w, h);
+                if (step == 1)
+                    Marshal.Copy(bits, pixels, 0, pixels.Length);
+                else
+                    Shrink(bits, width, pixels, w, h, step);
+                Publish(w, h);
+            }
+            if (bitmap != IntPtr.Zero)
+            {
+                SelectObject(memory, old);
+                DeleteObject(bitmap);
+            }
+            DeleteDC(memory);
+        }
+
+        private static void Shrink(IntPtr from, int width, byte[] to, int w, int h, int step)
+        {
+            int[] row = new int[width], small = new int[w];
+            for (int y = 0; y < h; y++)
+            {
+                Marshal.Copy(IntPtr.Add(from, y * step * width * 4), row, 0, width);
+                for (int x = 0; x < w; x++)
+                    small[x] = row[x * step];
+                Buffer.BlockCopy(small, 0, to, y * w * 4, w * 4);
+            }
+        }
+
+        #endregion
+
         #region Monitors
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -494,6 +586,10 @@ namespace iiMenu.Modules.Classes.Toys
             Send(new Input { type = 1, key = virtualKey, keyFlags = flags });
             Send(new Input { type = 1, key = virtualKey, keyFlags = flags | 0x0002 });
         }
+
+        /// <summary>A key by its place on the keyboard, which is what games look at.</summary>
+        public static void Hold(ushort scan, bool extended, bool down) =>
+            Send(new Input { type = 1, letter = scan, keyFlags = 0x0008 | (extended ? 1u : 0u) | (down ? 0u : 0x0002u) });
 
         public static bool Cursor(DesktopCapture.Monitor monitor, out float u, out float v)
         {

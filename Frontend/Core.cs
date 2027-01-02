@@ -103,6 +103,7 @@ namespace iiMenu.Frontend
                 }
 
                 shouldBePC = !XRSettings.isDeviceActive;
+                Modules.Classes.Emulators.EmulatorTV.TakeInput();
                 Libraries.Interface.ActionMenu.TakeInput();
                 Modules.Classes.Fortnite.FortEmoteWheel.TakeInput();
             }

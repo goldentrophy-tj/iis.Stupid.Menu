@@ -68,7 +68,7 @@ namespace iiMenu.Libraries.Controls
         {
             [MethodImpl(MethodImplOptions.NoInlining)]
             get =>
-            !gamepadUnavailable && Gamepad.current != null && (gamepadModule ??= Manager.GetIndex("Gamepad Support"))?.enabled == true;
+            !gamepadUnavailable && !Modules.Classes.Emulators.EmulatorTV.Holding && Gamepad.current != null && (gamepadModule ??= Manager.GetIndex("Gamepad Support"))?.enabled == true;
         }
 
         private static Vector2 Larger(Vector2 a, Vector2 b) =>

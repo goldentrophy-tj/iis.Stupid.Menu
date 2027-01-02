@@ -30,6 +30,7 @@ using iiMenu.Modules.Classes.Comfort;
 using iiMenu.Modules.Classes.Computer;
 using iiMenu.Modules.Classes.ControllerLooks;
 using iiMenu.Modules.Classes.Disasters;
+using iiMenu.Modules.Classes.Emulators;
 using iiMenu.Modules.Classes.Flags;
 using iiMenu.Modules.Classes.Fortnite;
 using iiMenu.Modules.Classes.Gels;
@@ -1999,6 +2000,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Music Mods", aliases = new[] { "Band", "Instruments", "Radio", "Rhythm Game" }, method =() => CurrentCategoryName = "Music Mods", isTogglable = false, toolTip = "Opens the boombox, the band instruments, the rhythm game and the karaoke screen.", legal = true},
                 new Module { name = "Desktop TV", aliases = new[] { "Monitor", "PC Screen" }, enableMethod = ToyTV.Enable, method = ToyTV.Update, disableMethod = ToyTV.Disable, toolTip = "Puts a TV in front of you that shows your PC screen. Touch it to click, hold <color=green>grip</color> to move it and use both hands to resize it. Recordings of your headset view will show your desktop.", settings = "Change TV Frame Rate", excludeFromSave = true, legal = true},
+                new Module { name = "Emulator Mods", aliases = new[] { "Retro Games", "Consoles", "RetroArch", "Dolphin" }, method =() => CurrentCategoryName = "Emulator Mods", isTogglable = false, toolTip = "Opens the TV that shows an emulator of your PC, with a console and a controller to play with.", legal = true},
                 new Module { name = "Fortnite Mods", method =() => CurrentCategoryName = "Fortnite Mods", isTogglable = false, toolTip = "Opens the Fortnite mods.", legal = true},
                 new Module { name = "Natural Disasters", aliases = new[] { "Weather", "Storms" }, method =() => CurrentCategoryName = "Natural Disasters", isTogglable = false, toolTip = "Opens the natural disasters.", legal = true},
                 new Module { name = "Sandbox Mods", aliases = new[] { "Weapon Mods", "Weapon Sandbox", "Props", "Crates", "Garry's Mod", "Gmod" }, method =() => CurrentCategoryName = "Sandbox Mods", isTogglable = false, toolTip = "Opens the toy weapons and the props. They do nothing to other players.", legal = true},
@@ -2288,6 +2290,19 @@ namespace iiMenu.Modules
                 ButtonHelper.CreateNumeric("Change Ducking Range", 2, 40, 10, v => MusicDuck.Range = v, v => v + "m", "Changes how close someone has to be to turn your music down.", legal: true),
 
                 new Module { name = "Friends Only Music", enableMethod =() => MusicNet.FriendsOnly = true, disableMethod =() => MusicNet.FriendsOnly = false, toolTip = "Only shows your music mods to your friends, and only shows you theirs.", legal = true},
+            },
+
+            ["Emulator Mods"] = new[]
+            {
+                new Module { name = "Exit Emulator Mods", method =() => CurrentCategoryName = "Fun Mods", isTogglable = false, toolTip = "Returns you back to the fun mods.", legal = true},
+
+                new Module { name = "Emulator TV", aliases = new[] { "Retro TV", "Game Console", "Video Games" }, enableMethod = EmulatorTV.Enable, method = EmulatorTV.Update, disableMethod = EmulatorTV.Disable, toolTip = "Puts a TV in front of you that shows an emulator from your PC, and its console on the floor. Hold <color=green>grip</color> with both hands on the controller to play, hold both <color=green>joysticks</color> in to let go. Click the left joystick for Select and the right one for Start, hold the left one in and move it for the D-pad. Emulators and games don't come with it. Only you see it.", legal = true},
+                ButtonHelper.Create("Change Emulator", () => Emulator.Names, 0, EmulatorTV.Choose, "Changes which emulator the Emulator TV shows. The console and the controller change with it.", legal: true),
+                new Module { name = "Start Emulator", method = EmulatorTV.StartEmulator, isTogglable = false, toolTip = "Looks for the chosen emulator on your PC and starts it.", legal = true},
+                new Module { name = "Find Emulator File", method = EmulatorTV.FindFile, isTogglable = false, toolTip = "Opens a window on your PC to pick the exe of the chosen emulator, for when it is not found by itself.", legal = true},
+                new Module { name = "Next Emulator Window", method = EmulatorTV.NextWindow, isTogglable = false, toolTip = "Shows another window of the emulator, for when the game has its own.", legal = true},
+                new Module { name = "Bring Emulator TV Here", method = EmulatorTV.ComeHere, isTogglable = false, toolTip = "Moves the Emulator TV and its console in front of you.", legal = true},
+                new Module { name = "Close Emulator", method = EmulatorTV.CloseEmulator, isTogglable = false, toolTip = "Closes the emulator on your PC.", legal = true}
             },
 
             ["Sandbox Mods"] = new[]

@@ -380,6 +380,79 @@ namespace iiMenu.Modules.Classes.Toys
             return made;
         }
 
+        /// <summary>The surface of a shape that tells how far away from it a point is. Below zero is inside.</summary>
+        public ToyMesh Molded(Bounds bounds, float cell, Func<Vector3, float> away, Color32 color)
+        {
+            int wide = Mathf.CeilToInt(bounds.size.x / cell) + 1, high = Mathf.CeilToInt(bounds.size.y / cell) + 1, deep = Mathf.CeilToInt(bounds.size.z / cell) + 1;
+            float[] values = new float[wide * high * deep];
+            int[] points = new int[values.Length], steps = { 1, wide, wide * high };
+            Vector3 Corner(int x, int y, int z) => bounds.min + new Vector3(x, y, z) * cell;
+            // Far from the surface, one look is enough for a whole piece. Away can be off by a factor of two.
+            const int piece = 4;
+            for (int pz = 0; pz < deep; pz += piece)
+                for (int py = 0; py < high; py += piece)
+                    for (int px = 0; px < wide; px += piece)
+                    {
+                        float middle = away(Corner(px, py, pz) + Vector3.one * (cell * (piece - 1) * 0.5f));
+                        bool far = Mathf.Abs(middle) > cell * piece * 2f;
+                        for (int z = pz; z < Mathf.Min(pz + piece, deep); z++)
+                            for (int y = py; y < Mathf.Min(py + piece, high); y++)
+                                for (int x = px; x < Mathf.Min(px + piece, wide); x++)
+                                    values[x + y * steps[1] + z * steps[2]] = far ? middle : away(Corner(x, y, z));
+                    }
+
+            // One point in every cell the surface goes through, then a face around every edge it crosses
+            for (int z = 0; z < deep - 1; z++)
+                for (int y = 0; y < high - 1; y++)
+                    for (int x = 0; x < wide - 1; x++)
+                    {
+                        int at = x + y * steps[1] + z * steps[2], crossed = 0;
+                        Vector3 sum = Vector3.zero;
+                        for (int axis = 0; axis < 3; axis++)
+                            for (int side = 0; side < 4; side++)
+                            {
+                                Vector3 from = Vector3.zero, way = Vector3.zero;
+                                from[(axis + 1) % 3] = side & 1;
+                                from[(axis + 2) % 3] = side >> 1;
+                                way[axis] = 1f;
+                                int start = at + (side & 1) * steps[(axis + 1) % 3] + (side >> 1) * steps[(axis + 2) % 3];
+                                float a = values[start], b = values[start + steps[axis]];
+                                if (a < 0f == b < 0f)
+                                    continue;
+                                sum += from + way * (a / (a - b));
+                                crossed++;
+                            }
+                        if (crossed == 0)
+                            continue;
+                        Vector3 point = Corner(x, y, z) + sum / crossed * cell, slope = Vector3.zero;
+                        for (int again = 0; again < 2; again++)
+                        {
+                            float near = cell * 0.1f;
+                            for (int axis = 0; axis < 3; axis++)
+                            {
+                                Vector3 way = Vector3.zero;
+                                way[axis] = near;
+                                slope[axis] = (away(point + way) - away(point - way)) / (near * 2f);
+                            }
+                            if (again < 1 && slope.sqrMagnitude > 1e-6f)
+                                point -= Vector3.ClampMagnitude(slope * (away(point) / slope.sqrMagnitude), cell * 0.5f);
+                        }
+                        points[at] = Point(point, slope, color, false);
+                    }
+            for (int z = 1; z < deep - 1; z++)
+                for (int y = 1; y < high - 1; y++)
+                    for (int x = 1; x < wide - 1; x++)
+                        for (int axis = 0; axis < 3; axis++)
+                        {
+                            int at = x + y * steps[1] + z * steps[2], a = steps[(axis + 1) % 3], b = steps[(axis + 2) % 3];
+                            if (values[at] < 0f == values[at + steps[axis]] < 0f)
+                                continue;
+                            Face(points[at], points[at - a], points[at - a - b]);
+                            Face(points[at], points[at - a - b], points[at - b]);
+                        }
+            return this;
+        }
+
         /// <summary>A board cut along an outline in the x and y plane, with round edges.</summary>
         public ToyMesh Board(Vector2[] outline, float thick, float bevel, Func<Vector2, bool, Color32> color, bool glow = false)
         {
