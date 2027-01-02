@@ -20,6 +20,7 @@
  */
 
 using iiMenu.Modules.Classes.Gore;
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -118,12 +119,33 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             });
         }
 
+        private static readonly Action<Renderer, int, int> setBatch = AccessTools.MethodDelegate<Action<Renderer, int, int>>(AccessTools.Method(typeof(Renderer), "SetStaticBatchInfo"));
+        private static readonly Func<Renderer, Transform> getRoot = AccessTools.MethodDelegate<Func<Renderer, Transform>>(AccessTools.PropertyGetter(typeof(Renderer), "staticBatchRootTransform"));
+        private static readonly Action<Renderer, Transform> setRoot = AccessTools.MethodDelegate<Action<Renderer, Transform>>(AccessTools.PropertySetter(typeof(Renderer), "staticBatchRootTransform"));
+
+        // Objects the game joined into one mesh each draw a piece of it, and Unity forgets which one when the mesh changes
+        private static void Give(MeshFilter user, Mesh mesh)
+        {
+            if (!user.TryGetComponent(out MeshRenderer renderer) || !renderer.isPartOfStaticBatch)
+            {
+                user.sharedMesh = mesh;
+                return;
+            }
+            int first = renderer.subMeshStartIndex;
+            Transform root = getRoot(renderer);
+            Bounds around = renderer.bounds;
+            user.sharedMesh = mesh;
+            setBatch(renderer, first, renderer.sharedMaterials.Length);
+            setRoot(renderer, root);
+            renderer.bounds = around;
+        }
+
         /// <summary>Puts the map's own mesh back, but keeps what was read.</summary>
         public void Reset()
         {
             foreach (MeshFilter user in users)
                 if (user != null && copy != null && user.sharedMesh == copy)
-                    user.sharedMesh = source;
+                    Give(user, source);
             if (copy != null)
                 UnityEngine.Object.DestroyImmediate(copy);
             if (stale != null)
@@ -528,7 +550,7 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             copy.bounds = bounds;
             foreach (MeshFilter user in users)
                 if (user != null && user.sharedMesh != copy)
-                    user.sharedMesh = copy;
+                    Give(user, copy);
             if (stale != null)
                 UnityEngine.Object.DestroyImmediate(stale);
             stale = null;

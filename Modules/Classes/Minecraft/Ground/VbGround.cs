@@ -632,8 +632,9 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
             while (walk.Count > 0 && clock.Elapsed.TotalMilliseconds < (Few ? Quick : Budget))
             {
                 Transform at = walk.Pop();
-                // What a zone that nobody is in turned off still counts, so the ground is the same for everyone
-                if (at == null || at == VbMesh.root || !at.gameObject.activeSelf && !zoneRoots.Contains(at.gameObject))
+                // What a zone that nobody is in turned off still counts, so the ground is the same for everyone.
+                // The mines and the new caves are one scene, and triggers between them turn off the one you are not in
+                if (at == null || at == VbMesh.root || !at.gameObject.activeSelf && !zoneRoots.Contains(at.gameObject) && at.name != "OldCave" && at.name != "NewCave")
                     continue;
                 int kind = Kind(at);
                 if (kind == 2)
