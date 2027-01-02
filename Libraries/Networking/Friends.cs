@@ -1300,7 +1300,7 @@ namespace iiMenu.Libraries.Networking
         }
 
         private static string ChatLine(bool own, string name, string color, string message) =>
-            own ? $"        {Strings.Bracket($"#{color}", name.ToUpper())} {message}" : $"{Strings.Bracket($"#{color}", name.ToUpper())} {message}        ";
+            own ? $"        {Strings.Bracket($"#{color}", name)} {message}" : $"{Strings.Bracket($"#{color}", name)} {message}        ";
 
         // Only redraws the chat the user is looking at. A prompt draws it again when it closes, so a message being typed is left alone
         private static void RefreshChat(string friendTarget)
@@ -2312,7 +2312,7 @@ namespace iiMenu.Libraries.Networking
                             (string color, string message) = CleanChatMessage(obj);
                             message ??= "";
 
-                            instance.StartCoroutine(NotifyMessage(Strings.Bracket($"#{color}", friendName.ToUpper()), Regex.Replace(message, @"<\s*https?://[^\s>]+\s*>", "[Media]")));
+                            instance.StartCoroutine(NotifyMessage(Strings.Bracket($"#{color}", friendName), Regex.Replace(message, @"<\s*https?://[^\s>]+\s*>", "[Media]")));
                             UpdateFriendMessage(from, ChatLine(false, friendName, color, message), null, (long?)obj["id"] ?? 0, (long?)obj["time"] ?? 0);
                             RefreshChat(from);
 
