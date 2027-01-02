@@ -61,7 +61,27 @@ namespace iiMenu.Frontend.Classes
                 catch (Exception e) { iiMenu.Core.Logs.LogError($"Error with a button: {e}"); }
         }
 
-        public void OnTriggerEnter(Collider collider) => AfterPhysics(() => Touch(collider));
+        private static (string, string, string, string, string, bool) held;
+        private static float heldAt = -1f;
+
+        // A press rebuilds the menu under the finger, and the new button must not take the same touch as another press
+        private bool Hold(Collider collider)
+        {
+            if (collider != buttonCollider && collider != lKeyCollider && collider != rKeyCollider)
+                return false;
+            var me = (relatedText, settingsFor, favoriteFor, bindFor, dropdownFor, positive);
+            bool still = held.Equals(me) && Time.fixedTime - heldAt < Time.fixedDeltaTime * 1.5f;
+            (held, heldAt) = (me, Time.fixedTime);
+            return still;
+        }
+
+        public void OnTriggerStay(Collider collider) => Hold(collider);
+
+        public void OnTriggerEnter(Collider collider)
+        {
+            if (!Hold(collider))
+                AfterPhysics(() => Touch(collider));
+        }
 
         public void Touch(Collider collider)
         {
