@@ -25,6 +25,7 @@ using iiMenu.Modules.Classes.Toys;
 using ExitGames.Client.Photon;
 using iiMenu.Core;
 using iiMenu.Extensions;
+using iiMenu.Libraries.Interface;
 using iiMenu.Libraries.Networking;
 using Photon.Pun;
 using Photon.Realtime;
@@ -132,7 +133,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static ushort statusSeq, mobSeq;
         private static int checkFails, mobFrom, vehicleFrom;
         private static float sendAt, statusAt, answerAt, joinAt = -9f, tidyAt, lookUntil, stateAt, lostAt, checkAt, ignoreChecks, heldAt;
-        private static bool on, friendsOnly, wantsHello, giving;
+        private static bool on, friendsOnly, wantsHello, giving, toldVersion;
         private static Action<int, VbStack> give;
 
         private static bool off;
@@ -294,6 +295,7 @@ namespace iiMenu.Modules.Classes.Minecraft
         private static void NewRoom(string name)
         {
             room = name;
+            toldVersion = false;
             foreach (int actor in peers.Keys.ToArray())
                 Forget(actor);
             packets.Clear();
@@ -396,6 +398,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             if (peers.TryGetValue(actor, out Peer peer))
                 return peer;
             peers[actor] = peer = new Peer { actor = actor, heardAt = Time.unscaledTime, stale = missed.Remove(actor) };
+            Logs.Log($"Minecraft found player {actor}");
             targets = peers.Keys.ToArray();
             return peer;
         }
@@ -561,6 +564,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             state = State.Waiting;
             stateAt = Time.unscaledTime;
             Host = peer.actor;
+            Logs.Log($"Minecraft joins the world of player {Host}");
             lostAt = statusAt = 0f;
         }
         #endregion
@@ -1169,8 +1173,17 @@ namespace iiMenu.Modules.Classes.Minecraft
                 !(data.CustomData is object[] args) || args.Length != 2 || !(args[0] is string command) || command != Command || !(args[1] is byte[] bytes))
                 return;
             int sender = data.Sender;
-            if (bytes.Length < 2 || bytes.Length > LargestPacket || bytes[0] != Version || sender == Me() || bad.TryGetValue(sender, out int strikes) && strikes >= 5 || PhotonNetwork.CurrentRoom.GetPlayer(sender) == null)
+            if (bytes.Length < 2 || bytes.Length > LargestPacket || sender == Me() || bad.TryGetValue(sender, out int strikes) && strikes >= 5 || PhotonNetwork.CurrentRoom.GetPlayer(sender) == null)
                 return;
+            if (bytes[0] != Version)
+            {
+                if (toldVersion || !Allowed(sender))
+                    return;
+                toldVersion = true;
+                Logs.LogWarning($"Player {sender} has Minecraft version {bytes[0]}, this is {Version}");
+                Notifications.SendFormat("yellow", "MINECRAFT", "Someone here has a different menu version, so you can't share a world. Both of you need the newest one.", 9000);
+                return;
+            }
 
             float now = Time.unscaledTime;
             packets.TryGetValue(sender, out Allowance most);
@@ -1293,6 +1306,7 @@ namespace iiMenu.Modules.Classes.Minecraft
                         return;
                     state = State.Guest;
                     statusAt = 0f;
+                    Notifications.SendFormat("green", "MINECRAFT", "You are in someone else's world now. Yours is kept.");
                     return;
                 case Part.Cells:
                 {
@@ -1483,6 +1497,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             bool hosting = (flags & 2) != 0;
             if (hosting && !peer.hosting)
                 peer.before = peer.map == where && peer.inWorld ? peer.host : -1;
+            if (peer.map != where)
+                Logs.Log($"Minecraft player {peer.actor} is on {(where == map ? "this map" : "another map")}");
             peer.map = where;
             peer.host = host;
             peer.inWorld = (flags & 1) != 0;
