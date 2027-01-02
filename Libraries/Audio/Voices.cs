@@ -378,6 +378,10 @@ namespace iiMenu.Libraries.Audio
             }
         }
 
+        /// <summary>For when nothing reads the microphone yet, so that what was said before is not sent later.</summary>
+        public void DropUnread() =>
+            lastSamplePosition = Microphone.GetPosition(currentDevice);
+
         public bool Read(float[] buffer)
         {
             if (buffer == null || buffer.Length == 0)

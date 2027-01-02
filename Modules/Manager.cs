@@ -4855,6 +4855,8 @@ namespace iiMenu.Modules
                 new Module { name = "Disable Friend Sounds", enableMethod =() => Friends.SoundEffects = false, disableMethod =() => Friends.SoundEffects = true, toolTip = "Disables the sound effects in the friend system.", legal = true},
 
                new Module { name = "Disable Invite Notifications", enableMethod =() => Friends.InviteNotifications = false, disableMethod =() => Friends.InviteNotifications = true, toolTip = "Disables the prompt and notification when getting an invite from a friend.", legal = true},
+                new Module { name = "Disable Calls", enableMethod =() => FriendCalls.Disabled = true, disableMethod =() => FriendCalls.Disabled = false, toolTip = "Stops your friends from calling you. They are told that you are unavailable.", legal = true},
+                ButtonHelper.CreateNumeric("Change Call Volume", 1, 20, 10, v => CallAudio.Volume = v / 10f, v => v * 10 + "%", "Changes how loud your friends are in calls.", legal: true),
                 new Module { name = "Disable Preference Sharing", enableMethod =() => Friends.PreferenceSharing = false, disableMethod =() => Friends.PreferenceSharing = true, toolTip = "Disables the prompt and notification when a friend shares their preferences with you.", legal = true},
                 new Module { name = "Physical Platforms", enableMethod =() => Friends.PhysicalPlatforms = true, disableMethod =() => Friends.PhysicalPlatforms = false, toolTip = "Allows networked platforms to be collided with between friends.", legal = true},
             },
@@ -5019,6 +5021,7 @@ namespace iiMenu.Modules
             },
 
             ["Chat Messages"] = new Module[] { },
+            ["Friend Call"] = new Module[] { },
 
             ["Neural Assist"] = new[]
             {

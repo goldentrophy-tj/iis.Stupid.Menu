@@ -54,6 +54,8 @@ namespace iiMenu.Libraries.Interface
         public static string PreviousNotifi;
 
         public static readonly Dictionary<string, string> information = new Dictionary<string, string>();
+        /// <summary>Hex colors for the lines that do not use the theme color.</summary>
+        public static readonly Dictionary<string, string> informationColors = new Dictionary<string, string>();
 
         public static TextMeshProUGUI notificationText;
         public static TextMeshProUGUI arraylistText;
@@ -220,7 +222,7 @@ namespace iiMenu.Libraries.Interface
 
                         informationLines.Lines.Clear();
                         foreach (KeyValuePair<string, string> item in information)
-                            informationLines.Lines.Add($"<color=#{keyColor}>{item.Key}</color> <color=#{valueColor}>{item.Value}</color>");
+                            informationLines.Lines.Add($"<color=#{(informationColors.TryGetValue(item.Key, out string ownColor) ? ownColor : keyColor)}>{item.Key}</color> <color=#{valueColor}>{item.Value}</color>");
 
                         informationText.SafeSetText(InCase(string.Join("\n", informationLines.Sort(informationText))));
                         informationText.color = Color.white;

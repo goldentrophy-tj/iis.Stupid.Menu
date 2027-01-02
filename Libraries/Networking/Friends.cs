@@ -1180,7 +1180,8 @@ namespace iiMenu.Libraries.Networking
                 ["command"] = "presence",
                 ["userid"] = PhotonNetwork.LocalPlayer.UserId,
                 ["name"] = PhotonNetwork.LocalPlayer.NickName,
-                ["room"] = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : ""
+                ["room"] = ManagerRegistry.NetworkSystem.InRoom ? PhotonNetwork.CurrentRoom.Name : "",
+                ["calls"] = !FriendCalls.Disabled
             }));
         }
 
@@ -1495,6 +1496,8 @@ namespace iiMenu.Libraries.Networking
                 }
             };
 
+            buttons.AddRange(FriendCalls.Buttons());
+
             buttons.AddRange(organizedFriends.Select((friend, i) => new Module
             {
                 name = $"FriendButton{i}",
@@ -1654,6 +1657,15 @@ namespace iiMenu.Libraries.Networking
             {
                 buttons.AddRange(new[]
                 {
+                    new Module
+                    {
+                        name = $"CallFriend{friendTarget}",
+                        displayName = FriendCalls.Active ? "Add to Call" : "Call",
+                        method = () => FriendCalls.Call(friendTarget),
+                        isTogglable = false,
+                        toolTip = $"Calls {friend.currentName}, so you can talk to each other from any lobby.",
+                        legal = true
+                    },
                     new Module
                     {
                         name = $"InviteFriend{friendTarget}",
@@ -2045,6 +2057,9 @@ namespace iiMenu.Libraries.Networking
             public void Start() =>
                 cts = new CancellationTokenSource();
 
+            public void OnDestroy() =>
+                FriendCalls.HangUp();
+
             public void Update()
             {
                 while (mainThread.TryDequeue(out Action action))
@@ -2052,6 +2067,8 @@ namespace iiMenu.Libraries.Networking
                     try { action(); }
                     catch (Exception e) { Logs.LogError("Friend socket dispatch: " + e.Message); }
                 }
+
+                FriendCalls.Update();
 
                 if (connected)
                 {
@@ -2100,14 +2117,16 @@ namespace iiMenu.Libraries.Networking
                 try
                 {
                     var buffer = new byte[4096];
+                    StringBuilder messageBuilder = new StringBuilder();
                     while (ws.State == WebSocketState.Open)
                     {
-                        StringBuilder messageBuilder = new StringBuilder();
+                        messageBuilder.Clear();
                         WebSocketReceiveResult result;
+                        int audio = 0;
 
                         do
                         {
-                            result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token).ConfigureAwait(false);
+                            result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer, audio, buffer.Length - audio), cts.Token).ConfigureAwait(false);
 
                             if (result.MessageType == WebSocketMessageType.Close)
                             {
@@ -2117,14 +2136,26 @@ namespace iiMenu.Libraries.Networking
                                 return;
                             }
 
+                            if (result.MessageType == WebSocketMessageType.Binary)
+                            {
+                                audio += result.Count;
+                                continue;
+                            }
+
                             messageBuilder.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
 
-                        } while (!result.EndOfMessage && messageBuilder.Length <= MaxSocketMessage);
+                        } while (!result.EndOfMessage && messageBuilder.Length <= MaxSocketMessage && audio < buffer.Length);
 
                         if (!result.EndOfMessage)
                         {
                             // Too big to be anything real: stop reading it and let the next message start clean
                             while (!(await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token).ConfigureAwait(false)).EndOfMessage) { }
+                            continue;
+                        }
+
+                        if (audio > 0)
+                        {
+                            Audio.CallAudio.Receive(buffer, audio);
                             continue;
                         }
 
@@ -2145,20 +2176,65 @@ namespace iiMenu.Libraries.Networking
                 }
             }
 
-            public async Task Send(string message)
+            public Task Send(string message)
             {
                 if (ws != null && ws.State == WebSocketState.Open)
                 {
-                    byte[] bytes = Encoding.UTF8.GetBytes(message);
-                    await ws.SendAsync(
-                        new ArraySegment<byte>(bytes),
-                        WebSocketMessageType.Text,
-                        true,
-                        cts.Token
-                    ).ConfigureAwait(false);
+                    outgoing.Enqueue((new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)), WebSocketMessageType.Text));
+                    return SendQueue();
                 }
-                else if (Logs.ShouldLogRepeated("friend-send", out int count))
+
+                if (Logs.ShouldLogRepeated("friend-send", out int count))
                     Logs.LogError($"WebSocket not connected (x{count})");
+                return Task.CompletedTask;
+            }
+
+            private const int MaxWaitingAudio = 12;
+            private readonly ConcurrentQueue<(ArraySegment<byte> Data, WebSocketMessageType Type)> outgoing = new ConcurrentQueue<(ArraySegment<byte>, WebSocketMessageType)>();
+            private readonly ConcurrentQueue<byte[]> audioPackets = new ConcurrentQueue<byte[]>();
+            private int sending, waitingAudio;
+
+            // Called from the microphone thread of a call. Audio that cannot leave in time is dropped
+            public void SendAudio(byte kind, ushort sequence, ArraySegment<byte> opus)
+            {
+                if (!connected || Volatile.Read(ref waitingAudio) >= MaxWaitingAudio)
+                    return;
+
+                if (!audioPackets.TryDequeue(out byte[] packet))
+                    packet = new byte[Audio.CallFrame.MaxSize];
+                Interlocked.Increment(ref waitingAudio);
+                outgoing.Enqueue((new ArraySegment<byte>(packet, 0, Audio.CallFrame.Write(packet, kind, sequence, opus)), WebSocketMessageType.Binary));
+                _ = SendQueue();
+            }
+
+            // A socket can only send one message at a time
+            private async Task SendQueue()
+            {
+                while (!outgoing.IsEmpty && Interlocked.CompareExchange(ref sending, 1, 0) == 0)
+                {
+                    try
+                    {
+                        while (outgoing.TryDequeue(out var next))
+                        {
+                            try
+                            {
+                                if (ws.State == WebSocketState.Open)
+                                    await ws.SendAsync(next.Data, next.Type, true, cts.Token).ConfigureAwait(false);
+                            }
+                            catch (Exception e)
+                            {
+                                if (Logs.ShouldLogRepeated("friend-send", out int count))
+                                    Logs.LogError($"Could not send to friends websocket (x{count}): {e.Message}");
+                            }
+
+                            if (next.Type != WebSocketMessageType.Binary)
+                                continue;
+                            audioPackets.Enqueue(next.Data.Array);
+                            Interlocked.Decrement(ref waitingAudio);
+                        }
+                    }
+                    finally { Volatile.Write(ref sending, 0); }
+                }
             }
 
             private const int MaxSocketMessage = 262144;
@@ -2179,6 +2255,13 @@ namespace iiMenu.Libraries.Networking
 
             private static void HandleCommand(JObject obj, string command, string from)
             {
+                if (command.StartsWith("call"))
+                {
+                    if (from == "Server")
+                        FriendCalls.Handle(command, obj);
+                    return;
+                }
+
                 // Each command opens a prompt, sound or notification, so one friend cannot fire them faster than this
                 string limitKey = from + "|" + command;
                 friendCommandDelay.TryGetValue(limitKey, out float nextAllowed);
