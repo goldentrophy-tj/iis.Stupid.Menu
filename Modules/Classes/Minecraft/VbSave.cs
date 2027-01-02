@@ -60,6 +60,8 @@ namespace iiMenu.Modules.Classes
         private static readonly ConcurrentQueue<(bool good, string text)> results = new ConcurrentQueue<(bool, string)>();
         private static Task writer = Task.CompletedTask;
         private static byte[] lastRaw;
+        /// <summary>The last file that was written, which needs no other look when it is still the same. Only for the writer.</summary>
+        private static byte[] written;
         private static string lastFile, lastError, nextMap;
         private static float saveAt, lookAt, nextMapAt, deleteAt = -99f;
         private static bool on, saving = true;
@@ -145,8 +147,12 @@ namespace iiMenu.Modules.Classes
             writer.Wait(3000);
         }
 
-        private static void OnChanged(Vector3Int cell, ushort before, ushort now) => encoded.Remove(VbWorld.ChunkOf(cell));
-        private static void OnDug(Vector3Int cell, bool now) => encoded.Remove(VbWorld.ChunkOf(cell));
+        private static void OnChanged(Vector3Int cell, ushort before, ushort now) => OnDug(cell, true);
+        private static void OnDug(Vector3Int cell, bool now)
+        {
+            if (encoded.Count > 0)
+                encoded.Remove(VbWorld.ChunkOf(cell));
+        }
 
         private static void Say(bool good, string text) => Notifications.SendFormat(good ? "green" : "red", good ? "MINECRAFT" : "ERROR", text);
 
@@ -453,8 +459,12 @@ namespace iiMenu.Modules.Classes
         internal static void Fill(VbChunk chunk)
         {
             for (int i = 0; i < VbChunk.Cells; i++)
-                if (chunk.Whole(i) != 0)
-                    VbWorld.SetWhole(chunk.CellOf(i), chunk.Whole(i));
+            {
+                if (chunk.Dug(i))
+                    VbWorld.SetDug(chunk.CellOf(i), true);
+                if (chunk.cells[i] != 0)
+                    VbWorld.Set(chunk.CellOf(i), chunk.cells[i]);
+            }
         }
 
         private static void ReadMobs(byte[] mobs)
@@ -589,7 +599,7 @@ namespace iiMenu.Modules.Classes
             for (int i = 0; i < chunks; i++)
             {
                 VbChunk chunk = VbWorld.ReadChunk(from);
-                if (!seen.Add(chunk.at) || (filled += chunk.filled) > VbWorld.MostBlocks || i >= VbWorld.MostChunks || !chunk.cells.All(Sane))
+                if (!seen.Add(chunk.at) || (filled += chunk.filled) > VbWorld.MostBlocks || i >= VbWorld.MostChunks || !Sane(chunk))
                     throw new InvalidDataException("chunk");
                 world.chunks.Add(chunk);
             }
@@ -627,6 +637,15 @@ namespace iiMenu.Modules.Classes
             int meta = VbWorld.Meta(value);
             VbBlock block = VbData.Blocks[VbWorld.Block(value)];
             return block != null && meta < (block.shape == VbShape.Torch || block.shape == VbShape.Ladder ? VbWorld.Sides.Length + 1 : block.metas);
+        }
+
+        internal static bool Sane(VbChunk chunk)
+        {
+            ushort last = 0;
+            foreach (ushort value in chunk.cells)
+                if (value != last && !Sane(last = value))
+                    return false;
+            return true;
         }
 
         internal static byte[] Inflate(byte[] bytes, int start, int count, int most)
@@ -694,9 +713,8 @@ namespace iiMenu.Modules.Classes
             string backup = file + ".bak", fresh = file + ".tmp";
             // A damaged file never takes the place of a good backup
             bool good = Good(file);
-            byte[] packed = Deflate(raw);
-            using (FileStream stream = new FileStream(fresh, FileMode.Create, FileAccess.Write))
-            using (BinaryWriter to = new BinaryWriter(stream))
+            byte[] packed = Deflate(raw), whole = new byte[Header + packed.Length];
+            using (BinaryWriter to = new BinaryWriter(new MemoryStream(whole)))
             using (SHA256 sha = SHA256.Create())
             {
                 to.Write(Magic);
@@ -704,13 +722,17 @@ namespace iiMenu.Modules.Classes
                 to.Write(packed.Length);
                 to.Write(sha.ComputeHash(packed));
                 to.Write(packed);
-                to.Flush();
+            }
+            using (FileStream stream = new FileStream(fresh, FileMode.Create, FileAccess.Write))
+            {
+                stream.Write(whole, 0, whole.Length);
                 stream.Flush(true);
             }
             if (File.Exists(file))
                 File.Replace(fresh, file, good ? backup : null);
             else
                 File.Move(fresh, file);
+            written = whole;
         }
 
         /// <summary>Throws NewerException for a file that must stay as it is.</summary>
@@ -718,7 +740,9 @@ namespace iiMenu.Modules.Classes
         {
             try
             {
-                Parse(Unpack(File.ReadAllBytes(file)));
+                byte[] whole = File.ReadAllBytes(file);
+                if (written == null || !whole.AsSpan().SequenceEqual(written))
+                    Parse(Unpack(whole));
                 return true;
             }
             catch (NewerException)

@@ -100,6 +100,7 @@ namespace iiMenu.Modules.Classes
             VbHud.Update();
             VbSave.Update();
             VbNet.Update();
+            VbSounds.Update();
         }
 
         private static bool Ready()

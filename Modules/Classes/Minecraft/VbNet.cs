@@ -230,7 +230,8 @@ namespace iiMenu.Modules.Classes
             sum = 0;
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
                 for (int i = 0; i < VbChunk.Cells; i++)
-                    sum ^= Mix(chunk.CellOf(i), chunk.cells[i]);
+                    if (chunk.cells[i] != 0)
+                        sum ^= Mix(chunk.CellOf(i), chunk.cells[i]);
         }
 
         public static void Update()
@@ -868,13 +869,12 @@ namespace iiMenu.Modules.Classes
             writing.Write(map);
             writing.Write(Host);
             writing.Write((ushort)VbWorld.Slept);
-            byte[] bytes = message.ToArray();
-            news = statusAt == 0f || !bytes.AsSpan().SequenceEqual(sentStatus);
+            news = statusAt == 0f || !message.GetBuffer().AsSpan(0, (int)message.Length).SequenceEqual(sentStatus);
             if (!news && now < statusAt)
                 return false;
             statusAt = now + StatusEvery;
-            sentStatus = bytes;
-            packing.Write(bytes);
+            sentStatus = message.ToArray();
+            Pack();
             packing.Write(++statusSeq);
             return true;
         }
@@ -1468,7 +1468,7 @@ namespace iiMenu.Modules.Classes
             for (int count = 0; stream.Position < stream.Length; count++)
             {
                 VbChunk chunk = VbWorld.ReadChunk(from);
-                if (count >= BlobChunks || !chunk.cells.All(VbSave.Sane))
+                if (count >= BlobChunks || !VbSave.Sane(chunk))
                     throw new InvalidDataException("chunks");
                 if (VbWorld.Chunks.ContainsKey(chunk.at))
                     VbWorld.Apply(chunk);
@@ -1640,8 +1640,8 @@ namespace iiMenu.Modules.Classes
         #endregion
 
         #region Keeping players free
-        /// <summary>The same body as VbPlayer has.</summary>
-        private static bool Inside(Vector3Int cell, Vector3 head, float scale)
+        /// <summary>If this head, or the body under it, is in the cell.</summary>
+        internal static bool Inside(Vector3Int cell, Vector3 head, float scale)
         {
             Vector3 middle = VbWorld.Middle(cell);
             for (int i = 0; i < 4; i++)
