@@ -1844,11 +1844,12 @@ namespace iiMenu.Libraries.Networking
                         name = $"FriendMessage{i}",
                         displayName = text,
                         isTogglable = false,
+                        excludeFromSearch = true,
                         method = () =>
                             Prompt($"<{link}>", ("Done", null), ("Copy", () => GUIUtility.systemCopyBuffer = link)),
                         legal = true
                     }
-                    : new Module { name = $"FriendMessage{i}", displayName = text, label = true, legal = true });
+                    : new Module { name = $"FriendMessage{i}", displayName = text, label = true, excludeFromSearch = true, legal = true });
             }
 
             buttons.Add(new Module
