@@ -5714,6 +5714,9 @@ namespace iiMenu.Modules.Categories
                 return;
 
             TabMenuTag(tagger);
+            TagCam.Tagged(tagged, tagger);
+            if (tagger.IsLocal)
+                HitMarks.Tagged(tagged.ActorNumber);
             if (Manager.GetIndex("TF2 Killfeed")?.enabled == true)
                 AddFeedRow(tagger, tagged);
         }

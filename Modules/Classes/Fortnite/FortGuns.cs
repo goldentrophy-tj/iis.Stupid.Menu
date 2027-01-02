@@ -554,8 +554,15 @@ namespace iiMenu.Modules.Classes
                 return;
             bool shield = Info(rig) is FortPlayer player && player.shield > 0f;
             Fort.HitPlayer(rig, hit);
-            if (toy && TestDummy.Of(rig) is TestDummy dummy)
-                dummy.Hit(new ToyHit { point = hit.point, push = hit.push, damage = hit.damage, blast = hit.blast });
+            HitMarks.Hit(hit.point, hit.damage);
+            // The number comes from here already
+            HitMarks.Skip = true;
+            try
+            {
+                if (toy && TestDummy.Of(rig) is TestDummy dummy)
+                    dummy.Hit(new ToyHit { point = hit.point, push = hit.push, damage = hit.damage, blast = hit.blast });
+            }
+            finally { HitMarks.Skip = false; }
             ToyWorld.Say(rig.headMesh.transform.position + Vector3.up * (0.35f * rig.scaleFactor) + Random.insideUnitSphere * 0.12f, Mathf.RoundToInt(hit.damage).ToString(), hit.head ? Critical : shield ? Shielded : (Color32)Color.white, hit.head ? 1.2f : 1f);
             FortAssets.Play(hit.head ? "Guns/hit_head.ogg" : shield ? "Guns/hit_shield.ogg" : "Guns/hit.ogg", ToyPlayer.Head, 0.6f);
         }

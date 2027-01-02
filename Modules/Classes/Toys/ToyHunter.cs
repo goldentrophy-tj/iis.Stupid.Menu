@@ -792,6 +792,7 @@ namespace iiMenu.Modules.Classes
                 return false;
             if (hit.damage >= 1f)
                 ToyWorld.Say(Position + Vector3.up * (height + 0.15f), Mathf.RoundToInt(hit.damage).ToString(), Color.white);
+            HitMarks.Hit(hit.point, hit.damage);
             ToyNet.Hit(Owner, false, Id, hit);
             return true;
         }
@@ -825,6 +826,7 @@ namespace iiMenu.Modules.Classes
         {
             if (PassOn(hit))
                 return;
+            HitMarks.Hit(hit.point, hit.damage);
             health -= hit.damage;
             Vector3 push = Vector3.ProjectOnPlane(hit.push, Vector3.up);
             velocity = Vector3.ClampMagnitude(velocity + push * 1.2f, 14f);

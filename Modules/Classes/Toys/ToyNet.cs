@@ -760,7 +760,9 @@ namespace iiMenu.Modules.Classes
                 foreach (ToyHunter one in ToyHunters.All)
                     if (one.Id == id)
                         target = one;
-            target?.Hit(hit);
+            HitMarks.Skip = true;
+            try { target?.Hit(hit); }
+            finally { HitMarks.Skip = false; }
         }
 
         private static ToyWeapon WeaponOf(byte code) => code == TankShell ? ToyTank.Shell : code < ToyArsenal.All.Length ? ToyArsenal.All[code] : null;

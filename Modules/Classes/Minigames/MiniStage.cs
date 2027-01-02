@@ -43,6 +43,7 @@ namespace iiMenu.Modules.Classes
                 if (hit.damage > 0f)
                 {
                     ToyWorld.Say(hit.point + Vector3.up * 0.2f, Mathf.RoundToInt(hit.damage).ToString(), Color.white, 0.6f);
+                    HitMarks.Hit(hit.point, hit.damage);
                     this.hit(actor, hit.damage);
                 }
             }

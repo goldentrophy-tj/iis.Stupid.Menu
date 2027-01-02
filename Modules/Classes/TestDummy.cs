@@ -310,6 +310,7 @@ namespace iiMenu.Modules.Classes
         {
             Knock(hit.point, hit.push);
             ToyWorld.Sparks(hit.point, hit.push * 0.1f, wood.color, 5, 2f, 0.03f);
+            HitMarks.Hit(hit.point, hit.damage, true);
             if (hit.damage > 0f)
                 Shot();
         }
@@ -418,6 +419,7 @@ namespace iiMenu.Modules.Classes
             Tagged = true;
             frozenUntil = Time.time + DummyRig.FreezeSeconds;
             DummyRig.TagSound();
+            HitMarks.Tagged(Rig.creator.ActorNumber);
             Tell("Tagged");
         }
 

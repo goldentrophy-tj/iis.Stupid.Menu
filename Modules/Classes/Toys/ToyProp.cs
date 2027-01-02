@@ -297,6 +297,8 @@ namespace iiMenu.Modules.Classes
 
         public void Hit(ToyHit hit)
         {
+            if (!broken)
+                HitMarks.Hit(hit.point, hit.damage);
             if (Guest)
             {
                 if (!Hidden)
