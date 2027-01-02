@@ -19,7 +19,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using System.Linq;
 using UnityEngine;
 
 namespace iiMenu.Modules.Classes
@@ -147,11 +146,8 @@ namespace iiMenu.Modules.Classes
 
         private void TickVillager(float seconds)
         {
-            if (Scared)
-            {
-                Flee(Sort.speed * 1.6f, seconds);
+            if (Flees(1.6f, seconds))
                 return;
-            }
             if (served)
             {
                 foreach (VbTarget one in VbMobs.Targets)
@@ -190,8 +186,15 @@ namespace iiMenu.Modules.Classes
                 if (VbMobs.Now < seekAt)
                     return false;
                 seekAt = VbMobs.Now + 3f;
-                work = VbMobs.Jobs.Where(cell => (VbWorld.Middle(cell) - Position).sqrMagnitude < WorkReach * WorkReach && VbVillage.JobAt(VbWorld.Block(VbWorld.Get(cell))) is int job && (Job == 0 || Job == job) && !VbMobs.All.Any(mob => mob.work == cell))
-                    .OrderBy(cell => (VbWorld.Middle(cell) - Position).sqrMagnitude).Select(cell => (Vector3Int?)cell).FirstOrDefault();
+                float near = WorkReach * WorkReach;
+                foreach (Vector3Int cell in VbMobs.Jobs)
+                {
+                    float away = (VbWorld.Middle(cell) - Position).sqrMagnitude;
+                    if (away >= near || Job != 0 && VbVillage.JobAt(VbWorld.Block(VbWorld.Get(cell))) != Job || Taken(cell))
+                        continue;
+                    near = away;
+                    work = cell;
+                }
                 if (work == null)
                     return false;
                 workAt = VbMobs.Now;
@@ -221,6 +224,14 @@ namespace iiMenu.Modules.Classes
             until = VbMobs.Now + VbMobs.Roll(4f, 8f);
             goal = Vector3.zero;
             return true;
+        }
+
+        private static bool Taken(Vector3Int cell)
+        {
+            foreach (VbMob mob in VbMobs.All)
+                if (mob.work == cell)
+                    return true;
+            return false;
         }
 
         private void Stock()

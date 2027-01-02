@@ -54,13 +54,12 @@ namespace iiMenu.Modules.Classes
 
         private static void Pose(VbMobModel m)
         {
-            float lift = m.pose == VbMobPose.Windup ? VbMobModel.Ease(m.poseTime / 0.35f) : 0f, slam = m.pose == VbMobPose.Strike ? 1f - VbMobModel.Ease(m.poseTime / 0.35f) : 0f;
             float step = m.Leg(false), sway = Mathf.Cos(m.clock * 1.8f) * 2.5f + 2.5f, bob = Mathf.Sin(m.clock * 1.3f) * 3f;
-            m.Turn(Body, slam * 14f - lift * 6f - m.hurt * 14f, step * 0.06f);
-            m.Turn(Head, m.breathe * 2f + lift * 6f + m.hurt * 20f, Mathf.Sin(m.clock * 0.7f) * 8f, Mathf.Sin(m.clock * 1.1f) * 4f);
-            float arms = -86f - lift * 48f + slam * 44f - m.hurt * 30f;
-            m.Turn(RightArm, arms + bob + step * 0.06f, -4f - slam * 10f, sway);
-            m.Turn(LeftArm, arms - bob - step * 0.06f, 4f + slam * 10f, -sway);
+            m.Turn(Body, -m.hurt * 14f, step * 0.06f);
+            m.Turn(Head, m.breathe * 2f + m.hurt * 20f, Mathf.Sin(m.clock * 0.7f) * 8f, Mathf.Sin(m.clock * 1.1f) * 4f);
+            float arms = -86f - m.hurt * 30f;
+            m.Turn(RightArm, arms + bob + step * 0.06f, -4f, sway);
+            m.Turn(LeftArm, arms - bob - step * 0.06f, 4f, -sway);
             m.Turn(RightLeg, step);
             m.Turn(LeftLeg, m.Leg(true));
         }

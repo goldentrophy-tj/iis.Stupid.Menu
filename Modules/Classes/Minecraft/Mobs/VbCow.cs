@@ -43,12 +43,7 @@ namespace iiMenu.Modules.Classes
             m.Box(0, 0, new Vector3(-4f, 16f, 8f), new Vector3(8f, 8f, 6f));
             m.Box(22, 0, new Vector3(4f, 22f, 11f), new Vector3(1f, 3f, 1f));
             m.Box(22, 0, new Vector3(-5f, 22f, 11f), new Vector3(1f, 3f, 1f));
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i % 2 == 0 ? 4f : -4f, z = i < 2 ? 6f : -7f;
-                m.Bone((i < 2 ? "front " : "back ") + (x > 0f ? "right leg" : "left leg"), x, 12f, z);
-                m.Box(0, 16, new Vector3(x - 2f, 0f, z - 2f), new Vector3(4f, 12f, 4f));
-            }
+            m.Legs(0, 16, 4f, 6f, -7f, new Vector3(4f, 12f, 4f));
         }
 
         private static void Pose(VbMobModel m)

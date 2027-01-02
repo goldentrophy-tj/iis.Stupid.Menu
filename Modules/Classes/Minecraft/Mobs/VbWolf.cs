@@ -52,12 +52,7 @@ namespace iiMenu.Modules.Classes
             m.Box(21, 0, new Vector3(-4f, 7.5f, -0.5f), new Vector3(8f, 6f, 7f), more, turn: lies);
             m.Bone("tail", 0f, 12f, -8f);
             m.Box(9, 18, new Vector3(-1f, 4f, -9f), new Vector3(2f, 8f, 2f));
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i % 2 == 0 ? 1.5f : -1.5f, z = i < 2 ? 4f : -7f;
-                m.Bone((i < 2 ? "front " : "back ") + (x > 0f ? "right leg" : "left leg"), x, 8f, z);
-                m.Box(0, 18, new Vector3(x - 1f, 0f, z - 1f), new Vector3(2f, 8f, 2f));
-            }
+            m.Legs(0, 18, 1.5f, 4f, -7f, new Vector3(2f, 8f, 2f));
         }
 
         private static void Pose(VbMobModel m)

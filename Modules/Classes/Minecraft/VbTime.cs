@@ -31,6 +31,7 @@ namespace iiMenu.Modules.Classes
         public const int Day = 24000, Length = 1200;
         private const float SleepFor = 15f;
         private static readonly Dictionary<int, float> asleep = new Dictionary<int, float>();
+        private static readonly Dictionary<int, float> rested = new Dictionary<int, float>();
         private static string[] names;
         private static float[] keys;
 
@@ -68,6 +69,7 @@ namespace iiMenu.Modules.Classes
             On = false;
             VbWorld.Rests = null;
             asleep.Clear();
+            rested.Clear();
             // The game reads the real time again
             if (BetterDayNightManager.instance != null)
                 BetterDayNightManager.instance.computerInit = false;
@@ -87,6 +89,16 @@ namespace iiMenu.Modules.Classes
             return 0;
         }
 
+        /// <summary>True for who was here for three days without sleeping, like in Minecraft.</summary>
+        internal static bool Tired(int actor)
+        {
+            if (!On)
+                return false;
+            if (!rested.TryGetValue(actor, out float since))
+                rested[actor] = since = Time.time;
+            return Time.time - since >= Length * 3;
+        }
+
         private static bool Sleep(int actor)
         {
             if (!CanSleep)
@@ -95,6 +107,7 @@ namespace iiMenu.Modules.Classes
             if (!VbNet.All(who => asleep.TryGetValue(who, out float until) && until > Time.time))
                 return true;
             asleep.Clear();
+            rested.Clear();
             VbWorld.Slept = (VbWorld.Slept + Mathf.CeilToInt((Day - Ticks) / 20f)) % Length;
             return true;
         }

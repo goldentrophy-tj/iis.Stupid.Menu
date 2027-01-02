@@ -437,7 +437,6 @@ namespace iiMenu.Modules.Classes
             {
                 nextLook = Clock + 2f;
                 Night = VbTime.On ? VbTime.Night : ToyPlayer.TimeOfDay(out bool _).IndexOf("night", StringComparison.OrdinalIgnoreCase) >= 0;
-                VbMobModels.Light(Night ? 0.62f : 1f);
                 VbMobModels.Dress();
             }
             spare = Mathf.Min(spare + delta, Step * 3f);
@@ -751,7 +750,12 @@ namespace iiMenu.Modules.Classes
         {
             float best = 0f;
             foreach (Vector3Int lamp in lamps)
-                best = Mathf.Max(best, Light(VbWorld.Get(lamp)) - Vector3.Distance(VbWorld.Middle(lamp), at) / VbWorld.Cell);
+            {
+                // No lamp is brighter than 15, so the others are too far
+                float away = (VbWorld.Middle(lamp) - at).sqrMagnitude;
+                if (away < 15f * 15f * VbWorld.Cell * VbWorld.Cell)
+                    best = Mathf.Max(best, Light(VbWorld.Get(lamp)) - Mathf.Sqrt(away) / VbWorld.Cell);
+            }
             return best;
         }
 
@@ -792,14 +796,16 @@ namespace iiMenu.Modules.Classes
             for (int i = 0; i < 4; i++)
             {
                 float angle = Roll(0f, Mathf.PI * 2f), far = Roll(10f, 26f);
-                Vector3 at = Targets[Dice.Next(Targets.Count)].head + new Vector3(Mathf.Sin(angle) * far, Roll(-3f, 5f), Mathf.Cos(angle) * far);
+                VbTarget near = Targets[Dice.Next(Targets.Count)];
+                bool tired = VbTime.Tired(near.actor);
+                Vector3 at = near.head + new Vector3(Mathf.Sin(angle) * far, Roll(-3f, 5f), Mathf.Cos(angle) * far);
                 if (!Floor(at, 0f, 14f, out float y))
                     continue;
                 at.y = y;
                 if (NearestPlayer(at) < 9f || !Fits(at, 1.45f) || !VbWorld.Open(VbWorld.Get(VbWorld.CellAt(at + Vector3.up * 0.1f))) || VbWorld.Get(VbWorld.CellAt(at + Vector3.up * 0.1f)) != 0)
                     continue;
                 bool covered = Covered(at + Vector3.up * 1.5f);
-                VbMobKind kind = PickKind(Night, covered, LampLight(at), hostile < HostileCap, passive < PassiveCap, (float)Dice.NextDouble(), (float)Dice.NextDouble());
+                VbMobKind kind = PickKind(Night, covered, tired, LampLight(at), hostile < HostileCap, passive < PassiveCap, (float)Dice.NextDouble(), (float)Dice.NextDouble());
                 if (kind == VbMobKind.Fangs)
                     continue;
                 Spawn(kind, at);
@@ -807,11 +813,15 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        /// <summary>Hostile ones want the dark: night or a roof, and no lamp near. Fangs stands for nothing.</summary>
-        internal static VbMobKind PickKind(bool night, bool covered, float lamp, bool hostile, bool passive, float luck, float which)
+        /// <summary>Hostile ones want the dark: night or a roof, and no lamp near. Phantoms only come out of the night sky to who did not sleep. Fangs stands for nothing.</summary>
+        internal static VbMobKind PickKind(bool night, bool covered, bool tired, float lamp, bool hostile, bool passive, float luck, float which)
         {
             if ((night || covered) && lamp < 4f && hostile && luck < 0.7f)
+            {
+                if (!tired || !night || covered)
+                    which *= 0.87f;
                 return which < 0.32f ? VbMobKind.Zombie : which < 0.54f ? VbMobKind.Spider : which < 0.71f ? VbMobKind.Creeper : which < 0.87f ? VbMobKind.Skeleton : VbMobKind.Phantom;
+            }
             if (passive && luck > (covered ? 0.9f : night ? 0.85f : 0.55f))
                 return which < 0.222f ? VbMobKind.Chicken : which < 0.444f ? VbMobKind.Pig : which < 0.622f ? VbMobKind.Cow : which < 0.889f ? VbMobKind.Sheep : VbMobKind.Wolf;
             return VbMobKind.Fangs;
@@ -1133,7 +1143,8 @@ namespace iiMenu.Modules.Classes
 
         private void Elements(float seconds)
         {
-            byte around = VbWorld.Block(VbWorld.Get(VbWorld.CellAt(Position + Vector3.up * 0.2f)));
+            ushort value = VbWorld.Get(VbWorld.CellAt(Position + Vector3.up * 0.2f));
+            byte around = VbWorld.Block(value);
             if (around == VbData.Water && !Flies)
             {
                 fall = 0f;
@@ -1146,7 +1157,7 @@ namespace iiMenu.Modules.Classes
             burnAt = VbMobs.Now + 1f;
             if (around == VbData.Magma)
                 Hurt(4f, Vector3.zero, null);
-            else if (around == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(VbWorld.Get(VbWorld.CellAt(Position + Vector3.up * 0.2f)))))
+            else if (around == VbData.Campfire && VbMusic.Burns(VbWorld.Meta(value)))
                 Hurt(1f, Vector3.zero, null);
             else if ((Kind == VbMobKind.Zombie || Kind == VbMobKind.Skeleton || Kind == VbMobKind.Phantom) && !VbMobs.Night && around != VbData.Water && !VbMobs.Covered(Position + Vector3.up * Sort.height))
                 Hurt(2f, Vector3.zero, null);
@@ -1269,17 +1280,20 @@ namespace iiMenu.Modules.Classes
         }
 
         private bool Scared => VbMobs.Now < scaredUntil;
-        private void Flee(float speed, float seconds) => Walk(Position - scare, speed, seconds, 2f);
+        /// <summary>Runs away this many times faster than it walks. False when nothing scares it.</summary>
+        private bool Flees(float times, float seconds)
+        {
+            if (Scared)
+                Walk(Position - scare, Sort.speed * times, seconds, 2f);
+            return Scared;
+        }
         #endregion
 
         #region The gentle ones
         private void TickCow(float seconds)
         {
-            if (Scared)
-            {
-                Flee(Sort.speed * 3.6f, seconds);
+            if (Flees(3.6f, seconds))
                 return;
-            }
             if (Pose == VbMobPose.Feed)
             {
                 if (PoseTime < 3f)
@@ -1306,19 +1320,14 @@ namespace iiMenu.Modules.Classes
                         scare = one.head;
                         scaredUntil = VbMobs.Now + 1.5f;
                     }
-            if (Scared)
-                Flee(Sort.speed * 2.3f, seconds);
-            else
+            if (!Flees(2.3f, seconds))
                 Wander(Sort.speed, seconds);
         }
 
         private void TickPig(float seconds)
         {
-            if (Scared)
-            {
-                Flee(Sort.speed * 2.6f, seconds);
+            if (Flees(2.6f, seconds))
                 return;
-            }
             if (Pose == VbMobPose.Dig)
             {
                 if (PoseTime < 3f)
@@ -1462,7 +1471,7 @@ namespace iiMenu.Modules.Classes
                 {
                     Die(false);
                     VbMobs.Tell(this, 3);
-                    VbWorld.Explode(Center, 2.2f, Sort.damage);
+                    VbWorld.Explode(Position + Vector3.up * 0.1f, 3f, Sort.damage);
                 }
                 return;
             }

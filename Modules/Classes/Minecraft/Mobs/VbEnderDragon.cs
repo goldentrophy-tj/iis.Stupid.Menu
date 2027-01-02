@@ -30,7 +30,7 @@ namespace iiMenu.Modules.Classes
         internal static readonly VbMobLook Look = new VbMobLook
         {
             build = Build, pose = Pose, skin = "ender_dragon", eyes = "ender_dragon_eyes", wide = 256, tall = 256, plain = new Color32(24, 24, 26, 255),
-            radius = 1.2f, height = 1.2f, flies = true, end = VbMobEnd.Shrinks
+            radius = 1.2f, height = 1.2f, flies = true, end = VbMobEnd.Stays
         };
 
         private static void Build(VbMobModels.Shape m)

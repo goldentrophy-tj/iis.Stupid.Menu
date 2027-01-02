@@ -28,8 +28,8 @@ using Object = UnityEngine.Object;
 
 namespace iiMenu.Modules.Classes
 {
-    /// <summary>Falls lies down on its side, Shrinks only gets small, Pops does that at once.</summary>
-    internal enum VbMobEnd { Falls, Shrinks, Pops }
+    /// <summary>Falls lies down on its side, Stays does nothing, Pops gets small at once.</summary>
+    internal enum VbMobEnd { Falls, Stays, Pops }
 
     /// <summary>How one creature looks. Each has its own in the Mobs folder.</summary>
     internal sealed class VbMobLook
@@ -68,7 +68,10 @@ namespace iiMenu.Modules.Classes
         internal readonly Vector3[] rest;
         internal readonly SkinnedMeshRenderer skin, over;
         private float pitch, bank, lastFacing;
-        private bool flashing;
+        private readonly bool lives;
+        private Color light;
+        /// <summary>Worn instead of its skin while it is there.</summary>
+        internal Texture2D bleached;
 
         // For the poses. Hurt goes from 1 to 0 after a hit, rise is how fast it goes up, blend is free to use and starts at 0
         internal VbMobPose pose;
@@ -87,15 +90,15 @@ namespace iiMenu.Modules.Classes
             this.skin = skin;
             this.over = over;
             look = VbMobModels.Looks[(int)kind];
+            lives = VbMobSort.All[(int)kind].side != VbMobSide.Thing;
         }
 
         internal void Reset()
         {
             stride = pitch = bank = blend = hurt = 0f;
             path = null;
-            if (flashing)
-                skin.SetPropertyBlock(null);
-            flashing = false;
+            light = Color.clear;
+            bleached = null;
             Wear(false);
             if (over != null)
                 over.enabled = false;
@@ -138,11 +141,6 @@ namespace iiMenu.Modules.Classes
                 root.localScale = Vector3.one * size;
                 bones[1].localScale = Vector3.one / size;
             }
-            if (flash != flashing)
-            {
-                flashing = flash;
-                skin.SetPropertyBlock(flash ? VbMobModels.Flash : null);
-            }
             hurt = flash ? 1f : Mathf.Max(0f, hurt - delta * 3f);
             if (!skin.isVisible && pose != VbMobPose.Dying)
                 return;
@@ -158,6 +156,9 @@ namespace iiMenu.Modules.Classes
             this.delta = delta;
             this.clock = clock;
             look.pose?.Invoke(this);
+            Color there = VbMesh.LightAt(at + Vector3.up * (look.height * size * 0.5f));
+            light = light.a == 0f ? there : Color.Lerp(light, there, 1f - Mathf.Exp(-10f * delta));
+            VbMobModels.Paint(this, lives && (flash || pose == VbMobPose.Dying) ? light * VbMobModels.Red : light);
 
             if (pose != VbMobPose.Dying)
                 return;
@@ -166,8 +167,8 @@ namespace iiMenu.Modules.Classes
                 float over = Ease(poseTime * 3f) * 90f;
                 root.SetPositionAndRotation(at + Vector3.up * (look.side * Mathf.Sin(over * Mathf.Deg2Rad)), Quaternion.Euler(0f, facing, over));
             }
-            float fade = Ease(poseTime / VbMob.DyingTime);
-            root.localScale = Vector3.one * size * Mathf.Max(0.001f, look.end == VbMobEnd.Pops ? 1f - Ease(poseTime * 5f) : 1f - fade * fade);
+            else if (look.end == VbMobEnd.Pops)
+                root.localScale = Vector3.one * size * Mathf.Max(0.001f, 1f - Ease(poseTime * 5f));
         }
     }
 
@@ -186,20 +187,26 @@ namespace iiMenu.Modules.Classes
         private static readonly Dictionary<VbMobKind, Stack<VbMobModel>> spare = new Dictionary<VbMobKind, Stack<VbMobModel>>();
         private static readonly Dictionary<VbMobLook, Shape> shapes = new Dictionary<VbMobLook, Shape>();
         private static Transform holder;
-        private static float lit = 1f;
-        private static MaterialPropertyBlock flash;
+        private static MaterialPropertyBlock paint;
+        private static int baseColor, baseMap;
+        internal static readonly Color Red = new Color(3.64f, 0.214f, 0.147f);
 
-        internal static MaterialPropertyBlock Flash
+        /// <summary>The light where it is, in linear colors. What glows is a second material, which keeps its own.</summary>
+        internal static void Paint(VbMobModel model, Color light)
         {
-            get
+            if (paint == null)
             {
-                if (flash == null)
-                {
-                    flash = new MaterialPropertyBlock();
-                    flash.SetColor("_BaseColor", new Color(1.8f, 0.5f, 0.42f));
-                }
-                return flash;
+                paint = new MaterialPropertyBlock();
+                baseColor = Shader.PropertyToID("_BaseColor");
+                baseMap = Shader.PropertyToID("_BaseMap");
             }
+            paint.Clear();
+            paint.SetVector(baseColor, light);
+            if (model.over != null && model.over.enabled && !model.look.over.shine)
+                model.over.SetPropertyBlock(paint, 0);
+            if (model.bleached != null)
+                paint.SetTexture(baseMap, model.bleached);
+            model.skin.SetPropertyBlock(paint, 0);
         }
 
         internal static VbMobModel Take(VbMobKind kind)
@@ -237,16 +244,6 @@ namespace iiMenu.Modules.Classes
             if (holder != null)
                 Object.Destroy(holder.gameObject);
             holder = null;
-        }
-
-        /// <summary>Dims everything but what glows.</summary>
-        internal static void Light(float amount)
-        {
-            if (Mathf.Abs(amount - lit) < 0.02f)
-                return;
-            lit = amount;
-            foreach (Shape shape in shapes.Values)
-                shape.Tint();
         }
 
         /// <summary>Puts on the skins that were still on their way.</summary>
@@ -290,7 +287,7 @@ namespace iiMenu.Modules.Classes
             if (skin.sharedMaterial == shape.material)
                 return;
             skin.sharedMesh = shape.mesh;
-            skin.sharedMaterial = shape.material;
+            skin.sharedMaterials = shape.materials;
         }
 
         private static VbMobModel Make(VbMobKind kind)
@@ -327,7 +324,7 @@ namespace iiMenu.Modules.Classes
             skin.sharedMesh = shape.mesh;
             skin.bones = bones;
             skin.rootBone = on.transform;
-            skin.sharedMaterial = shape.material;
+            skin.sharedMaterials = shape.materials;
             skin.quality = SkinQuality.Bone1;
             skin.updateWhenOffscreen = false;
             skin.skinnedMotionVectors = false;
@@ -355,16 +352,18 @@ namespace iiMenu.Modules.Classes
             public readonly VbMobLook look;
             public readonly List<(Vector3 at, int parent, string name)> joints = new List<(Vector3, int, string)>();
             private readonly List<Face> faces = new List<Face>();
-            private readonly List<Vector3> vertices = new List<Vector3>();
-            private readonly List<Vector2> uvs = new List<Vector2>();
-            private readonly List<BoneWeight> weights = new List<BoneWeight>();
-            private readonly List<int> triangles = new List<int>();
-            private Color32[] pixels, glow, shown;
-            private int wide, tall, glowWide, glowTall;
-            private bool dressed, holds, coated;
-            private Texture2D cloth;
+            // Only used while a mesh is cut, so all of them share these
+            private static readonly List<Vector3> vertices = new List<Vector3>();
+            private static readonly List<Vector2> uvs = new List<Vector2>();
+            private static readonly List<BoneWeight> weights = new List<BoneWeight>();
+            private static readonly List<int> triangles = new List<int>();
+            private Color32[] pixels, shown;
+            private int wide, tall;
+            private bool dressed, holds, coated, glows;
+            private Texture2D cloth, eyes;
             public Mesh mesh;
             public Material material;
+            public Material[] materials;
             public int bone;
 
             public Shape(VbMobLook look) => this.look = look;
@@ -419,6 +418,17 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
+            /// <summary>Four legs on bones of their own: front right, front left, back right, back left. X, front and back are their middles and up is where they start.</summary>
+            public void Legs(int u, int v, float x, float front, float back, Vector3 size, float up = 0f, float grow = 0f, int parent = -1)
+            {
+                for (int i = 0; i < 4; i++, x = -x)
+                {
+                    float z = i < 2 ? front : back;
+                    Bone((i < 2 ? "front " : "back ") + (x > 0f ? "right leg" : "left leg"), x, up + size.y, z, parent);
+                    Box(u, v, new Vector3(x - size.x * 0.5f, up, z - size.z * 0.5f), size, grow);
+                }
+            }
+
             /// <summary>A flat picture with a thickness, cut out of the held picture. Corner is the top left, right and down are one pixel of it, all in model pixels.</summary>
             public void Held(int u, int size, Vector3 corner, Vector3 right, Vector3 down, float thick)
             {
@@ -442,10 +452,16 @@ namespace iiMenu.Modules.Classes
                 material = new Material(ToyPlayer.UnlitShader) { name = "iiMenu_Vb" + kind, color = UnityEngine.Color.white, mainTexture = cloth };
                 material.SetFloat("_Cull", 0f);
                 if (look.shine)
+                    Shine(material);
+                materials = new[] { material };
+                if (look.eyes != null)
                 {
-                    material.SetFloat("_DstBlend", (float)BlendMode.One);
-                    material.SetFloat("_ZWrite", 0f);
-                    material.renderQueue = (int)RenderQueue.Transparent;
+                    eyes = new Texture2D(1, 1, TextureFormat.RGBA32, false) { name = "iiMenu_VbEyes" + kind, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+                    eyes.SetPixels32(new[] { new Color32(0, 0, 0, 255) });
+                    eyes.Apply(false);
+                    Material shine = new Material(material) { name = "iiMenu_VbEyes" + kind, mainTexture = eyes };
+                    Shine(shine);
+                    materials = new[] { material, shine };
                 }
                 Dress();
                 if (!dressed)
@@ -455,13 +471,22 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
+            private static void Shine(Material material)
+            {
+                material.SetFloat("_DstBlend", (float)BlendMode.One);
+                material.SetFloat("_ZWrite", 0f);
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+
             public void Free()
             {
                 Object.Destroy(mesh);
                 if (cloth == null)
                     return;
                 Object.Destroy(cloth);
-                Object.Destroy(material);
+                Object.Destroy(eyes);
+                foreach (Material one in materials)
+                    Object.Destroy(one);
             }
 
             public void Dress()
@@ -475,7 +500,6 @@ namespace iiMenu.Modules.Classes
                     change = dressed = true;
                     if (look.held != null)
                         Deepen();
-                    Cut();
                 }
                 if (look.held != null && dressed && !holds && Picture(look.held, out w, out t) is Color32[] item)
                 {
@@ -484,7 +508,6 @@ namespace iiMenu.Modules.Classes
                         for (int x = 0; x < wide; x++)
                             pixels[(tall - 1 - top - y) * wide + x] = item[(t - 1 - y * t / rows) * w + x * w / wide];
                     change = holds = true;
-                    Cut();
                 }
                 if (look.coat != null && dressed && !coated && Picture(look.coat, out w, out t) is Color32[] coat)
                 {
@@ -493,10 +516,18 @@ namespace iiMenu.Modules.Classes
                             if (coat[y * t / tall * w + x * w / wide] is Color32 color && color.a > 25)
                                 pixels[y * wide + x] = color;
                     change = coated = true;
-                    Cut();
                 }
-                if (look.eyes != null && glow == null)
-                    change |= (glow = Picture(look.eyes, out glowWide, out glowTall)) != null;
+                if (change)
+                    Cut();
+                if (look.eyes != null && !glows && Picture(look.eyes, out w, out t) is Color32[] glow)
+                {
+                    glows = true;
+                    for (int i = 0; i < glow.Length; i++)
+                        glow[i] = Color32.Lerp(new Color32(0, 0, 0, 255), glow[i], glow[i].a / 255f);
+                    eyes.Reinitialize(w, t);
+                    eyes.SetPixels32(glow);
+                    eyes.Apply(false);
+                }
                 if (change)
                     Tint();
             }
@@ -591,21 +622,14 @@ namespace iiMenu.Modules.Classes
 
             private void Piece(Face face, int left, int top, float x0, float y0, float x1, float y1, int w, int t)
             {
-                int first = vertices.Count;
+                Vector3 a = face.corner + face.right * x0, b = face.corner + face.right * x1;
+                Quad(a + face.down * y0, b + face.down * y0, b + face.down * y1, a + face.down * y1, face.bone);
                 for (int i = 0; i < 4; i++)
                 {
                     float x = i == 0 || i == 3 ? x0 : x1, y = i < 2 ? y0 : y1;
-                    vertices.Add(face.corner + face.right * x + face.down * y);
                     // A bit inside, so the edge never shows the pixel next to it
                     uvs.Add(new Vector2((left + x * w + (x == x0 ? 0.03f : -0.03f)) / wide, 1f - (top + y * t + (y == y0 ? 0.03f : -0.03f)) / tall));
-                    weights.Add(new BoneWeight { boneIndex0 = face.bone, weight0 = 1f });
                 }
-                triangles.Add(first);
-                triangles.Add(first + 1);
-                triangles.Add(first + 2);
-                triangles.Add(first);
-                triangles.Add(first + 2);
-                triangles.Add(first + 3);
             }
 
             private void Fill()
@@ -622,7 +646,7 @@ namespace iiMenu.Modules.Classes
                 mesh.RecalculateBounds();
             }
 
-            /// <summary>Draws the skin with the shade of each side and the light of the day in it.</summary>
+            /// <summary>Draws the skin with the shade of each side in it.</summary>
             public void Tint()
             {
                 if (cloth == null)
@@ -639,15 +663,13 @@ namespace iiMenu.Modules.Classes
                     cloth.Apply(false);
                     return;
                 }
-                float blue = Mathf.Lerp(1f, lit, 0.75f);
                 foreach (Face face in faces)
                     for (int y = face.v * wide / look.wide; y < Mathf.Min(tall, (face.v + face.tall) * wide / look.wide); y++)
                         for (int x = face.u * wide / look.wide; x < (face.u + face.wide) * wide / look.wide; x++)
                         {
                             int i = (tall - 1 - y) * wide + x;
-                            Color32 color = pixels[i], more = glow == null ? default : glow[(glowTall - 1 - y * glowTall / tall) * glowWide + x * glowWide / wide];
-                            float shine = more.a / 255f;
-                            shown[i] = new Color32((byte)Mathf.Min(255f, color.r * face.shade * lit + more.r * shine), (byte)Mathf.Min(255f, color.g * face.shade * lit + more.g * shine), (byte)Mathf.Min(255f, color.b * face.shade * blue + more.b * shine), 255);
+                            Color32 color = pixels[i];
+                            shown[i] = new Color32((byte)(color.r * face.shade), (byte)(color.g * face.shade), (byte)(color.b * face.shade), 255);
                         }
                 cloth.SetPixels32(shown);
                 cloth.Apply(false);

@@ -27,13 +27,12 @@ namespace iiMenu.Modules.Classes
     {
         private const int Body = 0, Head = 1, FirstLeg = 2;
         private const float Fuse = 1.4f;
-        private static MaterialPropertyBlock white;
         private static Texture2D pale;
 
         internal static readonly VbMobLook Look = new VbMobLook
         {
             build = Build, pose = Pose, skin = "creeper", wide = 64, tall = 32, plain = new Color32(88, 180, 76, 255),
-            radius = 0.22f, height = 0.81f, side = 0.13f, end = VbMobEnd.Pops
+            radius = 0.22f, height = 0.81f, side = 0.13f
         };
 
         private static void Build(VbMobModels.Shape m)
@@ -43,12 +42,7 @@ namespace iiMenu.Modules.Classes
             m.Box(16, 16, new Vector3(-4f, 6f, -2f), new Vector3(8f, 12f, 4f));
             m.Bone("head", 0f, 18f, 0f, Body);
             m.Box(0, 0, new Vector3(-4f, 18f, -4f), new Vector3(8f, 8f, 8f));
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i % 2 == 0 ? 2f : -2f, z = i < 2 ? 4f : -4f;
-                m.Bone((i < 2 ? "front " : "back ") + (x > 0f ? "right leg" : "left leg"), x, 6f, z, Body);
-                m.Box(0, 16, new Vector3(x - 2f, 0f, z - 2f), new Vector3(4f, 6f, 4f));
-            }
+            m.Legs(0, 16, 2f, 4f, -4f, new Vector3(4f, 6f, 4f), parent: Body);
         }
 
         private static void Pose(VbMobModel m)
@@ -65,11 +59,11 @@ namespace iiMenu.Modules.Classes
             for (int i = 0; i < 4; i++)
                 m.Turn(FirstLeg + i, m.Leg(i == 1 || i == 2));
 
-            // The red of a hit goes first. Dying ends without white, as the model is used again
-            if (m.hurt >= 1f)
-                return;
-            bool bright = pale != null && (m.pose == VbMobPose.Dying ? m.blend >= 0.95f && m.poseTime < 0.25f : (int)(m.blend * 10f) % 2 == 1);
-            m.skin.SetPropertyBlock(bright ? white : null);
+            // The red of a hit goes first
+            m.bleached = m.hurt < 1f && m.pose != VbMobPose.Dying && (int)(m.blend * 10f) % 2 == 1 ? pale : null;
+            // It blew up, so nothing is left to fall over
+            if (m.pose == VbMobPose.Dying && m.blend >= 0.95f)
+                m.root.localScale = Vector3.one * 0.001f;
         }
 
         // A tint only multiplies, so black and pure green would never get white
@@ -84,8 +78,6 @@ namespace iiMenu.Modules.Classes
                 colors[i] = Color32.Lerp(colors[i], new Color32(255, 255, 255, 255), 0.7f);
             pale.SetPixels32(colors);
             pale.Apply(false);
-            white ??= new MaterialPropertyBlock();
-            white.SetTexture("_BaseMap", pale);
         }
     }
 }

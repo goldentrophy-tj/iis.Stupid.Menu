@@ -33,7 +33,7 @@ namespace iiMenu.Modules.Classes
         internal static readonly VbMobLook Look = new VbMobLook
         {
             build = m => Boxes(m, 0f), pose = Pose, skin = "wither", plain = new Color32(30, 30, 30, 255), size = 2f, other = pale, over = armor,
-            radius = 0.5f, height = 1.75f, end = VbMobEnd.Shrinks
+            radius = 0.5f, height = 1.75f, end = VbMobEnd.Stays
         };
 
         private static void Boxes(VbMobModels.Shape m, float grow)

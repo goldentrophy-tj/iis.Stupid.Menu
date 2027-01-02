@@ -40,12 +40,7 @@ namespace iiMenu.Modules.Classes
             m.Box(28, 8, new Vector3(-4f, 7f, -3f), new Vector3(8f, 16f, 6f), fur ? 1.75f : 0f, turn: new Vector3(90f, 0f, 0f));
             m.Bone("head", 0f, 18f, 8f, Body);
             m.Box(0, 0, new Vector3(-3f, 16f, 6f), new Vector3(6f, 6f, fur ? 6f : 8f), fur ? 0.6f : 0f);
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i % 2 == 0 ? 3f : -3f, z = i < 2 ? 5f : -7f;
-                m.Bone((i < 2 ? "front " : "back ") + (x > 0f ? "right leg" : "left leg"), x, 12f, z);
-                m.Box(0, 16, new Vector3(x - 2f, fur ? 6f : 0f, z - 2f), new Vector3(4f, fur ? 6f : 12f, 4f), fur ? 0.5f : 0f);
-            }
+            m.Legs(0, 16, 3f, 5f, -7f, new Vector3(4f, fur ? 6f : 12f, 4f), fur ? 6f : 0f, fur ? 0.5f : 0f);
         }
 
         private static void Pose(VbMobModel m)
@@ -70,11 +65,8 @@ namespace iiMenu.Modules.Classes
         // It eats about once in 50 seconds and a lamb every 2.5, but only on grass
         private void TickSheep(float seconds)
         {
-            if (Scared)
-            {
-                Flee(Sort.speed * 2.2f, seconds);
+            if (Flees(2.2f, seconds))
                 return;
-            }
             Vector3Int under = VbWorld.CellAt(Position + Vector3.down * 0.1f);
             if (Pose == VbMobPose.Feed)
             {
