@@ -128,7 +128,11 @@ namespace iiMenu.Modules.Classes
         private static void DarkenEdges(ScriptableRenderContext context, Camera camera)
         {
             if (darkness <= 0f || camera != References.MainCamera || !camera.stereoEnabled) return;
-            if (edge == null) BuildEdge();
+            if (edge == null)
+            {
+                edge = Ring(0.55f, 1.15f, 4f);
+                edgeMaterial = RingMaterial();
+            }
 
             edgeMaterial.color = new Color(0f, 0f, 0f, darkness * Mathf.Clamp01(Mathf.Abs(zoom) * 3f));
             float distance = camera.farClipPlane * 0.5f, width = distance * Mathf.Exp(zoom);
@@ -136,10 +140,10 @@ namespace iiMenu.Modules.Classes
                 edgeMaterial, 0, camera, 0, null, ShadowCastingMode.Off, false);
         }
 
-        private static void BuildEdge()
+        /// <summary>A ring one meter away that is clear at the inner radius, black from the outer one and ends at the last.</summary>
+        public static Mesh Ring(float inner, float outer, float end)
         {
             const int sides = 48, rings = 8;
-            const float inner = 0.55f, outer = 1.15f, end = 4f;
             Vector3[] vertices = new Vector3[sides * rings];
             Color32[] colors = new Color32[vertices.Length];
             int[] triangles = new int[sides * (rings - 1) * 6];
@@ -164,9 +168,14 @@ namespace iiMenu.Modules.Classes
                 }
             }
 
-            edge = new Mesh { hideFlags = HideFlags.HideAndDontSave, vertices = vertices, colors32 = colors, triangles = triangles };
-            edgeMaterial = new Material(GameObj.FindShader("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 5000 };
-            edgeMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            return new Mesh { hideFlags = HideFlags.HideAndDontSave, vertices = vertices, colors32 = colors, triangles = triangles };
+        }
+
+        public static Material RingMaterial()
+        {
+            Material material = new Material(GameObj.FindShader("UI/Default")) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 5000 };
+            material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            return material;
         }
     }
 }

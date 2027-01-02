@@ -453,7 +453,7 @@ namespace iiMenu.Modules.Classes
             }
         }
 
-        private static Pose ToPose(HmdMatrix34_t matrix) => new Pose(
+        internal static Pose ToPose(HmdMatrix34_t matrix) => new Pose(
             new Vector3(matrix.m3, matrix.m7, -matrix.m11),
             Quaternion.LookRotation(new Vector3(-matrix.m2, -matrix.m6, matrix.m10), new Vector3(matrix.m1, matrix.m5, -matrix.m9)));
     }
