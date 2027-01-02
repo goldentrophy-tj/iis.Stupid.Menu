@@ -82,25 +82,6 @@ namespace iiMenu.Modules.Categories
             References.LocalRig.transform.localRotation = Quaternion.identity;
             References.HeadCollider.transform.localRotation = Quaternion.identity;
         }
-        public static void BecomePlayerGun()
-        {
-            GunLibrary.Target(lockTarget =>
-            {
-                References.LocalRig.enabled = false;
-                References.LocalRig.transform.position = lockTarget.transform.position;
-                References.LocalRig.transform.rotation = lockTarget.transform.rotation;
-
-                References.LocalRig.head.rigTarget.position = lockTarget.head.rigTarget.position;
-                References.LocalRig.head.rigTarget.rotation = lockTarget.head.rigTarget.rotation;
-                References.LocalRig.leftHand.rigTarget.position = lockTarget.leftHand.rigTarget.position;
-                References.LocalRig.leftHand.rigTarget.rotation = lockTarget.leftHand.rigTarget.rotation;
-                References.LocalRig.rightHand.rigTarget.position = lockTarget.rightHand.rigTarget.position;
-                References.LocalRig.rightHand.rigTarget.rotation = lockTarget.rightHand.rigTarget.rotation;
-
-                References.LocalRig.bodyTransform.rotation = lockTarget.bodyTransform.rotation;
-                References.LocalRig.headMesh.transform.rotation = lockTarget.headMesh.transform.rotation;
-            }, new GunLibrary.GunSettings { locks = true, onIdle = () => { if (gunLocked) { gunLocked = false; References.LocalRig.enabled = true; } } });
-        }
         public static void Invisible()
         {
             bool hit = rightSecondary;
