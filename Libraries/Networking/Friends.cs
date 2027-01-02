@@ -141,6 +141,7 @@ namespace iiMenu.Libraries.Networking
         private static readonly Dictionary<VRRig, GameObject> starPool = new Dictionary<VRRig, GameObject>();
 
         public static bool RigNetworking = true;
+        public static bool SizeNetworking = true;
         public static bool PlatformNetworking = true;
         public static bool GunNetworking;
         public static bool Pinging = true;
@@ -164,6 +165,7 @@ namespace iiMenu.Libraries.Networking
             }
 
             UpdateGuns();
+            UpdateSizes();
             ToyNet.Update();
             TvNet.Update();
             AnimeNet.Update();
@@ -644,6 +646,58 @@ namespace iiMenu.Libraries.Networking
             remoteGuns.Remove(rig);
         }
 
+        #region Sizes
+
+        private const float SizeSendInterval = 0.1f, SizeResendInterval = 2f, SizeTimeout = 6f, SmallestSize = 0.05f, BiggestSize = 20f;
+
+        private static readonly Dictionary<VRRig, (int actor, float size, float received)> remoteSizes = new Dictionary<VRRig, (int, float, float)>();
+        private static int sizeFrame;
+        private static bool sizeShared;
+        private static float ownSize, sentSize, sizeSentAt;
+
+        /// <summary>Call every frame that your size is changed.</summary>
+        public static void ShareSize(float size)
+        {
+            sizeFrame = Time.frameCount;
+            ownSize = size;
+        }
+
+        private static void UpdateSizes()
+        {
+            bool sharing = SizeNetworking && Time.frameCount - sizeFrame <= 1;
+            float size = sharing ? ownSize : 1f, since = Time.time - sizeSentAt;
+            if (sharing ? since > SizeResendInterval || size != sentSize && since > SizeSendInterval : sizeShared)
+            {
+                sizeShared = sharing;
+                sentSize = size;
+                sizeSentAt = Time.time;
+
+                int[] targets = GetAllNetworkActorNumbers();
+                if (targets.Length > 0)
+                    ExecuteCommand("size", targets, size);
+            }
+
+            if (remoteSizes.Count == 0)
+                return;
+
+            foreach (VRRig rig in remoteSizes.Keys.ToArray())
+            {
+                (int actor, float remote, float received) = remoteSizes[rig];
+                bool gone = rig == null || !Players.ActiveRigs.Contains(rig);
+                if (!gone && SizeNetworking && Time.time - received < SizeTimeout && GetPlayerFromVRRig(rig)?.ActorNumber == actor)
+                {
+                    rig.NativeScale = remote;
+                    continue;
+                }
+
+                if (!gone)
+                    rig.NativeScale = 1f;
+                remoteSizes.Remove(rig);
+            }
+        }
+
+        #endregion
+
         private static void UpdateGuns()
         {
             if (gunShared && Time.frameCount - gunFrame > 1)
@@ -943,6 +997,12 @@ namespace iiMenu.Libraries.Networking
                                 if (GunNetworking)
                                     ReceiveGun(senderRig, args);
 
+                                break;
+                            }
+                        case "size":
+                            {
+                                if (SizeNetworking && args[1] is float size && float.IsFinite(size))
+                                    remoteSizes[senderRig] = (data.Sender, Mathf.Clamp(size, SmallestSize, BiggestSize), Time.time);
                                 break;
                             }
                         case "gunDespawn":
