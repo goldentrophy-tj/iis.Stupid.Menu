@@ -1449,7 +1449,10 @@ namespace iiMenu.Modules.Classes
             bool died = flags >> 4 == VbGear.Dead && VbGear.Others.TryGetValue(peer.actor, out int had) && had != VbGear.Dead;
             VbGear.Others[peer.actor] = flags >> 4;
             if (died && peer.OnMap)
+            {
                 VbGear.Died(peer.actor);
+                VbMobs.Forget(peer.actor);
+            }
             if (!peer.OnMap)
                 peer.live = false;
         }

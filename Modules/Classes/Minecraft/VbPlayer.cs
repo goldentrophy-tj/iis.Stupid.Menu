@@ -224,7 +224,7 @@ namespace iiMenu.Modules.Classes
     public static class VbPlayer
     {
         public const float Reach = 2.6f, MobReach = 2.2f;
-        private const float RepeatPlace = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, PourTime = 4f, DrinkTime = 1.6f;
+        private const float RepeatPlace = 0.25f, RepeatBreak = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, PourTime = 4f, DrinkTime = 1.6f;
         // Parts of the whole pull and meters between the hands. A shorter pull than the least puts the arrow back
         internal const float LeastPull = 0.15f, StringRest = VbMesh.BowSize * VbMesh.StringAt, FullPull = 0.5f, StringNear = 0.12f;
         private const float ArrowSize = 0.6f;
@@ -308,7 +308,7 @@ namespace iiMenu.Modules.Classes
         private static Look look;
         private static Vector3Int digging, broken, framed, pourCell;
         private static ushort digWith;
-        private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil;
+        private static float dug, brokeAt, nextDigSound, nextChip, nextHit, nextPlace, nextDrops, nextSpill, respawnAt, safeUntil, fell, lastHurtSound, mineDropsUntil, nextBreak;
         private static bool on, hadTrigger, hadGrip, placing, eating, pulling, strung, stickOut, hadBag, overUi, floating, pouring;
         private static int pullSlot, pullButtons, hadButtons;
         private static float pulled, pullFrom;
@@ -693,6 +693,7 @@ namespace iiMenu.Modules.Classes
             }
             if (!trigger)
             {
+                nextBreak = 0f;
                 // It is read while you aim, so digging starts at once
                 if (look.mine && held != null && (held.tool != VbTool.None || held.ask != null || held.id < 256 && VbData.Blocks[held.id].stays != null))
                     VbGround.Ask(look.ground, out _);
@@ -715,7 +716,7 @@ namespace iiMenu.Modules.Classes
                 VbSounds.Play("swing", from, 0.4f);
             VbGround.Answer map = default;
             // Swinging with the trigger held digs what was hit, not what the hand happens to point at
-            if (Time.time < struckAt + 0.6f)
+            if (Time.time < struckAt + 0.6f && !IsCreative)
             {
                 if (!digMap || VbGround.Ask(digging, out map) && map.block != 0)
                     Dig(digging, step, late, map);
@@ -779,7 +780,7 @@ namespace iiMenu.Modules.Classes
         {
             VbBlock block = map.block != 0 ? VbData.Blocks[map.block] : VbWorld.BlockAt(cell);
             // A client waits for the host to say that it is gone
-            if (block == null || cell == broken && Time.time < brokeAt + 1f)
+            if (block == null || cell == broken && Time.time < brokeAt + 1f || IsCreative && Time.time < nextBreak)
                 return;
             if (map.block == 0)
                 VbOreTouch.Touch(cell);
@@ -788,10 +789,10 @@ namespace iiMenu.Modules.Classes
             Begin(cell, with);
             digMap = map.block != 0;
             dugAt = Time.time;
-            float time = IsCreative ? 0.2f : VbData.DigTime(block, held, VbBag.Held.magic) / Body.DigSpeed;
+            float time = IsCreative ? 0f : VbData.DigTime(block, held, VbBag.Held.magic) / Body.DigSpeed;
             if (block.hardness < 0f && !IsCreative || time < 0f)
                 return;
-            dug += seconds / Mathf.Max(time, 0.05f);
+            dug += IsCreative ? 1f : seconds / Mathf.Max(time, 0.05f);
             string kind = VbSounds.Kind(block);
             if (hit || Time.time >= nextDigSound)
             {
@@ -815,6 +816,7 @@ namespace iiMenu.Modules.Classes
             struckAt = 0f;
             broken = cell;
             brokeAt = Time.time;
+            nextBreak = Time.time + RepeatBreak;
             if (!IsCreative)
             {
                 Body.Work(VbBody.DigEffort);
@@ -873,7 +875,7 @@ namespace iiMenu.Modules.Classes
             else if (steady && now < steadyFrom + 1f)
                 steadyUntil = Mathf.Max(steadyUntil, now + 0.2f);
             VbGround.Answer map = default;
-            if (now < lateUntil && VbGround.Ask(lateCell, out map))
+            if (now < lateUntil && !IsCreative && VbGround.Ask(lateCell, out map))
             {
                 lateUntil = 0f;
                 if (map.block != 0)
@@ -935,7 +937,7 @@ namespace iiMenu.Modules.Classes
                         VbGround.Ask(hit.ground, out _);
                     continue;
                 }
-                if (hit.map && !hit.mine)
+                if (hit.map && !hit.mine || IsCreative)
                     continue;
                 swing.Spend(now);
                 if (!tool && hit.normal.y > -0.6f)
@@ -1682,6 +1684,7 @@ namespace iiMenu.Modules.Classes
             respawnAt = Time.time + RespawnTime;
             VbBlasts.Died(ToyPlayer.Head, ToyPlayer.Scale);
             StopWork();
+            VbMobs.Forget(VbWorld.Me());
             Float(false);
             VbHud.Close();
             if (!KeepInventory)

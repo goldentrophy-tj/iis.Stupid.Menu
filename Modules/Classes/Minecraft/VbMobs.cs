@@ -597,6 +597,13 @@ namespace iiMenu.Modules.Classes
             return -1;
         }
 
+        internal static void Forget(int actor)
+        {
+            if (VbWorld.Hosting)
+                foreach (VbMob mob in All)
+                    mob.Forgive(actor);
+        }
+
         /// <summary>The first living creature on a line, for swinging and aiming.</summary>
         public static VbMob Aim(Vector3 from, Vector3 way, float reach, float extra, out float distance)
         {
@@ -1212,6 +1219,18 @@ namespace iiMenu.Modules.Classes
         }
 
         #region Senses
+        internal void Forgive(int actor)
+        {
+            if (Angry && grudge == actor)
+                Mark(AngryMark, false);
+            if (hunting && prey == null && target.actor == actor)
+            {
+                hunting = false;
+                seenAt = -99f;
+                thinkAt = 0f;
+            }
+        }
+
         private void Look()
         {
             bool boss = Sort.side == VbMobSide.Boss;
