@@ -66,7 +66,7 @@ namespace iiMenu.Frontend
             Key.Numpad8, Key.Numpad9, Key.NumpadPeriod, Key.NumpadDivide,
             Key.NumpadMultiply, Key.NumpadMinus, Key.NumpadPlus, Key.NumpadEquals,
 
-            Key.Space, Key.Backspace, Key.Enter, Key.NumpadEnter, Key.Escape,
+            Key.Space, Key.Backspace, Key.Enter, Key.NumpadEnter,
             Key.Delete, Key.LeftArrow, Key.RightArrow, Key.Home, Key.End
         };
 
@@ -218,6 +218,29 @@ namespace iiMenu.Frontend
             return Part(0, start) + (Caret == start ? caretText + selected : selected + caretText) + Part(end, text.Length);
         }
 
+        public static void EmergencyExit()
+        {
+            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame != true || Prompts.EndFieldEdit())
+                return;
+
+            PromptData prompt = CurrentPrompt;
+
+            if (isSearching)
+                Toggle("Search");
+            else if (inTextInput)
+                Modules.Categories.Settings.DestroyKeyboard();
+
+            if (prompt == null)
+                return;
+
+            // A lone button is only pressed when it dismisses, never when it opens or submits something
+            var options = prompt.Options;
+            if (options.Length > 1 || !prompt.IsText && options.Length == 1 && (options[0].Text == "Cancel" || options[0].Text == "Ok" || options[0].Text == "Done"))
+                Toggle("PromptOption" + (options.Length - 1));
+            else
+                ClosePrompt(prompt);
+        }
+
         public static void UpdateKeyboard()
         {
             if (VRKeyboard != null)
@@ -331,10 +354,6 @@ namespace iiMenu.Frontend
                             case Key.Backspace:
                             case Key.Delete:
                                 DeleteText(key == Key.Delete, false);
-                                break;
-                            case Key.Escape:
-                                if (!Prompts.EndFieldEdit())
-                                    Toggle(CurrentPrompt != null ? "PromptOption" + (CurrentPrompt.Options.Length - 1) : "Search");
                                 break;
                             case Key.Enter:
                             case Key.NumpadEnter:

@@ -74,6 +74,9 @@ namespace iiMenu.Frontend
     {
         public static bool UpdateFrame()
         {
+            try { EmergencyExit(); }
+            catch (Exception swallowed) { Logs.Debug(swallowed); }
+
             #region Controls
             try
             {
@@ -135,7 +138,6 @@ namespace iiMenu.Frontend
                 UI.SyncMenuModes(isKeyboardCondition);
 
                 buttonCondition |= isKeyboardCondition;
-                buttonCondition |= inTextInput;
                 buttonCondition &= !Lockdown;
 
                 if (watchMenu)
@@ -146,6 +148,8 @@ namespace iiMenu.Frontend
 
                 if (ringMenu)
                     buttonCondition = isKeyboardCondition || ringMenuOpen;
+
+                buttonCondition |= inTextInput && !Lockdown;
 
                 buttonCondition = Libraries.Interface.ActionMenu.KeepMenu(buttonCondition);
 
@@ -526,7 +530,7 @@ namespace iiMenu.Frontend
                 if (CurrentPrompt != null && CurrentPrompt.IsText && !inTextInput)
                     Modules.Categories.Settings.SpawnKeyboard();
 
-                // Yes/No prompts: Enter accepts, Escape declines (or accepts when there is only an OK button). Text prompts already read these keys in the keyboard.
+                // Yes/No prompts: Enter accepts. Text prompts already read it in the keyboard.
                 if (menu != null && CurrentPrompt != null && !CurrentPrompt.IsText && !inTextInput && Time.frameCount != Prompts.fieldClosedFrame)
                 {
                     var pressed = UnityEngine.InputSystem.Keyboard.current;
@@ -534,8 +538,6 @@ namespace iiMenu.Frontend
                     {
                         if (pressed.enterKey.wasPressedThisFrame || pressed.numpadEnterKey.wasPressedThisFrame)
                             Toggle("PromptOption0");
-                        else if (pressed.escapeKey.wasPressedThisFrame)
-                            Toggle("PromptOption" + (CurrentPrompt.Options.Length - 1));
                     }
                 }
                 }
