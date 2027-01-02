@@ -61,6 +61,7 @@ namespace iiMenu.Modules.Classes.Gels
         private static float hopUntil, thudAt;
         private static Rigidbody body;
         private static BallHits hits;
+        private static SphereCollider shell;
         private static AudioSource roll;
         private static RigidbodyInterpolation smoothed;
         private static FortSeat seat;
@@ -104,9 +105,9 @@ namespace iiMenu.Modules.Classes.Gels
             Transform ball = Make("iiMenu_Ball", References.LocalRig.playerColor, Visible);
             ball.gameObject.layer = ToyPlayer.PropLayer;
             ball.position = References.HeadCollider.transform.position - Eye;
-            SphereCollider round = ball.gameObject.AddComponent<SphereCollider>();
-            round.radius = GelPhysics.BallRadius;
-            round.sharedMaterial = rubber;
+            shell = ball.gameObject.AddComponent<SphereCollider>();
+            shell.radius = GelPhysics.BallRadius;
+            shell.sharedMaterial = rubber;
             hits = ball.gameObject.AddComponent<BallHits>();
             body = ball.gameObject.AddComponent<Rigidbody>();
             body.useGravity = false;
@@ -178,12 +179,22 @@ namespace iiMenu.Modules.Classes.Gels
                 if (press && !pressed)
                     hopUntil = Time.time + 0.15f;
                 pressed = press;
+                // The menu's pointers are solid, and one inside the ball would push it away all the time
+                Pass(Frontend.Settings.buttonCollider);
+                Pass(Frontend.Keyboard.lKeyCollider);
+                Pass(Frontend.Keyboard.rKeyCollider);
                 Ride();
                 Hands(Time.deltaTime);
                 Hum();
             }
             foreach (KeyValuePair<int, Other> other in others)
                 Follow(other.Key, other.Value, Time.deltaTime);
+        }
+
+        private static void Pass(Collider pointer)
+        {
+            if (pointer != null)
+                Physics.IgnoreCollision(shell, pointer);
         }
 
         // Your head stays in the middle and the play space moves with the ball. The body is kinematic meanwhile,
