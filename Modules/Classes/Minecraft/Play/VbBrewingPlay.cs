@@ -177,7 +177,6 @@ namespace iiMenu.Modules.Classes
             if (!VbPlayer.IsCreative)
                 VbBag.TakeHeld();
             VbBag.Give(new VbStack(VbData.MilkBucket));
-            VbSounds.Play("bottle_fill", cow.Center, 0.7f);
             return true;
         }
         #endregion
@@ -308,7 +307,9 @@ namespace iiMenu.Modules.Classes
                 return;
             int more = VbWorld.Meta(now) - VbWorld.Meta(before);
             bool lava = VbWorld.Meta(now) == VbBrewing.LavaFull || VbWorld.Meta(before) == VbBrewing.LavaFull;
-            VbSounds.Play(lava || Mathf.Abs(more) > 1 ? "splash" : more > 0 ? "bottle_empty" : "bottle_fill", VbWorld.Middle(cell), 0.7f);
+            bool big = lava || Mathf.Abs(more) > 1;
+            if (big || more > 0)
+                VbSounds.Play(big ? "splash" : "bottle_empty", VbWorld.Middle(cell), 0.7f);
         }
 
         /// <summary>A stand that was almost done and is not at work now has finished.</summary>
