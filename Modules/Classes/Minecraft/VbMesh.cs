@@ -1014,6 +1014,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>A broken block flies apart in 64 pieces of its picture.</summary>
         internal static void Shatter(Vector3Int cell, ushort value)
         {
+            if (!VbTiles.Ready)
+                return;
             Vector3 from = (Vector3)cell * VbWorld.Cell;
             // The cell itself still has the light from before it broke
             Color light = Color.clear;
@@ -1036,6 +1038,8 @@ namespace iiMenu.Modules.Classes
         /// <summary>A small piece that comes off where someone digs.</summary>
         internal static void Chip(Vector3 at, Vector3 way, ushort value)
         {
+            if (!VbTiles.Ready)
+                return;
             Vector3 flat = Vector3.ProjectOnPlane(Random.insideUnitSphere, way) * (VbWorld.Cell * 0.35f);
             Piece(at + way * 0.03f + flat, way * 0.5f, 0.6f, LightAt(at + way * 0.1f));
             Cut(value, 1);
