@@ -19,8 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using iiMenu.Core;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -64,6 +68,8 @@ namespace iiMenu.Modules.Classes
 
         private readonly MiniMatch match;
         private readonly MiniArena arena;
+        private readonly ConcurrentQueue<Action> ready = new ConcurrentQueue<Action>();
+        private volatile bool gone;
         private readonly Transform root;
         private readonly GameObject[] tiles;
         private readonly MeshRenderer[] tileLooks;
@@ -244,7 +250,8 @@ namespace iiMenu.Modules.Classes
             GameObject straight = Solid(root);
             foreach (MiniBlock block in arena.blocks)
             {
-                shaper.Add(block);
+                if (block.stuff == MiniStuff.Plain)
+                    shaper.Add(block);
                 if (block.ghost)
                     continue;
                 if (block.shape == MiniShape.Box && block.yaw == 0f)
@@ -260,6 +267,54 @@ namespace iiMenu.Modules.Classes
                 Collide(solid, block);
             }
             Make("Arena", Own(shaper.Build()), ToyKit.Solid, root);
+            _ = ToyKit.Solid;
+            if (arena.models.Count > 0 || arena.blocks.Exists(block => block.stuff > MiniStuff.Hidden))
+                Task.Run(Furnish);
+        }
+
+        // Runs on another thread, since it would stop the game for a moment
+        private void Furnish()
+        {
+            try
+            {
+                MiniSurface surface = new MiniSurface(arena);
+                foreach (MiniBlock block in arena.blocks)
+                    if (block.stuff > MiniStuff.Hidden && !gone)
+                        surface.Add(block);
+                IEnumerator<(Mesh mesh, Material material)> parts = surface.Build().GetEnumerator();
+                void Next()
+                {
+                    if (!parts.MoveNext())
+                        return;
+                    Make("Arena", Own(parts.Current.mesh), parts.Current.material, root);
+                    ready.Enqueue(Next);
+                }
+                ready.Enqueue(Next);
+                foreach (IGrouping<string, MiniModel> models in arena.models.GroupBy(model => model.key))
+                {
+                    if (gone)
+                        return;
+                    ToyMesh made = models.First().make().Prepare();
+                    ready.Enqueue(() =>
+                    {
+                        ToyKit.Flush();
+                        Mesh mesh = Own(made.Build());
+                        Material[] materials = mesh.subMeshCount > 1 ? ToyKit.Lined : new[] { ToyKit.Solid };
+                        foreach (MiniModel model in models)
+                        {
+                            GameObject copy = Make("Model", mesh, ToyKit.Solid, root);
+                            copy.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                            copy.transform.localPosition = model.at;
+                            copy.transform.localRotation = Quaternion.Euler(0f, model.yaw, 0f);
+                        }
+                    });
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!gone)
+                    Logs.LogError($"Could not furnish the arena: {exception}");
+            }
         }
 
         private Mesh ShapeOf(MiniBlock block, bool solid)
@@ -344,6 +399,9 @@ namespace iiMenu.Modules.Classes
         public void Update(bool playing)
         {
             frame++;
+            float start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < 0.002f && ready.TryDequeue(out Action made))
+                made();
             float delta = Time.deltaTime;
             MiniMode mode = match.Mode;
             for (int i = 0; i < tiles.Length; i++)
@@ -790,6 +848,7 @@ namespace iiMenu.Modules.Classes
                 RemoveMob(monster, false);
             if (root != null)
                 Object.Destroy(root.gameObject);
+            gone = true;
             foreach (Object asset in owned)
                 if (asset != null)
                     Object.Destroy(asset);

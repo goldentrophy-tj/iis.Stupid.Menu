@@ -37,6 +37,7 @@ namespace iiMenu.Modules.Classes
         private readonly List<Vector2> uvs = new List<Vector2>();
         private readonly List<int> triangles = new List<int>();
         private Vector3 offset;
+        private bool ready;
         private Quaternion turn = Quaternion.identity;
 
         public ToyMesh At(Vector3 position, Vector3 euler = default)
@@ -152,11 +153,21 @@ namespace iiMenu.Modules.Classes
         /// <summary>For meshes that are moved by hand. Every three corners are a triangle.</summary>
         public (Vector3[] places, Vector2[] uvs) Corners() => (vertices.ToArray(), uvs.ToArray());
 
+        /// <summary>The slow part of Build, for another thread. ToyKit.Solid has to be there already.</summary>
+        public ToyMesh Prepare()
+        {
+            if (ready)
+                return this;
+            ready = true;
+            Outline();
+            Bake();
+            return this;
+        }
+
         /// <summary>Editable keeps the points, for a mesh that bends.</summary>
         public Mesh Build(bool editable = false)
         {
-            Outline();
-            Bake();
+            Prepare();
             Mesh mesh = new Mesh { name = "iiMenu_Toy" };
             if (vertices.Count > 65000)
                 mesh.indexFormat = IndexFormat.UInt32;
@@ -197,6 +208,7 @@ namespace iiMenu.Modules.Classes
         private static int used;
         private static readonly Dictionary<string, AudioClip[]> sounds = new Dictionary<string, AudioClip[]>();
         private static Texture2D palette, dot, rounded;
+        private static Color32[] pixels;
         private static Material solid, lines, glow, soft, sprite;
         private static Sprite roundedSprite;
         private static Mesh quad;
@@ -204,17 +216,22 @@ namespace iiMenu.Modules.Classes
 
         public static Color32 Rgb(int r, int g, int b) => new Color32((byte)r, (byte)g, (byte)b, 255);
 
+        // Models can be made on another thread, so only the lists are touched here. Flush does the rest.
         private static float Column(Color32 color)
         {
-            _ = Solid;
+            if (pixels == null)
+                _ = Solid;
             int key = color.r << 16 | color.g << 8 | color.b;
-            if (!colorIndex.TryGetValue(key, out int column))
+            lock (colorIndex)
             {
-                column = used++ % Colors;
-                colorIndex[key] = column;
-                Fill(column, color);
+                if (!colorIndex.TryGetValue(key, out int column))
+                {
+                    column = used++ % Colors;
+                    colorIndex[key] = column;
+                    Fill(column, color);
+                }
+                return (column + 0.5f) / Colors;
             }
-            return (column + 0.5f) / Colors;
         }
 
         private static void Fill(int column, Color color)
@@ -225,7 +242,7 @@ namespace iiMenu.Modules.Classes
                 Color paint = color * new Color(strength, strength, Mathf.Min(1f, strength * 1.06f), 1f);
                 if (row >= Dark + Shades && row < Dark + Shades + Bright)
                     paint = Color.Lerp(paint, Color.white, (row - Dark - Shades + 1f) / Bright * 0.92f);
-                palette.SetPixel(column, row, paint);
+                pixels[row * Colors + column] = paint;
             }
             paletteChanged = true;
         }
@@ -233,21 +250,25 @@ namespace iiMenu.Modules.Classes
         /// <summary>Columns next to each other that go from one color to the next. Returns the first.</summary>
         public static int Ramp(Color32[] colors)
         {
-            _ = Solid;
+            if (pixels == null)
+                _ = Solid;
             string key = string.Join("-", colors.Select(color => color.r << 16 | color.g << 8 | color.b));
-            if (ramps.TryGetValue(key, out int first))
-                return first;
-            if (used % Colors + Steps > Colors)
-                used += Colors - used % Colors;
-            first = ramps[key] = used % Colors;
-            used += Steps;
-            for (int i = 0; i < Steps; i++)
+            lock (colorIndex)
             {
-                float at = i / (Steps - 1f) * (colors.Length - 1);
-                int color = Mathf.Min((int)at, colors.Length - 2);
-                Fill(first + i, Color.Lerp(colors[color], colors[color + 1], at - color));
+                if (ramps.TryGetValue(key, out int first))
+                    return first;
+                if (used % Colors + Steps > Colors)
+                    used += Colors - used % Colors;
+                first = ramps[key] = used % Colors;
+                used += Steps;
+                for (int i = 0; i < Steps; i++)
+                {
+                    float at = i / (Steps - 1f) * (colors.Length - 1);
+                    int color = Mathf.Min((int)at, colors.Length - 2);
+                    Fill(first + i, Color.Lerp(colors[color], colors[color + 1], at - color));
+                }
+                return first;
             }
-            return first;
         }
 
         private static float Place(Color32 color, int ramp) => color.a == 255 ? Column(color) : (ramp + 0.5f + color.a / 254f * (Steps - 1)) / Colors;
@@ -269,6 +290,7 @@ namespace iiMenu.Modules.Classes
                     ramps.Clear();
                     used = 0;
                     palette = new Texture2D(Colors, Rows, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                    pixels = new Color32[Colors * Rows];
                     solid = new Material(ToyPlayer.UnlitShader) { color = Color.white, mainTexture = palette };
                     solid.SetFloat("_Cull", 0f);
                 }
@@ -298,6 +320,7 @@ namespace iiMenu.Modules.Classes
             if (!paletteChanged || palette == null)
                 return;
             paletteChanged = false;
+            palette.SetPixels32(pixels);
             palette.Apply(false);
         }
 
@@ -403,6 +426,7 @@ namespace iiMenu.Modules.Classes
             roundedSprite = null;
             solid = lines = glow = soft = sprite = null;
             palette = dot = rounded = null;
+            pixels = null;
             quad = null;
             paletteChanged = false;
         }

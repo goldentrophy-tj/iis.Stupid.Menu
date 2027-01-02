@@ -78,18 +78,31 @@ namespace iiMenu.Modules.Classes
         {
             MiniArena arena = new MiniArena { floor = -5f, reach = Long + 5f, height = 14f };
             Color32 grass = new Color32(86, 140, 78, 255), dirt = new Color32(122, 92, 62, 255), stone = new Color32(142, 148, 156, 255), cap = new Color32(184, 190, 196, 255), wood = new Color32(150, 106, 64, 255), line = new Color32(236, 240, 230, 255);
-            arena.Box(Vector3.down * 0.5f, new Vector3(Wide * 2f, 1f, Long * 2f), grass).Box(Vector3.down * 1.5f, new Vector3(Wide * 2f - 1f, 1f, Long * 2f - 1f), dirt).Box(Vector3.up * 0.01f, new Vector3(Wide * 2f, 0.02f, 0.25f), line, 0f, true);
+            arena.Of(MiniStuff.Grass).Box(Vector3.down * 0.5f, new Vector3(Wide * 2f, 1f, Long * 2f), new Color32(112, 176, 88, 255)).Of(MiniStuff.Dirt).Box(Vector3.down * 1.5f, new Vector3(Wide * 2f - 1f, 1f, Long * 2f - 1f), dirt).Of(MiniStuff.Plaster).Box(Vector3.up * 0.01f, new Vector3(Wide * 2f, 0.02f, 0.25f), line, 0f, true);
             foreach (float side in new[] { -1f, 1f })
             {
-                arena.Box(new Vector3(side * (Wide + 0.25f), 1.5f, 0f), new Vector3(0.5f, 5f, Long * 2f + 1f), stone).Box(new Vector3(side * (Wide + 0.25f), 4.1f, 0f), new Vector3(0.8f, 0.2f, Long * 2f + 1.2f), cap)
-                    .Box(new Vector3(0f, 1.5f, side * (Long + 0.25f)), new Vector3(Wide * 2f, 5f, 0.5f), stone).Box(new Vector3(0f, 4.1f, side * (Long + 0.25f)), new Vector3(Wide * 2f, 0.2f, 0.8f), side < 0f ? red : blue);
+                arena.Of(MiniStuff.Stone).Box(new Vector3(side * (Wide + 0.25f), 1.5f, 0f), new Vector3(0.5f, 5f, Long * 2f + 1f), stone).Of(MiniStuff.Rock, 0.04f).Box(new Vector3(side * (Wide + 0.25f), 4.1f, 0f), new Vector3(0.8f, 0.2f, Long * 2f + 1.2f), cap)
+                    .Of(MiniStuff.Stone).Box(new Vector3(0f, 1.5f, side * (Long + 0.25f)), new Vector3(Wide * 2f, 5f, 0.5f), stone).Of(MiniStuff.Rock, 0.04f).Box(new Vector3(0f, 4.1f, side * (Long + 0.25f)), new Vector3(Wide * 2f, 0.2f, 0.8f), side < 0f ? red : blue);
                 Color32 team = side < 0f ? red : blue, dark = Color32.Lerp(team, new Color32(20, 22, 28, 255), 0.5f);
                 Vector3 home = HomeOf(side < 0f ? 0 : 1);
-                arena.Round(home + Vector3.down * 0.15f, Base * 2f + 0.6f, 0.3f, dark).Round(home + Vector3.down * 0.13f, Base * 2f, 0.3f, team, MiniShape.Round, true);
+                for (float z = -Long + 0.6f; z < Long; z += 1.6f)
+                    arena.Box(new Vector3(side * (Wide + 0.25f), 4.5f, z), new Vector3(0.62f, 0.65f, 0.85f), stone, 0f, true);
+                for (float x = -Wide + 0.9f; x < Wide; x += 1.6f)
+                    arena.Box(new Vector3(x, 4.5f, side * (Long + 0.25f)), new Vector3(0.85f, 0.65f, 0.62f), Color32.Lerp(stone, team, 0.45f), 0f, true);
+                string name = side < 0f ? "red" : "blue";
+                foreach (float x in new[] { -10.5f, -5f, 5f, 10.5f })
+                    arena.Model("banner " + name, () => MiniFurniture.Banner(team, 1.5f, 2.4f), new Vector3(x, 3.5f, side * Long), side > 0f ? 0f : 180f);
+                foreach (float x in new[] { -1f, 1f })
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int seed = i;
+                        arena.Model(i % 2 == 0 ? "bush" + i : "rocks" + i, i % 2 == 0 ? (System.Func<ToyMesh>)(() => MiniFurniture.Bush(seed)) : () => MiniFurniture.Clutter(seed), new Vector3(x * (Wide - 0.45f - i % 2 * 0.15f), 0f, side * (3f + i * 5.2f + (x > 0f ? 1.4f : 0f))), i * 70f);
+                    }
+                arena.Of(MiniStuff.Rock, 0.05f).Round(home + Vector3.down * 0.15f, Base * 2f + 0.6f, 0.3f, dark).Of(MiniStuff.Metal, 0.03f).Round(home + Vector3.down * 0.13f, Base * 2f, 0.3f, team, MiniShape.Round, true);
                 // A fort with a way in on three sides
                 foreach (float end in new[] { -1f, 1f })
-                    arena.Box(new Vector3(end * 4.6f, 1.1f, home.z - side * 1.6f), new Vector3(0.5f, 2.2f, 3.4f), dark).Box(new Vector3(end * 3.4f, 1.1f, home.z - side * 4.4f), new Vector3(2.9f, 2.2f, 0.5f), team).Box(new Vector3(end * 3.4f, 2.3f, home.z - side * 4.4f), new Vector3(3.1f, 0.2f, 0.7f), cap);
-                arena.Box(new Vector3(0f, 0.55f, home.z - side * 7f), new Vector3(3f, 1.1f, 0.5f), wood);
+                    arena.Of(MiniStuff.Planks, 0.03f).Box(new Vector3(end * 4.6f, 1.1f, home.z - side * 1.6f), new Vector3(0.5f, 2.2f, 3.4f), dark).Box(new Vector3(end * 3.4f, 1.1f, home.z - side * 4.4f), new Vector3(2.9f, 2.2f, 0.5f), team).Of(MiniStuff.Rock, 0.04f).Box(new Vector3(end * 3.4f, 2.3f, home.z - side * 4.4f), new Vector3(3.1f, 0.2f, 0.7f), cap);
+                arena.Of(MiniStuff.Planks, 0.04f).Box(new Vector3(0f, 0.55f, home.z - side * 7f), new Vector3(3f, 1.1f, 0.5f), wood);
             }
 
             // Half of the field is made up and turned around for the other team, so both have the same way to go
@@ -104,20 +117,20 @@ namespace iiMenu.Modules.Classes
                     {
                         Vector3 at = new Vector3(x * turn, 0f, z * turn);
                         if (kind == 0)
-                            arena.Box(at + Vector3.up * 0.55f, new Vector3(2.6f, 1.1f, 0.5f), stone, yaw).Box(at + Vector3.up * 1.15f, new Vector3(2.7f, 0.1f, 0.6f), cap, yaw);
+                            arena.Of(MiniStuff.Stone).Box(at + Vector3.up * 0.55f, new Vector3(2.6f, 1.1f, 0.5f), stone, yaw).Of(MiniStuff.Rock, 0.035f).Box(at + Vector3.up * 1.15f, new Vector3(2.7f, 0.1f, 0.6f), cap, yaw);
                         else if (kind == 1)
-                            arena.Box(at + Vector3.up * 0.5f, Vector3.one, wood, yaw).Box(at + Vector3.up * 1.3f, Vector3.one * 0.6f, wood, yaw + 20f);
+                            arena.Of(MiniStuff.Hidden).Box(at + Vector3.up * 0.5f, Vector3.one, wood, yaw).Box(at + Vector3.up * 1.3f, Vector3.one * 0.6f, wood, yaw + 20f).Model("crate", () => MiniFurniture.Crate(1f, wood), at, yaw).Model("box", () => MiniFurniture.Crate(0.6f, wood), at + Vector3.up, yaw + 20f);
                         else if (kind == 2)
-                            arena.Round(at + Vector3.up * 1.6f, 0.9f, 3.2f, stone).Round(at + Vector3.up * 3.3f, 1.2f, 0.2f, cap);
+                            arena.Of(MiniStuff.Hidden).Round(at + Vector3.up * 1.6f, 0.9f, 3.2f, stone).Round(at + Vector3.up * 3.3f, 1.2f, 0.2f, cap).Model("column", () => MiniFurniture.Column(0.45f, 3.4f, stone), at);
                         else
-                            arena.Round(at + Vector3.up * 0.25f, 3f, 0.5f, dirt).Round(at + Vector3.up * 0.5f, 2.2f, 0.5f, grass);
+                            arena.Of(MiniStuff.Dirt, 0.18f).Round(at + Vector3.up * 0.25f, 3f, 0.5f, dirt).Of(MiniStuff.Grass, 0.2f).Round(at + Vector3.up * 0.5f, 2.2f, 0.5f, new Color32(112, 176, 88, 255));
                     }
                 }
 
             // The even ones are red, see Begin
             for (int i = 0; i < 24; i++)
                 arena.spawns.Add(HomeOf(i % 2) + new Vector3((i / 2 % 6 - 2.5f) * 1.2f, -0.3f, (i / 12 + 2.6f) * (i % 2 == 0 ? 1f : -1f)));
-            return arena.Stand(new Vector3(Wide + 4.5f, 4.5f, 0f), 5f, 14f);
+            return arena.Of(MiniStuff.Wood, 0.03f).Stand(new Vector3(Wide + 4.5f, 4.5f, 0f), 5f, 14f);
         }
         #endregion
 

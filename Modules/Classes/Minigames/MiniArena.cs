@@ -26,6 +26,18 @@ namespace iiMenu.Modules.Classes
 {
     public enum MiniShape : byte { Box, Hex, Round }
 
+    /// <summary>What a block is made of. Plain is flat colored, and Hidden is only solid, for where a model stands.</summary>
+    public enum MiniStuff : byte { Plain, Hidden, Plaster, Paper, Planks, Wood, Grass, Dirt, Stone, Rock, Concrete, Fabric, Metal, Hazard }
+
+    /// <summary>A model to look at. The same key is the same mesh. Its front is at -Z.</summary>
+    public struct MiniModel
+    {
+        public string key;
+        public System.Func<ToyMesh> make;
+        public Vector3 at;
+        public float yaw;
+    }
+
     /// <summary>One solid piece of an arena. size.x is the width across for Hex and Round.</summary>
     public struct MiniBlock
     {
@@ -36,6 +48,9 @@ namespace iiMenu.Modules.Classes
         /// <summary>Only to look at.</summary>
         public bool ghost;
         public bool glow;
+        public MiniStuff stuff;
+        /// <summary>How round its edges are.</summary>
+        public float edge;
 
         public float Top => center.y + size.y * 0.5f;
 
@@ -94,6 +109,11 @@ namespace iiMenu.Modules.Classes
         public readonly List<MiniBlock> blocks = new List<MiniBlock>();
         /// <summary>Can change color or vanish, see MiniMode.Tile.</summary>
         public readonly List<MiniBlock> tiles = new List<MiniBlock>();
+        public readonly List<MiniModel> models = new List<MiniModel>();
+        /// <summary>Where a lamp makes the walls around it brighter, and how far.</summary>
+        public readonly List<(Vector3 at, float far)> lamps = new List<(Vector3, float)>();
+        private MiniStuff stuff;
+        private float edge;
         public readonly List<MiniPickup> pickups = new List<MiniPickup>();
         /// <summary>Points on the ground.</summary>
         public readonly List<Vector3> spawns = new List<Vector3>();
@@ -108,15 +128,29 @@ namespace iiMenu.Modules.Classes
         public float height = 12f;
         public Vector3 look;
 
+        /// <summary>What the next blocks are made of.</summary>
+        public MiniArena Of(MiniStuff stuff, float edge = 0f)
+        {
+            this.stuff = stuff;
+            this.edge = edge;
+            return this;
+        }
+
+        public MiniArena Model(string key, System.Func<ToyMesh> make, Vector3 at, float yaw = 0f)
+        {
+            models.Add(new MiniModel { key = key, make = make, at = at, yaw = yaw });
+            return this;
+        }
+
         public MiniArena Box(Vector3 center, Vector3 size, Color32 color, float yaw = 0f, bool ghost = false, bool glow = false)
         {
-            blocks.Add(new MiniBlock { center = center, size = size, color = color, yaw = yaw, ghost = ghost, glow = glow });
+            blocks.Add(new MiniBlock { center = center, size = size, color = color, yaw = yaw, ghost = ghost, glow = glow, stuff = stuff, edge = edge });
             return this;
         }
 
         public MiniArena Round(Vector3 center, float width, float height, Color32 color, MiniShape shape = MiniShape.Round, bool ghost = false, bool glow = false)
         {
-            blocks.Add(new MiniBlock { center = center, size = new Vector3(width, height, width), color = color, shape = shape, ghost = ghost, glow = glow });
+            blocks.Add(new MiniBlock { center = center, size = new Vector3(width, height, width), color = color, shape = shape, ghost = ghost, glow = glow, stuff = stuff, edge = edge });
             return this;
         }
 

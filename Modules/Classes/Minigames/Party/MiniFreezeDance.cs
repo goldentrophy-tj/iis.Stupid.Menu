@@ -102,10 +102,8 @@ namespace iiMenu.Modules.Classes
                 for (int n = 0; n < 3; n++)
                 {
                     Vector3 box = new Vector3(i * 5.2f, 0.75f + n * 1.5f, side + 2.5f);
-                    arena.Box(box, new Vector3(2f, 1.46f, 1.5f), dark);
-                    arena.Box(box + new Vector3(0f, -0.15f, -0.78f), new Vector3(1.1f, 1f, 0.08f), steel, 0f, true);
-                    arena.Box(box + new Vector3(0f, -0.15f, -0.83f), new Vector3(0.5f, 0.45f, 0.06f), pale, 0f, true);
-                    arena.Box(box + new Vector3(0f, 0.52f, -0.78f), new Vector3(1.5f, 0.12f, 0.08f), lights[n], 0f, true, true);
+                    Color32 light = lights[n];
+                    arena.Of(MiniStuff.Hidden).Box(box, new Vector3(2f, 1.46f, 1.5f), dark).Of(MiniStuff.Plain).Model("speaker" + n, () => ToyModels.Speaker(new ToyMesh(), Vector3.zero, new Vector3(2f, 1.46f, 1.5f), light), box);
                 }
             }
             arena.Ring(Mathf.Max(players, 6), 4.4f, 0f, 0.3f);

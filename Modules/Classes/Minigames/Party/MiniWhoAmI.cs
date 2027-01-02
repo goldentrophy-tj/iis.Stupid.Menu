@@ -32,7 +32,7 @@ namespace iiMenu.Modules.Classes
         private const byte NoteKnew = MiniMatch.OwnNotes, NoteSkipped = MiniMatch.OwnNotes + 1, NoteSaidYes = MiniMatch.OwnNotes + 2;
         public const int MostLetters = 40;
 
-        private static readonly Color32 wood = new Color32(150, 104, 72, 255), rug = new Color32(168, 62, 72, 255), rugLight = new Color32(236, 190, 120, 255), blue = new Color32(64, 98, 130, 255), cream = new Color32(240, 226, 200, 255), night = new Color32(40, 46, 66, 255), lamp = new Color32(255, 226, 150, 255), leaf = new Color32(84, 142, 92, 255);
+        private static readonly Color32 wood = new Color32(150, 104, 72, 255), rug = new Color32(168, 62, 72, 255), rugLight = new Color32(236, 190, 120, 255), blue = new Color32(64, 98, 130, 255), cream = new Color32(240, 226, 200, 255), night = new Color32(40, 46, 66, 255), leaf = new Color32(84, 142, 92, 255);
 
         private static readonly MiniOption[] choices =
         {
@@ -63,13 +63,15 @@ namespace iiMenu.Modules.Classes
         public override MiniOption[] Options => choices;
         public override int Least => 2;
         public override bool Bots => false;
+        public override bool OnMap => true;
+        public override int MapSpots => 8;
         public override bool JoinsLate => true;
         public override float Length => new[] { 180f, 300f, 480f, 720f }[Option(2)];
 
         public override MiniArena Build(System.Random random, int players)
         {
             MiniArena arena = new MiniArena { reach = 15f, height = 8f, floor = -6f, look = new Vector3(0f, 1f, 0f) };
-            arena.Round(new Vector3(0f, -0.5f, 0f), 20f, 1f, wood);
+            arena.Of(MiniStuff.Planks).Round(new Vector3(0f, -0.5f, 0f), 20f, 1f, wood).Of(MiniStuff.Fabric, 0.01f);
             arena.Round(new Vector3(0f, 0.01f, 0f), 11f, 0.03f, rug, MiniShape.Round, true);
             arena.Round(new Vector3(0f, 0.02f, 0f), 9.6f, 0.03f, rugLight, MiniShape.Round, true);
             arena.Round(new Vector3(0f, 0.03f, 0f), 9f, 0.03f, rug, MiniShape.Round, true);
@@ -78,24 +80,32 @@ namespace iiMenu.Modules.Classes
             {
                 float angle = (i + 0.5f) * Mathf.PI * 2f / sides, turn = angle * Mathf.Rad2Deg;
                 Vector3 way = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-                arena.Box(way * 9.9f + Vector3.up * 1.7f, new Vector3(4.1f, 3.4f, 0.3f), i % 4 == 0 ? night : blue, turn);
-                arena.Box(way * 9.72f + Vector3.up * 0.5f, new Vector3(4f, 1f, 0.12f), wood, turn, true);
-                arena.Box(way * 9.7f + Vector3.up * 1.05f, new Vector3(4f, 0.1f, 0.18f), cream, turn, true);
+                arena.Of(MiniStuff.Paper).Box(way * 9.9f + Vector3.up * 1.7f, new Vector3(4.1f, 3.4f, 0.3f), i % 4 == 0 ? new Color32(70, 82, 112, 255) : blue, turn);
+                arena.Of(MiniStuff.Wood, 0.015f).Box(way * 9.72f + Vector3.up * 0.5f, new Vector3(4f, 1f, 0.12f), wood, turn, true).Box(way * 9.7f + Vector3.up * 1.05f, new Vector3(4f, 0.1f, 0.18f), cream, turn, true).Box(way * 9.7f + Vector3.up * 0.1f, new Vector3(4f, 0.2f, 0.18f), cream, turn, true).Box(way * 9.72f + Vector3.up * 3.35f, new Vector3(4f, 0.16f, 0.24f), cream, turn, true);
+                for (int n = -1; n < 2; n++)
+                    arena.Box(way * 9.655f + Quaternion.Euler(0f, turn, 0f) * Vector3.right * (n * 1.25f) + Vector3.up * 0.6f, new Vector3(1.05f, 0.62f, 0.03f), wood, turn, true);
                 if (i % 4 == 0)
                 {
-                    arena.Box(way * 9.7f + Vector3.up * 2.2f, new Vector3(1.9f, 1.3f, 0.1f), cream, turn, true);
-                    arena.Box(way * 9.64f + Vector3.up * 2.2f, new Vector3(1.6f, 1f, 0.1f), i % 8 == 0 ? leaf : rugLight, turn, true);
+                    int scene = i / 4 % 3;
+                    arena.Model("painting" + scene, () => MiniFurniture.Painting(2.1f, 1.45f, scene), way * 9.74f + Vector3.up * 2.2f, turn);
                 }
                 else if (i % 2 == 0)
                 {
-                    arena.Round(way * 8.9f + Vector3.up * 0.9f, 0.12f, 1.8f, night);
-                    arena.Round(way * 8.9f + Vector3.up * 1.95f, 0.7f, 0.5f, lamp, MiniShape.Round, true, true);
+                    arena.Of(MiniStuff.Hidden).Round(way * 8.9f + Vector3.up * 0.9f, 0.12f, 1.8f, night).Model("floor lamp", () => MiniFurniture.FloorLamp(night), way * 8.9f);
+                    arena.lamps.Add((way * 8.9f + Vector3.up * 1.9f, 4.2f));
                 }
                 else
-                    arena.Box(way * 7.6f + Vector3.up * 0.3f, new Vector3(1.9f, 0.6f, 0.8f), i % 3 == 0 ? leaf : rug, turn);
+                {
+                    bool green = i % 3 == 0;
+                    arena.Of(MiniStuff.Hidden).Box(way * 7.6f + Vector3.up * 0.3f, new Vector3(1.9f, 0.6f, 0.8f), rug, turn).Model(green ? "green sofa" : "red sofa", () => MiniFurniture.Sofa(1.95f, green ? leaf : rug, wood), way * 7.6f, turn);
+                    arena.Model("plant" + green, () => MiniFurniture.Plant(green ? cream : blue), way * 9.1f, i * 50f);
+                }
             }
+            arena.Of(MiniStuff.Wood, 0.02f).Box(Vector3.up * 3.42f, new Vector3(19.4f, 0.24f, 0.26f), wood, 0f, true).Box(Vector3.up * 3.42f, new Vector3(0.26f, 0.23f, 19.4f), wood, 0f, true);
+            arena.Model("big lamp", () => MiniFurniture.HangingLamp(0.35f), Vector3.up * 2.66f);
+            arena.lamps.Add((Vector3.up * 2.6f, 7f));
             arena.Ring(Mathf.Max(players + 2, 8), 3.6f, 0f);
-            return arena.Stand(new Vector3(0f, 4.4f, -12.6f), 9f, 4f);
+            return arena.Of(MiniStuff.Wood, 0.03f).Stand(new Vector3(0f, 4.4f, -12.6f), 9f, 4f);
         }
 
         #region Host

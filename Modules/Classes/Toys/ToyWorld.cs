@@ -85,6 +85,7 @@ namespace iiMenu.Modules.Classes
             Targets.Clear();
             AnimeFx.Free();
             ToyKit.Free();
+            MiniSurface.Free();
         }
 
         private sealed class Tracer

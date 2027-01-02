@@ -55,7 +55,8 @@ namespace iiMenu.Modules.Classes
             MiniArena arena = new MiniArena { floor = -6f, reach = half * 1.42f + 2f, height = 14f };
             Look[] looks = painted ? bright : old;
             Color32 outer = painted ? new Color32(70, 74, 86, 255) : new Color32(52, 44, 42, 255), lamp = new Color32(255, 226, 170, 255);
-            arena.Box(Vector3.down * 0.55f, new Vector3(half * 2f + 0.6f, 1f, half * 2f + 0.6f), outer);
+            MiniStuff Use(MiniStuff stuff) => painted ? MiniStuff.Plain : stuff;
+            arena.Of(Use(MiniStuff.Rock)).Box(Vector3.down * 0.55f, new Vector3(half * 2f + 0.6f, 1f, half * 2f + 0.6f), outer);
 
             bool[,] east = new bool[side, side], north = new bool[side, side];
             Carve(random, side, east, north);
@@ -69,8 +70,15 @@ namespace iiMenu.Modules.Classes
                 {
                     Look look = of[z * side + x];
                     Vector3 middle = new Vector3((x + 0.5f) * Room - half, 0f, (z + 0.5f) * Room - half);
-                    arena.Box(middle + Vector3.down * 0.05f, new Vector3(Room, 0.1f, Room), look.floor).Box(middle + Vector3.up * 0.01f, new Vector3(3.4f, 0.02f, 2.6f), look.rug, 0f, true).Box(middle + Vector3.up * 0.015f, new Vector3(2.9f, 0.02f, 2.1f), look.trim, 0f, true).Box(middle + Vector3.up * 0.02f, new Vector3(2.7f, 0.02f, 1.9f), look.rug, 0f, true);
-                    arena.Box(middle + Vector3.up * (High + 0.35f), new Vector3(0.5f, 0.12f, 0.5f), lamp, 45f, true, true);
+                    arena.Of(Use(MiniStuff.Planks)).Box(middle + Vector3.down * 0.05f, new Vector3(Room, 0.1f, Room), painted ? look.floor : Color32.Lerp(look.floor, look.wood, 0.7f)).Of(Use(MiniStuff.Fabric)).Box(middle + Vector3.up * 0.01f, new Vector3(3.4f, 0.02f, 2.6f), look.rug, 0f, true).Box(middle + Vector3.up * 0.015f, new Vector3(2.9f, 0.02f, 2.1f), look.trim, 0f, true).Box(middle + Vector3.up * 0.02f, new Vector3(2.7f, 0.02f, 1.9f), look.rug, 0f, true);
+                    if (painted)
+                        arena.Box(middle + Vector3.up * (High + 0.35f), new Vector3(0.5f, 0.12f, 0.5f), lamp, 45f, true, true);
+                    else
+                    {
+                        arena.Of(MiniStuff.Wood, 0.02f).Box(middle + Vector3.up * (High + 0.1f), new Vector3(Room - 0.02f, 0.2f, 0.22f), look.wood, 0f, true).Box(middle + Vector3.up * (High + 0.1f), new Vector3(0.22f, 0.19f, Room - 0.02f), look.wood, 0f, true);
+                        arena.Model("lamp", () => MiniFurniture.HangingLamp(0.32f), middle + Vector3.up * (High - 0.62f));
+                        arena.lamps.Add((middle + Vector3.up * (High - 0.7f), 4.6f));
+                    }
                     arena.spawns.Insert(random.Next(arena.spawns.Count + 1), middle);
                     arena.spots.Add(middle);
 
@@ -87,9 +95,10 @@ namespace iiMenu.Modules.Classes
                     for (int corner = 0; corner < 4; corner++)
                         Fill(arena, random, middle, corner % 2 == 0 ? 1f : -1f, corner < 2 ? 1f : -1f, look, painted);
                 }
+            arena.Of(Use(MiniStuff.Stone));
             foreach (float way in new[] { -1f, 1f })
                 arena.Box(new Vector3(way * (half + 0.15f), High * 0.5f, 0f), new Vector3(0.3f, High + 0.1f, half * 2f + 0.6f), outer).Box(new Vector3(0f, High * 0.5f, way * (half + 0.15f)), new Vector3(half * 2f, High + 0.1f, 0.3f), outer);
-            return arena.Stand(new Vector3(0f, 7.5f, -half - 4f), 14f, 6f);
+            return arena.Of(Use(MiniStuff.Wood), 0.02f).Stand(new Vector3(0f, 7.5f, -half - 4f), 14f, 6f);
         }
 
         /// <summary>Every room can be reached, and about half of the other walls have a doorway too.</summary>
@@ -132,8 +141,19 @@ namespace iiMenu.Modules.Classes
             Vector3 to = way == 0 ? Vector3.right : way == 1 ? Vector3.forward : way == 2 ? Vector3.left : Vector3.back, along = across ? Vector3.right : Vector3.forward;
             Vector3 Size(float wide, float tall, float deep) => across ? new Vector3(wide, tall, deep) : new Vector3(deep, tall, wide);
             Vector3 At(float side, float up, float into = 0.05f) => middle + to * (Room * 0.5f - into) + along * side + Vector3.up * up;
+            float yaw = across ? to.z > 0f ? 0f : 180f : to.x * 90f;
             void Part(float side, float wide)
             {
+                if (!painted)
+                {
+                    Color32 wood = Color32.Lerp(look.wood, look.trim, 0.25f);
+                    arena.Of(MiniStuff.Paper).Box(At(side, (High + 1f) * 0.5f), Size(wide, High - 1f, 0.1f), Color32.Lerp(look.wall, look.trim, 0.22f)).Of(MiniStuff.Wood).Box(At(side, 0.5f), Size(wide, 1f, 0.1f), wood);
+                    arena.Of(MiniStuff.Wood, 0.012f).Box(At(side, 0.09f, 0.065f), Size(wide, 0.18f, 0.13f), look.wood, 0f, true).Box(At(side, 1f, 0.07f), Size(wide, 0.07f, 0.14f), look.wood, 0f, true).Box(At(side, High - 0.06f, 0.08f), Size(wide, 0.12f, 0.16f), look.trim, 0f, true);
+                    int panels = Mathf.Max(1, Mathf.RoundToInt(wide / 0.95f));
+                    for (int i = 0; i < panels; i++)
+                        arena.Box(At(side + ((i + 0.5f) / panels - 0.5f) * wide, 0.58f, 0.103f), Size(wide / panels - 0.16f, 0.6f, 0.03f), wood, 0f, true);
+                    return;
+                }
                 arena.Box(At(side, High * 0.5f), Size(wide, High, 0.1f), look.wall).Box(At(side, 0.1f, 0.06f), Size(wide, 0.2f, 0.12f), look.trim, 0f, true).Box(At(side, High - 0.05f, 0.07f), Size(wide, 0.1f, 0.14f), look.trim, 0f, true);
             }
 
@@ -142,7 +162,14 @@ namespace iiMenu.Modules.Classes
                 float wide = (Room - Door) * 0.5f;
                 Part((Door + wide) * 0.5f, wide);
                 Part(-(Door + wide) * 0.5f, wide);
-                arena.Box(At(0f, High - 0.35f), Size(Door, 0.7f, 0.1f), look.trim);
+                if (painted)
+                    arena.Box(At(0f, High - 0.35f), Size(Door, 0.7f, 0.1f), look.trim);
+                else
+                {
+                    arena.Of(MiniStuff.Paper).Box(At(0f, High - 0.35f), Size(Door, 0.7f, 0.1f), Color32.Lerp(look.wall, look.trim, 0.22f)).Of(MiniStuff.Wood, 0.015f).Box(At(0f, High - 0.06f, 0.08f), Size(Door, 0.12f, 0.16f), look.trim, 0f, true).Box(At(0f, High - 0.66f, 0.08f), Size(Door + 0.3f, 0.15f, 0.17f), look.trim, 0f, true);
+                    foreach (float side in new[] { -1f, 1f })
+                        arena.Box(At(side * (Door * 0.5f + 0.06f), (High - 0.7f) * 0.5f, 0.08f), Size(0.14f, High - 0.7f, 0.17f), look.trim, 0f, true);
+                }
                 return;
             }
             Part(0f, Room);
@@ -150,10 +177,14 @@ namespace iiMenu.Modules.Classes
             if (!painted)
             {
                 // A picture, a window or a shelf
-                if (kind == 0)
-                    arena.Box(At(0f, 1.7f, 0.12f), Size(1.5f, 1.1f, 0.04f), look.trim, 0f, true).Box(At(0f, 1.7f, 0.145f), Size(1.3f, 0.9f, 0.03f), look.rug, 0f, true).Box(At(0.2f, 1.55f, 0.165f), Size(0.5f, 0.5f, 0.02f), look.wood, 0f, true);
-                else if (kind == 1)
-                    arena.Box(At(0f, 1.1f, 0.35f), Size(2.4f, 2.2f, 0.5f), look.wood).Box(At(0f, 1.45f, 0.61f), Size(2.2f, 0.5f, 0.03f), look.rug, 0f, true).Box(At(0f, 0.75f, 0.61f), Size(2.2f, 0.5f, 0.03f), look.trim, 0f, true);
+                int seed = (int)(middle.x * 3f + middle.z * 7f) & 3;
+                if (kind == 1)
+                    arena.Of(MiniStuff.Hidden).Box(At(0f, 1.1f, 0.35f), Size(2.4f, 2.2f, 0.5f), look.wood).Model(MiniFurniture.Key("books" + seed, look.wood), () => MiniFurniture.Bookcase(2.4f, 2.2f, 0.5f, look.wood, seed), At(0f, 0f, 0.35f), yaw);
+                else if (kind != 3)
+                    arena.Model("painting" + (seed + way) % 3, () => MiniFurniture.Painting(1.6f, 1.15f, (seed + way) % 3), At(0f, 1.95f, 0.1f), yaw);
+                else
+                    foreach (float side in new[] { -1f, 1f })
+                        arena.Model("wall lamp", MiniFurniture.WallLamp, At(side * 1.1f, 1.8f, 0.1f), yaw);
                 return;
             }
             // Big plain shapes, so a few strokes of paint can match them
@@ -172,7 +203,32 @@ namespace iiMenu.Modules.Classes
         private static void Fill(MiniArena arena, System.Random random, Vector3 middle, float sx, float sz, Look look, bool painted)
         {
             Vector3 At(float x, float y, float z) => middle + new Vector3(sx * x, y, sz * z);
-            switch (random.Next(painted ? 9 : 7))
+            if (!painted)
+            {
+                arena.Of(MiniStuff.Hidden);
+                Color32 dark = Color32.Lerp(look.wood, look.trim, 0.2f);
+                switch (random.Next(7))
+                {
+                    case 0:
+                        arena.Box(At(2.7f, 0.5f, 2.7f), new Vector3(1.1f, 1f, 1.1f), look.wood).Model(MiniFurniture.Key("chest", dark, look.rug), () => MiniFurniture.Chest(dark, look.rug), At(2.7f, 0f, 2.7f), sz > 0f ? 0f : 180f);
+                        arena.lamps.Add((At(2.7f, 1.7f, 2.7f), 2.2f));
+                        return;
+                    case 1:
+                        arena.Box(At(2.5f, 0.42f, 2.9f), new Vector3(1.7f, 0.5f, 0.8f), look.rug).Box(At(2.5f, 0.75f, 3.2f), new Vector3(1.7f, 0.9f, 0.25f), look.rug).Model(MiniFurniture.Key("sofa", look.rug, look.wood), () => MiniFurniture.Sofa(1.75f, look.rug, look.wood), At(2.5f, 0f, 2.9f), sz > 0f ? 0f : 180f);
+                        return;
+                    case 2:
+                        arena.Round(At(2.8f, 0.3f, 2.8f), 0.7f, 0.6f, look.trim).Round(At(2.8f, 0.95f, 2.8f), 0.9f, 0.7f, look.trim, MiniShape.Hex).Model(MiniFurniture.Key("plant", look.rug), () => MiniFurniture.Plant(look.rug), At(2.8f, 0f, 2.8f), middle.x * 40f);
+                        return;
+                    case 3:
+                        arena.Box(At(3f, 1f, 2.6f), new Vector3(0.7f, 2f, 1.5f), look.wood).Model(MiniFurniture.Key("cabinet", dark, look.rug), () => MiniFurniture.Cabinet(1.5f, 2f, 0.7f, dark, look.rug), At(3f, 0f, 2.6f), sx * 90f);
+                        return;
+                    case 4:
+                        arena.Round(At(2.6f, 0.72f, 2.6f), 1.3f, 0.1f, look.wood).Round(At(2.6f, 0.35f, 2.6f), 0.25f, 0.7f, look.trim).Model(MiniFurniture.Key("table", dark), () => MiniFurniture.RoundTable(dark, look.wood), At(2.6f, 0f, 2.6f), middle.z * 30f);
+                        return;
+                }
+                return;
+            }
+            switch (random.Next(9))
             {
                 case 0:
                     arena.Box(At(2.7f, 0.5f, 2.7f), new Vector3(1.1f, 1f, 1.1f), look.wood).Box(At(2.7f, 1.05f, 2.7f), new Vector3(1.2f, 0.1f, 1.2f), look.trim);
