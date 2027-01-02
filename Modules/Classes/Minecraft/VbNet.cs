@@ -169,6 +169,9 @@ namespace iiMenu.Modules.Classes.Minecraft
             }
         }
 
+        /// <summary>The world of someone else is on its way.</summary>
+        internal static bool Joining => on && (state == State.Waiting || state == State.Syncing);
+
         private static bool InRoom => ManagerRegistry.NetworkSystem.InRoom && PhotonNetwork.InRoom;
         private static bool Allowed(int actor) => !friendsOnly || IsFriend(actor);
         private static bool IsFriend(int actor) => PhotonNetwork.CurrentRoom.GetPlayer(actor) is Player player && Friends.IsPlayerFriend(player);

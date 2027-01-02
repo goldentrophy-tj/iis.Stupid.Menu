@@ -92,6 +92,8 @@ namespace iiMenu.Modules.Classes.Minecraft
             Forget(HudFile);
         }
 
+        internal static bool Loading => loading;
+
         /// <summary>False until both pictures are there. Only for the main thread.</summary>
         internal static bool Ready
         {

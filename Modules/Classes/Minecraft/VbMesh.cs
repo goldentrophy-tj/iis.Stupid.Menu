@@ -343,6 +343,9 @@ namespace iiMenu.Modules.Classes.Minecraft
         /// <summary>Still has chunks to build.</summary>
         public static bool Busy => dirty.Count + lazy.Count > 0 || Array.Exists(meshers, mesher => mesher != null && mesher.state != VbMesher.State.Free);
 
+        /// <summary>Some chunks are not there at all yet. Machines change the others all the time.</summary>
+        internal static bool Building => dirty.Any(at => !shown.ContainsKey(at)) || meshers.Any(mesher => mesher != null && mesher.state != VbMesher.State.Free && !shown.ContainsKey(mesher.at));
+
         #region Chunks
         private static void OnChanged(Vector3Int cell, ushort before, ushort now)
         {

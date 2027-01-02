@@ -167,6 +167,10 @@ namespace iiMenu.Modules.Classes.Minecraft.Ground
 
         public static bool Busy => dig.Count + blasts.Count + wanted.Count + redo.Count + warm.Count > 0 || repaint || state != State.Idle || relight || walk.Count > 0;
 
+        internal static bool Reading => walk.Count > 0;
+        /// <summary>Holes are still to be cut, and not only lit again.</summary>
+        internal static bool Digging => again || recheck || dig.Count > 0 || state != State.Idle && (jobDig.Count > 0 || jobAgain);
+
         #region On and off
         public static void Enable()
         {

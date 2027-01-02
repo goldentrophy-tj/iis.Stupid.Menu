@@ -24,6 +24,7 @@ using iiMenu.Modules.Classes.Minecraft.Ground;
 using iiMenu.Modules.Classes.Minecraft.Mobs;
 using iiMenu.Modules.Classes.Minecraft.Play;
 using iiMenu.Modules.Classes.Toys;
+using iiMenu.Libraries.Interface;
 using UnityEngine;
 
 namespace iiMenu.Modules.Classes.Minecraft
@@ -33,13 +34,18 @@ namespace iiMenu.Modules.Classes.Minecraft
     {
         private const string User = "Minecraft";
         private const float Step = 0.1f;
-        private static float ticked;
+        private const float SignDelay = 0.5f, SignLeast = 1f;
+        private static float ticked, busySince = float.MaxValue, signAt;
+        private static bool opened, signed;
 
         public static bool On { get; private set; }
 
         public static void Enable()
         {
             On = true;
+            VbWorld.Cleared += OnCleared;
+            OnCleared();
+            ShowSign(true, 0f);
             ticked = Time.time;
             ToyWorld.Use(User);
             VbWorld.MapSolid = VbMesh.MapSolid;
@@ -62,6 +68,10 @@ namespace iiMenu.Modules.Classes.Minecraft
 
         public static void Disable()
         {
+            VbWorld.Cleared -= OnCleared;
+            busySince = float.MaxValue;
+            signed = false;
+            Notifications.information.Remove(User);
             VbNetherPlay.Disable();
             VbTravel.Disable();
             VbNet.Disable();
@@ -84,8 +94,45 @@ namespace iiMenu.Modules.Classes.Minecraft
             ToyWorld.Drop(User);
         }
 
+        private static void OnCleared() => opened = true;
+
+        /// <summary>A world or a map is still on its way. What changes while you play does not count.</summary>
+        private static bool Loading
+        {
+            get
+            {
+                if (!ToyPlayer.Ready || !ToyWorld.Exists)
+                    return false;
+                bool coming = VbTiles.Loading || VbNet.Joining || VbTravel.Going || VbGround.Reading;
+                return opened = coming || opened && VbTiles.Ready && (VbMesh.Building || VbGround.Digging);
+            }
+        }
+
+        /// <summary>If the sign is there now. It waits a moment first, and then stays long enough to be read.</summary>
+        internal static bool Sign(bool loading, float now, float delay)
+        {
+            busySince = loading ? Mathf.Min(busySince, now) : float.MaxValue;
+            if (signed)
+                signed = loading || now < signAt + SignLeast;
+            else if (loading && now >= busySince + delay)
+            {
+                signed = true;
+                signAt = now;
+            }
+            return signed;
+        }
+
+        private static void ShowSign(bool loading, float delay)
+        {
+            if (Sign(loading, Time.unscaledTime, delay))
+                Notifications.information[User] = "Loading terrain";
+            else
+                Notifications.information.Remove(User);
+        }
+
         public static void Update()
         {
+            ShowSign(Loading, SignDelay);
             if (!ToyPlayer.Ready || !ToyWorld.Exists)
                 return;
             // After a hitch it goes on from now instead of catching up
