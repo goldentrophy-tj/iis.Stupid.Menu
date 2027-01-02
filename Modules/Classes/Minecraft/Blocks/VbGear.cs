@@ -226,6 +226,22 @@ namespace iiMenu.Modules.Classes
         }
         #endregion
 
+        #region Knockback
+        /// <summary>The push of a normal hit, in meters a second. It is also the most that one lifts.</summary>
+        internal const float HitPush = 0.4f * Unit;
+
+        /// <summary>The speed after a hit, which pushes by its strength in blocks a tick. Standing still on the ground is a small fall in Minecraft.</summary>
+        internal static Vector3 Knock(Vector3 speed, bool grounded, Vector3 way, float strength)
+        {
+            way.y = 0f;
+            if (!(strength > 0f) || way.sqrMagnitude < 0.0001f)
+                return speed;
+            way = way.normalized * (strength * Unit);
+            float high = grounded ? Mathf.Min(HitPush, (Mathf.Abs(speed.y) < 0.1f ? -0.0784f * Unit : speed.y) * 0.5f + strength * Unit) : speed.y;
+            return new Vector3(speed.x * 0.5f + way.x, high, speed.z * 0.5f + way.z);
+        }
+        #endregion
+
         #region What is in the water
         // What does not exist here is left out of each table: lily pads, rotten flesh, water bottles, ink sacs, name tags, saddles and nautilus shells
         private static readonly (ushort id, int weight)[] fish = { (VbData.RawCod, 60), (VbData.RawSalmon, 25), (VbData.TropicalFish, 2), (VbData.Pufferfish, 13) },

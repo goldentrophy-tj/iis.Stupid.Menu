@@ -114,6 +114,7 @@ namespace iiMenu.Modules.Classes
                 Position = at;
                 fall = 0f;
                 knock = Vector3.zero;
+                flung = false;
                 return true;
             }
             return false;

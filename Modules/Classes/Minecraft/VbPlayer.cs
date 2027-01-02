@@ -23,6 +23,8 @@ using iiMenu.Core;
 using iiMenu.Libraries.Controls;
 using iiMenu.Libraries.Core;
 using iiMenu.Libraries.Networking;
+using iiMenu.Modules.Categories;
+using iiMenu.Patches.Locomotion;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -224,7 +226,7 @@ namespace iiMenu.Modules.Classes
     public static class VbPlayer
     {
         public const float Reach = 2.6f, MobReach = 2.2f;
-        private const float RepeatPlace = 0.25f, RepeatBreak = 0.25f, EatTime = 1.2f, HitEvery = 0.45f, RespawnTime = 4f, PourTime = 4f, DrinkTime = 1.6f;
+        private const float RepeatPlace = 0.25f, RepeatBreak = 0.25f, EatTime = 1.2f, HitEvery = 0.5f, RespawnTime = 4f, PourTime = 4f, DrinkTime = 1.6f;
         // Parts of the whole pull and meters between the hands. A shorter pull than the least puts the arrow back
         internal const float LeastPull = 0.15f, StringRest = VbMesh.BowSize * VbMesh.StringAt, FullPull = 0.5f, StringNear = 0.12f;
         private const float ArrowSize = 0.6f;
@@ -431,6 +433,7 @@ namespace iiMenu.Modules.Classes
                 stoodAt = Time.time;
             VbOreTouch.Walk();
             Live(step);
+            Drag(step);
             Move(step);
             PickSlot();
             ShowHeld();
@@ -846,7 +849,10 @@ namespace iiMenu.Modules.Classes
             lastHit = mob;
             VbSounds.Play("swing", mob.Center, 0.5f);
             ToyPlayer.Vibrate(left, 1f, 0.08f);
-            VbWorld.Do(new VbAction { kind = VbAct.HitMob, id = mob.Id, value = held?.id ?? 0, amount = damage, point = mob.Center, push = (Vector3.ProjectOnPlane(way, Vector3.up).normalized * VbMagic.Push(magic) + Vector3.up * 0.4f) * 3.5f, magic = magic });
+            // As fast as a sprint in Minecraft
+            bool runs = Vector3.Dot(ToyPlayer.Velocity, Vector3.ProjectOnPlane(mob.Center - ToyPlayer.Head, Vector3.up).normalized) > 0.28f * VbGear.Unit;
+            float push = VbGear.HitPush + 0.5f * VbGear.Unit * (VbMagic.Level(magic, VbSpell.Knockback) + (runs ? 1 : 0));
+            VbWorld.Do(new VbAction { kind = VbAct.HitMob, id = mob.Id, value = held?.id ?? 0, amount = damage, point = mob.Center, push = Vector3.ProjectOnPlane(way, Vector3.up).normalized * push + Vector3.up * 1.6f, magic = magic });
             if (IsCreative)
                 return;
             Body.Work(VbBody.HitEffort);
@@ -1645,7 +1651,7 @@ namespace iiMenu.Modules.Classes
             Vector3 way = ToyPlayer.Head - center;
             float near = 1f - way.magnitude / (reach * VbWorld.Cell * 1.6f);
             if (near > 0f)
-                Hurt(damage * near, "Blast", (way.normalized + Vector3.up * 0.5f) * (7f * near));
+                Hurt(damage * near, "Blast", VbMobs.Blast(center, reach, ToyPlayer.Head + Vector3.down * (0.4f * ToyPlayer.Scale), 0.2f * ToyPlayer.Scale, 0.47f * ToyPlayer.Scale));
         }
 
         public static void Hurt(float damage, string cause, Vector3 push) => Hurt(damage, cause, push, true);
@@ -1665,7 +1671,7 @@ namespace iiMenu.Modules.Classes
                 push *= 1f - 0.15f * VbMagic.Best(VbBag.Worn, VbSpell.BlastProtection);
             float length = push.sqrMagnitude;
             if (length > 0.01f && length < 1e6f)
-                ToyPlayer.Push(Vector3.ClampMagnitude(push, 7f));
+                Shove(Vector3.ClampMagnitude(push, 7f), cause == "Blast");
             Body.Hurt(VbGearPlay.Absorb(damage));
             if (Time.time > lastHurtSound + 0.25f)
             {
@@ -1676,6 +1682,52 @@ namespace iiMenu.Modules.Classes
             }
             if (!Alive && !VbGearPlay.Revive())
                 Die(cause);
+        }
+
+        private static Vector3 shoved;
+        private static float gripUntil, pushUntil;
+
+        private static void Shove(Vector3 push, bool blast)
+        {
+            if (KnockbackMultiplier.enabled)
+                push *= Movement.multiplicationAmount / 10f;
+            if (KnockbackOverride.enabled || push == Vector3.zero || VbVehiclesPlay.Riding || !blast && Time.time < pushUntil)
+                return;
+            bool stands = Time.time < stoodAt + 0.15f || References.Player.BodyOnGround;
+            // Lower than Minecraft's, because less gravity pulls it down again. It gets as high
+            float lift = Mathf.Sqrt(Mathf.Max(0f, -Physics.gravity.y) / 13.7f);
+            Vector3 now = ToyPlayer.Velocity, next = now + new Vector3(push.x, push.y * lift, push.z);
+            if (!blast)
+            {
+                pushUntil = Time.time + 0.5f;
+                int netherite = VbBag.Worn.Count(part => part.id >= VbData.NetheriteArmour && part.id < VbData.NetheriteArmour + 3);
+                next = VbGear.Knock(now, stands, push, Vector3.ProjectOnPlane(push, Vector3.up).magnitude / VbGear.Unit * (1f - 0.1f * netherite));
+                if (stands)
+                    next.y *= lift;
+            }
+            Vector3 flat = Vector3.ProjectOnPlane(next, Vector3.up);
+            if (Physics.SphereCast(ToyPlayer.Head, 0.15f * ToyPlayer.Scale, flat, out RaycastHit wall, 0.4f * ToyPlayer.Scale, ToyPlayer.MapMask, QueryTriggerInteraction.Ignore) && Mathf.Abs(wall.normal.y) < 0.5f)
+                flat -= wall.normal * Mathf.Min(0f, Vector3.Dot(flat, wall.normal));
+            shoved = new Vector3(flat.x, 0f, flat.z);
+            gripUntil = Time.time + (stands ? 0.05f : 0f);
+            if (stands)
+                References.Player.ApplyKnockback(Vector3.up, 0f, true);
+            ToyPlayer.Push(new Vector3(flat.x, next.y, flat.z) - now);
+        }
+
+        /// <summary>The drag of Minecraft on a push, until a hand takes hold again.</summary>
+        private static void Drag(float step)
+        {
+            if (shoved == Vector3.zero)
+                return;
+            if (!Alive || floating || VbGearPlay.Gliding || VbVehiclesPlay.Riding || stoodAt == Time.time && Time.time > gripUntil + 0.05f)
+            {
+                shoved = Vector3.zero;
+                return;
+            }
+            Vector3 way = shoved.normalized, left = shoved * Mathf.Pow(Time.time < gripUntil || References.Player.BodyOnGround ? 0.546f : 0.91f, step * 20f);
+            ToyPlayer.Push(way * -Mathf.Clamp(Vector3.Dot(ToyPlayer.Velocity, way), 0f, (shoved - left).magnitude));
+            shoved = left.sqrMagnitude < 0.01f ? Vector3.zero : left;
         }
 
         private static void Die(string cause)

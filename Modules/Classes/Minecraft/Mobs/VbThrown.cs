@@ -121,14 +121,98 @@ namespace iiMenu.Modules.Classes
         internal void End() => over = true;
         internal bool Over => over;
 
-        /// <summary>Knocks it back without hurting it.</summary>
+        /// <summary>Knocks it back without hurting it, at most once in half a second.</summary>
         internal void Shove(Vector3 push)
         {
-            knock += new Vector3(push.x, 0f, push.z) / Sort.weight;
-            if (!Flies && Sort.weight < 100f && push.y > 0f)
-                fall = Mathf.Min(fall, -Mathf.Min(push.y, 6f) / Sort.weight);
-            if (Flies && Sort.weight < 100f)
-                velocity += push / Sort.weight;
+            if (push == Vector3.zero || VbMobs.Now < pushUntil)
+                return;
+            pushUntil = VbMobs.Now + 0.45f;
+            Knock(push, Flat(push).magnitude / VbGear.Unit);
+        }
+
+        private Vector3 Speed => Flies ? velocity : new Vector3(knock.x, -fall, knock.z);
+
+        private void Knock(Vector3 way, float strength)
+        {
+            if (strength > 0f && Sort.resists < 1f)
+                Send(VbGear.Knock(Speed, grounded && !Flies, way, strength * (1f - Sort.resists)));
+        }
+
+        /// <summary>Adds to its speed, like explosions and fishing lines do.</summary>
+        internal void Toss(Vector3 speed)
+        {
+            if (speed != Vector3.zero && Sort.resists < 1f)
+                Send(Speed + speed * (1f - Sort.resists));
+        }
+
+        private void Send(Vector3 speed)
+        {
+            if (Flies)
+            {
+                // Flying looks for walls one cell ahead
+                velocity = Vector3.ClampMagnitude(speed, 5f);
+                return;
+            }
+            if (stuckToWall)
+                SetPose(VbMobPose.Calm);
+            stuckToWall = leaping = false;
+            knock = Vector3.ClampMagnitude(Flat(speed), 20f);
+            fall = Mathf.Max(-speed.y, -20f);
+            flung |= !grounded || fall < 0f;
+        }
+
+        /// <summary>Two ticks of Minecraft: gravity and the drag of the air or the ground.</summary>
+        private void Tumble(float seconds, bool stood)
+        {
+            for (int i = 0; i < 2 && (flung || knock != Vector3.zero); i++)
+            {
+                if (flung)
+                    Settle(0.05f);
+                Slide(knock * 0.025f);
+                Slide(knock * 0.025f);
+                knock *= swims ? 0.8f : !stood ? 0.91f : VbWorld.Block(VbWorld.Get(VbWorld.CellAt(Position + Vector3.down * 0.1f))) == VbData.SlimeBlock ? 0.728f : 0.546f;
+                if (knock.sqrMagnitude < 0.001f)
+                    knock = Vector3.zero;
+                stood = grounded;
+            }
+            if (!flung)
+                Settle(seconds);
+        }
+
+        private void Slide(Vector3 way)
+        {
+            float length = way.magnitude;
+            if (length < 0.0005f)
+                return;
+            if (VbPaths.Wall(Position, way / length, length + Sort.radius * 0.6f, Body))
+            {
+                knock = Vector3.zero;
+                return;
+            }
+            bool free = Open(Position);
+            for (int axis = 0; axis < 3; axis += 2)
+            {
+                Vector3 next = Position;
+                next[axis] += way[axis];
+                if (Open(next) || !free && VbMobs.Fits(next, Sort.height))
+                    Position = next;
+                else
+                    knock[axis] = 0f;
+            }
+        }
+
+        private float Body => Mathf.Min(Sort.radius * 0.8f, 0.25f);
+
+        private bool Open(Vector3 feet)
+        {
+            float step = feet.y + (flung ? 0.02f : 0.3f);
+            Vector3Int from = VbWorld.CellAt(feet + new Vector3(-Body, 0.02f, -Body)), to = VbWorld.CellAt(feet + new Vector3(Body, Mathf.Max(0.35f, Sort.height - 0.1f), Body));
+            for (int x = from.x; x <= to.x; x++)
+                for (int y = from.y; y <= to.y; y++)
+                    for (int z = from.z; z <= to.z; z++)
+                        if (new Vector3Int(x, y, z) is Vector3Int cell && VbMobs.Full(cell) && VbMobs.Top(cell) > step)
+                            return false;
+            return true;
         }
 
         /// <summary>Snowballs and eggs do no damage, but it feels like a hit.</summary>
@@ -190,7 +274,7 @@ namespace iiMenu.Modules.Classes
                     default:
                         bool stops = Go(velocity * 0.05f, out VbMob struck) || ticks > 1200;
                         if (struck != null && Flown != VbGear.Pearl)
-                            struck.Bump(velocity.normalized * 2f, Owner);
+                            struck.Bump(Flat(velocity).normalized * VbGear.HitPush, Owner);
                         velocity = velocity * (float.IsNaN(VbGear.Surface(Position)) ? 0.99f : 0.8f) + Vector3.down * (0.03f * VbGear.Unit);
                         if (stops)
                             End();
@@ -349,7 +433,7 @@ namespace iiMenu.Modules.Classes
             {
                 Vector3 way = head - Position;
                 if (hooked != null)
-                    hooked.Shove(way * 2f);
+                    hooked.Toss(way * 2f);
                 else if (nibble > 0)
                 {
                     VbStack stack = VbGear.Catch(VbGear.OpenWater(VbWorld.CellAt(Position)));

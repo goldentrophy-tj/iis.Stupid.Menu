@@ -1578,7 +1578,7 @@ namespace iiMenu.Modules.Classes
                     if (mob == null || !Near(head, mob.Center, shot ? 90f : reach + mob.Sort.radius) || !peer.hits.Try(1f, 3f, 3f))
                         return false;
                     action.amount = Mathf.Min(action.amount, shot ? SlingerDamage * VbMagic.Pull(action.magic) : VbMagic.Level(action.magic, VbSpell.Thorns) > 0 ? VbMagic.ThornDamage : ((VbData.Item(action.value)?.damage ?? 1f) + VbBrewing.MostStrength + VbMobs.Edge(action.magic, mob.Kind)) * SwingPower);
-                    action.push = Vector3.ClampMagnitude(action.push, 5f * VbMagic.Push(action.magic));
+                    action.push = Vector3.ClampMagnitude(action.push, 5f + 5f * VbMagic.Push(action.magic));
                     return true;
                 }
                 case VbAct.UseMob:
