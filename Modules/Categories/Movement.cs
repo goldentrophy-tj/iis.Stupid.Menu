@@ -2383,21 +2383,31 @@ namespace iiMenu.Modules.Categories
                 References.Rigidbody.linearVelocity += References.BodyCollider.transform.forward * (Time.deltaTime * FlySpeed * -3f);
         }
 
+        private static bool autoWalking;
+
         public static void AutoWalk()
         {
-            Vector2 joy = leftJoystick;
-
-            float armLength = 0.45f;
-            float animSpeed = 9f;
-
-            if (leftJoystickClick)
-                animSpeed *= 1.5f;
-
-            if (Mathf.Abs(joy.y) > 0.05f || Mathf.Abs(joy.x) > 0.05f)
+            Vector2 joy = Vector2.ClampMagnitude(leftJoystick, 1f);
+            if (joy.magnitude < 0.05f)
             {
-                References.LeftHand.position = References.BodyCollider.transform.position + References.BodyCollider.transform.forward * (Mathf.Sin(Time.time * animSpeed) * (joy.y * armLength)) + References.BodyCollider.transform.right * (Mathf.Sin(Time.time * animSpeed) * (joy.x * armLength) - 0.2f) + new Vector3(0f, -0.3f + Mathf.Cos(Time.time * animSpeed) * 0.2f, 0f);
-                References.RightHand.position = References.BodyCollider.transform.position + References.BodyCollider.transform.forward * (-Mathf.Sin(Time.time * animSpeed) * (joy.y * armLength)) + References.BodyCollider.transform.right * (-Mathf.Sin(Time.time * animSpeed) * (joy.x * armLength) + 0.2f) + new Vector3(0f, -0.3f + Mathf.Cos(Time.time * animSpeed) * -0.2f, 0f);
+                StopAutoWalk();
+                return;
             }
+
+            autoWalking = true;
+            Vector3 forward = Vector3.ProjectOnPlane(BotHead.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.ProjectOnPlane(BotHead.right, Vector3.up).normalized;
+            BotAddVelocity((forward * joy.y + right * joy.x) * (BotChaseSpeed * (leftJoystickClick ? 2f : 1f) * 90f * Time.deltaTime));
+            AnimateWalkHands(true, leftJoystickClick, false);
+        }
+
+        public static void StopAutoWalk()
+        {
+            if (!autoWalking)
+                return;
+            autoWalking = false;
+            walkWasGrounded = walkWasMoving = false;
+            walkLeft.placed = walkRight.placed = false;
         }
 
         public static void AutoFunnyRun()

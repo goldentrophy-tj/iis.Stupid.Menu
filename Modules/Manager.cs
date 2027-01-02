@@ -1137,7 +1137,7 @@ namespace iiMenu.Modules
 
                 new Module { name = "Size Changer", method = Movement.SizeChanger, enableMethod = Movement.DisableSizeChanger, disableMethod = Movement.DisableSizeChanger, toolTip = "Increase your size by holding <color=green>trigger</color>, and decrease your size by holding <color=green>grip</color>.", settings = "Disable Size Changer Buttons"},
 
-                new Module { name = $"Auto Walk {Bracket("green", "J")}", aliases = new[] { "Ghost Walk", "Walk Simulator" }, method = Movement.AutoWalk, toolTip = "Makes your character automatically walk when using the <color=green>joystick</color>."},
+                new Module { name = $"Auto Walk {Bracket("green", "J")}", aliases = new[] { "Ghost Walk", "Walk Simulator" }, method = Movement.AutoWalk, disableMethod = Movement.StopAutoWalk, toolTip = "Walks like <color=green>Walk Simulator</color> when using the <color=green>left joystick</color>. Click it to sprint."},
                 new Module { name = $"Auto Funny Run {Bracket("green", "G")}", method = Movement.AutoFunnyRun, toolTip = "Makes your character automatically funny run when holding <color=green>grip</color>."},
                 new Module { name = $"Auto Pinch Climb {Bracket("green", "G")}", method = Movement.AutoPinchClimb, toolTip = "Makes your character automatically pinch climb when holding <color=green>grip</color>."},
                 new Module { name = $"Auto Elevator Climb {Bracket("green", "G")}", method = Movement.AutoElevatorClimb, toolTip = "Makes your character automatically elevator climb when holding <color=green>grip</color>."},
