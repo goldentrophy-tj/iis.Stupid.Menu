@@ -48,7 +48,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             { "chest_open", 1 }, { "chest_close", 3 }, { "barrel_open", 2 }, { "barrel_close", 1 }, { "campfire", 6 }, { "fizz", 1 }, { "frame_add", 4 }, { "frame_turn", 4 },
             { "enchant", 3 }, { "anvil_use", 1 }, { "anvil_land", 1 }, { "anvil_break", 1 }, { "grindstone", 3 },
             { "brew", 2 }, { "bottle_empty", 2 }, { "drink", 1 }, { "potion_break", 3 },
-            { "fuse", 1 }, { "boom", 4 }, { "swing", 4 },
+            { "fuse", 1 }, { "fire", 0 }, { "boom", 4 }, { "swing", 4 },
             { "mob_hurt", 3 }, { "mob_die", 3 }, { "boss_roar", 4 },
             { "mob_cow_idle", 4 }, { "mob_cow_hurt", 3 }, { "mob_cow_die", 3 },
             { "mob_pig_idle", 3 }, { "mob_pig_hurt", 3 }, { "mob_pig_die", 2 },
@@ -79,7 +79,7 @@ namespace iiMenu.Modules.Classes.Minecraft
             { "mob_zombified_piglin_idle", ("mob_pig_idle", 0f) }, { "mob_zombified_piglin_hurt", ("mob_pig_hurt", 0f) }, { "mob_zombified_piglin_die", ("mob_pig_die", 0f) },
             { "mob_magma_cube_hurt", ("dig_soft", 0f) }, { "mob_magma_cube_die", ("break_soft", 0f) },
             { "mob_wither_skeleton_idle", ("mob_skeleton_idle", 0f) }, { "mob_wither_skeleton_hurt", ("mob_skeleton_hurt", 0f) }, { "mob_wither_skeleton_die", ("mob_skeleton_die", 0f) },
-            { "mob_enderman_teleport", ("teleport", 0f) }, { "fire", ("campfire", 0f) }
+            { "mob_enderman_teleport", ("teleport", 0f) }
         };
         private sealed class Sound
         {
