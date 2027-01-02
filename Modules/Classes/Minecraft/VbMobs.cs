@@ -354,6 +354,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Changed += OnChanged;
             VbWorld.Cleared += OnCleared;
             VbWorld.Exploded += OnExploded;
+            VbWorld.DugChanged += VbPaths.OnDug;
             foreach (VbChunk chunk in VbWorld.Chunks.Values)
                 for (int i = 0; i < VbChunk.Cells; i++)
                 {
@@ -375,6 +376,7 @@ namespace iiMenu.Modules.Classes
             VbWorld.Changed -= OnChanged;
             VbWorld.Cleared -= OnCleared;
             VbWorld.Exploded -= OnExploded;
+            VbWorld.DugChanged -= VbPaths.OnDug;
             OnCleared();
             Targets.Clear();
             VbMobModels.Free();
@@ -385,6 +387,7 @@ namespace iiMenu.Modules.Classes
             foreach (VbMob mob in All)
                 mob.Hide();
             All.Clear();
+            VbPaths.Forget();
             ShowBoss(null);
         }
 
@@ -400,6 +403,7 @@ namespace iiMenu.Modules.Classes
 
         private static void OnChanged(Vector3Int cell, ushort before, ushort now)
         {
+            VbPaths.Version++;
             if (Light(now) > 0)
                 lamps.Add(cell);
             else if (Light(before) > 0)
@@ -475,6 +479,7 @@ namespace iiMenu.Modules.Classes
             Targets.Clear();
             AddMe();
             OtherPlayers?.Invoke(Targets);
+            VbPaths.Tick();
             // What is born during this waits for the next turn
             for (int i = All.Count - 1; i >= 0; i--)
             {
@@ -692,32 +697,42 @@ namespace iiMenu.Modules.Classes
         /// <summary>The highest ground between up above and down below this point.</summary>
         internal static bool Floor(Vector3 at, float up, float down, out float y)
         {
+            if (!Built(at, up, down, false, out y))
+                return false;
+            if (Map(at + Vector3.up * up, Vector3.down, up + down, 0f, out Vector3 point, out Vector3 normal) && normal.y > 0.5f && point.y > y)
+                y = point.y;
+            return y > float.MinValue;
+        }
+
+        /// <summary>The same for blocks only, float.MinValue when there are none. False inside of one. Doors is for who can open them.</summary>
+        internal static bool Built(Vector3 at, float up, float down, bool doors, out float y)
+        {
             y = float.MinValue;
             Vector3 top = at + Vector3.up * up;
             Vector3Int cell = VbWorld.CellAt(top);
-            if (Full(cell) && top.y < Top(cell))
+            if (Blocks(cell, doors) && top.y < Top(cell))
                 return false;
             for (int last = Mathf.FloorToInt((at.y - down) / VbWorld.Cell); cell.y >= last; cell.y--)
-                if (Full(cell))
+                if (Blocks(cell, doors))
                 {
                     float there = Top(cell);
                     if (there >= at.y - down && there <= top.y)
                         y = there;
                     break;
                 }
-            if (Map(top, Vector3.down, up + down, 0f, out Vector3 point, out Vector3 normal) && normal.y > 0.5f && point.y > y)
-                y = point.y;
-            return y > float.MinValue;
+            return true;
         }
+
+        private static bool Blocks(Vector3Int cell, bool doors) => Full(cell) && !(doors && VbWorld.Block(VbWorld.Get(cell)) == VbData.Door);
 
         private static float Top(Vector3Int cell) => (cell.y + (VbWorld.BlockAt(cell).shape == VbShape.Slab ? 0.5f : VbWorld.BlockAt(cell).high)) * VbWorld.Cell;
 
         /// <summary>If a body of this size fits with its feet here.</summary>
-        internal static bool Fits(Vector3 feet, float height)
+        internal static bool Fits(Vector3 feet, float height, bool doors = false)
         {
             Vector3Int cell = VbWorld.CellAt(feet + Vector3.up * 0.3f);
             for (int last = Mathf.FloorToInt((feet.y + Mathf.Max(0.35f, height - 0.1f)) / VbWorld.Cell); cell.y <= last; cell.y++)
-                if (Full(cell))
+                if (Blocks(cell, doors))
                     return false;
             return true;
         }
@@ -837,8 +852,8 @@ namespace iiMenu.Modules.Classes
         private Vector3 home, goal, knock, velocity, detour, scare;
         private VbTarget target;
         private VbMob shooter;
-        private bool hunting, grounded, stuckToWall, leaping, straight;
-        private float bornAt, poseAt, thinkAt, seenAt = -99f, nextAct, until, fall, safeUntil, detourUntil, detourFor = 0.6f, restUntil, burnAt, scaredUntil, flatAway, leapAt;
+        private bool hunting, grounded, stuckToWall, leaping, straight, swims, roams;
+        private float bornAt, poseAt, thinkAt, seenAt = -99f, nextAct, until, fall, safeUntil, detourUntil, detourFor = 0.6f, restUntil, burnAt, scaredUntil, fleeAt, flatAway, leapAt;
         private int side = 1, step, left;
         private byte stage;
 
@@ -1080,9 +1095,12 @@ namespace iiMenu.Modules.Classes
             if (!Flies)
             {
                 if (knock.sqrMagnitude > 0.05f)
-                    Move(knock * seconds, 4f);
+                    Move(knock * seconds, 4f, true);
                 if (!stuckToWall)
+                {
+                    Spread(seconds);
                     Settle(seconds);
+                }
             }
             knock *= Mathf.Max(0f, 1f - seconds * 5f);
             Elements(seconds);
@@ -1148,7 +1166,8 @@ namespace iiMenu.Modules.Classes
             if (around == VbData.Water && !Flies)
             {
                 fall = 0f;
-                Position += Vector3.up * (0.9f * seconds);
+                if (!swims)
+                    Position += Vector3.up * (0.9f * seconds);
             }
             if (around == VbData.Water)
                 fireUntil = 0f;
@@ -1167,20 +1186,26 @@ namespace iiMenu.Modules.Classes
         #endregion
 
         #region Walking
-        // shortcut: feels its way around walls with a memory of the last detour, no real path finding. Add A* if mazes should not stop them.
-        private bool Move(Vector3 way, float drop)
+        private bool Move(Vector3 way, float drop, bool blind = false)
         {
             float length = way.magnitude;
             if (length < 0.0005f)
                 return false;
             Vector3 next = Position + way, ahead = next + way / length * (Sort.radius * 0.6f);
-            if (!VbMobs.Floor(ahead, Sort.step, drop, out float y))
+            if (Kind == VbMobKind.Villager)
+                OpenDoor(ahead);
+            bool floor = VbMobs.Floor(ahead, Sort.step, drop, out float y);
+            if (VbPaths.Surface(ahead, drop, out float top) && !(y > top))
+                y = top;
+            else if (!floor)
+                return false;
+            if (!blind && VbPaths.Hot(new Vector3(ahead.x, y, ahead.z)) && !VbPaths.Hot(Position))
                 return false;
             float rise = Mathf.Max(0f, y - Position.y);
             if (!VbMobs.Fits(new Vector3(ahead.x, Mathf.Max(y, Position.y), ahead.z), Sort.height))
                 return false;
             float ball = Mathf.Min(Sort.radius * 0.8f, 0.25f);
-            if (VbMobs.Map(Position + Vector3.up * (rise + 0.3f + ball), way / length, length + Sort.radius * 0.6f, ball, out _, out Vector3 normal) && normal.y < 0.5f)
+            if (VbPaths.Wall(Position + Vector3.up * rise, way / length, length + Sort.radius * 0.6f, ball))
                 return false;
             Position = next;
             return true;
@@ -1188,6 +1213,14 @@ namespace iiMenu.Modules.Classes
 
         private void Settle(float seconds)
         {
+            swims = VbPaths.Surface(Position, 0f, out float top);
+            if (swims)
+            {
+                fall = 0f;
+                grounded = false;
+                Position = new Vector3(Position.x, Mathf.MoveTowards(Position.y, top, 1.5f * seconds), Position.z);
+                return;
+            }
             float below = Mathf.Max(0.12f, fall * seconds + 0.05f);
             // With a block at its head the first look finds nothing, and it would fall through the floor
             if (fall >= 0f && (VbMobs.Floor(Position, Sort.step, below, out float y) || VbMobs.Floor(Position, 0.05f, below, out y)))
@@ -1269,23 +1302,179 @@ namespace iiMenu.Modules.Classes
         {
             if (VbMobs.Now >= until)
             {
-                bool rest = VbMobs.Chance(0.45f);
+                roams = !VbMobs.Chance(0.45f);
                 until = VbMobs.Now + VbMobs.Roll(2f, 6f);
-                float angle = VbMobs.Roll(0f, 360f);
                 Vector3 back = Flat(home - Position);
-                goal = rest ? Vector3.zero : back.sqrMagnitude > 225f ? back.normalized : Turned(Vector3.forward, angle);
+                roams = roams && Pick(back.sqrMagnitude > 225f ? back.normalized : Vector3.zero, 5f, 0.6f);
             }
-            if (goal.sqrMagnitude > 0.1f && goal.sqrMagnitude < 1.1f && !Walk(goal, speed, seconds, 0.6f))
-                until = Mathf.Min(until, VbMobs.Now + 0.3f);
+            roams = roams && Seek(goal, speed, seconds, 0.6f);
+        }
+
+        /// <summary>Somewhere it can walk to, that way or anywhere. The gentle ones like grass.</summary>
+        private bool Pick(Vector3 way, float far, float drop)
+        {
+            bool found = false;
+            for (int i = 0; i < 6 && !VbPaths.Busy; i++)
+            {
+                Vector3 go = way == Vector3.zero ? Turned(Vector3.forward, VbMobs.Roll(0f, 360f)) : Turned(way, VbMobs.Roll(-20f, 20f) * (i + 1));
+                Vector3 there = VbPaths.Foot(Position + go * (far * (1f - i * 0.13f)) + Vector3.up);
+                bool grass = Sort.side != VbMobSide.Passive || Grass(VbWorld.CellAt(there + Vector3.down * 0.1f));
+                if (found && !grass || !VbPaths.Clear(this, Position, there, drop))
+                    continue;
+                goal = there;
+                found = true;
+                if (grass)
+                    break;
+            }
+            return found;
+        }
+
+        internal VbTrail Trail => route ??= new VbTrail();
+        private VbTrail route;
+
+        /// <summary>Walks there the best way it can find. False when it is there or can not get any nearer.</summary>
+        private bool Seek(Vector3 there, float speed, float seconds, float drop = 1.1f)
+        {
+            VbTrail way = Trail;
+            if (!grounded && fall > 2f)
+                return true;
+            if (VbMobs.Now >= way.lookAt && (grounded || swims) && !VbPaths.Busy)
+            {
+                way.lookAt = VbMobs.Now + 0.6f;
+                Plan(way, there, drop);
+            }
+            // Spiders climb what they know no way around
+            if (VbMobs.Now < way.feelUntil || Kind == VbMobKind.Spider && !way.direct && !way.whole && Flat(there - Position).sqrMagnitude > 0.1f)
+                return Walk(there - Position, speed, seconds, way.known ? drop : 1.1f);
+            while (!way.direct && way.at < way.count && Flat(way.points[way.at] - Position).sqrMagnitude < 0.0225f && Mathf.Abs(way.points[way.at].y - Position.y) < 0.7f)
+            {
+                way.at++;
+                way.near = float.MaxValue;
+                Shorten(way);
+            }
+            bool last = way.direct || way.at >= way.count;
+            if (last && !way.direct && !way.whole)
+            {
+                Face(there - Position);
+                return way.waits || !way.known;
+            }
+            Vector3 to = Flat((last ? there : way.points[way.at]) - Position);
+            float far = to.magnitude;
+            if (far < 0.1f)
+                return !last;
+            if (!grounded || far < way.near - 0.05f)
+            {
+                way.near = far;
+                way.nearAt = VbMobs.Now;
+            }
+            Vector3 go = to / far * Mathf.Min(far, speed * seconds);
+            bool moves = Move(go, drop);
+            for (int i = 1; i < 5 && !moves; i++)
+                moves = Move(Turned(go, turns[i] * side), drop);
+            Face(to);
+            if (VbMobs.Now < way.nearAt + 0.8f)
+                return true;
+            way.near = float.MaxValue;
+            way.nearAt = VbMobs.Now;
+            if (last && !way.direct)
+                return false;
+            // The cells say it fits but the map does not
+            if (++way.fails > 1)
+            {
+                way.fails = 0;
+                way.feelUntil = VbMobs.Now + 1.5f;
+            }
+            way.Drop();
+            return true;
+        }
+
+        private void Shorten(VbTrail way)
+        {
+            while (way.at + 1 < way.count && !VbPaths.Busy && VbPaths.Clear(this, Position, way.points[way.at + 1], way.drop))
+                way.at++;
+        }
+
+        private void Plan(VbTrail way, Vector3 there, float drop)
+        {
+            Vector3 foot = VbPaths.Foot(there);
+            way.drop = drop;
+            bool moved = (foot - way.goal).sqrMagnitude > 0.3f;
+            if (VbPaths.Clear(this, Position, foot, drop))
+            {
+                if (!way.direct)
+                    way.near = float.MaxValue;
+                way.Drop();
+                way.direct = true;
+                way.goal = foot;
+                return;
+            }
+            if (way.direct)
+                way.Drop();
+            if (way.waits)
+                return;
+            if (way.known && way.whole)
+            {
+                if (moved && way.count > 0 && way.count < VbPaths.Longest && VbPaths.Clear(this, way.points[way.count - 1], foot, drop))
+                {
+                    way.points[way.count++] = foot;
+                    way.goal = foot;
+                    moved = false;
+                }
+                if (!moved && way.at < way.count && VbPaths.Clear(this, Position, way.points[way.at], drop, true))
+                {
+                    Shorten(way);
+                    return;
+                }
+                if (!moved && way.at >= way.count && way.version == VbPaths.Version)
+                    return;
+            }
+            // Nothing changed, so there is still no better place to stand
+            if (way.known && (!moved && !way.whole && way.version == VbPaths.Version && VbMobs.Now < way.again + 20f || VbMobs.Now < way.again))
+                return;
+            way.goal = foot;
+            VbPaths.Ask(this);
+        }
+
+        /// <summary>They do not stand in each other.</summary>
+        private void Spread(float seconds)
+        {
+            if (Sits && !hunting || served || Pose == VbMobPose.Swell || Pose == VbMobPose.Feed || Pose == VbMobPose.Dig)
+                return;
+            Vector3 push = Vector3.zero;
+            foreach (VbMob other in VbMobs.All)
+            {
+                if (other == this || other.Sort.side == VbMobSide.Thing || other.Flies || other.Dying)
+                    continue;
+                Vector3 way = Position - other.Position;
+                float near = (Sort.radius + other.Sort.radius) * 0.9f, away = way.x * way.x + way.z * way.z;
+                if (away >= near * near || Mathf.Abs(way.y) > 0.8f)
+                    continue;
+                away = Mathf.Sqrt(away);
+                push += (away > 0.01f ? Flat(way) / away : Turned(Vector3.forward, Id * 77f)) * (1f - away / near);
+            }
+            if (push != Vector3.zero)
+                Move(Vector3.ClampMagnitude(push, 1f) * (1.5f * seconds), 0.6f);
         }
 
         private bool Scared => VbMobs.Now < scaredUntil;
         /// <summary>Runs away this many times faster than it walks. False when nothing scares it.</summary>
         private bool Flees(float times, float seconds)
         {
-            if (Scared)
-                Walk(Position - scare, Sort.speed * times, seconds, 2f);
-            return Scared;
+            if (!Scared)
+                return false;
+            if (VbMobs.Now >= fleeAt)
+            {
+                fleeAt = VbMobs.Now + 1.5f;
+                Vector3 away = Flat(Position - scare).normalized;
+                bool flees = Pick(away, 7f, 2f) && Flat(goal - scare).sqrMagnitude > Flat(Position - scare).sqrMagnitude + 1f;
+                // Out of a corner, past who scares it
+                if (!flees)
+                    goal = VbPaths.Foot(Position + Turned(away, VbMobs.Roll(60f, 300f)) * 7f + Vector3.up);
+                roams = false;
+            }
+            if (!Seek(goal, Sort.speed * times, seconds, 2f))
+                fleeAt = Mathf.Min(fleeAt, VbMobs.Now + 0.2f);
+            return true;
         }
         #endregion
 
@@ -1373,15 +1562,15 @@ namespace iiMenu.Modules.Classes
             return true;
         }
 
+        private bool Near(float reach) => VbMobs.Now < seenAt + 0.7f && Touches(target.head, reach);
+
         private void TickZombie(float seconds)
         {
             if (Melee(0.7f, 0.45f, 0.8f))
                 return;
             if (!hunting)
                 Wander(Sort.speed * 0.4f, seconds);
-            else if (!Touches(target.head, 0.45f))
-                Walk(target.head - Position, Sort.speed, seconds, 3f);
-            else
+            else if (Near(0.45f) || !Seek(target.head, Sort.speed, seconds, 3f))
                 Face(target.head - Position);
         }
 
@@ -1398,7 +1587,10 @@ namespace iiMenu.Modules.Classes
                     nextAct = Mathf.Max(nextAct, VbMobs.Now + 0.5f);
                 }
                 else if (hunting)
-                    Walk(target.head - Position, Sort.speed, seconds, 2f);
+                {
+                    if (!Seek(target.head, Sort.speed, seconds, 2f))
+                        Face(target.head - Position);
+                }
                 else
                     Wander(Sort.speed * 0.6f, seconds);
                 return;
@@ -1432,7 +1624,8 @@ namespace iiMenu.Modules.Classes
                     side = VbMobs.Chance(0.5f) ? 1 : -1;
                 }
                 Vector3 back = away < 3.5f ? -to * 1.4f : away > 7f ? to : Vector3.zero, go = (Turned(to, 90f * side) + back).normalized * (Sort.speed * (away < 3.5f ? 0.9f : 0.55f) * seconds);
-                if (!Move(go, 1.1f))
+                // Not behind a corner, where it has no shot
+                if (!VbMobs.Sees(Position + go + Vector3.up * (Sort.height * 0.85f), target.head) || !Move(go, 1.1f))
                 {
                     side = -side;
                     if (back != Vector3.zero)
@@ -1478,7 +1671,10 @@ namespace iiMenu.Modules.Classes
             if (sees && away < 1.7f && VbMobs.Now > nextAct)
                 SetPose(VbMobPose.Swell);
             else if (hunting)
-                Walk(target.head - Position, Sort.speed, seconds, 3f);
+            {
+                if (!Seek(target.head, Sort.speed, seconds, 3f))
+                    Face(target.head - Position);
+            }
             else
                 Wander(Sort.speed * 0.4f, seconds);
         }
@@ -1530,7 +1726,7 @@ namespace iiMenu.Modules.Classes
                 leaping = !grounded;
                 if (leaping)
                 {
-                    Move(velocity * seconds, 5f);
+                    Move(velocity * seconds, 5f, true);
                     if (VbMobs.Now >= nextAct && Touches(target.head, 0.3f) && VbMobs.Sees(Center, target.head))
                     {
                         SetPose(VbMobPose.Strike);
@@ -1549,7 +1745,7 @@ namespace iiMenu.Modules.Classes
                 return;
             }
             Vector3 to = Flat(target.head - Position);
-            if (to.sqrMagnitude > 0.01f && grounded && VbMobs.Now > restUntil && WallAhead(to.normalized, 0.75f) && !Move(to.normalized * (Sort.speed * seconds), 3f))
+            if (to.sqrMagnitude > 0.01f && grounded && VbMobs.Now > restUntil && !Trail.whole && WallAhead(to.normalized, 0.75f) && !Move(to.normalized * (Sort.speed * seconds), 3f))
             {
                 Facing = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                 stuckToWall = true;
@@ -1567,8 +1763,8 @@ namespace iiMenu.Modules.Classes
                 Face(to, 360f);
                 return;
             }
-            if (!Touches(target.head, 0.25f))
-                Walk(to, Sort.speed, seconds, 5f);
+            if (!Near(0.25f) && !Seek(target.head, Sort.speed, seconds, 5f))
+                Face(to);
         }
 
         /// <summary>Flies there, gliding along what it bumps into.</summary>

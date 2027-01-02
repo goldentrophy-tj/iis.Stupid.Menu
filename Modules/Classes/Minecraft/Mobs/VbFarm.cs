@@ -172,7 +172,7 @@ namespace iiMenu.Modules.Classes
                         mate = Nearest(other => !other.Baby);
                     }
                     if (mate != null && !mate.Gone && (mate.Position - Position).sqrMagnitude > 2.25f)
-                        return Walk(mate.Position - Position, Sort.speed * 1.2f, seconds);
+                        return Seek(mate.Position, Sort.speed * 1.2f, seconds);
                 }
                 return false;
             }
@@ -198,7 +198,7 @@ namespace iiMenu.Modules.Classes
             Vector3 way = mate.Position - Position;
             Face(way);
             if (Flat(way).magnitude > Sort.radius * 2f + 0.15f)
-                Walk(way, Sort.speed, seconds);
+                Seek(mate.Position, Sort.speed, seconds);
             together += seconds;
             if (together < 3f || way.sqrMagnitude > 2.25f)
                 return true;

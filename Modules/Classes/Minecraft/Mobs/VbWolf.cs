@@ -170,9 +170,7 @@ namespace iiMenu.Modules.Classes
                 return;
             if (hunting)
             {
-                if (!Touches(target.head, 0.3f))
-                    Walk(target.head - Position, Sort.speed, seconds, 3f);
-                else
+                if (Near(0.3f) || !Seek(target.head, Sort.speed, seconds, 3f))
                     Face(target.head - Position);
                 return;
             }
@@ -187,7 +185,7 @@ namespace iiMenu.Modules.Classes
                     follows = far > (follows ? FollowTo + 1f : FollowFrom);
                     if (!follows)
                         break;
-                    Walk(one.head - Position, Sort.speed, seconds, 3f);
+                    Seek(one.head, Sort.speed, seconds, 3f);
                     return;
                 }
             Wander(Sort.speed * 0.4f, seconds);

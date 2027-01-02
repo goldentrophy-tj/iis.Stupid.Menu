@@ -84,7 +84,7 @@ namespace iiMenu.Modules.Classes
         private const float WorkReach = 24f, FearReach = 4f, StockGap = 120f, Day = 1200f;
 
         private VbShop shop;
-        private Vector3Int? work;
+        private Vector3Int? work, door;
         private bool served;
         private int customer, stocked, stockDay;
         private float seekAt, walkUntil, workAt, stockAt = -StockGap, riseAt;
@@ -144,8 +144,40 @@ namespace iiMenu.Modules.Classes
                 }
         }
 
+        /// <summary>Opens a wooden door on its way, and shuts it behind itself.</summary>
+        private void OpenDoor(Vector3 ahead)
+        {
+            Vector3Int cell = VbWorld.CellAt(ahead + Vector3.up * 0.3f);
+            if (Trail.at >= Trail.count || VbWorld.Block(VbWorld.Get(cell)) != VbData.Door || !VbMobs.Full(cell))
+                return;
+            Swing(cell);
+            door = cell;
+        }
+
+        private static void Swing(Vector3Int cell)
+        {
+            ushort value = (ushort)(VbWorld.Get(cell) ^ 4 << 8);
+            (Vector3Int other, ushort half) = VbData.Blocks[VbData.Door].pair(cell, value);
+            VbWorld.Set(cell, value);
+            if (VbWorld.Block(VbWorld.Get(other)) == VbData.Door)
+                VbWorld.Set(other, half);
+        }
+
+        private void ShutDoor()
+        {
+            if (!(door is Vector3Int cell) || Flat(VbWorld.Middle(cell) - Position).sqrMagnitude < 0.5f)
+                return;
+            foreach (VbMob mob in VbMobs.All)
+                if ((mob.Position - VbWorld.Middle(cell)).sqrMagnitude < 0.4f)
+                    return;
+            door = null;
+            if (VbWorld.Block(VbWorld.Get(cell)) == VbData.Door && !VbMobs.Full(cell))
+                Swing(cell);
+        }
+
         private void TickVillager(float seconds)
         {
+            ShutDoor();
             if (Flees(1.6f, seconds))
                 return;
             if (served)
@@ -206,7 +238,7 @@ namespace iiMenu.Modules.Classes
             if (Flat(way).magnitude > Sort.radius + VbWorld.Cell * 1.1f || Mathf.Abs(way.y) > 1f)
             {
                 if (VbMobs.Now < walkUntil)
-                    return Walk(way, Sort.speed, seconds);
+                    return Seek(VbWorld.Middle(work.Value), Sort.speed, seconds);
                 // It can not get there
                 if (Job == 0)
                     work = null;
@@ -222,7 +254,7 @@ namespace iiMenu.Modules.Classes
             workAt = VbMobs.Now + VbMobs.Roll(15f, 40f);
             walkUntil = workAt + 60f;
             until = VbMobs.Now + VbMobs.Roll(4f, 8f);
-            goal = Vector3.zero;
+            roams = false;
             return true;
         }
 
